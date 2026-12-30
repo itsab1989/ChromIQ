@@ -156,3 +156,34 @@ def test_a_copy_that_works_leaves_only_the_new_chart(
     assert now[f"{run.stem}.ti1"] != old[f"{run.stem}.ti1"]
     assert f"{run.stem}.tif" not in now and f"{run.stem}_01.tif" in now
     assert not list(run.dir.glob(".chart-stash-*"))
+
+
+@pytest.mark.parametrize("route", ["applied", "prebuilt"])
+@pytest.mark.parametrize("measured", [True, False])
+def test_the_window_names_the_folder_of_the_moved_results(
+        prebuilt_bundles, qapp, tmp_path, monkeypatch, route, measured):
+    """The old chart comes back; its measurement and profile stay in old/,
+    and without this sentence the run looked as if it had never been read."""
+    import ui.tabs.tab_chart as tc
+    tab, run, go = _setup(tmp_path, monkeypatch, route, RUN_TYPE_PROFILING)
+    if measured:
+        write_run_chart(run, given=False, with_results=True)
+        ti3 = run.artefact(".ti3").read_bytes()
+    said = []
+
+    class Said:
+        def __init__(self, title, text, *a, **k):
+            said.append((title, text))
+
+        def exec(self):
+            return 0
+    monkeypatch.setattr(tc, "InfoDialog", Said)
+    _fail_at(monkeypatch, "_02.tif", ERRORS["full disk"])
+    go()
+    text = [t for title, t in said if title == "The chart could not be copied"]
+    assert len(text) == 1
+    assert ("What was measured and built with that chart is safe" in text[0]) is measured
+    if measured:
+        folder = [p for p in run.old_dir.iterdir() if p.is_dir()]
+        assert len(folder) == 1 and str(folder[0]) in text[0]
+        assert (folder[0] / f"{run.stem}.ti3").read_bytes() == ti3

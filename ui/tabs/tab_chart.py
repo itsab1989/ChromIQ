@@ -14247,8 +14247,8 @@ class TabChart(QWidget):
 
     def _say_new_patches_for_the_refinement(self) -> None:
         self._log.appendPlainText(tr(
-            "New patches are made for the refinement. The earlier patch set "
-            "is not laid out again; the run it belongs to keeps it."))
+            "New patches are made for the refinement. The patch set chosen "
+            "before is not used for it."))
 
     def _refinement_armed(self) -> bool:
         return bool(self._preconditioning_from_dialog
@@ -20590,6 +20590,8 @@ class TabChart(QWidget):
         pages = [(src, run.dir / f"{run.stem}_{i:02d}.tif")
                  for i, src in enumerate(src_tiffs, start=1)]
         stash, cleared, built = None, False, False
+        before = set(run.old_dir.rglob("*"))
+        self._copy_moved_results_to = None
         try:
             # raises before anything has moved when a file cannot be set aside
             stash = run.reset_chart_artefacts(
@@ -20614,6 +20616,12 @@ class TabChart(QWidget):
                     except OSError as exc:
                         log.warning("Could not clear %s: %s", dest.name, exc)
             if not built:
+                # the results of the old chart stay where they were archived:
+                # `_say_chart_not_copied` names the folder
+                new = [p for p in run.old_dir.rglob("*") if p not in before]
+                if new:
+                    self._copy_moved_results_to = run.old_dir / new[
+                        0].relative_to(run.old_dir).parts[0]
                 self._layout_owned_by_build = False
                 if kept is not None and not getattr(
                         self, "_verify_profiling_backup", None):
@@ -20622,13 +20630,18 @@ class TabChart(QWidget):
                 self._show_restored_chart_after_a_stop()
 
     def _say_chart_not_copied(self, folder: Path, exc: OSError) -> None:
-        InfoDialog(
-            tr("The chart could not be copied"),
-            tr("Copying the chart into\n\n{folder}\n\nfailed:\n{error}\n\n"
-               "If there was a chart here before, it is back in its place."
-               ).format(folder=folder, error=exc.strerror or exc),
-            self, min_width=520,
-        ).exec()
+        text = tr("Copying the chart into\n\n{folder}\n\nfailed:\n{error}\n\n"
+                  "If there was a chart here before, it is back in its place."
+                  ).format(folder=folder, error=exc.strerror or exc)
+        moved = getattr(self, "_copy_moved_results_to", None)
+        if moved is not None:
+            text += "\n\n" + tr(
+                "What was measured and built with that chart is safe. It was "
+                "moved here before the copying began:\n\n{folder}\n\nTo use it "
+                "again, move these files back into the run's folder."
+            ).format(folder=moved)
+        InfoDialog(tr("The chart could not be copied"), text, self,
+                   min_width=520).exec()
 
     @writes_chart_pages
     def _import_applied_chart(self, add_new_run: bool = False, *,

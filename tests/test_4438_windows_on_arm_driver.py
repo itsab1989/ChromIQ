@@ -94,11 +94,19 @@ def test_a_refusal_on_arm_is_named(monkeypatch, code):
     assert inst._judge_the_ending(A.FAILED, code) is A.REFUSED_BY_WINDOWS
 
 
-@pytest.mark.parametrize("code", [-1, -5, -7, -9, -14, -15])
+@pytest.mark.parametrize("code", [-1, -5, -7, -9, -15])
 def test_another_cause_on_arm_keeps_its_ending(monkeypatch, code):
-    """-14 is the person's own No in a Windows security window: never a refusal by Windows."""
     _computer(monkeypatch, arm=True, mode=False)
     assert inst._judge_the_ending(A.FAILED, code + 2 ** 32) is A.FAILED
+
+
+def test_a_no_in_a_windows_security_window_is_a_no(monkeypatch):
+    """-14: never a refusal by Windows, and elsewhere a failure as before."""
+    _computer(monkeypatch, arm=True, mode=False)
+    assert inst._judge_the_ending(A.FAILED, 2 ** 32 - 14) is A.CANCELLED_IN_WINDOWS
+    assert A.CANCELLED_IN_WINDOWS in inst.HALTS_A_MULTI_DEVICE_RUN
+    _computer(monkeypatch, arm=False, mode=False)
+    assert inst._judge_the_ending(A.FAILED, 2 ** 32 - 14) is A.FAILED
 
 
 @pytest.mark.parametrize("attempt", [a for a in A if a is not A.FAILED])
@@ -135,10 +143,14 @@ def test_the_log_has_computer_test_mode_and_exit_code_in_one_line(monkeypatch, c
 
 # ---- the window -------------------------------------------------------------------------
 
-def _open(monkeypatch, dialog, *steps, attempt=A.INSTALLED, devices=(PRO,), wdi=True):
+def _open(monkeypatch, dialog, *steps, attempt=A.INSTALLED, devices=(PRO,), wdi=True,
+          unbound=None):
     _fixed_hardware(monkeypatch, list(devices), wdi=wdi)
     monkeypatch.setattr(inst, "enumerate_connected", lambda **kw: list(devices))
-    monkeypatch.setattr(inst, "install_winusb", lambda d, **kw: attempt)
+    monkeypatch.setattr(inst, "install_winusb", lambda d, **kw: (
+        attempt.pop(0) if isinstance(attempt, list) else attempt))
+    if unbound is not None:
+        monkeypatch.setattr(inst, "unbound_targets", unbound)
     with ModalDriver(*steps) as drv:
         dialog._show_usb_installer()
     return drv
@@ -258,6 +270,31 @@ def test_after_a_no_the_window_only_says_cancelled(monkeypatch, dialog, on_windo
     assert "Zadig" not in drv.text_of(1) and buttons == ["OK"]
 
 
+@pytest.mark.parametrize("endings, bound, missing", [
+    ([A.CANCELLED_IN_WINDOWS], [], "both"),
+    ([A.INSTALLED, A.CANCELLED_AT_PROMPT], [0], "second"),
+    ([A.INSTALLED, A.CANCELLED_IN_WINDOWS], [0], "second")])
+def test_after_a_later_no_there_is_no_zadig_and_no_false_word(
+        monkeypatch, dialog, on_windows, endings, bound, missing):
+    from PyQt6.QtWidgets import QPushButton
+    _computer(monkeypatch, arm=True, mode=False)
+    devices = (inst.UsbDevice(PRO_OK.vid, PRO_OK.pid, "First", False),
+               inst.UsbDevice(MUNKI.vid, MUNKI.pid, "Second", False))
+    buttons = []
+
+    def second(w):
+        buttons.extend(b.text() for b in w.findChildren(QPushButton))
+        _ok_button(w).click()
+    drv = _open(monkeypatch, dialog, lambda w: _button(w, "Install Driver").click(), second,
+                devices=devices, attempt=list(endings),
+                unbound=lambda t: [d for i, d in enumerate(t) if i not in bound])
+    said = drv.text_of(1)
+    assert "The installation was cancelled before it was finished." in said
+    assert "nothing was changed" not in said and "Zadig" not in said and buttons == ["OK"]
+    names = {"both": "First, Second", "second": "Second"}[missing]
+    assert f"The driver is not installed for: {names}." in said
+
+
 @pytest.mark.parametrize("arm, mode", [(True, True), (False, False)])
 def test_after_a_no_elsewhere_the_window_is_as_before(monkeypatch, dialog, on_windows, arm, mode):
     _computer(monkeypatch, arm=arm, mode=mode)
@@ -355,7 +392,8 @@ def _new_keys():
     for fn in ast.walk(ast.parse(src)):
         if isinstance(fn, ast.FunctionDef) and fn.name in (
                 "windows_on_arm_notice_text", "usb_refused_by_windows_text", "_label_what_helps",
-                "usb_installed_on_arm_text", "usb_cancelled_on_arm_text"):
+                "usb_installed_on_arm_text", "usb_cancelled_on_arm_text",
+                "usb_cancelled_midway_on_arm_text"):
             out |= {n.args[0].value for n in ast.walk(fn) if isinstance(n, ast.Call)
                     and getattr(n.func, "id", "") == "tr"}
     return out
@@ -366,7 +404,7 @@ def _new_keys():
 def test_every_language_has_the_texts_with_their_button(path):
     cat = json.loads(path.read_text(encoding="utf-8"))
     keys = _new_keys()
-    assert len(keys) == 14
+    assert len(keys) == 16
     for k in keys - {"Instrument drivers…", "driver installed"}:      # older keys, checked elsewhere
         assert cat.get(k) and cat[k] != k, k[:60]
         for slot in ("{button}", "{opener}", "{state}"):

@@ -555,9 +555,10 @@ _CM_NOTICE_PROFILE_IN_ONE_OTHER_RUN = (
     "Set <b>Profile run</b> at the top of the window to {run} and this option "
     "comes back. A verification is kept inside the run whose profile it "
     "judges, so the sheet has to be printed through that run's profile.<br><br>"
-    "You can print this sheet raw now. Measuring it waits until this run has "
-    "a finished profile, because a verification checks exactly that profile. "
-    "To judge that profile, print the sheet again through it."
+    "If you stay in the run chosen now, you can still print this sheet raw. "
+    "Measuring it waits until this run has a finished profile, because a "
+    "verification checks exactly that profile. To judge that profile, print "
+    "the sheet again through it."
 )
 
 #: S7c — the same, with more than one other run holding a profile.
@@ -569,9 +570,10 @@ _CM_NOTICE_PROFILE_IN_OTHER_RUNS = (
     "you are verifying and this option comes back. A verification is kept "
     "inside the run whose profile it judges, so the sheet has to be printed "
     "through that run's profile.<br><br>"
-    "You can print this sheet raw now. Measuring it waits until this run has "
-    "a finished profile, because a verification checks exactly that profile. "
-    "To judge that profile, print the sheet again through it."
+    "If you stay in the run chosen now, you can still print this sheet raw. "
+    "Measuring it waits until this run has a finished profile, because a "
+    "verification checks exactly that profile. To judge that profile, print "
+    "the sheet again through it."
 )
 
 #: §3.1a — the notice for a chart that was converted when it was made.

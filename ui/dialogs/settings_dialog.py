@@ -365,6 +365,16 @@ def usb_cancelled_on_arm_text() -> str:
     return tr("<b>The installation was cancelled, and nothing was changed.</b>")
 
 
+def usb_cancelled_midway_on_arm_text(names: "list[str]") -> str:
+    """The No came later: in a Windows security window, or at the prompt for a second
+    instrument. Something may have been done by then, so "nothing was changed" is not said.
+    *names*: the instruments that have no driver now. No Zadig, as above."""
+    said = [tr("<b>The installation was cancelled before it was finished.</b>")]
+    if names:
+        said.append(tr("The driver is not installed for: {names}.").format(names=", ".join(names)))
+    return "<br><br>".join(said)
+
+
 def usb_refused_by_windows_text(driver_was_missing: bool = True) -> str:
     """The second window after Windows on ARM refused the driver. No Zadig here: it installs
     drivers through the same library, so it is expected to be refused in the same way.
@@ -1104,6 +1114,7 @@ def usb_install_outcome(*, wdi_available: bool, ran_ok: bool,
                         not_attempted_names: "list[str] | None" = None,
                         refused_by_windows: bool = False,
                         cancelled_on_arm: bool = False,
+                        cancelled_midway: bool = False,
                         ) -> "tuple[str, bool]":
     """What the second window says, and whether it offers a Zadig button.
 
@@ -1161,6 +1172,7 @@ def usb_install_outcome(*, wdi_available: bool, ran_ok: bool,
     `refused_by_windows` is `InstallAttempt.REFUSED_BY_WINDOWS`: Windows on ARM did not
     accept the driver's signature. It defaults to the ending every other computer has.
     `cancelled_on_arm`: such a computer, and the person said No before anything ran.
+    `cancelled_midway`: the same computer, and the No came after something had run.
 
     `not_attempted_names` are the instruments ChromIQ never got as far as, and
     they are the SECOND fault in the same expression as the timeout one. The
@@ -1278,6 +1290,10 @@ def usb_install_outcome(*, wdi_available: bool, ran_ok: bool,
                 usb_refused_by_windows_text(driver_was_missing)), False
         if cancelled_on_arm:
             return usb_cancelled_on_arm_text(), False
+        if cancelled_midway:
+            return usb_cancelled_midway_on_arm_text(
+                still_unbound_names + (list(not_attempted_names or [])
+                                       if driver_was_missing else [])), False
         if not ran_ok:
             # THIS BRANCH OPENS ZADIG AND USED TO SAY NOTHING ABOUT IT.
             # `offer_zadig` is True here, so pressing the button in the window
@@ -10994,6 +11010,12 @@ class SettingsDialog(QDialog):
                 # the first prompt was declined, so nothing ran at all
                 cancelled = bool(refusal and attempts and
                                  attempts[0] is InstallAttempt.CANCELLED_AT_PROMPT)
+                # a No that came later, with no other fault before it
+                midway = bool(
+                    refusal and attempts and not cancelled
+                    and attempts[-1] in (InstallAttempt.CANCELLED_AT_PROMPT,
+                                         InstallAttempt.CANCELLED_IN_WINDOWS)
+                    and all(a is InstallAttempt.INSTALLED for a in attempts[:-1]))
                 # `len(attempts) == len(targets)` is not redundant with the
                 # `all(...)`: an empty list makes `all` True and would claim a
                 # success nobody attempted.
@@ -11037,6 +11059,7 @@ class SettingsDialog(QDialog):
                     not_attempted_names=[d.name for d in not_attempted],
                     refused_by_windows=refused,
                     cancelled_on_arm=cancelled,
+                    cancelled_midway=midway,
                     zadig_status=None,
                     # `needs_install` is the list read BEFORE the button was
                     # pressed, so it is the only thing that can tell a repair

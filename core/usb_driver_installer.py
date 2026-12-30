@@ -1136,8 +1136,9 @@ def driver_refusal_expected() -> str:
 
 #: wdi-simple's exit codes (libwdi's `enum wdi_error`) that name ANOTHER cause than Windows
 #: refusing the package: -1 to -18 without -12, which is what the refusal gives (measured).
-#: -14 is the person's own No in a Windows security window, and stays a cancelled install.
 _NOT_A_REFUSAL = frozenset(range(-18, 0)) - {-12}
+#: ...and the one that is the person's own No in a Windows security window.
+_CANCELLED_IN_WINDOWS = -14
 
 
 def _signed(code: int) -> int:
@@ -1149,8 +1150,11 @@ def _judge_the_ending(attempt: "InstallAttempt", exit_code: "int | None") -> "In
     """Name a refusal by Windows on ARM as one, and write the one log line that explains it."""
     expected = driver_refusal_expected()
     code = None if exit_code is None else _signed(exit_code)
-    if attempt is InstallAttempt.FAILED and expected and code not in _NOT_A_REFUSAL:
-        attempt = InstallAttempt.REFUSED_BY_WINDOWS
+    if attempt is InstallAttempt.FAILED and expected:
+        if code == _CANCELLED_IN_WINDOWS:
+            attempt = InstallAttempt.CANCELLED_IN_WINDOWS
+        elif code not in _NOT_A_REFUSAL:
+            attempt = InstallAttempt.REFUSED_BY_WINDOWS
     try:
         from core.ch34x_driver import machine_arch
         arch = machine_arch() or "unknown"
@@ -1245,6 +1249,9 @@ class InstallAttempt(Enum):
     #: The same on a Windows on ARM computer whose test mode is not on, with an exit
     #: code that names no other cause: Windows does not accept the driver's signature.
     REFUSED_BY_WINDOWS = "refused_by_windows"
+    #: On such a computer: the person said No in a Windows security window, after the
+    #: installer had started (elsewhere this stays FAILED, as it always was).
+    CANCELLED_IN_WINDOWS = "cancelled_in_windows"
     #: Still running when ChromIQ stopped watching. NOT stopped, NOT undone,
     #: and NOT a failure.
     STILL_RUNNING = "still_running"
@@ -1296,6 +1303,7 @@ HALTS_A_MULTI_DEVICE_RUN = frozenset({
     InstallAttempt.NOT_WINDOWS,
     InstallAttempt.NO_INSTALLER,
     InstallAttempt.REFUSED_BY_WINDOWS,
+    InstallAttempt.CANCELLED_IN_WINDOWS,
 })
 
 
