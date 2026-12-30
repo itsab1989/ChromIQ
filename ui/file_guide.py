@@ -500,7 +500,7 @@ def _folders():
 def _bw_folders() -> list:
     """The places of the black and white mode, while that Beta is on."""
     from core.file_manager import TO_BE_PRINTED_DIRNAME
-    from ui.dialogs.bw_mode_help import (where_saved_ones_are,
+    from ui.dialogs.bw_mode_help import (where_the_other_one_is,
                                          where_the_profile_is)
     from workflow.bw_mode import support as bw_mode
     if not bw_mode.enabled():
@@ -513,7 +513,7 @@ def _bw_folders() -> list:
             "or deletes them by itself. If you delete the whole project, they "
             "go with it.")),
         ("runs/runN/greyscale.icc, greyscale.json", where_the_profile_is()),
-        ("exports/{name}_ChromIQ-BW_….icc", where_saved_ones_are()),
+        ("runs/runN/Black and white only.icc", where_the_other_one_is()),
     ]
 
 

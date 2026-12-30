@@ -4,6 +4,7 @@
 4.3.138, `workflow.bw_mode`): its row in Preferences > Beta and its (i)."""
 from __future__ import annotations
 
+from core.file_manager import GREYSCALE_PRINT_ICC
 from core.i18n import tr
 
 
@@ -51,23 +52,28 @@ def beta_help() -> str:
 # ---------------------------------------------------------------------------
 # HOW THE PROFILE IS USED: every sentence that says so (but the steps of the
 # picture window's help), in one place. Two ways, never both: the corrected
-# copies, for which nothing is installed or chosen, or the saved ICC profile.
+# copies, for which nothing is installed or chosen, or the original pictures
+# through the installed profile.
 # ---------------------------------------------------------------------------
 
 def not_a_colour_profile() -> str:
     """Build Profile, the (i) of the black and white box."""
-    return tr("**What it is not:** a colour profile. ChromIQ uses it to "
-              "prepare copies of your pictures. For these copies you install "
-              "nothing, and you choose no profile in the print window. “Save "
-              "ICC Profile…” is for another way to print. The (i) beside that "
-              "button explains it.")
+    return tr("**What it is not:** a colour profile. It is for black and white "
+              "pictures only, and there are two ways to use it. The corrected "
+              "copies of your pictures work with every printer. The installed "
+              "profile saves you the copies, but it works only where the "
+              "printer driver still offers its black and white mode while your "
+              "picture program manages the colours. Use one way or the other, "
+              "never both.")
 
 
-def nothing_to_install() -> str:
-    """The window after the build."""
-    return tr("For the corrected copies you install nothing, and you choose no "
-              "profile in the print window: the correction is already in "
-              "them.")
+def the_other_way() -> str:
+    """The window after the build, above the install button."""
+    return tr("<b>Or without copies:</b> install the profile and choose it in "
+              "your picture program. This works only if your printer's black "
+              "and white mode can still be chosen then. The copies always "
+              "work, and for them you choose no profile. Never use both: the "
+              "picture would be corrected twice.")
 
 
 def choose_no_profile() -> str:
@@ -80,22 +86,24 @@ def where_the_profile_is() -> str:
     """"Where are my files?", the row of ``greyscale.icc``."""
     return tr("The black and white profile of that run, and what it was made "
               "from. It is only used inside ChromIQ: please do not install it "
-              "or choose it in another program. For other programs there is "
-              "“Save ICC Profile…” on the Build Profile tab.")
+              "or choose it in another program. The one for other programs is "
+              "{file}.").format(file=GREYSCALE_PRINT_ICC)
 
 
-def where_saved_ones_are() -> str:
-    """"Where are my files?", the row of the saved ICC profile."""
-    return tr("The ICC profile for your printer's black and white mode, if you "
-              "saved one with “Save ICC Profile…” and kept the folder ChromIQ "
-              "suggests. It is your file: ChromIQ does not use it itself.")
+def where_the_other_one_is() -> str:
+    """"Where are my files?", the row of the profile that can be installed."""
+    return tr("The same correction as a profile for picture programs. “Install "
+              "Profile” on the Build Profile tab puts a copy of it where these "
+              "programs look for profiles. It is not a colour profile, and "
+              "ChromIQ never uses it as one.")
 
 
-def icc_help() -> str:
-    """The (i) beside "Save ICC Profile…"."""
+def install_help() -> str:
+    """The (i) beside the install button."""
+    from workflow.bw_mode.export import NAME
     return "\n\n".join((
-        tr("This saves an ICC profile that you can choose in your picture "
-           "program. The program then makes the correction itself while it "
+        tr("This puts the profile where picture programs look for their "
+           "profiles. The program then makes the correction itself while it "
            "prints, and you need no corrected copies. In a program with a "
            "print preview for profiles, it also shows on screen how light or "
            "dark the print will be, and its tint."),
@@ -109,6 +117,8 @@ def icc_help() -> str:
            "white mode was locked. On a Mac with a Canon PRO-300 the mode "
            "stayed on, but nothing was printed. No print made this way has "
            "been measured yet. The corrected copies are the safe way."),
+        tr("**How to find it:** its name begins with “{name}”. Then come the "
+           "project, the paper and the tone.").format(name=NAME),
         tr("**The settings:** let the program manage the colours and choose "
            "this profile, “Relative colorimetric” and “Black point "
            "compensation”. The print then gets the same greys as from a "
@@ -122,4 +132,6 @@ def icc_help() -> str:
         tr("**Not for colour:** every picture comes out in black and white, "
            "by how light each colour is. For pictures in colour, use a colour "
            "profile."),
+        tr("**After you build the profile again:** install it again as well "
+           "and click “Replace”. Until then your programs use the old one."),
     ))

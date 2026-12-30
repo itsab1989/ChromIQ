@@ -1,15 +1,17 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 the ChromIQ authors. Part of ChromIQ (https://github.com/itsab1989/ChromIQ).
-""""Save ICC profile…": the button that stands wherever a black and white
-profile is shown (the window after the build, Build Profile, the picture
-window), its (i), and what happens on a click.
+""""Install Profile" for a black and white chart: the button in the window
+after the build and on Build Profile, its (i), and what happens on a click.
 
-The file is for picture programs (`workflow.bw_mode.export`). Nothing here
-installs it, and it is never the profile of a run.
+It installs `Run.greyscale_print_icc` through the same door as every colour
+profile (`ui.install_profile`, `workflow.profile_builder`): the same question
+about one of the same name, the same folder, the same guard for driven runs.
+Only the name is its own, whatever "Name the installed copy after the
+description" says: under the project's name it would look like the colour
+profile.
 """
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 from PyQt6.QtWidgets import QHBoxLayout, QPushButton, QWidget
@@ -21,39 +23,35 @@ from ui.tooltip_button import InfoDialog, TooltipButton
 log = get_logger(__name__)
 
 
-def button_row(parent: QWidget, clicked, tip: "TooltipButton | None" = None
+def button_row(parent: QWidget, label: str, clicked
                ) -> "tuple[QHBoxLayout, QPushButton]":
     """The button and its (i), side by side."""
-    from ui.dialogs.bw_mode_help import icc_help
+    from ui.dialogs.bw_mode_help import install_help
     row = QHBoxLayout()
     row.setSpacing(8)
-    b = QPushButton(tr("Save ICC Profile…"), parent)
-    b.setObjectName("bw_save_icc")
+    b = QPushButton(label, parent)
+    b.setObjectName("bw_install")
     b.setAutoDefault(False)
     b.clicked.connect(clicked)
     row.addWidget(b)
-    row.addWidget(tip or TooltipButton(tr("Save ICC Profile"), icc_help(),
-                                       parent, min_width=640))
+    row.addWidget(TooltipButton(label, install_help(), parent, min_width=640))
     row.addStretch(1)
     return row, b
 
 
-def _install_text() -> str:
-    from workflow import measurement_messages as M
-    return tr({"darwin": M._BW_ICC_INSTALL_MAC,
-               "win32": M._BW_ICC_INSTALL_WINDOWS}.get(
-                   sys.platform, M._BW_ICC_INSTALL_LINUX))
-
-
-def save_icc(parent: QWidget, folder: "Path | str") -> "Path | None":
-    """Ask where, and save the ICC profile of the black and white profile in
-    the run folder *folder*, as it is now. The file, or None."""
-    from ui.widgets import save_file_dialog
+def install(parent: QWidget, folder: "Path | str", say=lambda line: None
+            ) -> "Path | None":
+    """Install the black and white profile of the run folder *folder*, as it
+    is now. Where it went, or None. *say*: the log of the tab."""
+    from ui.install_profile import ask_install_path
     from workflow import measurement_messages as M
     from workflow.bw_mode import export, profile
+    from workflow.profile_builder import (install_destination,
+                                          install_profile_file,
+                                          sanitise_install_stem)
 
     def no(reason: str) -> None:
-        InfoDialog(*M.M_BW_ICC_NOT_SAVED.render(reason=reason), parent,
+        InfoDialog(*M.M_BW_ICC_NOT_INSTALLED.render(reason=reason), parent,
                    min_width=560).exec()
 
     bw = profile.load(folder)
@@ -62,40 +60,23 @@ def save_icc(parent: QWidget, folder: "Path | str") -> "Path | None":
               "measurement has changed. Open its project and click Build "
               "Profile again."))
         return None
-    want = export.suggested_path(bw)
-    # made so that the window can open there; gone again if it stays empty
-    made = not want.parent.exists()
     try:
-        want.parent.mkdir(exist_ok=True)
-    except OSError as exc:
-        made = False
-        log.warning("%s cannot be made: %s", want.parent, exc)
-    try:
-        chosen = save_file_dialog(
-            parent, tr("Save ICC Profile"),
-            tr("ICC profiles (*.icc *.icm);;All files (*)"), str(want))
-        if not chosen:
+        icc = export.write(bw)
+        name = sanitise_install_stem(export.installed_name(bw))
+        planned = install_destination(icc, name)
+        chosen = ask_install_path(parent, planned)
+        if chosen is None:
             return None
-        try:
-            saved = export.save(bw, chosen)
-        except export.InARun as why:
-            log.info("ICC profile not saved into the folder of a run: %s", why)
-            no(tr(M._BW_ICC_WHY_IN_A_RUN))
-            return None
-        except OSError as exc:
-            log.warning("ICC profile not saved: %s", chosen, exc_info=True)
-            no(tr(M._BW_ICC_WHY_NOT_WRITTEN).format(
-                folder=Path(chosen).parent,
-                error=exc.strerror or type(exc).__name__))
-            return None
-    finally:
-        if made:
-            try:
-                want.parent.rmdir()          # only ever an empty folder
-            except OSError:
-                pass
-    log.info("ICC profile of the black and white profile %s saved: %s",
-             bw.path, saved)
-    InfoDialog(*M.M_BW_ICC_SAVED.render(file=saved, install=_install_text()),
-               parent, min_width=620).exec()
-    return saved
+        inside = (export.installed_name(bw) if chosen.name == planned.name
+                  else export.name_inside(chosen.stem))
+        dest = install_profile_file(icc, name, dest_name=chosen.name,
+                                    description=inside)
+    except Exception as exc:      # noqa: BLE001 - as the other Install buttons
+        log.warning("black and white profile not installed", exc_info=True)
+        say(f"[ERROR] Install failed: {exc}")
+        no(tr(M._BW_ICC_WHY_NOT_COPIED).format(error=exc))
+        return None
+    say(f"[OK] Profile installed to {dest}")
+    InfoDialog(*M.M_BW_ICC_INSTALLED.render(name=inside), parent,
+               min_width=620).exec()
+    return dest

@@ -639,6 +639,10 @@ COLPROF_COMPARISON_NAME = "colprof-comparison.icc"
 #: black and white mode (Beta), and its record: `workflow.bw_mode.profile`.
 GREYSCALE_ICC = "greyscale.icc"
 GREYSCALE_RECORD = "greyscale.json"
+#: The same correction as a profile for picture programs, the one that
+#: "Install Profile" copies: `workflow.bw_mode.export`. With spaces, which no
+#: project name keeps, so no profile of a run can ever have this name.
+GREYSCALE_PRINT_ICC = "Black and white only.icc"
 
 
 def profile_file(icc: Path, icm: Path) -> Path:
@@ -3213,10 +3217,16 @@ class Run(I1ioTablePlace):
     # ---- the printer's black and white mode (Beta)
     @property
     def greyscale_files(self) -> "list[Path]":
-        """The black and white profile and its record, there or not. Never an
-        answer to "the run's profile": it corrects copies of pictures and is
-        no colour profile (`workflow.bw_mode.profile`)."""
-        return [self.dir / GREYSCALE_ICC, self.dir / GREYSCALE_RECORD]
+        """The black and white profile, its record and the one for picture
+        programs, there or not. Never an answer to "the run's profile": they
+        are no colour profiles (`workflow.bw_mode.profile`)."""
+        return [self.dir / GREYSCALE_ICC, self.dir / GREYSCALE_RECORD,
+                self.greyscale_print_icc]
+
+    @property
+    def greyscale_print_icc(self) -> Path:
+        """What "Install Profile" installs for a black and white chart."""
+        return self.dir / GREYSCALE_PRINT_ICC
 
     def record_profile_build(self, info: dict) -> None:
         """Store how this run's profile was last built in ``meta.json``
@@ -3801,6 +3811,7 @@ class Run(I1ioTablePlace):
             "calibrated.icc",            # applycal output
             COLPROF_COMPARISON_NAME,     # colprof's profile beside the engine's
             GREYSCALE_ICC, GREYSCALE_RECORD,    # the black and white profile
+            GREYSCALE_PRINT_ICC,                # …and the one to install
         )
         for p in ([self.artefact(ext) for ext in stem_exts]
                   + [self.dir / n for n in role_named]):
@@ -5265,7 +5276,7 @@ class Project:
         ("profile", ("{stem}.icc", "{stem}.icm", "merged.ti3", "merged.icc",
                      "merged.icm", "calibrated.icc", "calibrated.icm",
                      COLPROF_COMPARISON_NAME, GREYSCALE_ICC, GREYSCALE_RECORD,
-                     *ANY_PROFILE,
+                     GREYSCALE_PRINT_ICC, *ANY_PROFILE,
                      "*.x3d.html", "x3dom.css", "x3dom.js")),
         ("refinement", ("preconditioning.ti3", "preconditioning.icc",
                         PRECONDITIONING_PROFILE)),
@@ -6773,7 +6784,8 @@ def peek_project(root: "Path | None") -> ProjectPeek:
             measurement=_any("*.ti3", skip=("preconditioning.ti3",)),
             profile=_any("*.icc", "*.icm", skip=("preconditioning.icc",
                                                  COLPROF_COMPARISON_NAME,
-                                                 GREYSCALE_ICC)),
+                                                 GREYSCALE_ICC,
+                                                 GREYSCALE_PRINT_ICC)),
             verifications=n_ver,
         )
 

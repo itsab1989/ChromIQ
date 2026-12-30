@@ -149,27 +149,39 @@ tones, with black fitted to the darkest black of the ink and paper.
   the note inside, or by its name together with the folder `To be printed`.
 * The profile is read only: no project is opened or changed.
 
-### Save ICC Profile… (4.3.139)
+### Install Profile (4.3.139)
 
 * A second way to print, for people whose driver keeps its black and white mode
-  while the picture program manages the colours: a button in the window after the
-  build, on Build Profile while the profile is valid, and under the settings in
-  "Prepare black and white pictures". Each with the same (i).
-* It asks where to save. Suggested is the project's own `exports/` folder (the
-  run's goes with its chart) and a name like that of the copies: project,
-  ChromIQ-BW, paper, tone, colour tone, the day of the build. Never into the
-  folder of a run or a calibration, where it could be taken for the colour
-  profile. Not installed by ChromIQ; the window afterwards says how to do it.
-* The file is another one than `greyscale.icc`: class RGB, ICC version 2, red,
-  green and blue always equal. With relative colorimetric and black point
-  compensation, or perceptual, it sends the greys of the corrected copy: at most
-  1.0 L* off for any tone and 0.2 on average (littleCMS and ColorSync,
-  `tests/test_bw_mode_icc_export.py`). Without black point compensation the
-  shadows are lost, and the texts say so. Colours become the grey of their
-  lightness. The preview shows the tint of the print. Inside it is called "Black
-  and white mode, not for colour printing", with paper, settings and date.
-* Either the profile or the corrected copies, never both: said in the window
-  after saving, in the (i) and in the help of the picture window.
+  while the picture program manages the colours: the program prints the original
+  picture through an installed profile. The corrected copies always work; the
+  profile only there. Either the one or the other, never both: said in the window
+  after the build, in the window after installing, in the (i) and in the help of
+  "Prepare black and white pictures".
+* The button stands in the window after the build and in the black and white box
+  on Build Profile, there while the profile is valid. It is never pressed by
+  ChromIQ. It goes through the same door as every Install button
+  (`ui.install_profile`, `workflow.profile_builder`), with the question about a
+  profile of the same name.
+* The file is `Black and white only.icc` in the run (`Run.greyscale_print_icc`),
+  written at the build, and again at every installation. It is another one than
+  `greyscale.icc`, which stays inside ChromIQ. No run has it as its colour profile,
+  and no project can have its name, because project names have no spaces.
+* Its name inside and as an installed file: "Black and white only", project,
+  paper, tone, colour tone; at most 80 letters, the longest part cut. Under another
+  file name, "Black and white only" is put before it inside. "Name the installed
+  copy after the description" has no influence. No date: after a new build the
+  usual question comes, and "Replace" puts the new one in place of the old one, as
+  with colour profiles. Until then programs use the old one; the (i) says so.
+* Class RGB, ICC version 2, red, green and blue always equal. With relative
+  colorimetric and black point compensation, or perceptual, it sends the greys of
+  the corrected copy: at most 1.0 L* off for any tone and 0.2 on average
+  (littleCMS and ColorSync, `tests/test_bw_mode_icc_export.py`). Without black
+  point compensation the shadows are lost, and the texts say so. Colours become the
+  grey of their lightness. The preview shows the tint of the print.
+* ChromIQ has no list of installed profiles. Somebody who picks the file by hand in
+  one of the file windows (soft proof, gamut, device link, pre-conditioning, Check &
+  Refine) gets what the file says: a printer that prints greys only. No project
+  changes by it.
 * Calculated, not printed. Which drivers allow it is known for three printers
   only, and the (i) names them.
 

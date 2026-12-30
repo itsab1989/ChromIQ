@@ -34,7 +34,6 @@ from core.i18n import decimal_text, tr
 from core.logger import get_logger
 from core.platform_paths import detect_display_profile
 from core.reveal_file import open_folder
-from ui import bw_icc
 from ui.dialogs import bw_mode_help
 from ui.dialogs.softproof_dialog import _PALETTES
 from ui.dialogs.tools_dialogs import (_initial_dir, _remember_dir,
@@ -206,7 +205,7 @@ class _Place(QWidget):
                            QSizePolicy.Policy.Expanding)
 
     def sizeHint(self) -> QSize:      # noqa: N802 (Qt override)
-        return QSize(self.wish, 450)
+        return QSize(self.wish, 420)
 
     def show_pictures(self, images, words=("", "")) -> None:
         self.images, self.words = list(images), words
@@ -388,10 +387,12 @@ class BwPicturesDialog(_ToolDialogBase):
         "That is the correction. Do not lighten or darken the copy by hand: "
         "that would undo the correction, and the print would no longer be "
         "right.\n\n"
-        "**Another way, without copies:** “Save ICC Profile…” saves a profile "
-        "that your picture program can use while it prints. It does not work "
-        "with every printer. Use either the profile or the corrected copies, "
-        "never both: the picture would be corrected twice.\n\n"
+        "**Another way, without copies:** “Install Profile” on the Build "
+        "Profile tab lets your picture program make the correction itself "
+        "while it prints. This works only where the printer driver still "
+        "offers its black and white mode then. The copies always work. Use one "
+        "way or the other, never both: the picture would be corrected "
+        "twice.\n\n"
         "Each copy has the size and the resolution of your picture, and the "
         "sRGB colour space inside. You choose its file type at the bottom of "
         "the window.")
@@ -535,11 +536,6 @@ class BwPicturesDialog(_ToolDialogBase):
         self._settings_box = WrappedText("", self, notice=True)
         self._settings_box.setTextFormat(Qt.TextFormat.RichText)
         left.addWidget(self._settings_box)
-        icc_row, self._icc_btn = bw_icc.button_row(self, self._save_icc,
-                                                   self._tip(
-            tr("Save ICC Profile"), bw_mode_help.icc_help()))
-        self._icc_btn.setStyleSheet(_COMPACT)
-        left.addLayout(icc_row)
         left.addSpacing(6)
 
         self._add_btn = QPushButton(tr("Add Pictures…"), self)
@@ -585,8 +581,13 @@ class BwPicturesDialog(_ToolDialogBase):
         self._bars = QBoxLayout(QBoxLayout.Direction.LeftToRight)
         self._bars.setSpacing(6)
         self._bars.addLayout(views, 1)
-        self._bars.addLayout(which)
-        which.addStretch(0)
+        # its own widget: that row keeps its place while its buttons are
+        # hidden, so the picture does not jump when they come
+        which.addStretch(1)
+        which.setContentsMargins(0, 0, 0, 0)
+        self._which_row = QWidget(self)
+        self._which_row.setLayout(which)
+        self._bars.addWidget(self._which_row)
         right.addLayout(self._bars)
         self._place = _Place(names, resolve_mode(
             self._settings.get("appearance", "auto")), self)
@@ -768,6 +769,8 @@ class BwPicturesDialog(_ToolDialogBase):
         # a wider left column (long words) must not make the window wider
         self._place.wish = max(520, 840 + 372 - self._side.width())
         self._place.updateGeometry()
+        self._which_row.setMinimumHeight(
+            self._which.button(0).sizeHint().height())
         edges = self._inner.contentsMargins()
         rows = self._rows.widget().layout()
 
@@ -944,7 +947,6 @@ class BwPicturesDialog(_ToolDialogBase):
         self._profile.setToolTip(self._profile.currentText())
         if self._save is None:
             self._said.setText(self._warning())
-        self._icc_btn.setEnabled(self._usable())
         self._show_seen()
         self._refresh()
 
@@ -1234,15 +1236,9 @@ class BwPicturesDialog(_ToolDialogBase):
             self._poll.stop()
 
     # ------------------------------------------------------------ saving
-    def _usable(self) -> bool:
-        bw = self._bw()
-        return bw is not None and not bw.stale
-
     def _can_run(self) -> bool:
-        return bool(self._usable() and self._list.count())
-
-    def _save_icc(self) -> None:
-        bw_icc.save_icc(self, self._bw().path.parent)
+        bw = self._bw()
+        return bool(bw is not None and not bw.stale and self._list.count())
 
     def _set_busy(self, busy: bool) -> None:
         super()._set_busy(busy)
@@ -1252,7 +1248,6 @@ class BwPicturesDialog(_ToolDialogBase):
         for w in (self._add_btn, self._profile, self._browse_folder,
                   self._own_folder, self._type, self._quality):
             w.setEnabled(not busy)
-        self._icc_btn.setEnabled(not busy and self._usable())
         self._beside.setCurrentWidget(self._busy_bar if busy else self._said)
         self._enable()
 
