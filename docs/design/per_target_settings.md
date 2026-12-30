@@ -192,7 +192,11 @@ bars show ("Pass 2 (UV light)") and what the small 1 means ("1 = pass 1
   at one right edge, so that their decimal points stand in a column; the " s"
   of the bold one stands outside it.
 * The sheet keeps the same small gap (10 pt) left and right in every state,
-  with and without bars, upright and turned.
+  with and without bars, upright and turned. The same gap stands on Create
+  Chart and Print Chart (`TiffPreview.GAP`, the one place; Sebastian,
+  2026-12-31): only the picture on screen, never the file or the print. The
+  turned sheet on Create Chart keeps its larger room for the names of the
+  edges; a picture to zoom into (soft proof) uses the whole area.
 
 #### ⏳ Awaiting confirmation: the strip reading times are bars (2026-12-29, 4.3.135)
 

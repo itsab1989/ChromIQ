@@ -11,9 +11,10 @@ from PyQt6.QtGui import QColor, QFontMetricsF, QPainter, QPen
 
 from core.i18n import tr
 from ui.strip_times_panel import StripTimesPanel, _mix
+from ui.tiff_preview import TiffPreview
 
 
-GAP = 10                    #: between the sheet and the preview's edges: left and right always, round a turned one
+GAP = TiffPreview.GAP       #: the same gap all round a turned sheet
 
 
 def fold(words: str, fm: QFontMetricsF, wide: float) -> "list[str]":
@@ -237,7 +238,6 @@ class BarsBeside(QObject):
         self._preview.page_painted.connect(self.follow)
         self._preview.pages_shown.connect(self.follow)          # (also: no page any more)
         view.changed.connect(self._turned)
-        self._preview.set_room(GAP, 0, GAP, 0)
 
     def _turned(self) -> None:
         self._tab._sync_pace_area_visible()

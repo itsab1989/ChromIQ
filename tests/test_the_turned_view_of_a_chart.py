@@ -122,6 +122,54 @@ def test_a_sheet_as_wide_as_the_preview_keeps_a_small_gap_left_and_right(window,
     fold.set_collapsed(False)
 
 
+def test_every_tab_leaves_the_same_gap_beside_a_wide_sheet(window, tmp_path):  # noqa: F811
+    """One rule, in the preview itself: Create Chart, Print Chart and Measure. The pointer finds what is drawn."""
+    from PIL import Image
+    from PyQt6.QtCore import QPoint, QRect
+    from ui.tiff_preview import TiffPreview
+    win = window("en")
+    wide, high = tmp_path / "wide.tif", tmp_path / "high.tif"
+    Image.new("RGB", (1600, 400), "white").save(wide, dpi=(200, 200))
+    Image.new("RGB", (400, 1600), "white").save(high, dpi=(200, 200))
+    shown = win.findChildren(TiffPreview)
+    assert {type(p.window()).__name__ for p in shown} == {type(win).__name__} and len(shown) == 3
+    tabs = [win._tab_chart, win._tab_print, win._tab_measure]
+    assert {id(t._preview) for t in tabs} == {id(p) for p in shown}
+    for t in tabs:
+        p = t._preview
+        p.load_tiff([wide])
+        p.set_stripe_rects([QRect(100, 50, 200, 300)])
+        for size in ((900, 672), (1280, 800)):
+            win.resize(*size)
+            p.resize(600, 500)
+            _settle(2)
+            p._repaint_label()
+            area, sheet = p._img_label, p._img_label.pixmap().deviceIndependentSize()
+            assert p._room[0] == p._room[2] == TiffPreview.GAP
+            assert abs((area.width() - sheet.width()) / 2 - TiffPreview.GAP) <= 1
+            s, x, y = p._paint_geom
+            left, _top = p._coord_mm_at(QPoint(round(x), round(y)))
+            right, _top = p._coord_mm_at(QPoint(round(x + 1600 * s), round(y)))
+            assert abs(left) < .5 and abs(right - 1600 * 25.4 / 200) < .5
+        # a sheet as high as the preview is drawn as large as without the gap
+        p.load_tiff([high])
+        _settle(2)
+        p._repaint_label()
+        was = p._img_label.pixmap().toImage()
+        assert p.set_room()
+        assert p._img_label.pixmap().toImage() == was
+        p.set_room(*p.AT_REST)
+
+
+def test_a_picture_to_zoom_into_has_the_whole_area(qapp):
+    from ui.tiff_preview import TiffPreview
+    p = TiffPreview()
+    assert p._room == TiffPreview.AT_REST
+    p.set_interactive(True)
+    assert p._room == (0, 0, 0, 0) and p._virtual_label_size() == p._img_label.size()
+    p.deleteLater()
+
+
 def test_the_turned_sheet_stands_in_the_middle_with_its_bars_or_without(window, monkeypatch, tmp_path):  # noqa: F811
     """At every paint, not only at the end: hidden bars leave no place behind, and with bars both stand in the middle."""
     from PyQt6.QtCore import QEvent, QObject
@@ -221,7 +269,7 @@ def test_create_chart_names_the_edges_while_it_is_turned(create):
     t, p, view = create, create._preview, create._turned_view
     note = t._margin_panel._turned_note
     before = _sheet(p)
-    assert view.button.isVisible() and note.isHidden() and view.names.isHidden() and p._room == (0, 0, 0, 0)
+    assert view.button.isVisible() and note.isHidden() and view.names.isHidden() and p._room == p.AT_REST
     QTest.mouseClick(view.button, Qt.MouseButton.LeftButton)
     _settle(2)
     assert not note.isHidden() and view.names.isVisible()

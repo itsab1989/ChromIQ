@@ -34,7 +34,7 @@ class EdgeNames(QWidget):
 
     def follow(self) -> None:
         p, turned = self._view.preview, self._view.is_turned()
-        if p.set_room(*((ROOM,) * 4 if turned else (0,) * 4)):
+        if p.set_room(*((ROOM,) * 4 if turned else p.AT_REST)):
             return                                          # it painted again, and that came back here
         self._panel.set_page_turned(turned)
         self.setVisible(turned)

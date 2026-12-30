@@ -2376,6 +2376,7 @@ class TiffPreview(QWidget):
         # keep their default (visible + enabled) look on a freshly-opened tab
         # until the first load/clear, so they appear active with no file loaded.
         self._update_nav()
+        self.set_room(*self.AT_REST)
 
     # ------------------------------------------------------------------
     def set_appearance(self, mode: str) -> None:
@@ -3397,6 +3398,7 @@ class TiffPreview(QWidget):
     def set_interactive(self, on: bool) -> None:
         """Enable wheel-zoom + drag-pan + keyboard zoom/pan on the image."""
         self._interactive = on
+        self.set_room(*((0, 0, 0, 0) if on else self.AT_REST))      # a picture to zoom into has the whole area
         if on:
             self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
             self._img_label.setMouseTracking(True)
@@ -3417,6 +3419,10 @@ class TiffPreview(QWidget):
         self._rotation_rule = rule
         self.refresh_view_rotation()
 
+    #: The free room between a sheet and the picture area's left and right edge: one rule for every tab that shows a
+    #: chart, so that a wide sheet never touches both sides (the owner, 2026-12-31).
+    GAP = 10
+    AT_REST = (GAP, 0, GAP, 0)
     #: Room (left, top, right, bottom) that the page leaves free in the picture area.
     _room = (0, 0, 0, 0)
     FRAME_LINE = (0, 1, 1, 1)       #: the frame's own line (`_apply_mode_styles`), always left free
