@@ -24,7 +24,8 @@ import shutil
 import time
 from pathlib import Path
 
-from core.file_manager import FileManager, Project, Run
+from core.file_manager import (FileManager, Project, Run,
+                               refuse_a_locked_file)
 from core.logger import get_logger
 from workflow.overhang import writes_chart_pages
 
@@ -139,6 +140,7 @@ def archive_run_for_replace(run: Run, *, verification: bool) -> "Path | None":
         # …and the i1iO table's session folders of that chart (review 12,
         # M-2): they go with the chart they read, into the same archive
         paths += run.verification_chart().i1io_table_sessions_for_a_new_chart()
+        refuse_a_locked_file(paths)     # before the first one has moved
         return run.archive_to_old(paths, into=run.verifications_old_dir)
     # `run.artefact`, NOT an f-string. A Replace archives what it displaces and
     # then the new chart is written beside it — so a chain this list cannot see
@@ -159,7 +161,9 @@ def archive_run_for_replace(run: Run, *, verification: bool) -> "Path | None":
         if run.dir.exists() else []
     # dict.fromkeys: `profile_icc` IS the `.icm` on a Windows-built run, and
     # the same file archived twice fails the second move.
-    return run.archive_to_old([p for p in dict.fromkeys(paths) if p.exists()])
+    paths = [p for p in dict.fromkeys(paths) if p.exists()]
+    refuse_a_locked_file(paths)         # before the first one has moved
+    return run.archive_to_old(paths)
 
 
 @writes_chart_pages

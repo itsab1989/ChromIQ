@@ -100,3 +100,100 @@ def test_a_locked_page_refuses_the_build_and_is_named(place):
     stash = reset()
     assert stash is not None and not page.exists()
     shutil.rmtree(stash)
+
+
+needs_locks = pytest.mark.skipif(not hasattr(os, "chflags"),
+                                 reason="a lock of the Finder")
+
+
+@pytest.fixture
+def lock():
+    done = []
+
+    def do(p):
+        os.chflags(p, stat.UF_IMMUTABLE)
+        done.append(p)
+    yield do
+    for p in done:
+        for q in p.parent.rglob("*"):
+            os.chflags(q, 0)
+        if p.exists():
+            os.chflags(p, 0)
+
+
+@needs_locks
+@pytest.mark.parametrize("what", ["_02.tif", ".ti3"])
+def test_a_measured_chart_with_a_locked_file_is_refused_too(place, lock, what):
+    """The branch that keeps a measured calibration asked nothing: the locked
+    page stayed beside the new ones, and a second locked copy lay in old/."""
+    _proj, at, ti2, reset = place
+    (at.dir / f"{ti2.stem}.ti3").write_text("measured", encoding="utf-8")
+    before = files(at)
+    lock(at.dir / f"{ti2.stem}{what}")
+    with pytest.raises(LockedChartFile) as e:
+        reset()
+    assert f"{ti2.stem}{what}" in e.value.strerror
+    assert files(at) == before
+
+
+@needs_locks
+def test_a_locked_file_of_the_persons_own_refuses_nothing(place, lock):
+    _proj, at, ti2, reset = place
+    (at.dir / f"{ti2.stem}.ti3").write_text("measured", encoding="utf-8")
+    note = at.dir / "my note.txt"
+    note.write_text("mine", encoding="utf-8")
+    lock(note)
+    reset()
+    assert note.read_text(encoding="utf-8") == "mine"
+    assert [p for p in at.dir.rglob("my note*")] == [note]
+    assert not ti2.exists()
+
+
+@needs_locks
+@pytest.mark.parametrize("verification", [False, True])
+def test_a_replace_with_a_locked_page_moves_nothing(tmp_path, lock,
+                                                    verification):
+    from workflow.chart_import import archive_run_for_replace
+    run = Project.create(tmp_path / "Proj", "Proj").current_run()
+    folder, stem = ((run.verifications_dir, run.verify_stem) if verification
+                    else (run.dir, run.stem))
+    folder.mkdir(exist_ok=True)
+    for tail in (".ti1", ".ti2", "_01.tif", "_02.tif"):
+        (folder / (stem + tail)).write_text("old", encoding="utf-8")
+    before = files(run)
+    lock(folder / f"{stem}_01.tif")
+    with pytest.raises(LockedChartFile):
+        archive_run_for_replace(run, verification=verification)
+    assert files(run) == before
+
+
+@needs_locks
+def test_a_verification_build_asks_its_own_chart_first(lock, tmp_path, qapp,
+                                                       monkeypatch):
+    """The new chart is laid out in the run's folder and filed afterwards, so
+    the locked page was met when it was too late to refuse."""
+    from tests.test_import_measurement_module import _env
+    import ui.tabs.tab_chart as TC
+    s, fm, ctl = _env(tmp_path)
+    run = fm.project().current_run()
+    run.verifications_dir.mkdir(exist_ok=True)
+    for tail in (".ti2", "_01.tif"):
+        (run.verifications_dir / (run.verify_stem + tail)).write_text(
+            "old", encoding="utf-8")
+    page = run.verifications_dir / f"{run.verify_stem}_01.tif"
+    lock(page)
+    said = []
+
+    class Tab:
+        _verify_profiling_backup = None
+        _is_verification_target = staticmethod(lambda: True)
+        _current_run_dir_or_none = staticmethod(lambda: run.dir)
+        _discard_profiling_backup = staticmethod(lambda: None)
+        _snapshot_profiling_chart = staticmethod(
+            lambda: pytest.fail("went on to the build"))
+
+        def _the_chart_build_could_not_start(self, exc, *, quiet=False):
+            said.append((exc, quiet))
+    assert TC.TabChart._arm_verification_snapshot(Tab(), quiet=True) is False
+    assert isinstance(said[0][0], LockedChartFile) and said[0][1] is True
+    assert page.name in said[0][0].strerror

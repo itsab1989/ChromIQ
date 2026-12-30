@@ -1713,6 +1713,27 @@ class LockedChartFile(PermissionError):
     to be told."""
 
 
+def refuse_a_locked_file(paths: "Iterable[Path]") -> None:
+    """Raise :class:`LockedChartFile` when one of *paths* is locked. To be
+    asked before anything of a chart is moved.
+
+    A LOCKED FILE WAS COPIED ASIDE AND STAYED WHERE IT WAS (4.3.139): the old
+    page then lay beside the pages of the new chart as if it were one of
+    them, and the build counted as a success."""
+    locked = locked_file(paths)
+    if locked is None:
+        return
+    from core.i18n import tr
+    from core.platform_paths import file_manager_name
+    raise LockedChartFile(errno.EPERM, tr(
+        "The file “{file}” belongs to the chart that is here now, and it "
+        "is locked. ChromIQ cannot replace it, so the new chart was not "
+        "made and nothing was changed.\n\nTo unlock the file, select it in "
+        "{manager}, choose File > Get Info and untick “Locked”. Then try "
+        "again.").format(file=locked.name, manager=file_manager_name()),
+        str(locked))
+
+
 def stash_chart(folder: Path, items: "Iterable[Path]") -> "Path | None":
     """Set *items* aside in a new stash in *folder*, all or none (4.3.136).
 
@@ -1722,19 +1743,7 @@ def stash_chart(folder: Path, items: "Iterable[Path]") -> "Path | None":
     items = [p for p in items if p.exists()]
     if not items:
         return None
-    # A LOCKED FILE WAS COPIED ASIDE AND STAYED WHERE IT WAS (4.3.139): the old
-    # page then lay beside the pages of the new chart as if it were one of
-    # them, and the build counted as a success. Refused before anything moves.
-    locked = locked_file(items)
-    if locked is not None:
-        from core.i18n import tr
-        from core.platform_paths import file_manager_name
-        raise LockedChartFile(errno.EPERM, tr(
-            "The file “{file}” belongs to the chart that is here now, and it "
-            "is locked. ChromIQ cannot replace it, so the new chart was not "
-            "made and nothing was changed.\n\nTo unlock the file, select it in "
-            "{manager}, choose File > Get Info and untick “Locked”. Then try "
-            "again.").format(file=locked.name, manager=file_manager_name()), str(locked))
+    refuse_a_locked_file(items)
     stash = make_chart_stash(folder)
     if stash is None:
         raise PermissionError(errno.EACCES, os.strerror(errno.EACCES),
@@ -1852,9 +1861,14 @@ def settle_chart_stash(folder: Path, stash: "Path | None", *, built: bool,
     is opened. What lies in *folder* then is the old chart's own files or what
     the person made since, so nothing is taken and nothing is replaced.
     """
-    if stash is None or not Path(stash).is_dir():
+    if stash is None:
         return None
     stash = Path(stash)
+    if not stash.is_dir():
+        # (the project was moved during the build: at its new place the copy
+        # must not look as if a running build still needed it)
+        let_go(stash)
+        return None
     # AN EMPTY STASH REPRESENTS NOTHING, AND MUST THEREFORE TAKE NOTHING.
     #
     # The sweep below removes every chart file that is not in the stash, on the
@@ -1879,6 +1893,7 @@ def settle_chart_stash(folder: Path, stash: "Path | None", *, built: bool,
             return None
     except OSError as exc:
         log.warning("Could not read the chart stash %s: %s", stash, exc)
+        let_go(stash)
         return None
     if not built:
         # SWEEP WHAT THE FAILED BUILD LEFT, not just the names we are about to
@@ -2777,6 +2792,11 @@ class Calibration(I1ioTablePlace):
         if self.exports_dir.is_dir():
             chart.append(self.exports_dir)
             everything_but_results.append(self.exports_dir)
+        # before anything is moved or marked, on both branches
+        refuse_a_locked_file([*chart, *results])
+        # (what is locked now is the person's own: it stays where it is)
+        everything_but_results = [p for p in everything_but_results
+                                  if locked_file([p]) is None]
         # THE i1iO TABLE'S SESSION FOLDERS GO WITH THE CHART THEY READ (round A):
         # left here, the next START would offer an interrupted session of the
         # old chart for completion into the new one. Set aside, never dropped,
@@ -3467,6 +3487,14 @@ class Run(I1ioTablePlace):
                         vexp / nfc(f.name).replace(nfc(old), nfc(new), 1)))
         return moved_ti2
 
+    def verify_chart_files(self) -> "list[Path]":
+        """The files of the verification chart that is here now, with its
+        exports: what a new one moves to ``verifications/old/``."""
+        return [p for d in (self.verifications_dir,
+                            self.verifications_dir / EXPORTS_DIRNAME)
+                if d.is_dir()
+                for p in stem_files(d, self.verify_stem, "*") if p.is_file()]
+
     def _clear_verify_chart_files(self) -> None:
         """**Archive** the shared verification CHART files at the
         ``verifications/`` root (``<verify_stem>.*`` + ``<verify_stem>_NN.tif``
@@ -3482,12 +3510,7 @@ class Run(I1ioTablePlace):
         vdir = self.verifications_dir
         if not vdir.exists():
             return
-        stem = self.verify_stem
-        targets = [p for p in stem_files(vdir, stem, "*") if p.is_file()]
-        vexp = vdir / EXPORTS_DIRNAME
-        if vexp.is_dir():
-            targets += [f for f in stem_files(vexp, stem, "*")
-                        if f.is_file()]
+        targets = self.verify_chart_files()
         # …AND THE i1iO TABLE'S SESSION FOLDERS OF THAT CHART (round A): their
         # readings belong to the chart being replaced, as for a run's chart.
         # Also when the chart's files were archived first (review 12, M-2: a
@@ -3702,6 +3725,11 @@ class Run(I1ioTablePlace):
         belong in ``old/``, or it stops being readable — and a run with nothing
         to lose must not spawn an ``old/`` folder at all. A stash costs neither.
         """
+        # The measurement and the profiles are moved after the chart; a locked
+        # one must be refused before that.
+        if stash and not keep_results:
+            refuse_a_locked_file([*self._finished_results(), self.reads_dir,
+                                  self.i1io_pages_dir])
         # exports/ goes with the chart it describes, and comes back with it:
         # the order file of the turned i1Profiler export (review 4.3.17 r2,
         # SF-1) is not rebuilt with the option off. Before anything else

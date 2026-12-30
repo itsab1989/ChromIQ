@@ -230,7 +230,8 @@ middle, so `Project.load` puts back what is there and removes nothing from the
 folder. `.in-use` is kept locked by the ChromIQ that builds, so a second one
 that opens the project leaves the folder alone; the system drops the lock when
 a process ends, so what a crash left is settled at the next start as before. On
-a disk that cannot lock files the second ChromIQ cannot know. The copy of the
+a disk that cannot lock files the second ChromIQ cannot know. A project moved
+while a build runs is settled when it is opened at its new place. The copy of the
 profiling chart (`.profiling-chart-*`) is locked the same way.
 
 `chart_files()` is defined by subtraction (live, minus results) so a sidecar

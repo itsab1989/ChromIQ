@@ -280,6 +280,7 @@ def put_back(aside: Path, place: Path) -> "KeptFiles | None":
                        key=lambda p: (p.suffix.lower() == ".ti2",
                                       _is_folder(p), p.name))
     except OSError as exc:
+        let_go(aside)
         return KeptFiles(aside, place, [], exc)
     if not any(_holds_a_file(p) for p in items):
         let_go(aside)

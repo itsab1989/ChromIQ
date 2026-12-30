@@ -24427,7 +24427,10 @@ class TabChart(QWidget):
             if dest == "into_replace":
                 # #130 §5a/§5b: a Replace archives what it displaces — the same
                 # rule, and the same helper, as a Print/Measure chart import.
-                self._archive_run_for_replace()
+                if not self._archive_run_for_replace():
+                    self._preset_ti1_path = None
+                    self._abandon_ti1_load()
+                    return
         # "Replace only the chart" (#130, Knut 2026-07-27): the run keeps its
         # measurement and profile, and — when the patch set brought its settings
         # file along — the sheet is laid out exactly as that file describes,
@@ -28691,10 +28694,12 @@ class TabChart(QWidget):
         kept = None
         try:
             # into the run it was copied in, whichever is current by now
-            from core.keep_files import put_back
+            from core.keep_files import let_go, put_back
             if aside.is_dir():
                 kept = put_back(aside, aside.parent)
             # AN i1iSis CHART MEASURES THROUGH ITS .txf (a Beta): written
+            else:       # the project was moved during the build
+                let_go(aside)
             # again if the chart that comes back has none
             # (`workflow.isis.export`). Only for an i1iSis chart, while on.
             from core.file_manager import Run
@@ -29070,22 +29075,29 @@ class TabChart(QWidget):
         except OSError:                     # unreadable path — assume different
             return False
 
-    def _archive_run_for_replace(self) -> None:
+    def _archive_run_for_replace(self) -> bool:
         """Move everything a Replace displaces in the current run to
         ``runs/runN/old/<timestamp>/`` (#130 §5a/§5b) — the run's chart,
         measurement, printer profile, reports and verifications for a Profiling
         build; the verification chart and all dated verifications for a
         Verification build. Never deletes; shares the helper the Print/Measure
-        chart import uses, so both Replace paths behave identically."""
+        chart import uses, so both Replace paths behave identically.
+
+        False when a file is locked: nothing has moved, and that was said."""
+        from core.file_manager import LockedChartFile
         from workflow.chart_import import archive_run_for_replace
         try:
             run = self._file_mgr.project().current_run()
             archive_run_for_replace(
                 run, verification=self._is_verification_target())
         except Exception:      # noqa: BLE001 — never block a build on this
+        except LockedChartFile as exc:
+            self._the_chart_build_could_not_start(exc)
+            return False
             log.warning("Could not archive the run before a Replace build",
                         exc_info=True)
 
+        return True
     def rebuild_verification_pages(self) -> bool:
         """Redraw the printable pages of the chart that was just restored, for
         **any of the three targets** — a profile run, a verification, or the
@@ -29290,6 +29302,17 @@ class TabChart(QWidget):
                                 None) == run_dir:
                 return True
             self._discard_profiling_backup()
+            # The chart is filed into verifications/ after the build, where
+            # nothing can be refused any more: its files are asked now.
+            from core.file_manager import (LockedChartFile, Run,
+                                           refuse_a_locked_file)
+            try:
+                if run_dir is not None:
+                    refuse_a_locked_file(
+                        Run.for_dir(run_dir).verify_chart_files())
+            except LockedChartFile as exc:
+                self._the_chart_build_could_not_start(exc, quiet=quiet)
+                return False
             try:
                 self._verify_profiling_backup = \
                     self._snapshot_profiling_chart()

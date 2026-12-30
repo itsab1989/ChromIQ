@@ -129,3 +129,35 @@ def test_nothing_stays_locked_after_a_build(tmp_path):
         run.settle_chart_stash(stash, built=built)
         assert KF.put_back(aside, run.dir) is None
         assert not KF._HELD
+
+
+@pytest.mark.parametrize("built", [True, False])
+@pytest.mark.parametrize("kind", ["run", "calibration"])
+def test_a_project_moved_during_the_build_is_repaired(tmp_path, kind, built):
+    """The folder was gone when the build ended, so the lock stayed with this
+    process: the project opened at its new place without its chart, until
+    ChromIQ was started again."""
+    proj = Project.create(tmp_path / "Proj", "Proj")
+    at = proj.current_run() if kind == "run" else proj.calibration
+    at.dir.mkdir(exist_ok=True)
+    at.chart_ti2.write_text("old", encoding="utf-8")
+    stash = at.reset_chart_artefacts(stash=True) if kind == "run" \
+        else at.reset(stash=True).stash
+    ti2 = at.chart_ti2
+    moved = tmp_path / "Moved"
+    proj.root.rename(moved)
+    at.settle_chart_stash(stash, built=built)
+    assert not KF._HELD
+    Project.load(moved)
+    assert (moved / ti2.relative_to(proj.root)).read_text(
+        encoding="utf-8") == "old"
+
+
+def test_a_copy_that_is_gone_is_let_go(tmp_path):
+    proj = Project.create(tmp_path / "Proj", "Proj")
+    run = proj.current_run()
+    run.chart_ti2.write_text("old", encoding="utf-8")
+    aside = copy_profiling_aside(run.dir, [run.chart_ti2])
+    proj.root.rename(tmp_path / "Moved")
+    KF.put_back(aside, run.dir)
+    assert not KF._HELD
