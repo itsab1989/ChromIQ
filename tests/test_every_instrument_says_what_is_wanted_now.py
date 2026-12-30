@@ -308,6 +308,40 @@ def test_no_text_is_cut_in_any_language(qapp, lang):
         set_language("en")
 
 
+@pytest.mark.parametrize("form", ["normal", "low", "large"])
+@pytest.mark.parametrize("lang", LANGS)
+def test_the_drawn_box_cuts_nothing(qapp, lang, form, monkeypatch):
+    """The box as it is drawn: on screen a Japanese line was cut in the large form (no spaces, so it was never broken)
+    and a German one in the middle of a sentence (a part of a pixel too wide, 2026-12-30)."""
+    from ui import reading_card as C
+    cut, real = [], C.shown
+
+    def looked_at(text, font, room):
+        got = real(text, font, room)
+        if "…" in got[1]:
+            cut.append((text, got[1]))
+        return got
+    monkeypatch.setattr(C, "shown", looked_at)
+    card = C.ReadingCard()
+    set_language(lang)
+    try:
+        slide, press = R.starts_it("i1pro", False), R.starts_it("cr30", True)
+        wanted = [R.say_want(R.Want("strip", "AB", page=2, pages=13, passes=n), slide) for n in (0, 1, 2)]
+        wanted.append(R.say_want(R.Want("patch", "AB12", page=2, pages=13, colour=(9, 9, 9)), press))
+        read = (R.strip_read("AB", "failed"), R.patch_read("AB12", True, (1, 2, 3), (1, 2, 3)))
+        for width in (548, 541):
+            card.fit(form == "low", form == "large", False, 0)
+            card.resize(width, 400 if form == "large" else card.height())
+            for now in wanted:
+                for last in read:
+                    card.say(now, last)
+                    card.grab()
+    finally:
+        set_language("en")
+        card.deleteLater()
+    assert not cut, cut
+
+
 # ---- a route of its own is found --------------------------------------------------------------
 def test_who_starts_a_measurement_says_what_it_wants():
     """Whoever emits `measurement_active(True)` says something, or is on this list with its reason."""

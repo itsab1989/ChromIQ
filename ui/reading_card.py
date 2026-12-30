@@ -6,6 +6,7 @@ only the person makes it larger, with the icon (`size_wanted`), to read it from 
 """
 from __future__ import annotations
 
+import re
 from collections import namedtuple
 
 from PyQt6.QtCore import QPointF, QRect, QRectF, Qt, pyqtSignal
@@ -169,9 +170,8 @@ class ReadingCard(QWidget):
 
     def _text(self, p, x, middle, text, font, room) -> float:
         """*text* with its capitals centred on *middle*, a little smaller where it does not fit; answers its end."""
-        font = fitted(text, font, room)
+        font, text = shown(text, font, room)
         fm = QFontMetrics(font)
-        text = fm.elidedText(text, Qt.TextElideMode.ElideRight, max(10, int(room)))
         p.setFont(font)
         p.drawText(QPointF(x, middle + fm.capHeight() / 2), text)
         return x + fm.horizontalAdvance(text)
@@ -206,6 +206,8 @@ class ReadingCard(QWidget):
         f = _f(s.letter, True)
         while QFontMetrics(f).horizontalAdvance(n.label) > self.width() * .5 and f.pixelSize() > 20:
             f.setPixelSize(f.pixelSize() - 4)
+        while self.large and f.pixelSize() > NORMAL.letter and not self._words_fit(f, s):
+            f.setPixelSize(f.pixelSize() - 4)
         cap = QFontMetrics(f).capHeight()
         y = (s.top - above - s.gap - cap) / 2
         p.setPen(self.dim)
@@ -214,7 +216,7 @@ class ReadingCard(QWidget):
         p.setPen(self.ink)
         # (the letter's own left edge on the line of the words above it)
         end = self._text(p, LEFT - QFontMetrics(f).leftBearing(n.label[0]), mid, n.label, f, self.width())
-        x = end + max(22, s.letter * .26)
+        x = end + max(22, f.pixelSize() * .26)
         if n.colour:
             self._swatch(p, QRectF(x, mid - s.swatch / 2, s.swatch, s.swatch), n.colour)
             x += s.swatch + 12
@@ -228,9 +230,29 @@ class ReadingCard(QWidget):
         self._text(p, x, mid - step, n.lines[0], _f(s.kick if quiet else s.first, not quiet), room)
         if two:
             p.setPen(self.dim)
-            f = _f(max(12, int(s.first * .78)))
-            for i, row in enumerate(rows_of(n.lines[1], f, room, 2 if self.large else 1)):
+            f, rows = self._second(n.lines[1], s, room)
+            for i, row in enumerate(rows):
                 self._text(p, x, mid + step + i * f.pixelSize() * 1.25, row, f, room)
+
+    def _second(self, text, s, room) -> tuple:
+        """The second line beside the letter: on one line, a little smaller if need be, or on two where two have room."""
+        px = max(12, int(s.first * .78))
+        for most in ((2,) if self.large else (1,) if self.low else (1, 2)):
+            for size in range(px, 10, -1):
+                if len(rows_of(text, _f(size), room, 99)) <= most:
+                    return _f(size), rows_of(text, _f(size), room, most)
+        return _f(11), rows_of(text, _f(11), room, most)
+
+    def _words_fit(self, letter, s) -> bool:
+        """Is there room beside the large *letter* for the words, in a size that reads from a distance?"""
+        n = self.now
+        room = (self.width() - LEFT - RIGHT - QFontMetrics(letter).horizontalAdvance(n.label)
+                - max(22, letter.pixelSize() * .26) - (s.swatch + 12 if n.colour else 0)
+                - (2 * (s.round + 6) + 8 if n.passes else 0))
+        first = _f(max(16, (s.kick if n.colour else s.first) * .7), not n.colour)
+        second = _f(max(13, s.first * .78 * .7))
+        return all(QFontMetrics(first).horizontalAdvance(x) <= room for x in n.lines[:1]) and all(
+            len(rows_of(x, second, room, 99)) <= 2 for x in n.lines[1:2])
 
     def _rounds(self, p, x, mid, wanted, d) -> float:
         """Two rounds: the pass that is done has a tick, the wanted one is filled."""
@@ -321,14 +343,34 @@ def fitted(text: str, font: QFont, room: float) -> QFont:
     return font
 
 
+def shown(text: str, font: QFont, room: float) -> tuple:
+    """How one line is drawn: its font, and the text, cut with a sign only where nothing smaller fits."""
+    font = fitted(text, font, room)
+    fm = QFontMetrics(font)
+    # (a line that was broken to fit may be a part of a pixel wider than whole pixels allow)
+    if fm.horizontalAdvance(text) > room + 1:
+        text = fm.elidedText(text, Qt.TextElideMode.ElideRight, max(10, int(room)))
+    return font, text
+
+
+#: Chinese and Japanese have no spaces: a line may break after any sign, but none begins with one of `_NEVER_FIRST`.
+_WIDE = "[\u3041-\u30ff\u3400-\u9fff]"
+_NEVER_FIRST = "[、。，：；？！」』”）ーゃゅょっャュョッ]"
+_PIECES = re.compile(rf"\s+|{_WIDE}{_NEVER_FIRST}*|(?:(?!{_WIDE})\S)+")
+
+
 def rows_of(text: str, font: QFont, room: float, most: int) -> list:
-    fm, out, line = QFontMetrics(font), [], ""
-    for word in text.split():
-        if line and fm.horizontalAdvance(f"{line} {word}") > room:
+    fm, out, line, gap = QFontMetrics(font), [], "", ""
+    for piece in _PIECES.findall(text):
+        if piece.isspace():
+            gap = " "
+            continue
+        if line and fm.horizontalAdvance(line + gap + piece) > room:
             out.append(line)
-            line = word
+            line = piece
         else:
-            line = f"{line} {word}".strip()
+            line = (line + gap + piece).strip()
+        gap = ""
     out.append(line)
     if len(out) > most:                     # never cut in the middle without a sign
         out[most - 1] = fm.elidedText(" ".join(out[most - 1:]), Qt.TextElideMode.ElideRight, int(room))
