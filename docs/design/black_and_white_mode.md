@@ -100,9 +100,11 @@ tones, with black fitted to the darkest black of the ink and paper.
   When that one is out of date, not built yet or gone, nothing is selected, the
   yellow box says why and what to do, and nothing can be saved until the person
   has chosen. Never used before: the only one there is, and with several none.
-* It can be made narrower than it opens, down to 1075 to 1186 points by
-  language (605 to 650 in height, and the title bar). Where that is too narrow
-  for one row, "Save in" and "File type" stand in two.
+* It can be made smaller than it opens. Where it is too narrow for one row,
+  "Save in" and "File type" stand in two, and below that the buttons above the
+  picture. Where the rows still have no room (a small or strongly enlarged
+  screen), everything between the title and the buttons scrolls; "Save Corrected
+  Copies" is always in sight (4.3.139). It never opens wider than the screen.
 * Left: the profile, the settings to print with, and the list of pictures.
   Right: one picture place that keeps its size and place whatever it shows.
   "Side by side" shows your picture, the black and white version (only of a
@@ -147,11 +149,34 @@ tones, with black fitted to the darkest black of the ink and paper.
   the note inside, or by its name together with the folder `To be printed`.
 * The profile is read only: no project is opened or changed.
 
+### Save ICC Profile… (4.3.139)
+
+* A second way to print, for people whose driver keeps its black and white mode
+  while the picture program manages the colours: a button in the window after the
+  build, on Build Profile while the profile is valid, and under the settings in
+  "Prepare black and white pictures". Each with the same (i).
+* It asks where to save. Suggested is the project's own `exports/` folder (the
+  run's goes with its chart) and a name like that of the copies: project,
+  ChromIQ-BW, paper, tone, colour tone, the day of the build. Never into the
+  folder of a run or a calibration, where it could be taken for the colour
+  profile. Not installed by ChromIQ; the window afterwards says how to do it.
+* The file is another one than `greyscale.icc`: class RGB, ICC version 2, red,
+  green and blue always equal. With relative colorimetric and black point
+  compensation, or perceptual, it sends the greys of the corrected copy: at most
+  1.0 L* off for any tone and 0.2 on average (littleCMS and ColorSync,
+  `tests/test_bw_mode_icc_export.py`). Without black point compensation the
+  shadows are lost, and the texts say so. Colours become the grey of their
+  lightness. The preview shows the tint of the print. Inside it is called "Black
+  and white mode, not for colour printing", with paper, settings and date.
+* Either the profile or the corrected copies, never both: said in the window
+  after saving, in the (i) and in the help of the picture window.
+* Calculated, not printed. Which drivers allow it is known for three printers
+  only, and the (i) names them.
+
 ### The words
 
 One name for the result everywhere: "black and white profile". One name for the
-output: "corrected copy". The sentences that say the profile is not installed
-are together in `ui/dialogs/bw_mode_help.py`. All messages are in §M-PROPOSED of
+output: "corrected copy". The sentences on how the profile is used are together in `ui/dialogs/bw_mode_help.py`. All messages are in §M-PROPOSED of
 `unified_measurement_management.md` (M-BW-*).
 
 ### Open questions

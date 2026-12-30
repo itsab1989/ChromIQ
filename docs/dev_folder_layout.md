@@ -38,7 +38,9 @@ path construction are owned by `core/file_manager.py` via three classes:
           <target-name>-cal.ti1 / .ti2 / .channels.json / _NN.tif
           exports/                   # …and its hand-off sidecars
     meta.json
-  exports/                           # Tools-menu exports (project-wide)
+  exports/                           # Tools-menu exports (project-wide), and
+                                     # the ICC profile of the black and white
+                                     # mode (Beta), when saved there
     <target-name>-i1profiler.txt
     <target-name>-i1profiler.pxf
   To be printed/                     # black and white mode Beta (4.3.138): the

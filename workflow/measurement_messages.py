@@ -8071,6 +8071,31 @@ M_BW_COPY_NOT_SAVED = _m(
     'ChromIQ could not write into this folder:\n\n{folder}\n\n{error}\n\nYour own pictures are untouched. Check that the disk is connected and has free space, or choose another folder, then click Save Corrected Copies again.',
     approved=False)
 
+#: The ``{install}`` of M-BW-ICC-SAVED: how a profile is installed by hand.
+_BW_ICC_INSTALL_MAC = "Install the profile: in the Finder, choose Go > Go to Folder, type ~/Library/ColorSync/Profiles and copy the file into that folder."
+_BW_ICC_INSTALL_WINDOWS = "Install the profile: click the file with the right mouse button and choose “Install Profile”."
+_BW_ICC_INSTALL_LINUX = "Install the profile: copy the file into the folder .local/share/icc in your home folder, or add it in the colour settings of your system."
+#: The ``{reason}`` of M-BW-ICC-NOT-SAVED.
+_BW_ICC_WHY_IN_A_RUN = "This folder belongs to a run of a project. ChromIQ keeps its own files there and could take this one for the run's colour profile. Choose another folder."
+_BW_ICC_WHY_NOT_WRITTEN = "ChromIQ could not write into this folder:\n\n{folder}\n\n{error}\n\nCheck that the disk is connected and has free space, or choose another folder."
+
+M_BW_ICC_SAVED = _m(
+    "M-BW-ICC-SAVED",
+    "The ICC profile is saved",
+    "{file}\n\n"
+    "1. {install} Then start your picture program again.\n\n"
+    "2. Open your original picture, not a corrected copy. A copy is corrected already, and with this profile it would be corrected twice.\n\n"
+    "3. In the print window of the program, let the program manage the colours and choose this profile, “Relative colorimetric” and “Black point compensation”. Without black point compensation the shadows turn solid black.\n\n"
+    "4. Now open the printer's own settings. Can you still choose the black and white mode, and does it stay on? Then print with the same paper and settings as the chart. If not, this way does not work with your printer: use the corrected copies.\n\n"
+    "This way has not been tested on paper yet, so start with a small print.",
+    approved=False)
+
+M_BW_ICC_NOT_SAVED = _m(
+    "M-BW-ICC-NOT-SAVED",
+    "The ICC profile was not saved",
+    "{reason}",
+    approved=False)
+
 #: The one sentence M-PROJECT-EXISTS uses to say what is already in there. It
 #: is a FRAGMENT of that message rather than a message of its own, and every
 #: form it can take is written out in §M-PROPOSED so a reviewer sees all of
@@ -21500,6 +21525,7 @@ CATALOGUE = {m.id: m for m in (
     M_BW_CHART_NO_CALIBRATION, M_BW_PRINT, M_BW_STANDS_OUT,
     M_BW_NOT_BUILT, M_BW_NOT_SAVED, M_BW_NOT_CHECKED, M_BW_NO_VERIFICATION,
     M_BW_NO_PROFILE, M_BW_ALREADY_CORRECTED, M_BW_COPY_NOT_SAVED,
+    M_BW_ICC_SAVED, M_BW_ICC_NOT_SAVED,
     M_CHART_WITHOUT_PAGES,
     M_DRAWING_PAGES,
     M_OLD_PAGES_FOUND, M_OLD_PAGES_PRINT, M_OLD_PAGES_NOTICE,

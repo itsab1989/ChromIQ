@@ -672,6 +672,15 @@ class MainWindow(QMainWindow):
                      modal.windowTitle())
         QApplication.closeAllWindows()
         if self.isVisible():
+            # a window that only has to finish what it is writing closes a
+            # moment later, and the quit goes on then (copies of pictures:
+            # the person had to quit twice)
+            stop = getattr(modal, "stop_and_close", None)
+            if stop is not None and modal.isVisible():
+                log.info("quit: waiting for %r", modal.windowTitle())
+                modal.finished.connect(self.request_quit)
+                stop()
+                return
             log.info("quit: the main window stayed open")
 
     # Each tab's main action button, for the ⌘Return shortcut. (The many other

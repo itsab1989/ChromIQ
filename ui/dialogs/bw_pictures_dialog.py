@@ -22,7 +22,7 @@ from html import escape
 from pathlib import Path
 
 import numpy as np
-from PyQt6.QtCore import QRectF, QSize, Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import QEvent, QRectF, QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor, QImage, QPainter
 from PyQt6.QtWidgets import (QBoxLayout, QButtonGroup, QHBoxLayout, QLabel, QLineEdit,
                              QListWidget, QListWidgetItem, QPushButton,
@@ -34,19 +34,22 @@ from core.i18n import decimal_text, tr
 from core.logger import get_logger
 from core.platform_paths import detect_display_profile
 from core.reveal_file import open_folder
+from ui import bw_icc
 from ui.dialogs import bw_mode_help
 from ui.dialogs.softproof_dialog import _PALETTES
 from ui.dialogs.tools_dialogs import (_initial_dir, _remember_dir,
                                       _ToolDialogBase, neutral_controls_qss)
+from ui.fade_scroll import FadeScrollArea
 from ui.file_drop import FileDropTarget, with_drop_hint
 from ui.styles import SPEC_AMBER
 from ui.theme import accent_for, note_ink, resolve_mode
 from ui.tooltip_button import InfoDialog, TooltipButton
 from ui.widgets import (ElidingComboBox, NoScrollComboBox, NoScrollSpinBox,
-                        WrappedText, disabled_primary_qss,
+                        WrappedText, disabled_primary_qss, lowest_height,
                         make_browse_button, set_folder_icon_beside_text,
                         open_dir_dialog, open_files_dialog, primary_hover,
                         primary_label, styled_for_mode)
+from ui.window_place import open_centred
 from workflow.bw_mode import pictures, profile
 
 log = get_logger(__name__)
@@ -309,6 +312,46 @@ class _Place(QWidget):
             self.cells.append((i, at))
 
 
+class _Rows(FadeScrollArea):
+    """Everything between the masthead and the buttons. It stands as if it
+    did not scroll while the window has room for its rows; in a window that is
+    smaller than they need, it scrolls. (A scroll area by itself would give the
+    rows the height they would LIKE, and scroll a window that has enough.)"""
+
+    LEAST = QSize(760, 200)
+
+    def __init__(self, inside: QWidget, parent) -> None:
+        super().__init__(parent, surface="dialog")
+        self.setFrameShape(self.Shape.NoFrame)
+        self.setWidget(inside)
+        inside.installEventFilter(self)
+
+    def least(self, wide: int) -> QSize:
+        """What the rows need in a view *wide* px across."""
+        rows = self.widget().layout()
+        wide = max(wide, rows.minimumSize().width())
+        return QSize(wide, lowest_height(rows, wide))
+
+    def fit(self) -> None:
+        room = self.viewport().size()
+        self.widget().resize(self.least(room.width()).expandedTo(room))
+
+    def resizeEvent(self, event) -> None:      # noqa: N802 (Qt override)
+        super().resizeEvent(event)
+        self.fit()
+
+    def eventFilter(self, obj, event) -> bool:      # noqa: N802
+        if event.type() == QEvent.Type.LayoutRequest:
+            self.fit()
+        return super().eventFilter(obj, event)
+
+    def sizeHint(self) -> QSize:      # noqa: N802 (Qt override)
+        return self.widget().layout().sizeHint()
+
+    def minimumSizeHint(self) -> QSize:      # noqa: N802 (Qt override)
+        return self.LEAST.boundedTo(self.least(0))
+
+
 class BwPicturesDialog(_ToolDialogBase):
     TOOL_KEY = "bw_pictures"
     TITLE = tr("Prepare black and white pictures")
@@ -345,6 +388,10 @@ class BwPicturesDialog(_ToolDialogBase):
         "That is the correction. Do not lighten or darken the copy by hand: "
         "that would undo the correction, and the print would no longer be "
         "right.\n\n"
+        "**Another way, without copies:** “Save ICC Profile…” saves a profile "
+        "that your picture program can use while it prints. It does not work "
+        "with every printer. Use either the profile or the corrected copies, "
+        "never both: the picture would be corrected twice.\n\n"
         "Each copy has the size and the resolution of your picture, and the "
         "sRGB colour space inside. You choose its file type at the bottom of "
         "the window.")
@@ -357,12 +404,13 @@ class BwPicturesDialog(_ToolDialogBase):
         self._answers: "queue.SimpleQueue" = queue.SimpleQueue()
         self._look: "_Job | None" = None          # reads one for the screen
         self._save: "_Job | None" = None
+        self._close_then = False                  # `stop_and_close`
         self._weigh: "_Job | None" = None         # how large the copy will be
         self._seen: dict = {}      # path -> (images, notes, sample) or refused
         self._scan: "_Job | None" = None          # looks for the profiles
         self._screen = _Screen(detect_display_profile())
         self._found: list = []
-        self._one_row_from = 0          # `_put_the_ends`
+        self._one_row_from = self._one_bar_from = 0      # `_put_the_ends`
         self._why_none = ""             # why no profile is selected by itself
         self._wanted = Path(start_with) if start_with else None
         last = str(settings.get(LAST_SETTING, "") or "")
@@ -487,6 +535,11 @@ class BwPicturesDialog(_ToolDialogBase):
         self._settings_box = WrappedText("", self, notice=True)
         self._settings_box.setTextFormat(Qt.TextFormat.RichText)
         left.addWidget(self._settings_box)
+        icc_row, self._icc_btn = bw_icc.button_row(self, self._save_icc,
+                                                   self._tip(
+            tr("Save ICC Profile"), bw_mode_help.icc_help()))
+        self._icc_btn.setStyleSheet(_COMPACT)
+        left.addLayout(icc_row)
         left.addSpacing(6)
 
         self._add_btn = QPushButton(tr("Add Pictures…"), self)
@@ -521,13 +574,20 @@ class BwPicturesDialog(_ToolDialogBase):
     def _build_right(self, right: QVBoxLayout) -> None:
         names = (tr("Your picture"), tr("In black and white"),
                  tr("Corrected copy"))
-        bar = QHBoxLayout()
-        bar.setSpacing(6)
+        views, which = QHBoxLayout(), QHBoxLayout()
+        for one in (views, which):
+            one.setSpacing(6)
         self._views = self._switch((tr("Side by side"), tr("One picture")),
-                                   bar)
-        bar.addStretch(1)
-        self._which = self._switch(names, bar)
-        right.addLayout(bar)
+                                   views)
+        views.addStretch(1)
+        self._which = self._switch(names, which)
+        # beside each other, or one below the other in a very narrow window
+        self._bars = QBoxLayout(QBoxLayout.Direction.LeftToRight)
+        self._bars.setSpacing(6)
+        self._bars.addLayout(views, 1)
+        self._bars.addLayout(which)
+        which.addStretch(0)
+        right.addLayout(self._bars)
         self._place = _Place(names, resolve_mode(
             self._settings.get("appearance", "auto")), self)
         self._place.chosen.connect(self._see_large)
@@ -647,26 +707,48 @@ class BwPicturesDialog(_ToolDialogBase):
         end.setSpacing(24)
         end.addWidget(self._beside, 1)
         end.addWidget(self._button_box)
+        self._scroll_the_rows()
         self._inner.addLayout(end)
         self._inner.setSpacing(10)
         self._quality.setVisible(self._type.currentData() == "jpeg")
 
     # ------------------------------------------------------------ sizes
+    def _scroll_the_rows(self) -> None:
+        """All rows but the buttons into one place that scrolls when the
+        window is smaller than they need (a small or strongly enlarged
+        screen)."""
+        inside = QWidget()
+        rows = QVBoxLayout(inside)
+        rows.setContentsMargins(0, 0, 0, 0)
+        rows.setSpacing(10)
+        while self._inner.count():
+            item = self._inner.takeAt(0)
+            if item.widget() is not None:
+                rows.addWidget(item.widget())
+            else:
+                rows.addLayout(item.layout())
+        rows.setStretchFactor(self._content, 1)
+        self._rows = _Rows(inside, self)
+        self._inner.addWidget(self._rows, 1)
+
     def showEvent(self, event) -> None:      # noqa: N802 (Qt override)
         if not self._sized_once:
             self._measure_the_rows()
         first = not self._sized_once
         super().showEvent(event)
         if first:
-            # a narrower window needs more height, and gets it by itself
-            # (`_hold_the_rows`), so it need not stay as wide as it opens
-            self.setMinimumWidth(self.MIN_WIDTH)
+            # it need not stay as wide as it opens; what does not fit into a
+            # small window is scrolled to
+            self.setMinimumWidth(self._least_wide)
+            room = self._work_area_width_cap(self.width())
+            if self.width() > room:
+                self.resize(room, self.height())
+                open_centred(self)
             self._hold_the_lines()
 
     def _measure_the_rows(self) -> None:
-        """The smallest width at which no row runs over another in this
-        language, with everything visible that can come: the window keeps it,
-        and nothing has to grow later."""
+        """The widths at which the rows need no scrolling in this language,
+        with everything visible that can come, so nothing has to grow later."""
         for w in self.findChildren(QWidget):
             w.ensurePolished()
         # the app's own measure of a button leaves its icon out
@@ -686,28 +768,37 @@ class BwPicturesDialog(_ToolDialogBase):
         # a wider left column (long words) must not make the window wider
         self._place.wish = max(520, 840 + 372 - self._side.width())
         self._place.updateGeometry()
-        self._one_row_from = 0
-        self._put_the_ends(10_000)
-        self.layout().activate()
-        self._one_row_from = self.layout().minimumSize().width()
-        self._put_the_ends(0)
-        self.layout().activate()
-        self.MIN_WIDTH = max(type(self).MIN_WIDTH,
-                             self.layout().minimumSize().width())
+        edges = self._inner.contentsMargins()
+        rows = self._rows.widget().layout()
+
+        def need(ends: bool, bars: bool) -> int:
+            self._put_in_a_row(self._ends, ends, 16)
+            self._put_in_a_row(self._bars, bars, 6)
+            rows.activate()
+            return rows.minimumSize().width() + edges.left() + edges.right()
+        self._one_row_from = need(True, True)
+        self._one_bar_from = need(False, True)
+        self._least_wide = need(False, False)
+        self.MIN_WIDTH = max(type(self).MIN_WIDTH, self._one_bar_from)
         self._put_the_ends(10_000)
         for w in gone:
             w.hide()
+        rows.activate()
         self.setMinimumWidth(self.MIN_WIDTH)
 
-    def _put_the_ends(self, wide: int) -> None:
-        """"Save in" and "File type" in one row, or in two where a window
-        *wide* px across has no room for both."""
-        way = (QBoxLayout.Direction.LeftToRight if wide >= self._one_row_from
+    @staticmethod
+    def _put_in_a_row(box: QBoxLayout, one_row: bool, gap: int) -> None:
+        way = (QBoxLayout.Direction.LeftToRight if one_row
                else QBoxLayout.Direction.TopToBottom)
-        if way != self._ends.direction():
-            self._ends.setDirection(way)
-            self._ends.setSpacing(16 if wide >= self._one_row_from else 6)
-            QTimer.singleShot(0, self._hold_the_rows)
+        if way != box.direction():
+            box.setDirection(way)
+            box.setSpacing(gap if one_row else 6)
+
+    def _put_the_ends(self, wide: int) -> None:
+        """"Save in" and "File type", and the buttons above the picture, each
+        in one row, or in two where a window *wide* px across has no room."""
+        self._put_in_a_row(self._ends, wide >= self._one_row_from, 16)
+        self._put_in_a_row(self._bars, wide >= self._one_bar_from, 6)
 
     def resizeEvent(self, event) -> None:      # noqa: N802 (Qt override)
         super().resizeEvent(event)
@@ -730,9 +821,6 @@ class BwPicturesDialog(_ToolDialogBase):
         self._about.setText(now)
         self._about.setMinimumHeight(max(high, self._about.heightForWidth(wide)
                                          if now else 0))
-        # narrower means more lines: the window may then not stay lower than
-        # they need, or the picture was drawn over them
-        QTimer.singleShot(0, self._hold_the_rows)
 
     @staticmethod
     def _always() -> str:
@@ -852,8 +940,8 @@ class BwPicturesDialog(_ToolDialogBase):
         self._profile.setToolTip(self._profile.currentText())
         if self._save is None:
             self._said.setText(self._warning())
+        self._icc_btn.setEnabled(self._usable())
         self._show_seen()
-        self._hold_the_rows()
         self._refresh()
 
     # ------------------------------------------------------------ views
@@ -1142,9 +1230,15 @@ class BwPicturesDialog(_ToolDialogBase):
             self._poll.stop()
 
     # ------------------------------------------------------------ saving
-    def _can_run(self) -> bool:
+    def _usable(self) -> bool:
         bw = self._bw()
-        return bool(bw is not None and not bw.stale and self._list.count())
+        return bw is not None and not bw.stale
+
+    def _can_run(self) -> bool:
+        return bool(self._usable() and self._list.count())
+
+    def _save_icc(self) -> None:
+        bw_icc.save_icc(self, self._bw().path.parent)
 
     def _set_busy(self, busy: bool) -> None:
         super()._set_busy(busy)
@@ -1154,6 +1248,7 @@ class BwPicturesDialog(_ToolDialogBase):
         for w in (self._add_btn, self._profile, self._browse_folder,
                   self._own_folder, self._type, self._quality):
             w.setEnabled(not busy)
+        self._icc_btn.setEnabled(not busy and self._usable())
         self._beside.setCurrentWidget(self._busy_bar if busy else self._said)
         self._enable()
 
@@ -1247,8 +1342,9 @@ class BwPicturesDialog(_ToolDialogBase):
     def _end_of_saving(self) -> None:
         stopped = self._save.stopped.is_set()
         self._save = None
-        said = [tr("Stopped. The copies saved until then are complete.")
-                ] if stopped else []
+        said = [] if not stopped else [
+            tr("Stopped. The copies saved until then are complete.")
+            if self._saved else tr("Stopped. No copy was saved.")]
         if self._failed:
             said.append(tr("{n} of {all} copies saved. Click a picture marked "
                            "“not saved” to see why.").format(
@@ -1260,7 +1356,16 @@ class BwPicturesDialog(_ToolDialogBase):
         self._finish(bool(self._saved) and not self._failed and not stopped)
         self._tell(" ".join(said))
         self._show_folder()
+        if self._close_then:
+            self.reject()
+            return
         self._on_picture()
+
+    def stop_and_close(self) -> None:
+        """ChromIQ is quitting while copies are saved: end the one that is
+        being written, then close, instead of staying open as Cancel does."""
+        self._close_then = True
+        self.reject()
 
     def reject(self) -> None:      # Close, Cancel, Escape and the red button
         if self._save is not None:

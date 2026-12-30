@@ -23,6 +23,7 @@ from PyQt6.QtWidgets import (QDialog, QGridLayout, QGroupBox, QHBoxLayout,
 from core.file_manager import TO_BE_PRINTED_DIRNAME
 from core.i18n import tr
 from core.logger import get_logger
+from ui import bw_icc
 from ui.dialogs import bw_mode_help
 from ui.fade_scroll import OptionsScroll
 from ui.theme import note_ink
@@ -90,6 +91,7 @@ class BwPage:
         self.box: "QGroupBox | None" = None
         self.view: "OptionsScroll | None" = None      # what it scrolls in
         self._for: "Path | None" = None      # the measurement the fields show
+        self._usual_log: "str | None" = None
 
     # ------------------------------------------------------------ the page
     def _make_box(self) -> None:
@@ -135,6 +137,13 @@ class BwPage:
         self.state = WrappedText("", box)
         self.state.setObjectName("bw_state")
         v.addWidget(self.state)
+        # its own widget, so that it goes as a whole without a valid profile
+        self.icc_row = QWidget(box)
+        row, self.save_icc = bw_icc.button_row(self.icc_row, self._save_icc)
+        row.setContentsMargins(0, 0, 0, 0)
+        self.icc_row.setLayout(row)
+        self.icc_row.hide()
+        v.addWidget(self.icc_row)
         v.addStretch(1)
         column = self._tab._colprof_column
         column.insertWidget(column.indexOf(self._tab._stack), view, 1)
@@ -156,6 +165,7 @@ class BwPage:
             t._stack.setVisible(not on)
             t._install_btn.setVisible(not on)
             t._save_defaults_btn.setVisible(not on)
+            t._log.setPlaceholderText(self._log_says(on))
             t._mode_row_widget.setVisible(
                 not on and not getattr(t, "_cal_mode_on", False))
         if on:
@@ -163,9 +173,22 @@ class BwPage:
         else:
             self._for = None
 
+    def _log_says(self, on: bool) -> str:
+        """What stands in the empty log: colprof never runs here."""
+        if on and self._usual_log is None:
+            self._usual_log = self._tab._log.placeholderText()
+        return (tr("Messages about the black and white profile will appear "
+                   "here…") if on else self._usual_log)
+
+    def _save_icc(self) -> None:
+        if self._for is not None:
+            bw_icc.save_icc(self._tab, self._for.parent)
+            self._fill(self._for)       # it may be out of date by now
+
     def _fill(self, ti3: Path) -> None:
         from workflow.bw_mode import profile
         bw = profile.load(ti3.parent)
+        self.icc_row.setVisible(bw is not None and not bw.stale)
         if ti3 != self._for:
             self._for = ti3
             for key, field in self.fields.items():
@@ -467,7 +490,9 @@ class BuiltDialog(QDialog):
             from html import escape
             line(tr("The settings of this chart: <b>{settings}</b>").format(
                 settings=escape(settings)))
-        line(bw_mode_help.do_not_install(), dim=True)
+        line(bw_mode_help.nothing_to_install(), dim=True)
+        other, self.save_icc = bw_icc.button_row(self, self._save_icc)
+        v.addLayout(other)
         row = QHBoxLayout()
         self.pictures = QPushButton(
             tr("Prepare Black and White Pictures →"), self)
@@ -484,6 +509,9 @@ class BuiltDialog(QDialog):
         self.pictures.clicked.connect(self._on_to_the_pictures)
         done.clicked.connect(self.accept)
         tint_dialog_primary(self, _TAB_COLOR)
+
+    def _save_icc(self) -> None:
+        bw_icc.save_icc(self, self._made.path.parent)
 
     def _on_to_the_pictures(self) -> None:
         self.accept()
