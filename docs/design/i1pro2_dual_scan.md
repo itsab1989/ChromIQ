@@ -396,14 +396,16 @@ never on a real instrument. Code: `workflow/dual_scan/session.py` (the rules),
   cannot add M1 and M2 to it; for M1 and M2, measure the chart again as a new measurement"). See
   section 9.
 * **The ending, the lock, Continue Measurement, sounds and lights** are the hand path's, unchanged.
+  Since 4.3.140 (awaiting confirmation) a first pass that read has a sound of its own, "First pass
+  read (dual scan)", by hand and strip by strip only; the cases are in
+  `measurement_window_sounds.md` section 4n.
 * **Known difference from i1Profiler (the coordinator's decision, 2026-11-18):** a strip's LAMP
   pass carries ArgyllCMS's own lamp clocks (102 in scan mode), where i1Profiler sends 41; that is
   identical to every single scan ChromIQ makes today. Only the UV-LED triggers carry the recorded
   41 (section 7 (d)).
 * **Not built in this step:** refining the factor from an i1Profiler file (the core has it; a
   window needs the instrument's serial, which the app does not get from the engine today; the
-  standard factor makes the feature fully usable without it), distinct sounds per pass (a row in
-  `measurement_window_sounds.md` first), and the i1iO 2 table.
+  standard factor makes the feature fully usable without it), and the i1iO 2 table.
 
 ### 9. Fix round after the independent UI review (2026-11-18)
 

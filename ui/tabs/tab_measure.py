@@ -14895,6 +14895,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # 4.3.118 (issue 226): the strip whose second pass could not be read,
         # for the window's Restart Instrument (`_dual_restart_strip`)
         self._dual_restart_offer = ""
+        self._dual_quit_at_prompt = False   # 4.3.140: `_dual_stop_under_way`
         self._dual_lamp_refused = None   # 4.3.58: strip whose pass 1 was refused
         self._dual_lamp_refused_s = None  # ...and its lamp pass's seconds
         # for the strip's bar (`_note_dual_passes`):
@@ -16366,6 +16367,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if not getattr(self, "_dual_live", False) or bool(
                 getattr(self, "_spot_session", False)):
             return
+        self._dual_quit_at_prompt = bool(
+            getattr(self._manager, "_user_quit", False))    # `_dual_stop_under_way`
         from workflow import measurement_messages as M
         name = self._strip_name(strip_id) or str(strip_id)
         # The engine asks for a new calibration ONCE per calibration
@@ -16420,6 +16423,15 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._dual_status("")
         self._dual_pass_one_shown = None
 
+    def _dual_stop_under_way(self) -> bool:
+        """A Stop was chosen, or Esc / q went out while this strip was read.
+        `_user_quit` alone is not enough: it stays set when the person presses
+        Esc and then "Resume", and the measurement goes on. So only a quit newer
+        than the strip's own prompt counts (noted by `_dual_pass_one`)."""
+        return bool(getattr(self, "_ending_chosen", False)
+                    or (getattr(self._manager, "_user_quit", False)
+                        and not getattr(self, "_dual_quit_at_prompt", False)))
+
     def _on_dual_pass(self, ev: dict) -> None:
         """Pass 2 of 2 is due (the engine waits for the UV pass)."""
         from workflow import measurement_messages as M
@@ -16459,9 +16471,18 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # 4.3.52 (pharmacist, thread 17593): a first pass that did not read is
         # heard at once, not only after pass 2 (measurement_window_sounds.md
         # 4l). Nothing goes to the instrument's lights for it.
-        if not ev.get("lamp_ok", True) and getattr(self, "_sound", None) is not None:
-            import core.sound as _snd
+        if getattr(self, "_sound", None) is None:
+            return
+        import core.sound as _snd
+        if not lamp_ok:
             self._sound.play(_snd.STRIP_FAIL)
+        elif not (getattr(self, "_spot_session", False)
+                  or TabMeasure._dual_stop_under_way(self)):
+            # 4.3.140: ...and one that read has a soft sound of its own, "one
+            # more pass" (measurement_window_sounds.md 4n). The bell stays the
+            # sign of a finished strip. Not while a Stop is under way: then no
+            # second pass is wanted.
+            self._sound.play(_snd.DUAL_PASS_ONE_OK)
 
     def _dual_lamp_refused_misread(self, reason: str) -> bool:
         """True when this misread ends a dual strip whose first pass was

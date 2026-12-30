@@ -124,6 +124,7 @@ def test_every_row_names_a_sound_the_preferences_tab_offers():
         "Patch read OK", "Patch reading looks off", "Strip read OK",
         "Strip read failed", "Instrument error", "Slow down",
         "Measurement finished", "Profile build finished",
+        "First pass read (dual scan)",
         # A window the table says is silent, on purpose: the calibration the
         # user asked for (Knut, #182 5965735823).
         "No sound",

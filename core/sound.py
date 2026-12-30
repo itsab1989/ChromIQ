@@ -87,12 +87,15 @@ PATCH_OUT_OF_TOL = "patch_out_of_tol"
 STRIP_OK = "strip_ok"
 STRIP_FAIL = "strip_fail"
 INSTRUMENT_ERROR = "instrument_error"
+#: 4.3.140: the first pass of an i1Pro 2 dual scan strip was read, the second is due
+#: (measurement_window_sounds.md 4n, awaiting confirmation)
+DUAL_PASS_ONE_OK = "dual_pass_one_ok"
 SLOW_DOWN = "slow_down"
 MEASUREMENT_FINISHED = "measurement_finished"
 PROFILE_BUILT = "profile_built"
 
 MEASUREMENT_EVENTS = [PATCH_OK, PATCH_OUT_OF_TOL, STRIP_OK, STRIP_FAIL,
-                      INSTRUMENT_ERROR]
+                      INSTRUMENT_ERROR, DUAL_PASS_ONE_OK]
 SLOW_DOWN_EVENTS = [SLOW_DOWN]
 TASK_COMPLETE_EVENTS = [MEASUREMENT_FINISHED, PROFILE_BUILT]
 ALL_EVENTS = MEASUREMENT_EVENTS + SLOW_DOWN_EVENTS + TASK_COMPLETE_EVENTS
@@ -122,6 +125,7 @@ DEFAULT_CHOICE = {
     STRIP_OK: "bell",
     STRIP_FAIL: "failure",
     INSTRUMENT_ERROR: "error",
+    DUAL_PASS_ONE_OK: "one-more",
     SLOW_DOWN: "slowdown",
     MEASUREMENT_FINISHED: "chime-long",
     PROFILE_BUILT: "applause",
