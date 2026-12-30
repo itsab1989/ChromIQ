@@ -8450,6 +8450,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         _beside = Path(run.measurement_ti3)
         self._ti3_mtime_before = (_beside.stat().st_mtime if _beside.exists()
                                   else None)
+        self._note_what_this_read_continues(
+            _beside if (only_locs or "-r" in args or strips_builds_on)
+            else None)
         self._table_run_type = run.run_type
         # the hand path decides these at START too (`_on_start`)
         self._verify_run = run.run_type == "verification"
@@ -11758,6 +11761,15 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                                 new_run_guard_message("measure"))
         return True
 
+    def _note_what_this_read_continues(self, ti3) -> None:
+        """Remember the partial measurement this read goes on from, so its
+        report can say so (`workflow.measurement_continuation`). Asked at the
+        start, while the file is still as the earlier report saw it."""
+        from workflow.measurement_continuation import state_at_start
+        self._continued_state = (
+            state_at_start(ti3, self._chart_file_for(self._ti1_path))
+            if ti3 is not None and self._ti1_path is not None else None)
+
     @_disarms_a_start_that_did_not_start
     @_settles_the_replaced_chart
     def _on_start(self) -> None:
@@ -11794,6 +11806,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     self, "_ti1_path", "") or "") or None, run_kind="fd9")
             except Exception:      # noqa: BLE001
                 pass
+            self._note_what_this_read_continues(
+                (self._verification_to_stage()
+                 or self._ti1_path.with_suffix(".ti3"))
+                if self._ti1_path is not None
+                and _fd9_ask(self, "_fd9_resumes") else None)
             self._start_fd9_measurement()
             return
         # An i1iO 2 + i1Pro 2 chart of a profile run with i1iO support on
@@ -12091,6 +12108,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # Whether this read builds on the measurement there (#182 K4): decides
         # whether the session starts with that measurement's yellow memory.
         self._session_resumes = self._read_builds_on_existing()
+        self._note_what_this_read_continues(
+            _ti3_pre if getattr(params, "resume", False) else None)
         # The i1iO table drive (Beta), review 9: a table session whose Save
         # was cut off after filing is settled before this read changes the
         # run's file (one is_dir() for a run without table sessions).
@@ -30484,6 +30503,15 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 return
             report = build_report(
                 ti3, argyll_bin=str(self._settings.get("argyll_bin_path", "") or ""))
+            # A MEASUREMENT STOPPED AND CONTINUED IS ONE MEASUREMENT (4.3.139):
+            # this report records which earlier state it carries on. Nothing
+            # is written into the earlier report.
+            from workflow.measurement_continuation import (CONTINUES_KEY,
+                                                           link_at_end)
+            link = link_at_end(getattr(self, "_continued_state", None), ti3,
+                               str(report.get("created") or ""))
+            if link is not None:
+                report[CONTINUES_KEY] = link
             # #182, Knut 2026-09-04: *"Verdict should be saved for each dated
             # run."* Stamped HERE, with the limits this date's own report
             # starts on (K31), and never again unless the user updates that

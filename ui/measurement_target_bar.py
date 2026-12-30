@@ -1291,10 +1291,14 @@ class _RunComboBox(_AnnouncingComboBox, SameSizeComboBox):
         # is a widget of the popup's frame, not an entry of the box, so the
         # arrow keys, End, the wheel and type-ahead never reach it (the
         # challenge's F2 and F3 were about a list ENTRY).
+        self._order_note_wanted = False
+        self._order_note_accent = ""
+        self._make_order_note()
+
+    def _make_order_note(self) -> None:
         from ui.popup_list_note import attach_note
         self._order_note = attach_note(self, href=self.ORDER_HREF,
                                        gear=False)
-        self._order_note_wanted = False
         if self._order_note is not None:
             self._order_note.setObjectName("run_order_note")
             link = tr("click here")
@@ -1302,6 +1306,18 @@ class _RunComboBox(_AnnouncingComboBox, SameSizeComboBox):
                 tr("To change the order of listed profile runs, "
                    "{click_here}.").format(click_here=link), link)
             self._order_note.link_activated.connect(self._on_order_link)
+
+    def _live_order_note(self):
+        """The Change Order line, or None. The open list is a window of its
+        own: when something deletes it, the line goes with it, and it is made
+        again under the list Qt makes next (4.3.139)."""
+        from PyQt6 import sip
+        if self._order_note is not None and sip.isdeleted(self._order_note):
+            self._make_order_note()
+            self.set_order_link(self._order_note_wanted)
+            if self._order_note_accent:
+                self.set_note_accent(self._order_note_accent)
+        return self._order_note
 
     def _on_order_link(self) -> None:
         # The list is closed first, and the window opens from the event
@@ -1320,17 +1336,20 @@ class _RunComboBox(_AnnouncingComboBox, SameSizeComboBox):
         """Show the Change Order line under the list, or not: it is there
         exactly when Change Order can be used (the button's old rule)."""
         self._order_note_wanted = bool(wanted)
-        if self._order_note is not None:
-            self._order_note.setVisible(self._order_note_wanted)
+        note = self._live_order_note()
+        if note is not None:
+            note.setVisible(self._order_note_wanted)
 
     def order_link_shown(self) -> bool:
-        return self._order_note is not None and self._order_note_wanted
+        return self._live_order_note() is not None and self._order_note_wanted
 
     def set_note_accent(self, colour: str) -> None:
         """The line's frame, wash and words in the active tab's accent."""
-        if self._order_note is not None:
+        self._order_note_accent = colour
+        note = self._live_order_note()
+        if note is not None:
             from ui.theme import accent_note_colours
-            self._order_note.set_colours(accent_note_colours(colour))
+            note.set_colours(accent_note_colours(colour))
 
     def _wrap_stock_delegate(self) -> None:
         """Put the description delegate in front of the box's stock one.
@@ -1388,12 +1407,12 @@ class _RunComboBox(_AnnouncingComboBox, SameSizeComboBox):
         # rather than a narrow column (2026-12-01).
         from ui.popup_list_note import note_reading_width
         if self._order_note_wanted:
-            want = max(want, note_reading_width(self._order_note))
+            want = max(want, note_reading_width(self._live_order_note()))
         view.setMinimumWidth(max(self.width(), want))
         QComboBox.showPopup(self)
         # The frame Qt sized for the rows grows by the Change Order line.
         from ui.popup_list_note import grow_popup_for
-        grow_popup_for(self, self._order_note)
+        grow_popup_for(self, self._live_order_note())
 
 
 class MeasurementTargetBar(QWidget):
@@ -1561,7 +1580,9 @@ class MeasurementTargetBar(QWidget):
             tr("These two choices decide what your next action works on. They "
                "stay the same on the Create Chart, Print Chart, Measure and "
                "Build Profile tabs, so the right chart is always the one shown, "
-               "printed and measured.\n\n"
+               "printed and measured. While calibration options are switched "
+               "on in Preferences, the Build Profile tab is called "
+               "“Calibration & Profiling”.\n\n"
                "**If unsure:** leave “Run type” on Profiling. That is the "
                "choice for building a profile.\n\n"
                "**Profile run** picks which profile build you are working on, "

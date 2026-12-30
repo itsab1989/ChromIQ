@@ -1072,9 +1072,15 @@ def _handle_loose_into_project(parent, ti2_path, working_dir, controller,
             out = _chart_import.import_external_chart(ti2_path, ti1, tiffs, proj, t,
                                                      bin_dir=_bin_dir(settings))
         elif key == "replace":
-            out = _chart_import.import_external_chart(ti2_path, ti1, tiffs, proj,
-                                                     t, replace=True,
-                                                     bin_dir=_bin_dir(settings))
+            from core.file_manager import LockedChartFile
+            try:
+                out = _chart_import.import_external_chart(
+                    ti2_path, ti1, tiffs, proj, t, replace=True,
+                    bin_dir=_bin_dir(settings))
+            except LockedChartFile as exc:      # nothing has moved
+                _info_dialog(parent, tr("ChromIQ could not write into that "
+                                        "project"), exc.strerror)
+                return None
         else:
             return None
     _maybe_warn_no_control_strip(parent, out, verif)

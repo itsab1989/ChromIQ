@@ -1274,6 +1274,9 @@ AWAITING_APPROVAL: "set[str]" = {
                                  "M-IMPORT-BARBIERI-COLOURS-DIFFER",
                                  "M-IMPORT-BARBIERI-NOTES",
                                  "M-GUIDED-SET-PAGES",
+                                 # 2026-12-30: a pre-conditioning profile
+                                 # ticked by hand beside a patch set
+                                 "M-GUIDED-SET-PRECOND",
                                  # the same for a verification or a
                                  # calibration chart made for the table
                                  "M-I1IO-NOT-YET-BY-HAND",

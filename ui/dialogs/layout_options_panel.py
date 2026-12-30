@@ -1143,12 +1143,20 @@ class LayoutOptionsPanel(QWidget):
     #: likewise.
     BARBIERI_INSTRUMENT = ("B100XY", "Barbieri Spectro 100xy")
 
+    @staticmethod
+    def instrument_label(key: str, name: str) -> str:
+        """*name* as a list shows it: the words in brackets are translated,
+        the names of the instruments are not (4.3.139)."""
+        return {"CR30": tr("CR30 (patch by patch)"),
+                "SS": tr("SpectroScan (flatbed)")}.get(key, name)
+
     @classmethod
     def instruments(cls) -> "list[tuple[str, str]]":
         """The instrument list this run offers: INSTRUMENTS, plus the FD-9
         when its Beta is on."""
         from workflow.fd9.support import fd9_enabled
-        out = list(cls.INSTRUMENTS)
+        out = [(k, cls.instrument_label(k, name))
+               for k, name in cls.INSTRUMENTS]
         if fd9_enabled():
             out.append(cls.FD9_INSTRUMENT)
         from workflow.i1io.support import i1io_enabled

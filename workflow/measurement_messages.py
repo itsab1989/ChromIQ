@@ -2272,6 +2272,33 @@ M_GUIDED_SET_PAGES = _m(
     "generate a chart.",
     approved=False)
 
+#: Generate in Guided with "Pre-conditioning profile (refinement)" ticked by
+#: hand while a patch set is bound (4.3.139): the set won and the tick was
+#: ignored. The same window as M-GUIDED-SET-PAGES, and never both. {where} is
+#: one of the three sentences below.
+M_GUIDED_SET_PRECOND = _m(
+    "M-GUIDED-SET-PRECOND",
+    "Make new patches, or keep your patch set?",
+    "You ticked “Pre-conditioning profile (refinement)”, and this chart also "
+    "has a patch set of its own, with {n} patches. Only one of the two can be "
+    "used: the profile helps ChromIQ to choose new patches, and your patch "
+    "set already says which patches are printed.\n\nMake new patches: ChromIQ "
+    "chooses new patches with the help of “{profile}”, as many as fit on the "
+    "pages you asked for. {where}\n\nKeep my patch set: the same patches are "
+    "laid out again, on as many pages as they need, which may differ from "
+    "the number you asked for. The profile is not used, and ChromIQ takes "
+    "the tick away. The patches may be shuffled into a new order, so print the new "
+    "chart before you measure.\n\nDo not generate: nothing is changed.",
+    approved=False)
+M_GUIDED_SET_PRECOND_SET_HERE = (
+    "Your patch set belongs to {run}. New patches made in {run} replace it. "
+    "If you make them in a new run instead, {run} stays as it is.")
+M_GUIDED_SET_PRECOND_PROFILE_HERE = (
+    "They go into a new run, and {run} stays as it is. They cannot be made in "
+    "{run}: a new chart there first sets that run's profile aside, and "
+    "ChromIQ needs the profile to choose the patches.")
+M_GUIDED_SET_PRECOND_SET_SAFE = "Your patch set itself is not changed."
+
 #: The Create Chart log line for an i1iSis chart that is not RGB.
 _ISIS_NO_TXF_LOG = ("[WARNING] No i1Profiler test chart (.txf) was written "
                    "for this i1iSis chart: in this version it is written for "
@@ -21567,7 +21594,7 @@ CATALOGUE = {m.id: m for m in (
     M_IMPORT_BARBIERI_REASONS, M_IMPORT_BARBIERI_REFUSED,
     M_IMPORT_BARBIERI_CANNOT_CHECK, M_IMPORT_BARBIERI_CANNOT_CHECK_PARTS,
     M_IMPORT_BARBIERI_COLOURS_DIFFER, M_IMPORT_BARBIERI_NOTES,
-    M_GUIDED_SET_PAGES,
+    M_GUIDED_SET_PAGES, M_GUIDED_SET_PRECOND,
     M_I1IO_AIM_CORNERS, M_I1IO_AIM_CORNERS_UNLABELLED,
     M_I1IO_AIM_UNKNOWN, M_I1IO_AIM_PAGE_PARTS,
     M_I1IO_EDGE_MARKS_NOT_PRINTED, M_I1IO_EDGE_TEXT_NOT_PRINTED,

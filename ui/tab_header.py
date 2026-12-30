@@ -67,8 +67,14 @@ class _InkTitleLabel(QLabel):
         if not text:
             return 0
         fm = QFontMetrics(self.font())
-        return max(fm.tightBoundingRect(text).right() + 1,
-                   fm.boundingRect(text).right() + 1)
+        ink = max(fm.tightBoundingRect(text).right() + 1,
+                  fm.boundingRect(text).right() + 1)
+        if self._wrap:
+            # A line is broken by its ADVANCE. The last character of a
+            # Japanese title has blank space after its ink, so a label as
+            # wide as the ink put that character on a second line (4.3.139).
+            ink = max(ink, fm.horizontalAdvance(text) + 1)
+        return ink
 
     def _ink_width(self) -> int:
         self.ensurePolished()

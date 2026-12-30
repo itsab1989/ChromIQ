@@ -186,7 +186,30 @@ pre-conditioning files and no link to the run it refines, and nothing said so.
 | Run type Verification or Calibration | unchanged: the button lets go of nothing |
 | The parent run is selected again | its own chart binds its set again (#147) |
 
-Not part of this: a box ticked by hand while a set is bound.
+A box ticked by hand while a set is bound is the next block.
+
+### ⏳ Awaiting confirmation: the pre-conditioning box ticked by hand beside a patch set (4.3.139, 2026-12-30)
+
+**Confirmed by:** *nobody yet.*
+
+"Pre-conditioning profile (refinement)" can also be ticked by hand while a
+patch set is bound (the run's own, a loaded one). Only one of the two can be
+used. Generate laid the set out and ignored the tick without a word, and the
+box stayed ticked. Profiling charts in Guided only; in Manual a bound set
+already locks targen's options.
+
+| When | What happens |
+|---|---|
+| Generate, box ticked by hand, a set bound | asked once (M-GUIDED-SET-PRECOND), before every other question and before anything is moved. The page question of the block above (M-GUIDED-SET-PAGES) is then not asked as well |
+| "Make new patches with this profile" ("in this run" beside the next one) | targen makes new patches with the profile in the selected run, as Generate does without a set. The window says when the set is replaced there. A measured run still asks its own question afterwards (§4) |
+| "Make new patches in a new run" | offered when the selected run holds the set or the profile. The way of the button in the block above, with this profile; the selected run stays as it is. When the run holds the profile it is the only way to new patches: a new chart there would move the profile |
+| "Keep my patch set" | the set is laid out, on as many pages as it needs; once the chart is there, the box is unticked and one log line says so |
+| "Do not generate" (the default, Return, Escape) | nothing changes: tick, set and files stay |
+| A set is loaded after the box was ticked | the later word: once its chart is there, the box is unticked and one log line says so. A cancelled load or a build that made no chart changes nothing |
+| A built-in preset was chosen in Manual, then Guided is used | Guided does not use that preset: nothing is asked, targen uses the profile, and the box stays ticked |
+| The profile file is missing | said as for every missing file; the set stays bound |
+| Run type Verification or Calibration | unchanged: nothing is asked and no set is let go of |
+| Generate fails or is stopped | the set is still in its run and comes back when that run is selected (#147) |
 
 ### ⏳ Awaiting confirmation: an import with no project open carries the same side files (4.3.47, 2026-11-18)
 

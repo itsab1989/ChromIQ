@@ -112,7 +112,9 @@ def test_report_pdf_anchors_on_origin_not_temp(qapp, tmp_path, monkeypatch):
     temp_ti3.parent.mkdir()
     temp_ti3.write_text("y", encoding="utf-8")
 
-    host = types.SimpleNamespace(_sources=[], _ti3=None)
+    host = types.SimpleNamespace(
+        _sources=[], _ti3=None,
+        _without_earlier_states=lambda runs: (runs, []))
     host._source_key = types.MethodType(M._source_key, host)
     host._source_keys = types.MethodType(M._source_keys, host)
     host._reload_sources = lambda: None      # the real one needs a window
@@ -185,7 +187,9 @@ def test_several_loose_ti3_in_one_folder_each_add(qapp, tmp_path, monkeypatch):
         "workflow.measurement_report.list_project_reports", lambda d: [])
     a = tmp_path / "m1.ti3"; a.write_text("x", encoding="utf-8")
     b = tmp_path / "m2.ti3"; b.write_text("y", encoding="utf-8")
-    host = types.SimpleNamespace(_sources=[], _ti3=None)
+    host = types.SimpleNamespace(
+        _sources=[], _ti3=None,
+        _without_earlier_states=lambda runs: (runs, []))
     host._source_key = types.MethodType(M._source_key, host)
     host._source_keys = types.MethodType(M._source_keys, host)
     host._reload_sources = lambda: None      # the real one needs a window
