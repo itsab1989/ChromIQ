@@ -445,7 +445,8 @@ the only sign that the strip is finished.
 
 * **The sound.** `one-more`: two soft notes going up (587 and 784 Hz), 250 ms, at about half the
   level of the bell, made by `scripts/make_default_sounds.py`. It has its own row in Preferences >
-  Sounds and can be changed or set to "Off (no sound)".
+  Sounds and can be changed or set to "Off (no sound)". How it sounds: confirmed by Sebastian,
+  2026-12-30, after listening to it. When it plays, and the texts, still await confirmation.
 * **The switch.** Only while "Play sounds during measurement" is on, and never with stock ArgyllCMS
   chartread, like every measurement sound.
 * **The moment.** In the app logs of six testers with a real i1Pro 2 (441 first passes that read)
