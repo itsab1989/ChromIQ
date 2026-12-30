@@ -11889,7 +11889,7 @@ class TabChart(QWidget):
         new_root = root.parent / new_name
         built = False
         try:
-            from core.file_manager import Project
+            from core.file_manager import Project, is_greyscale_icc
             # BY THE NAME THE FILES CARRY, not the folder's: a run looks its
             # files up by the folder's name, which is exactly what this
             # project's files are not called, so `built_profile_icc()` found
@@ -11897,6 +11897,7 @@ class TabChart(QWidget):
             # said the profile keeps its inner name (seen on screen, beta 38
             # fixes round).
             built = any((r.dir / f"{stored}.icc").is_file()
+                        and not is_greyscale_icc(r.dir / f"{stored}.icc")
                         or (r.dir / f"{stored}.icm").is_file()
                         or r.merged_icc.is_file()
                         for r in Project.load(root).all_runs())

@@ -2,11 +2,13 @@
 # Copyright (C) 2026 the ChromIQ authors. Part of ChromIQ (https://github.com/itsab1989/ChromIQ).
 """THE BLACK AND WHITE PROFILE OF A RUN: made, kept and read again.
 
-Two files in the run's folder, always written together:
+Three files in the run's folder, always written together:
 
 * ``greyscale.icc``: a monochrome ICC profile written here, never by colprof.
   It is NOT the run's profile (`Run.built_profile_icc` never answers with it),
   so nothing installs it, prints through it, checks or refines it.
+* ``Black and white only.icc``: the same correction for picture programs,
+  the only one that can be installed (`workflow.bw_mode.export`).
 * ``greyscale.json``: what it was made from: the measurement (its checksum, and
   which of M0, M1 and M2), the paper and the printer settings the person typed,
   and the middle value of every grey. The correction for pictures is worked out
@@ -106,6 +108,12 @@ def icc_bytes(r: Greys, c: Correction, name: str, when: datetime) -> bytes:
             (b"wtpt", _xyz(r.white)), (b"bkpt", _xyz(r.mid[0])),
             (b"kTRC", curve), (b"A2B0", a2b), (b"A2B1", a2b), (b"A2B2", a2b),
             (b"B2A0", own), (b"B2A1", plain), (b"B2A2", own)]
+    return _file(b"GRAY", tags, when)
+
+
+def _file(space: bytes, tags, when: datetime) -> bytes:
+    """A version 2 output profile for *space*, connected through Lab, with
+    these *tags*; the same contents are stored once."""
     at: dict = {}
     body = table = b""
     off = 128 + 4 + 12 * len(tags)
@@ -117,7 +125,7 @@ def icc_bytes(r: Greys, c: Correction, name: str, when: datetime) -> bytes:
             off += len(padded)
         table += sig + struct.pack(">II", *at[data])
     head = (struct.pack(">I", off) + b"\0" * 4 + bytes([2, 0x20, 0, 0])
-            + b"prtrGRAYLab "
+            + b"prtr" + space + b"Lab "
             + struct.pack(">6H", when.year, when.month, when.day, when.hour,
                           when.minute, when.second)
             + b"acsp" + b"\0" * 28 + struct.pack(">3i", 63190, 65536, 54061)
@@ -195,7 +203,13 @@ def make(reading: Reading, folder: "Path | str", *, measurement: "Path | str",
             raise
         finally:
             part.unlink(missing_ok=True)
-    return BWProfile(folder / GREYSCALE_ICC, record, reading, c)
+    made = BWProfile(folder / GREYSCALE_ICC, record, reading, c)
+    try:
+        from workflow.bw_mode import export
+        export.write(made)
+    except OSError as exc:      # made again when it is installed
+        log.warning("no profile for picture programs in %s: %s", folder, exc)
+    return made
 
 
 def _measurements(folder: Path) -> "list[Path]":

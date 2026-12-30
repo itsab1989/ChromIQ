@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import Qt
 
+from core.file_manager import is_greyscale_icc
 from core.i18n import tr
 from core.logger import get_logger
 from core.measurement_target import (RUN_TYPE_PROFILING, RUN_TYPE_VERIFICATION,
@@ -1741,7 +1742,7 @@ def _ask_profile_name(
         _add(ti3)
     for ext in (".icc", ".icm"):
         icc = ti2_path.with_suffix(ext)
-        if icc.exists():
+        if icc.exists() and not is_greyscale_icc(icc):
             _add(icc)
             break
 
@@ -2066,7 +2067,7 @@ def _copy_files(
 
     for ext in (".icc", ".icm"):
         icc = ti2_path.with_suffix(ext)
-        if icc.exists():
+        if icc.exists() and not is_greyscale_icc(icc):
             shutil.copy2(icc, run.profile_icc)    # chart.icc
             break
 
@@ -2151,7 +2152,7 @@ def _copy_ti3_only(
     shutil.copy2(ti3_path, run.measurement_ti3)
     for ext in (".icc", ".icm"):
         icc = ti3_path.with_suffix(ext)
-        if icc.exists():
+        if icc.exists() and not is_greyscale_icc(icc):
             shutil.copy2(icc, run.profile_icc)
             break
     return run.measurement_ti3

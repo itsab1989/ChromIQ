@@ -8053,7 +8053,7 @@ _BW_PIC_DAMAGED = "This file cannot be read as a picture. It may be damaged. Ope
 M_BW_NO_PROFILE = _m(
     "M-BW-NO-PROFILE",
     'There is no black and white profile yet',
-    "To make one, open Create Chart, click “Manual” and choose a chart from the group “Black and white mode” in the Presets list. Click “Generate Chart”, print the chart in your printer's black and white mode, measure it, and click Build Profile. After that you find the profile here.",
+    "To make one, open Create Chart, click “Manual” and choose a chart from the group “Black and white mode” in the Presets list. ChromIQ creates it at once. Print the chart in your printer's black and white mode, measure it, and click Build Profile. After that you find the profile here.",
     approved=False)
 
 M_BW_ALREADY_CORRECTED = _m(
@@ -8069,6 +8069,26 @@ M_BW_COPY_NOT_SAVED = _m(
     "M-BW-COPY-NOT-SAVED",
     'The corrected copy could not be saved',
     'ChromIQ could not write into this folder:\n\n{folder}\n\n{error}\n\nYour own pictures are untouched. Check that the disk is connected and has free space, or choose another folder, then click Save Corrected Copies again.',
+    approved=False)
+
+#: The ``{reason}`` of M-BW-ICC-NOT-INSTALLED, or that the measurement changed.
+_BW_ICC_WHY_NOT_COPIED = "It could not be copied to the folder where your system keeps its profiles:\n\n{error}\n\nYour project was not changed. The corrected copies work without it."
+
+M_BW_ICC_INSTALLED = _m(
+    "M-BW-ICC-INSTALLED",
+    "The black and white profile is installed",
+    "Its name in your programs is:\n{name}\n\n"
+    "1. If your picture program is open, start it again. Otherwise the new profile may be missing from its list.\n\n"
+    "2. Open your original picture, not a corrected copy. A copy is corrected already, and with this profile it would be corrected twice.\n\n"
+    "3. In the print window of the program, let the program manage the colours and choose this profile, “Relative colorimetric” and “Black point compensation”. Without black point compensation the shadows turn solid black. If your program has no “Black point compensation”, choose “Perceptual” instead.\n\n"
+    "4. Now open the printer's own settings. Can you still choose the black and white mode, and does it stay on? Then print with the same paper and settings as the chart. If not, this way does not work with your printer: use the corrected copies.\n\n"
+    "This way has not been tested on paper yet, so start with a small print.",
+    approved=False)
+
+M_BW_ICC_NOT_INSTALLED = _m(
+    "M-BW-ICC-NOT-INSTALLED",
+    "The black and white profile was not installed",
+    "{reason}",
     approved=False)
 
 #: The one sentence M-PROJECT-EXISTS uses to say what is already in there. It
@@ -21500,6 +21520,7 @@ CATALOGUE = {m.id: m for m in (
     M_BW_CHART_NO_CALIBRATION, M_BW_PRINT, M_BW_STANDS_OUT,
     M_BW_NOT_BUILT, M_BW_NOT_SAVED, M_BW_NOT_CHECKED, M_BW_NO_VERIFICATION,
     M_BW_NO_PROFILE, M_BW_ALREADY_CORRECTED, M_BW_COPY_NOT_SAVED,
+    M_BW_ICC_INSTALLED, M_BW_ICC_NOT_INSTALLED,
     M_CHART_WITHOUT_PAGES,
     M_DRAWING_PAGES,
     M_OLD_PAGES_FOUND, M_OLD_PAGES_PRINT, M_OLD_PAGES_NOTICE,

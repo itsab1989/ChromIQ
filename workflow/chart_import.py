@@ -24,7 +24,7 @@ import shutil
 import time
 from pathlib import Path
 
-from core.file_manager import FileManager, Project, Run
+from core.file_manager import FileManager, Project, Run, is_greyscale_icc
 from core.logger import get_logger
 from workflow.overhang import writes_chart_pages
 
@@ -153,7 +153,8 @@ def archive_run_for_replace(run: Run, *, verification: bool) -> "Path | None":
     paths = [run.artefact(".ti1"), run.artefact(".ti2")]
     paths += [run.artefact(ext) for ext in _CHART_EXTS]
     paths += run.chart_tiffs()
-    paths += [run.measurement_ti3, run.profile_icc, run.artefact(".icm")]
+    paths += [run.measurement_ti3, run.profile_icc, run.artefact(".icm"),
+              *(run.greyscale_files if run.has_greyscale else ())]
     # Every sub-folder except old/ itself — the chart they belonged to is going.
     paths += [d for d in run.dir.iterdir() if d.is_dir() and d.name != "old"] \
         if run.dir.exists() else []
@@ -185,7 +186,7 @@ def _copy_chart_set(src_ti2: Path, src_ti1: "Path | None", tiffs: "list[Path]",
             shutil.copy2(ti3, dst_dir / f"{dst_stem}.ti3")
         for ext in (".icc", ".icm"):
             icc = src_ti2.with_suffix(ext)
-            if icc.exists():
+            if icc.exists() and not is_greyscale_icc(icc):
                 shutil.copy2(icc, dst_dir / f"{dst_stem}.icc")
                 break
 

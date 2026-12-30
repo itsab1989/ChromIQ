@@ -23,6 +23,8 @@ from PyQt6.QtWidgets import (QDialog, QGridLayout, QGroupBox, QHBoxLayout,
 from core.file_manager import TO_BE_PRINTED_DIRNAME
 from core.i18n import tr
 from core.logger import get_logger
+from core.platform_paths import is_macos
+from ui import bw_icc
 from ui.dialogs import bw_mode_help
 from ui.fade_scroll import OptionsScroll
 from ui.theme import note_ink
@@ -90,6 +92,7 @@ class BwPage:
         self.box: "QGroupBox | None" = None
         self.view: "OptionsScroll | None" = None      # what it scrolls in
         self._for: "Path | None" = None      # the measurement the fields show
+        self._usual_log: "str | None" = None
 
     # ------------------------------------------------------------ the page
     def _make_box(self) -> None:
@@ -134,7 +137,19 @@ class BwPage:
         v.addLayout(g)
         self.state = WrappedText("", box)
         self.state.setObjectName("bw_state")
-        v.addWidget(self.state)
+        now = QHBoxLayout()
+        now.setSpacing(12)
+        now.addWidget(self.state, 1)
+        v.addLayout(now)
+        # Beside the state, so the page needs hardly more height for it; its
+        # own widget, so it goes as a whole without a valid profile.
+        self.install_row = QWidget(box)
+        row, self.install_btn = bw_icc.button_row(self.install_row,
+                                                  self._install)
+        row.setContentsMargins(0, 0, 0, 0)
+        self.install_row.setLayout(row)
+        self.install_row.hide()
+        now.addWidget(self.install_row, 0, Qt.AlignmentFlag.AlignVCenter)
         v.addStretch(1)
         column = self._tab._colprof_column
         column.insertWidget(column.indexOf(self._tab._stack), view, 1)
@@ -156,6 +171,7 @@ class BwPage:
             t._stack.setVisible(not on)
             t._install_btn.setVisible(not on)
             t._save_defaults_btn.setVisible(not on)
+            t._log.setPlaceholderText(self._log_says(on))
             t._mode_row_widget.setVisible(
                 not on and not getattr(t, "_cal_mode_on", False))
         if on:
@@ -163,9 +179,23 @@ class BwPage:
         else:
             self._for = None
 
+    def _log_says(self, on: bool) -> str:
+        """What stands in the empty log: colprof never runs here."""
+        if on and self._usual_log is None:
+            self._usual_log = self._tab._log.placeholderText()
+        return (tr("Messages about the black and white profile will appear "
+                   "here…") if on else self._usual_log)
+
+    def _install(self) -> None:
+        if self._for is not None:
+            bw_icc.install(self._tab, self._for.parent,
+                           self._tab._log.appendPlainText)
+            self._fill(self._for)       # it may be out of date by now
+
     def _fill(self, ti3: Path) -> None:
         from workflow.bw_mode import profile
         bw = profile.load(ti3.parent)
+        self.install_row.setVisible(bw is not None and not bw.stale)
         if ti3 != self._for:
             self._for = ti3
             for key, field in self.fields.items():
@@ -416,7 +446,7 @@ class BuiltDialog(QDialog):
         self.setMinimumWidth(740)
         v = QVBoxLayout(self)
         v.setContentsMargins(24, 20, 24, 20)
-        v.setSpacing(12)
+        v.setSpacing(14)
         head = QLabel(tr("<b>Your black and white profile is ready.</b>"), self)
         head.setStyleSheet("font-size: 14px;")
         v.addWidget(head)
@@ -467,23 +497,35 @@ class BuiltDialog(QDialog):
             from html import escape
             line(tr("The settings of this chart: <b>{settings}</b>").format(
                 settings=escape(settings)))
-        line(bw_mode_help.do_not_install(), dim=True)
+        self.other_way = line(bw_mode_help.the_other_way())
+        # The row is that of the window for colour profiles.
         row = QHBoxLayout()
+        row.setSpacing(8)
         self.pictures = QPushButton(
             tr("Prepare Black and White Pictures →"), self)
         self.pictures.setObjectName("primary")
         self.pictures.setVisible(
             tab.receivers(tab.bw_pictures_requested) > 0)
+        self.install_btn = QPushButton(
+            tr("Install on this Mac") if is_macos() else tr("Install Profile"),
+            self)
+        self.install_btn.setObjectName("primary")
         done = QPushButton(tr("Done"), self)
         done.setDefault(True)
         row.addWidget(self.pictures)
+        row.addWidget(self.install_btn)
         row.addStretch(1)
         row.addWidget(done)
         v.addLayout(row)
 
         self.pictures.clicked.connect(self._on_to_the_pictures)
+        self.install_btn.clicked.connect(self._install)
         done.clicked.connect(self.accept)
         tint_dialog_primary(self, _TAB_COLOR)
+
+    def _install(self) -> None:
+        bw_icc.install(self, self._made.path.parent,
+                       self._tab._log.appendPlainText)
 
     def _on_to_the_pictures(self) -> None:
         self.accept()

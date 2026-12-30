@@ -7,6 +7,7 @@ label less than its lines need.
 from __future__ import annotations
 
 import os
+import time
 
 import pytest
 
@@ -150,8 +151,8 @@ def test_the_picture_window(qapp, tmp_path, language, code):
 @pytest.mark.parametrize("code", LANGUAGES)
 def test_the_picture_window_made_smaller_and_larger_again(qapp, tmp_path, language, code):
     """It need not stay as wide as it opens (about 1270), and nothing lies over
-    anything on the way. (On a real screen its least width is 1075 to 1186,
-    by language: 1093 x 600, a small laptop, is not reached yet.)"""
+    anything on the way. 1093 x 600, a small laptop, is reached in every
+    language: what does not fit is scrolled to."""
     from core.settings import AppSettings
     from ui.dialogs import bw_pictures_dialog as D
     language(code)
@@ -171,8 +172,13 @@ def test_the_picture_window_made_smaller_and_larger_again(qapp, tmp_path, langua
         for size in ((900, 500), (1093, 560), (1500, 700), (1093, 560)):
             w.resize(*size)
             _settle(qapp)
+            # Once in about 1000 times the rows need another moment.
+            until = time.monotonic() + 5
+            while _faults(w) and time.monotonic() < until:
+                time.sleep(.01)
+                _settle(qapp)
             assert not _faults(w), (code, size)
-        assert w.width() < 1200, (code, w.width())
+        assert (w.width(), w.height()) == (1093, 560), code
     finally:
         for key in (D.TYPE_SETTING, D.VIEW_SETTING, D.FOLDER_SETTING):
             s._qs.remove(key)

@@ -120,6 +120,7 @@ def test_a_layout_without_the_mark_says_nothing_new(tmp_path):
 OWN = ("workflow/bw_mode/", "ui/dialogs/bw_mode_help.py")
 FILES_THAT_NAME_IT = {
     "ui/bw_profile.py",               # Build Profile's page for its charts
+    "ui/bw_icc.py",                  # the install button of its two windows
     "ui/dialogs/bw_pictures_dialog.py",    # the window for the pictures
     "ui/tools_popup.py",              # its row, only while the Beta is on
     "ui/file_guide.py",               # its two places, only while it is on
@@ -130,7 +131,7 @@ FILES_THAT_NAME_IT = {
     "ui/dialogs/target_change_dialog.py",  # the same
     "ui/tabs/tab_check_refine.py",    # says there is nothing to check
     "workflow/chart_integrity.py",    # a new chart costs its profile too
-    "core/file_manager.py",           # its two files (names only)
+    "core/file_manager.py",           # its three files (names only)
     "main.py",                        # latches the switch
     "core/beta_registry.py",          # the app log's header names the switch
     "core/session_header.py",         # ...and whether this session runs it

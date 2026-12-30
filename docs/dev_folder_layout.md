@@ -60,6 +60,9 @@ path construction are owned by `core/file_manager.py` via three classes:
                                      #   (4.3.138): the black and white profile and
                                      #   what it was made from. An earlier pair goes
                                      #   to old/<date>/
+      Black and white only.icc       # role-named; the same Beta (4.3.139): the same
+                                     #   correction as an RGB profile for picture
+                                     #   programs. "Install Profile" copies this one
       preconditioning.ti3 / .icc     # role-named; seeded from a parent run
       merged.ti3 / merged.icc        # role-named; build-time refinement merge
       calibrated.icc                 # role-named; applycal output

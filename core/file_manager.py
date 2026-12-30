@@ -639,6 +639,10 @@ COLPROF_COMPARISON_NAME = "colprof-comparison.icc"
 #: black and white mode (Beta), and its record: `workflow.bw_mode.profile`.
 GREYSCALE_ICC = "greyscale.icc"
 GREYSCALE_RECORD = "greyscale.json"
+#: The same correction as a profile for picture programs, the one that
+#: "Install Profile" copies: `workflow.bw_mode.export`. With spaces, which no
+#: project name keeps, so no profile of a run can ever have this name.
+GREYSCALE_PRINT_ICC = "Black and white only.icc"
 
 
 def profile_file(icc: Path, icm: Path) -> Path:
@@ -663,6 +667,22 @@ def profile_file(icc: Path, icm: Path) -> Path:
         return icm if icm.stat().st_mtime > icc.stat().st_mtime else icc
     except OSError:
         return icc
+
+
+def is_greyscale_icc(path: "Path | str") -> bool:
+    """Whether *path* is a run's black and white profile, ``greyscale.icc``,
+    and not the colour profile of a project called "Greyscale", which has the
+    same file name (on a disk that ignores the case, or in lower case). What
+    is IN it decides: the black and white one is a grey profile, a printer's
+    colour profile never is."""
+    path = Path(path)
+    if path.name.casefold() != GREYSCALE_ICC:
+        return False
+    try:
+        with open(path, "rb") as f:
+            return f.read(20)[16:] == b"GRAY"
+    except OSError:
+        return False
 
 
 def _existing_folder_spelling(parent: Path, name: str) -> str:
@@ -3121,7 +3141,10 @@ class Run(I1ioTablePlace):
     # merged.icc / merged.icm instead — see built_profile_icc().
     @property
     def profile_icc(self) -> Path:
-        return profile_file(self.artefact(".icc"), self.artefact(".icm"))
+        icc, icm = self.artefact(".icc"), self.artefact(".icm")
+        # in a project called "Greyscale" the black and white profile has
+        # this name; it is never the run's profile
+        return icm if is_greyscale_icc(icc) else profile_file(icc, icm)
 
     def built_profile_icc(self) -> Path:
         """The profile a user should treat as the run's output.
@@ -3213,10 +3236,21 @@ class Run(I1ioTablePlace):
     # ---- the printer's black and white mode (Beta)
     @property
     def greyscale_files(self) -> "list[Path]":
-        """The black and white profile and its record, there or not. Never an
-        answer to "the run's profile": it corrects copies of pictures and is
-        no colour profile (`workflow.bw_mode.profile`)."""
-        return [self.dir / GREYSCALE_ICC, self.dir / GREYSCALE_RECORD]
+        """The black and white profile, its record and the one for picture
+        programs, there or not. Never an answer to "the run's profile": they
+        are no colour profiles (`workflow.bw_mode.profile`)."""
+        return [self.dir / GREYSCALE_ICC, self.dir / GREYSCALE_RECORD,
+                self.greyscale_print_icc]
+
+    @property
+    def has_greyscale(self) -> bool:
+        """A black and white profile was built in this run."""
+        return is_greyscale_icc(self.dir / GREYSCALE_ICC)
+
+    @property
+    def greyscale_print_icc(self) -> Path:
+        """What "Install Profile" installs for a black and white chart."""
+        return self.dir / GREYSCALE_PRINT_ICC
 
     def record_profile_build(self, info: dict) -> None:
         """Store how this run's profile was last built in ``meta.json``
@@ -3503,6 +3537,9 @@ class Run(I1ioTablePlace):
         dest = (into or self.old_dir) / when.strftime("%Y-%m-%d_%H%M%S")
         dest.mkdir(parents=True, exist_ok=True)
         for p in existing:
+            if not p.exists():
+                continue        # listed twice, and moved under its other
+                                # spelling (a project called "Greyscale")
             target = dest / p.name
             n = 1
             while target.exists():
@@ -3801,6 +3838,7 @@ class Run(I1ioTablePlace):
             "calibrated.icc",            # applycal output
             COLPROF_COMPARISON_NAME,     # colprof's profile beside the engine's
             GREYSCALE_ICC, GREYSCALE_RECORD,    # the black and white profile
+            GREYSCALE_PRINT_ICC,                # …and the one to install
         )
         for p in ([self.artefact(ext) for ext in stem_exts]
                   + [self.dir / n for n in role_named]):
@@ -4816,14 +4854,22 @@ class Project:
         # a Mac OS Extended volume is spelled that way. Compared raw, a rename
         # skipped every accented artefact and left the whole chart behind under
         # the old name while the project moved on.
+        from core.i18n import tr
         plan: "list[tuple[Path, Path, str]]" = []   # (file, new name, how)
         for f in sorted(self._root.rglob("*")):
             if not f.is_file() or f.name in protected:
                 continue
             tail = project_file_tail(f.name, old_stem)
-            if tail is None:
-                continue
+            if (tail is None or f.name == GREYSCALE_RECORD
+                    or is_greyscale_icc(f)):
+                continue        # not named after the project, only alike
             dst = f.with_name(new_stem + tail)
+            if is_greyscale_icc(dst) and not same_entry(f, dst):
+                # moved aside, the black and white profile would be lost
+                raise ProjectRenameRefused(tr(
+                    "A file called \u201c{name}\u201d is already there "
+                    "and could not be moved out of the way.").format(
+                        name=dst.name))
             if same_entry(f, dst):
                 # **THE FILE ITSELF, UNDER ANOTHER SPELLING (F1).** A
                 # case-only (or normalisation-only) rename on a
@@ -4850,7 +4896,6 @@ class Project:
         # Asked of the whole plan before the first file is touched: two files
         # that would take one name, and a folder ChromIQ may not write in, are
         # refused here, with nothing changed.
-        from core.i18n import tr
         taken: "dict[str, Path]" = {}
         for f, dst, _how in plan:
             k = nfc(str(dst)).casefold()
@@ -5265,7 +5310,7 @@ class Project:
         ("profile", ("{stem}.icc", "{stem}.icm", "merged.ti3", "merged.icc",
                      "merged.icm", "calibrated.icc", "calibrated.icm",
                      COLPROF_COMPARISON_NAME, GREYSCALE_ICC, GREYSCALE_RECORD,
-                     *ANY_PROFILE,
+                     GREYSCALE_PRINT_ICC, *ANY_PROFILE,
                      "*.x3d.html", "x3dom.css", "x3dom.js")),
         ("refinement", ("preconditioning.ti3", "preconditioning.icc",
                         PRECONDITIONING_PROFILE)),
@@ -6753,7 +6798,7 @@ def peek_project(root: "Path | None") -> ProjectPeek:
         def _any(*patterns: str, skip: "tuple[str, ...]" = ()) -> bool:
             for pat in patterns:
                 for f in run_dir.glob(pat):
-                    if f.name not in skip:
+                    if f.name not in skip and not is_greyscale_icc(f):
                         return True
             return False
 
@@ -6773,7 +6818,7 @@ def peek_project(root: "Path | None") -> ProjectPeek:
             measurement=_any("*.ti3", skip=("preconditioning.ti3",)),
             profile=_any("*.icc", "*.icm", skip=("preconditioning.icc",
                                                  COLPROF_COMPARISON_NAME,
-                                                 GREYSCALE_ICC)),
+                                                 GREYSCALE_PRINT_ICC)),
             verifications=n_ver,
         )
 
