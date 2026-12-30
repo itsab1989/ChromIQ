@@ -118,7 +118,7 @@ def test_the_newest_comes_first_and_an_old_one_cannot_be(window, root):
     make(root, "Older", 1, paper="Rag", tone="Dark")
     make(root, "Newer", 9, paper="Lustre")
     late = make(root, "Changed", 20, paper="Matte")
-    (late.parent / "P.ti3").write_text("measured again")
+    (late.parent / "P.ti3").write_text("measured again", encoding="utf-8")
     w = window()
     names = [w._profile.itemText(i) for i in range(3)]
     assert names[0].startswith("Newer, run 1: Lustre · 2026-05-09")
@@ -141,7 +141,7 @@ def test_another_projects_profile_is_never_taken_by_itself(
         window, root, settings, qtbot, tmp_path, case, says):
     mine, other = make(root, "Matte", 1), make(root, "Glossy", 9)
     if case.endswith("again"):
-        (mine.parent / "P.ti3").write_text("measured again")
+        (mine.parent / "P.ti3").write_text("measured again", encoding="utf-8")
     else:
         mine.unlink()
         mine.with_suffix(".json").unlink()
@@ -288,7 +288,7 @@ def test_a_profile_measured_again_meanwhile_is_not_used(
     icc = make(root, "One", 1)
     w = window()
     w._add([str(picture(tmp_path / "a.tif"))])
-    (icc.parent / "P.ti3").write_text("measured again")
+    (icc.parent / "P.ti3").write_text("measured again", encoding="utf-8")
     _save(w, qtbot)
     assert not (root / "One" / TO_BE_PRINTED_DIRNAME).exists()
     assert "cannot be used any more" in w._said.text()
@@ -553,7 +553,7 @@ def test_it_is_remembered_after_a_real_restart(tmp_path):
     def run(*steps):
         r = subprocess.run([sys.executable, "-B", "-c", CHILD, *steps],
                            env=env, cwd=Path(__file__).resolve().parent.parent,
-                           capture_output=True, text=True, timeout=240)
+                           capture_output=True, text=True, timeout=240, encoding="utf-8")
         line, = [x for x in r.stdout.splitlines() if x.startswith("NOW")]
         return line.split()[1:], r.stderr
     start = ["tiff8", "95", "0"]
