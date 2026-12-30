@@ -22,6 +22,7 @@ from PyQt6.QtWidgets import (
 )
 
 from core.logger import get_logger
+from core.macos_quit import ALWAYS
 from core.i18n import tr
 from ui.patch_cube_panel import PatchCubePanel
 from ui.styles import SPEC_MAGENTA, combo_popup_qss
@@ -160,6 +161,7 @@ class PatchCubeDialog(QDialog):
     ``compare_presets`` (``[(label, .ti1 path), …]``) is given, a "Compare with
     profile:" dropdown lets the user open a second, camera-synced cube of that
     preset's patches alongside (#66)."""
+    QUIT_CLOSES_IT = ALWAYS          # `core.macos_quit`
 
     def __init__(self, program: list[tuple], *, mode: str = "dark",
                  target_name: str = "",

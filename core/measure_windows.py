@@ -98,6 +98,9 @@ EVENT_ROWS = [
     # dual scan's first pass did not read; said at once, before pass 2.
     (tr("The first pass of a dual scan strip did not read (i1Pro 2)"),
      tr("Strip reading"), tr("Strip read failed")),
+    # 4.3.140 (awaiting confirmation): ...and when it did read.
+    (tr("The first pass of a dual scan strip was read (i1Pro 2)"),
+     tr("Strip reading"), tr("First pass read (dual scan)")),
     (tr("The measurement finished"), tr("Both"), tr("Measurement finished")),
     (tr("A profile finished building"), tr("—"), tr("Profile build finished")),
 ]
@@ -184,9 +187,15 @@ def windows_and_sounds_html() -> str:
         "<p><b>" + _esc(tr("Two things worth knowing.")) + "</b> " + _esc(tr(
             "The completion sound waits half a second so the last strip's own "
             "cue can finish first (they used to arrive on top of each other). "
-            "And ChromIQ plays none of these while stock ArgyllCMS chartread "
-            "is doing the reading: it beeps for itself there and cannot be "
-            "silenced, so ChromIQ would only double every event. On ChromIQ's "
-            "own reading engine, Argyll's beeps are silenced and these sounds "
-            "are the only ones you hear.")) + "</p>",
+            "While stock ArgyllCMS chartread is doing the reading, ChromIQ "
+            "plays no sounds for single patches and strips: chartread beeps "
+            "for itself there and cannot be silenced, so you would hear "
+            "everything twice. You still hear the sounds of ChromIQ's own "
+            "windows, and the ones for a finished measurement and a finished "
+            "profile. With "
+            "ChromIQ's own reading engine you may also hear short beeps from "
+            "ArgyllCMS: one when the instrument is ready for you to slide, and "
+            "one or two after a reading. They do not belong to the sounds on "
+            "this page and also come when “Play sounds during measurement” is "
+            "off.")) + "</p>",
     ])

@@ -23,6 +23,7 @@ from PyQt6.QtWidgets import (QDialog, QGridLayout, QGroupBox, QHBoxLayout,
 from core.file_manager import TO_BE_PRINTED_DIRNAME
 from core.i18n import tr
 from core.logger import get_logger
+from core.macos_quit import ALWAYS
 from core.platform_paths import is_macos
 from ui import bw_icc
 from ui.dialogs import bw_mode_help
@@ -375,9 +376,11 @@ class BwPage:
                        t, min_width=560).exec()
             return
         f = made.facts
-        t._log.appendPlainText(tr(
-            "[OK] Black and white profile saved: {name}").format(
-                name=made.path.name))
+        t._log.appendPlainText(tr("[OK] Black and white profile saved."))
+        # Not greyscale.icc, which stays inside ChromIQ.
+        if run.greyscale_print_icc.is_file():     # else made when installed
+            t._log.appendPlainText(tr("The file for picture programs: {name}")
+                                   .format(name=run.greyscale_print_icc.name))
         if condition:
             t._log.appendPlainText(tr("Built from the {condition} readings.")
                                    .format(condition=condition))
@@ -435,6 +438,7 @@ class GreyStrip(QWidget):
 
 class BuiltDialog(QDialog):
     """After the build, in place of the window for colour profiles."""
+    QUIT_CLOSES_IT = ALWAYS          # `core.macos_quit`
 
     def __init__(self, tab, made) -> None:
         super().__init__(tab)

@@ -30,6 +30,7 @@ from PyQt6.QtWidgets import (
 
 from core.argyll_detect import find_argyll_bin_path
 from core.logger import get_logger
+from core.macos_quit import UNTOUCHED
 from core.platform_paths import (
     argyll_download_page,
     default_argyll_bin_dir,
@@ -2657,6 +2658,8 @@ def open_instrument_drivers(settings, parent=None) -> None:
 
 
 class SettingsDialog(QDialog):
+    QUIT_CLOSES_IT = UNTOUCHED          # `core.macos_quit`
+
     def __init__(self, settings: "AppSettings", parent: QWidget | None = None,
                  *, margin_combo: "tuple[str, str, str] | None" = None,
                  layout_combo: "tuple[str, str, str] | None" = None) -> None:
@@ -6361,6 +6364,13 @@ class SettingsDialog(QDialog):
             (snd.STRIP_OK, tr("Strip read OK"),
              tr("Plays when a whole strip (a row of patches) has been read "
                 "successfully — your cue to move to the next strip.")),
+            (snd.DUAL_PASS_ONE_OK, tr("First pass read (dual scan)"),
+             tr("Plays in a dual scan with an i1Pro 2, when the first pass of "
+                "a strip (with the lamp) has been read. The strip is not "
+                "finished yet: leave the instrument on the ruler, press the "
+                "button again, wait for the beep, and read the same strip once "
+                "more. When the whole strip is done, you hear “Strip read "
+                "OK”, or “Slow down” if it was read too quickly.")),
             (snd.STRIP_FAIL, tr("Strip read failed"),
              tr("Plays when a strip couldn't be read for a reason other than "
                 "speed — the swipe wandered off the strip, started or ended in "

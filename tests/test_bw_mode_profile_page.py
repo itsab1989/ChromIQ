@@ -429,6 +429,25 @@ def test_a_new_chart_puts_it_aside_and_says_so_before(tab, run, shown):
     assert list((run.dir / "old").rglob("greyscale.icc")), "it was deleted"
 
 
+def test_the_log_names_the_file_to_install(app_window, run, shown, monkeypatch):
+    """"greyscale.icc" is only used inside ChromIQ; the log named that one."""
+    from workflow.bw_mode import export
+    build = app_window._tab_profile
+    app_window.choose(run)
+    build._on_build()
+    said = build._log.toPlainText()
+    assert "Black and white only.icc" in said and "greyscale.icc" not in said
+
+    def no(*_a, **_k):
+        raise OSError("full")
+    monkeypatch.setattr(export, "write", no)
+    build._log.clear()
+    build._on_build()
+    said = build._log.toPlainText()
+    assert "[OK] Black and white profile saved." in said
+    assert "Black and white only.icc" not in said, "a file that is not there"
+
+
 def test_check_and_refine_says_there_is_nothing_to_check(qapp, run):
     from core.argyll_runner import ArgyllRunner
     from core.settings import AppSettings
@@ -438,6 +457,8 @@ def test_check_and_refine_says_there_is_nothing_to_check(qapp, run):
     try:
         t.set_paths(run.measurement_ti3, None, propagate=False)
         assert not t._bw_note.isHidden()
+        for way in ("Prepare black and white pictures", "Install Profile"):
+            assert way in t._bw_note.text()
         t._use_icc(run.dir / "greyscale.icc")
         assert not t._run_btn.isEnabled()
         t.clear_files()

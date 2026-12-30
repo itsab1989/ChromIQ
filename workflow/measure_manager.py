@@ -1344,7 +1344,8 @@ class MeasureManager(QObject):
         #: the engine was given the i1Pro 2 dual scan's arguments
         self._dual_requested = False
         self._applog_conditions = False
-        self._user_quit = False
+        self._user_quit = self._quit_is_final = False
+        self._patch_wait = ""
         self._reset_requested_calibration()
         # The user can raise this for an ageing instrument (Settings → Beta);
         # clamp so a bad value can't disable retries or loop for ever.
@@ -2608,6 +2609,27 @@ class MeasureManager(QObject):
         """
         self._ending_already_answered = True
 
+    #: The run is over whatever is pressed now: `abort`, "Discard and stop", the
+    #: reader's own "aborted", or ChromIQ closing (`measuring_goes_on`).
+    _quit_is_final: bool = False
+
+    def measuring_goes_on(self) -> None:
+        """The person chose to go on after Esc, q or Stop (Resume, Keep measuring,
+        or a window closed on it). 4.3.140: `send_key` notes Esc and q as "the
+        person ends this" before anybody has answered, and that note used to
+        stay until the measurement was over. From then on a calibration that
+        failed got neither a retry nor a window (the reader waited for ever),
+        and a reader that died was not replaced. Nothing is sent, and an ending
+        already chosen stays one."""
+        if (not self._user_quit or self._quit_is_final
+                or self._abort_asked or self._an_ending_is_under_way()
+                or getattr(self, "_stock_goal", None) is not None
+                or getattr(self, "_relaunch", None) is not None
+                or getattr(self._runner, "is_running", True) is False):
+            return
+        self._user_quit = False
+        log.info("the measurement goes on: the Esc or q before it ended nothing")
+
     def send_key(self, key: str) -> None:
         """Send a keystroke to the running chartread process.
 
@@ -2900,6 +2922,7 @@ class MeasureManager(QObject):
             self.abort()
             return
         self._user_quit = True
+        self._quit_is_final = True
         self._disarm_open_wait()
         if self._stock_take_waiting_key():      # no calibration first
             self._stock_prompt = self._stock_asking or self._stock_prompt
@@ -3001,11 +3024,54 @@ class MeasureManager(QObject):
             return True
         return False
 
+    #: Patch by patch on ChromIQ's reader (4.3.140): "waits" while it sits on
+    #: a patch and a key would read it; "reading" from Space, Return or the
+    #: instrument's own trigger until the next patch, a question, an error or
+    #: the end; "" at every other moment (a question, a calibration, strips).
+    _patch_wait: str = ""
+    #: What ends both: the reader asks something, has failed or has finished.
+    _PATCH_WAIT_ENDS = frozenset((
+        "session_start", "strip_ready", "strip_interrupted", "strip_warning",
+        "strip_misaligned", "unread_confirm", "abort_confirm", "error",
+        "cal_required", "cal_message", "cal_result", "cal_done", "held",
+        "gesture", "mode_fallback", "xy_place_sheet", "xy_locate", "aborted",
+        "saved", "done"))
+    #: Keys the reader has no use for while it waits for a patch.
+    _PATCH_IGNORES = frozenset(("retry", "yes", "skip"))
+
+    @property
+    def patch_wait(self) -> str:
+        """See `_patch_wait`. Never on stock chartread (it gets a real space),
+        and never on a chart whose readings ChromIQ supplies (CR30)."""
+        if not self._engine_active or getattr(self, "_external_values", False):
+            return ""
+        return self._patch_wait
+
+    def read_the_waiting_patch(self) -> bool:
+        """Space, patch by patch. The key itself stays "retry"
+        (`KEY_TO_COMMAND`), which is what the failure questions need and what a
+        waiting patch has no use for."""
+        if self.patch_wait != "waits":
+            return False
+        self.send_command({"cmd": "read"})
+        return True
+
     def send_command(self, cmd: dict) -> None:
         """Send a raw JSON command to the engine (engine mode only)."""
         import json as _json
         if self._dual_pass_holds(cmd):
             return
+        # r, y or s at a waiting patch means nothing to the reader, but it keeps
+        # ONE key: sent right after Space or Return it would replace that. A
+        # question has ended the wait before anybody can answer it.
+        if self.patch_wait and cmd.get("cmd") in self._PATCH_IGNORES:
+            log.debug("%s not sent: a patch is waiting", cmd.get("cmd"))
+            return
+        # a move asked for during a reading waits for its end
+        if self._patch_wait == "waits" \
+                and cmd.get("cmd") not in self._PATCH_IGNORES:
+            self._patch_wait = ("reading" if cmd.get("cmd") in ("read", "ok")
+                                else "")
         # ONE CHARACTER ENDS THE UNREAD PROMPT, WHATEVER IT IS.
         #
         # The reader is blocked in a single `cq_wait_char` / `next_con_char`
@@ -4617,6 +4683,7 @@ class MeasureManager(QObject):
         that by dropping the callbacks outright.
         """
         self._user_quit = True
+        self._quit_is_final = True
 
     def send_save_partial_and_quit(self) -> None:
         """Save what's been scanned so far and exit chartread cleanly.
@@ -4842,6 +4909,7 @@ class MeasureManager(QObject):
         error)". Nothing had failed; they had quit.
         """
         self._user_quit = self._abort_asked = True
+        self._quit_is_final = True
         self._disarm_open_wait()
         self._runner.abort()
 
@@ -5677,6 +5745,12 @@ class MeasureManager(QObject):
         self._engine_saw_event = True
         kind = ev["event"]
         self.engine_event_seen.emit(str(kind))
+        if kind == "spot_ready":
+            self._patch_wait = "waits"
+        elif kind == "scan_started" and self._patch_wait:
+            self._patch_wait = "reading"      # the instrument has fired
+        elif kind in self._PATCH_WAIT_ENDS:
+            self._patch_wait = ""
         if kind in ("session_start", "strip_ready", "strip_read", "error",
                     "spot_ready", "strip_interrupted", "done"):
             # the wait for a dual strip's second pass is over (4.3.49), and
@@ -6794,6 +6868,7 @@ class MeasureManager(QObject):
             # The user stopped the run themselves — never treat that as an
             # engine failure worth retrying on stock chartread.
             self._user_quit = True
+            self._quit_is_final = True
 
         elif kind == "wavelength":
             # 4.3.59: the i1Pro 2's wavelength offset and where it came from (the helper

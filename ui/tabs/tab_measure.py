@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 from core.stem_paths import without_ext
 
 from PyQt6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt, QThread, QTimer, pyqtSignal
-from PyQt6.QtGui import QFont, QIcon, QKeySequence
+from PyQt6.QtGui import QFont, QIcon, QKeySequence, QWindow
 from PyQt6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -2275,6 +2275,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     #: The hue of this tab's step header, its accent: file-drop frames
     #: (4.3.33) are drawn in it (`ui.file_drop.context_accent`).
     TAB_ACCENT = _TAB_COLOR
+    QUIT_WAITS_FOR_BOXES = True                           # `core.macos_quit`
 
 
     measure_finished   = pyqtSignal(Path)  # emits the .ti3 path on success
@@ -3131,11 +3132,25 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             label.setVisible(not elsewhere)
             label.setText(
                 tr("Rest the instrument on the highlighted patch and press "
+                   "the space bar or its button.")
+                if self._chart_is_cr30()
+                and TabMeasure._cr30_space_takes_it(self) else
+                tr("Rest the instrument on the highlighted patch and press "
                    "its button.")
                 if self._chart_is_cr30() else
                 tr("Scan each strip with a slow, steady motion."))
         except RuntimeError:            # the widget is gone with its tab
             pass
+
+    def _cr30_space_takes_it(self) -> bool:
+        """Does the space bar take a CR30 reading now? Only a sentence that is
+        shown while this is True may name it (4.3.140): without a session, or
+        before ChromIQ knows the white tile, only the button does."""
+        reader = getattr(self, "_cr30_reader", None)
+        try:
+            return reader is not None and reader.trigger_allowed() is True
+        except Exception:      # noqa: BLE001 - a hint, never block on it
+            return False
 
     def _cr30_aim_diameters_px(self) -> "tuple[float, float]":
         """(aperture, body) diameters in IMAGE pixels for this chart, or (0, 0).
@@ -13363,7 +13378,23 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if key == self.END_SAVE:
             self._manager.send_save_partial_and_quit()
         else:
+            if key in ("\r", " "):
+                TabMeasure._measuring_goes_on(self)
             self._manager.send_key(key)
+
+    def _measuring_goes_on(self) -> None:
+        """Resume, Retry, Keep measuring, or a window closed on one of them:
+        an Esc or q before it ended nothing (`MeasureManager.measuring_goes_on`)."""
+        goes_on = getattr(self._manager, "measuring_goes_on", None)
+        if callable(goes_on):
+            goes_on()
+        # Stop had the focus from the click; Space is for the patch again.
+        stop = getattr(self, "_stop_btn", None)
+        try:
+            if stop is not None and stop.window().focusWidget() is stop:
+                self._log.setFocus()
+        except (AttributeError, RuntimeError):
+            pass
 
     #: What ended the session, for the one window that asks about it (§S2).
     END_STOP = "stop"
@@ -13500,6 +13531,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         cancel = getattr(self._manager, "cancel_save", None)
         if callable(cancel):
             cancel()
+        TabMeasure._measuring_goes_on(self)
         return None
 
     def _readings_before_session(self) -> int:
@@ -13696,6 +13728,50 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     # ------------------------------------------------------------------
     # Quitting the application, which is an ending like any other
     # ------------------------------------------------------------------
+
+    def _another_window_is_in_front(self, obj) -> bool:
+        """A window beside the main one has the keyboard, Help for example.
+        Qt hands a real key to the window's handle (a QWindow) first."""
+        front = QApplication.activeWindow()
+        if front is None and isinstance(obj, QWidget):
+            front = obj.window()
+        if front is not None:
+            return front is not self.window()
+        handle = self.window().windowHandle()
+        return (handle is not None and isinstance(obj, QWindow)
+                and obj is not handle)
+
+    def _key_at_a_patch(self, obj, event) -> "bool | None":
+        """Space and Return patch by patch on ChromIQ's reader (4.3.140). Space
+        reads the patch that waits, as the log offers and as stock chartread
+        does. None = nothing special, the key goes on as always; True = dealt
+        with; False = the key belongs to the window or control that has it.
+
+        A key held down reads one patch, and a press while a reading is under
+        way is dropped: it would lie waiting for the next question or patch."""
+        if getattr(self, "_table_window", None) is not None \
+                or getattr(self, "_isis_drive", None) is not None:
+            return None                # a table reads with a reader of its own
+        wait = getattr(self._manager, "patch_wait", "")
+        if wait not in ("waits", "reading"):
+            return None
+        if TabMeasure._another_window_is_in_front(self, obj):
+            return False
+        space = event.key() == Qt.Key.Key_Space
+        if space:
+            from PyQt6.QtWidgets import (QAbstractButton, QAbstractSpinBox,
+                                         QComboBox, QLineEdit)
+            if isinstance(QApplication.focusWidget(), (
+                    QAbstractButton, QAbstractSpinBox, QComboBox, QLineEdit)):
+                return False
+        if wait == "reading" or event.isAutoRepeat():
+            return True
+        if not space:
+            return None                # Return reads as it always did
+        if not self._manager.read_the_waiting_patch():
+            return None
+        self._arm_key_watchdog()
+        return True
 
     def _a_reader_takes_keys(self) -> bool:
         """Whether a key pressed now has a reader to go to: the session is
@@ -14895,6 +14971,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # 4.3.118 (issue 226): the strip whose second pass could not be read,
         # for the window's Restart Instrument (`_dual_restart_strip`)
         self._dual_restart_offer = ""
+        self._dual_tip_due = True        # 4.3.140: `_dual_sound_tip`, once
         self._dual_lamp_refused = None   # 4.3.58: strip whose pass 1 was refused
         self._dual_lamp_refused_s = None  # ...and its lamp pass's seconds
         # for the strip's bar (`_note_dual_passes`):
@@ -16180,6 +16257,23 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._log.appendPlainText(f"[Engine] {title}: {body}")
         self._log.ensureCursorVisible()
 
+    def _dual_sound_tip(self) -> str:
+        """4.3.140: one line in the log under the first "pass 1 of 2" prompt of a
+        measurement (M-DUAL-SOUND-TIP), where it is still in sight: "Play sounds
+        during measurement" lets the person hear that pass 1 was read. Only for
+        strips read by hand on ChromIQ's engine, with that box off, where
+        ticking it would really be heard; "" otherwise."""
+        import core.sound as _snd
+        from workflow import measurement_messages as M
+        if (getattr(self, "_spot_session", False)
+                or getattr(self._manager, "engine_active", True) is False
+                or bool(self._settings.get("sound_enabled", False))
+                or _snd.choice_for(self._settings, _snd.DUAL_PASS_ONE_OK) == _snd.OFF
+                or not _snd.audio_available()):
+            return ""
+        return M.M_DUAL_SOUND_TIP.render(
+            sounds=tr("Play sounds during measurement"))[1]
+
     def _on_dual_ended(self, why: str) -> None:
         """M1 / M2 end for this session, M0 goes on (M-DUAL-ENDED): under the
         chart until the session ends, and in the log."""
@@ -16410,6 +16504,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._dual_prompt(title, body)
         self._dual_pass_one_shown = title
         self._log.appendPlainText(f"[{title}]\n{body}")
+        if msg is M.M_DUAL_PASS_ONE and getattr(self, "_dual_tip_due", False):
+            self._dual_tip_due = False
+            tip = TabMeasure._dual_sound_tip(self)
+            if tip:
+                self._log.appendPlainText(tip)
+            self._log.ensureCursorVisible()
 
     def _drop_dual_pass_one_prompt(self) -> None:
         """Take the "pass 1 of 2" line off the status line once every strip
@@ -16419,6 +16519,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if text and text == shown:
             self._dual_status("")
         self._dual_pass_one_shown = None
+
+    def _dual_stop_under_way(self) -> bool:
+        """A Stop was chosen, or Esc / q went out while this strip was read
+        (Resume takes that back: `MeasureManager.measuring_goes_on`)."""
+        return bool(getattr(self, "_ending_chosen", False)
+                    or getattr(self._manager, "_user_quit", False))
 
     def _on_dual_pass(self, ev: dict) -> None:
         """Pass 2 of 2 is due (the engine waits for the UV pass)."""
@@ -16459,9 +16565,18 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # 4.3.52 (pharmacist, thread 17593): a first pass that did not read is
         # heard at once, not only after pass 2 (measurement_window_sounds.md
         # 4l). Nothing goes to the instrument's lights for it.
-        if not ev.get("lamp_ok", True) and getattr(self, "_sound", None) is not None:
-            import core.sound as _snd
+        if getattr(self, "_sound", None) is None:
+            return
+        import core.sound as _snd
+        if not lamp_ok:
             self._sound.play(_snd.STRIP_FAIL)
+        elif not (getattr(self, "_spot_session", False)
+                  or TabMeasure._dual_stop_under_way(self)):
+            # 4.3.140: ...and one that read has a soft sound of its own, "one
+            # more pass" (measurement_window_sounds.md 4n). The bell stays the
+            # sign of a finished strip. Not while a Stop is under way: then no
+            # second pass is wanted.
+            self._sound.play(_snd.DUAL_PASS_ONE_OK)
 
     def _dual_lamp_refused_misread(self, reason: str) -> bool:
         """True when this misread ends a dual strip whose first pass was
@@ -17382,6 +17497,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             except Exception:      # noqa: BLE001 — teardown only
                 log.debug("CR30 reader close failed", exc_info=True)
         self._cr30_bridge = self._cr30_reader = None
+        TabMeasure._refresh_cr30_space_hint(self)
 
     def _on_cr30_dropped(self, loc: str, why: str) -> None:
         """A reading was refused rather than sent. Never silently.
@@ -17416,9 +17532,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         the expensive part: the instrument waits, the operator believes they
         have already pressed it, and the session stands still.
         """
-        text = tr("The CR30 could not be read for patch {loc}: {message}. "
-                  "Press the button on the instrument again."
-                  ).format(loc=loc, message=message)
+        text = (tr("The CR30 could not be read for patch {loc}: {message}. "
+                   "To try again, press the space bar, or the button on the "
+                   "instrument.")
+                if TabMeasure._cr30_space_takes_it(self) else
+                tr("The CR30 could not be read for patch {loc}: {message}. "
+                   "Press the button on the instrument again.")
+                ).format(loc=loc, message=message)
         self._log.appendPlainText(text)
         self._log.ensureCursorVisible()
         self._flash_status(text, duration_ms=8000)
@@ -17447,7 +17567,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._close_cr30_read_failed_window()
         self._cr30_failed_window_for = loc
 
-        title, body = M.M_CR30_READ_FAILED.render(loc=loc, reason=message)
+        said = (M.M_CR30_READ_FAILED_SPACE
+                if TabMeasure._cr30_space_takes_it(self)
+                else M.M_CR30_READ_FAILED)
+        title, body = said.render(loc=loc, reason=message)
         dlg = QDialog(self)
         dlg.setWindowTitle(title)
         dlg.setMinimumWidth(460)
@@ -17527,6 +17650,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             except RuntimeError:
                 pass               # already gone with its parent
 
+    def _refresh_cr30_space_hint(self) -> None:
+        """The line at the top follows `_cr30_space_takes_it`."""
+        now = TabMeasure._cr30_space_takes_it(self)
+        if now != getattr(self, "_cr30_space_hint", False):
+            self._cr30_space_hint = now
+            TabMeasure._refresh_calm_subtext(self)
+
     def _on_cr30_readings_discarded(self, n: int) -> None:
         """The instrument took readings while no patch was armed.
 
@@ -17554,9 +17684,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         made that fault so expensive, so the re-arm must never be silent
         either.
         """
-        text = tr("Patch {loc} was already measured. Read it again now to "
-                  "replace that reading — press the button on the instrument."
-                  ).format(loc=loc)
+        text = (tr("Patch {loc} was already measured. Read it again now to "
+                   "replace that reading: press the space bar, or the button "
+                   "on the instrument.")
+                if TabMeasure._cr30_space_takes_it(self) else
+                tr("Patch {loc} was already measured. Read it again now to "
+                   "replace that reading — press the button on the instrument.")
+                ).format(loc=loc)
         self._log.appendPlainText(text)
         self._log.ensureCursorVisible()
         self._flash_status(text, duration_ms=8000)
@@ -18038,6 +18172,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if choice is None:
                 QApplication.instance().installEventFilter(self)
             return
+        TabMeasure._measuring_goes_on(self)          # "No", or closed
         self._send_failure_choice(chosen[0])
         self._arm_key_watchdog()
         if chosen[0] == "n":
@@ -18548,6 +18683,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._on_all_stripes_done()
         elif chosen[0] in ("retry", "skip", "keep_m0") or chosen[0].startswith("gesture:"):
             self._all_done_deferred = False   # back to measuring
+            TabMeasure._measuring_goes_on(self)
 
         if chosen[0].startswith("gesture:"):
             # A button shortcut answered the window (Basti, 2026-10-25):
@@ -25233,6 +25369,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if getattr(self._manager, "stock_ending", None) in ("save", "discard"):
                 TabMeasure._stock_is_ending(self)
                 return True
+            if key in (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter):
+                taken = TabMeasure._key_at_a_patch(self, obj, event)
+                if taken is not None:
+                    return taken
             sent = True
             if key == Qt.Key.Key_Escape:
                 self._manager.send_key("\x1b")
@@ -28114,6 +28254,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         bridge = getattr(self, "_cr30_bridge", None)
         if bridge is not None:
             bridge.on_patch_ready(ev)
+            TabMeasure._refresh_cr30_space_hint(self)
         if not self._spot_click_on and any(self._patch_boxes):
             self._spot_click_on = True
             self._preview.set_patch_click_enabled(True, self._patch_boxes)

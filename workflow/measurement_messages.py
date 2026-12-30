@@ -566,6 +566,19 @@ M_CR30_READ_FAILED = _m(
     "What the instrument reported: {reason}",
     approved=False)
 
+#: The same window once ChromIQ knows this instrument's white tile: the space
+#: bar takes the reading then too (4.3.140). Before that only the button does.
+M_CR30_READ_FAILED_SPACE = _m(
+    "M-CR30-READ-FAILED-SPACE",
+    "That reading did not come through",
+    "The reading for patch {loc} did not arrive complete, so ChromIQ has not "
+    "used it. Nothing wrong has gone into your measurement file.\n\n"
+    "Rest the instrument on patch {loc} again, then press the space bar, or "
+    "the button on the instrument. This window will close by itself when the "
+    "reading comes through.\n\n"
+    "What the instrument reported: {reason}",
+    approved=False)
+
 
 # --- PROPOSED: the dark reference, taken against air ------------------------
 #: #159. The second calibration, and it asks for the OPPOSITE of the first —
@@ -8055,7 +8068,8 @@ M_BW_NOT_CHECKED = _m(
     "M-BW-NOT-CHECKED",
     "This run is for your printer's black and white mode",
     "There is nothing to do on this tab: checking, refining and verifying are for colour profiles, and a black and white profile is not one.\n\n"
-    "To print pictures, choose Tools > Prepare black and white pictures. How far the greys were off is shown in the window after the build. To see it again, click Build Profile on the Build Profile tab once more.",
+    "To print pictures, choose Tools > Prepare black and white pictures. Or, once the profile is built, click Install Profile on the Build Profile tab: your picture program then makes the correction itself while it prints. This works only if your printer's black and white mode can still be chosen then.\n\n"
+    "How far the greys were off is shown in the window after the build. To see it again, click Build Profile on the Build Profile tab once more.",
     approved=False)
 
 M_BW_NO_VERIFICATION = _m(
@@ -17459,6 +17473,17 @@ M_DUAL_ON = _m(
     "passes with the {source} factor {factor}, are kept beside it. {use}",
     approved=False)
 
+#: 4.3.140: in the log, once per measurement, under the first "pass 1 of 2"
+#: prompt (M-DUAL-PASS-ONE), only for strips by hand while "Play sounds during
+#: measurement" ({sounds}) is off (`TabMeasure._dual_sound_tip`). The headline is
+#: not shown: the line belongs to the prompt above it.
+M_DUAL_SOUND_TIP = _m(
+    "M-DUAL-SOUND-TIP",
+    "Dual scan",
+    "Tip: tick “{sounds}” on this tab, and you hear when the first pass of a strip "
+    "has been read. You can then keep your eyes on the paper.",
+    approved=False)
+
 #: 2026-12-29: the same patch by patch.
 M_DUAL_ON_PATCH = _m(
     "M-DUAL-ON-PATCH",
@@ -21378,7 +21403,7 @@ CATALOGUE = {m.id: m for m in (
     M_FILTER_REFUSED,
     M_DUAL_FILTER_OFF, M_DUAL_FILTER_NOT_DUAL, M_DUAL_BEFORE_START,
     M_DUAL_CONTINUES_OFF, M_DUAL_FIXED_ORDER,
-    M_DUAL_BEFORE_START_PATCH, M_DUAL_ON_PATCH,
+    M_DUAL_BEFORE_START_PATCH, M_DUAL_ON_PATCH, M_DUAL_SOUND_TIP,
     M_DUAL_CAL_TILE, M_DUAL_CAL_DONE, M_DUAL_CAL_REFUSED, M_DUAL_CAL_CANNOT,
     M_DUAL_PASS_ONE, M_DUAL_PASS_TWO, M_DUAL_PASS_TWO_UNREAD,
     M_DUAL_PASS_ONE_REFUSED, M_DUAL_PASS_ONE_AGAIN,
@@ -21581,7 +21606,7 @@ CATALOGUE = {m.id: m for m in (
     M_SAVE_ONLY_AFTER_LAST_SHEET, M_CR30_STOCK_READER,
     M_CR30_READ_ENDED, M_CR30_INSTRUMENT_GONE, M_CR30_PATCH_GAVE_UP,
     M_CR30_CALIBRATE, M_CR30_CALIBRATE_BLACK, M_CR30_MAGNET,
-    M_CR30_HOW_TO_MEASURE, M_CR30_READ_FAILED,
+    M_CR30_HOW_TO_MEASURE, M_CR30_READ_FAILED, M_CR30_READ_FAILED_SPACE,
     M_CR30_LEARN_TILE, M_CR30_TRIGGER_NOT_ARMED,
     M_INSTRUMENT_BUSY,
     M_I1IO_NOT_YET, M_I1IO_NOT_YET_BY_HAND, M_I1IO_NOT_YET_SIDE_FILE,

@@ -23,6 +23,7 @@ from PyQt6.QtWidgets import (
 )
 
 from core.logger import get_logger
+from core.macos_quit import ALWAYS
 from core.webengine_shutdown import drain_web_view
 from ui.theme import resolve_mode
 from workflow.gamut_viewer import _patch_html
@@ -45,6 +46,7 @@ def webengine_available() -> bool:
 
 class DriftPlotDialog(QDialog):
     """Modal 3D viewer for a colverify ``-w`` difference map."""
+    QUIT_CLOSES_IT = ALWAYS          # `core.macos_quit`
 
     def __init__(self, html_path: Path, settings, parent: QWidget | None = None) -> None:
         super().__init__(parent)

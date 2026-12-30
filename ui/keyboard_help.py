@@ -242,6 +242,11 @@ def _measurement_keys() -> list[tuple[str, str, str]]:
             "looks like the wrong strip: press the filled button. The window "
             "says what each of its buttons does."),
          BOTH),
+        (tr("Space"),
+         tr("Patch by patch with a hand-held i1Pro or ColorMunki: read the "
+            "patch you have been asked for. The button on the instrument does "
+            "the same."),
+         BOTH),
         (tr("Space  ·  {enter}").format(enter=_enter()),
          tr("CR30 only, while it is waiting for a patch: take the reading "
             "without touching the instrument, so it stays perfectly still. "

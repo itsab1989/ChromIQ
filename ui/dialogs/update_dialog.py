@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import (
 )
 
 from core.i18n import tr
+from core.macos_quit import ALWAYS
 from core.updater import _RELEASES_PAGE
 from core.version import APP_VERSION
 from ui.tab_header import dialog_masthead
@@ -24,6 +25,7 @@ class UpdateAvailableDialog(QDialog):
     Read :attr:`disable_notifications` after :meth:`exec` to learn whether the
     user asked not to be reminded about new versions at all.
     """
+    QUIT_CLOSES_IT = ALWAYS          # `core.macos_quit`
 
     def __init__(self, latest: str, parent=None) -> None:
         super().__init__(parent)

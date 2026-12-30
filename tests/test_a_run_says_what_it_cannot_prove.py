@@ -255,7 +255,9 @@ def test_eight_files_skip_wholesale_without_it():
     # 53 in part since 2026-12-29: a dual strip completed patch by patch
     # 54 in part since 2026-12-30 (4.3.138): an average keeps where its
     # condition came from.
-    assert len(whole) == 12 and len(partial) == 54, (
+    # 55 in part since 4.3.140: the sound of a dual strip's good first pass
+    # 56 in part since 4.3.140: the space bar reads the waiting patch
+    assert len(whole) == 12 and len(partial) == 56, (
         "the number of files gated on the chart-reading helper has changed "
         f"({len(whole)} wholesale, {len(partial)} in part) -> update the "
         f"header in tests/conftest.py. wholesale={whole} partial={partial}")

@@ -46,6 +46,7 @@ from PyQt6.QtWidgets import (
 
 from core.i18n import tr
 from core.logger import get_logger
+from core.macos_quit import UNTOUCHED
 from core.platform_paths import detect_display_profile, icc_system_dirs
 from core.webengine_shutdown import drain_web_view
 from ui import neutral_styles
@@ -175,6 +176,8 @@ _HELP = tr(
 
 
 class SoftproofDialog(QDialog):
+    QUIT_CLOSES_IT = UNTOUCHED          # `core.macos_quit`
+
     def __init__(
         self,
         runner: "ArgyllRunner",

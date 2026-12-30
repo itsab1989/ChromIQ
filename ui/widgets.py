@@ -10,7 +10,8 @@ from PyQt6.QtCore import QEvent, QModelIndex, QObject, QPointF, QRect, QRectF, Q
 from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPainterPath, QPalette, QPen, QPixmap, QTextCursor
 
 from core.i18n import tr
-from core.macos_quit import let_quit_through
+from core.macos_quit import (TOUCHES, let_quit_through, note_touch,
+                             quit_over_windows)
 from core.name_order import name_sort_key
 from core.logger import get_logger
 from core.platform_paths import default_output_root
@@ -4723,6 +4724,7 @@ class CompositeAppFilter(QObject):
 
     Safe to compose because each of the four returns False unconditionally and
     none consumes an event — verified individually, and pinned by the tests.
+    (One exception: Quit on a Mac over an open window, `core.macos_quit`.)
     **Order is reverse install order** (DialogFocus, TooltipWrap, GroupBoxSurface,
     ButtonFont): Qt calls the most recently installed filter first, and three of
     the four fire on a tooltip's Show, so getting this backwards is observable.
@@ -4761,6 +4763,8 @@ class CompositeAppFilter(QObject):
             self._filters[0].eventFilter(obj, event)
             return False
         if t not in self._INTERESTING:
+            if t in DialogFocusFilter.FOR_QUITTING:
+                return self._filters[0].eventFilter(obj, event)
             return False
         for f in self._filters:
             f.eventFilter(obj, event)
@@ -4786,7 +4790,16 @@ class DialogFocusFilter(QObject):
     device-link, scanner-target, editor, … — so no per-dialog change is needed.
     Input fields keep their focus; a default button still answers Enter."""
 
+    #: Nobody else needs these: `core.macos_quit`.
+    FOR_QUITTING = TOUCHES | {QEvent.Type.Quit}
+
     def eventFilter(self, obj: QObject, event: QEvent) -> bool:
+        if event.type() in self.FOR_QUITTING:
+            if event.type() == QEvent.Type.Quit:
+                return (obj is QApplication.instance()
+                        and quit_over_windows(event))
+            note_touch(obj, event)
+            return False
         if (event.type() == QEvent.Type.Show
                 and isinstance(obj, QWidget) and obj.isWindow()):
             # NAME EVERY MODAL WINDOW IN THE LOG (Knut, #182 5973449121).
