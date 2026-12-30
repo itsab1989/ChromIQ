@@ -40,8 +40,8 @@ def test_a_line_breaks_only_before_a_bracket_or_between_words(qapp, language):
 
 
 def test_one_size_and_only_the_newest_time_is_bold(qapp):
-    for kind in (StripTimesPanel, SideTimesPanel, UnderTimesPanel):
-        p = kind(None)
+    assert UnderTimesPanel._font is SideTimesPanel._font is StripTimesPanel._font
+    for p in (StripTimesPanel(None),):
         assert p._font().pixelSize() == p._font(bold=True).pixelSize() == 12
         assert not p._font().bold()
 

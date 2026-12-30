@@ -88,6 +88,7 @@ def test_strips_of_different_length_have_their_own_limits(m):
     m.window().resize(1100, 700)        # (room beside the bars for the words)
     _settle()
     m._show_strip_pace("S0", PaceTracker(c).strip_timed(5.0, 22), c)
+    m._pace_panel.resize(600, m._pace_panel.HEIGHT)
     assert m._pace_panel.drawing().label[1] == "min 4.4 s"
     m._show_strip_pace("S6", PaceTracker(c).strip_timed(2.0, 9), c)
     assert m._pace_panel.drawing().label[1] == "minimum"
@@ -209,7 +210,7 @@ def test_closing_preferences_reaches_the_measure_tab(
     m._refresh_pace_panel("Good reading speed · x", "ok")
     _settle(1)
     fold = m._details_fold
-    assert fold.button.isVisible() and m._pace_group.isVisible()
+    assert fold.button.isVisible() and m._turned_view.bars.under.isVisible()
 
     class Dialog:
         def __init__(self, settings, *_a, **_k):
@@ -232,4 +233,4 @@ def test_closing_preferences_reaches_the_measure_tab(
     assert not fold.button.isVisible() and m._pace_group.isHidden()
     win._open_settings()
     QApplication.processEvents()
-    assert fold.button.isVisible() and m._pace_group.isVisible()
+    assert fold.button.isVisible() and m._turned_view.bars.under.isVisible()

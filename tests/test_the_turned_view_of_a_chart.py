@@ -72,7 +72,7 @@ def test_the_button_turns_it_and_the_bars_stand_at_their_strips(window, monkeypa
     m._preview._place_corner_extras()
     _settle(2)
     view, p = m._turned_view, m._preview
-    assert p.view_rotation() == 0 and not view.bars.side.isVisible() and p._room == (0, 0, 0, 0)
+    assert p.view_rotation() == 0 and not view.bars.side.isVisible() and view.bars.under.isVisible()
     assert view.key(Qt.Key.Key_Down) is None
     assert view.button.isVisible()
     focus = win.focusWidget()
@@ -80,7 +80,7 @@ def test_the_button_turns_it_and_the_bars_stand_at_their_strips(window, monkeypa
     _settle(2)
     assert p.view_rotation() == 90 and [k for k in CHOICES if m._settings.get(k)] == ["measure_chart_turned_portrait"]
     assert win.focusWidget() is focus
-    assert m._pace_area.isHidden() and view.bars.side.isVisible()
+    assert not view.bars.under.isVisible() and view.bars.side.isVisible()
     assert view.bars.side._bars == m._pace_panel._bars and m._pace_panel._bars
     assert (view.key(Qt.Key.Key_Down), view.key(Qt.Key.Key_Up)) == ("f", "b")
     side, area = view.bars.side, p._img_label
@@ -93,7 +93,7 @@ def test_the_button_turns_it_and_the_bars_stand_at_their_strips(window, monkeypa
     assert side.toolTip() and side.toolTip() == m._pace_group.toolTip()
     QTest.mouseClick(view.button, Qt.MouseButton.LeftButton)
     _settle(2)
-    assert p.view_rotation() == 0 and p._room == (0, 0, 0, 0) and not side.isVisible() and not m._pace_area.isHidden()
+    assert p.view_rotation() == 0 and p._room[:3] == (0, 0, 0) and not side.isVisible() and view.bars.under.isVisible()
 
 
 def test_a_chart_turned_the_other_way_has_its_first_strip_at_the_bottom():

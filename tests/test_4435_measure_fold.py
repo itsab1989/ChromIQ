@@ -47,12 +47,12 @@ def _click(w):
 
 
 def _in_the_corner(m, where=""):
-    """7 px from both edges of the chart's area, the badge right beside it,
+    """7 px from both edges of the chart's area (the strip times below the sheet are not part of it), the badge beside it,
     as on Create Chart and as the round button at the top right."""
     b, image = m._details_fold.button, m._preview._img_label.geometry()
     assert b.isVisible(), where
     g = b.geometry()
-    assert (image.right() - g.right(), image.bottom() - g.bottom()) == (7, 7), (
+    assert (image.right() - g.right(), image.bottom() - m._preview._room[3] - g.bottom()) == (7, 7), (
         where, g, image)
     badge = m._details_fold.badge
     if badge.isVisible():
@@ -69,9 +69,9 @@ def test_only_the_harmless_goes_and_nothing_lies_on_the_chart(
     win.setMinimumHeight(high)
     win.resize(900, high)
     _settle(1)
-    before = m._preview._img_label.height()
+    before = m._preview._room[3]
     _click(fold.button)
-    assert fold.is_collapsed() and m._preview._img_label.height() > before + 60
+    assert fold.is_collapsed() and before >= 60 and m._preview._room[3] == 0, "the sheet has the room now"
     note, found = m._preview._notice_lbl, []
     for vname, put_verdict in _verdicts(m):
         put_verdict()
@@ -80,7 +80,7 @@ def test_only_the_harmless_goes_and_nothing_lies_on_the_chart(
             m._dual_ended_text = m._dual_model_notice = ""
             put()
             _settle(1)
-            assert m._pace_group.isHidden()
+            assert m._turned_view.bars.under.isHidden()
             if name != "nothing":
                 assert note.isHidden() == (name in HARMLESS), name
             _in_the_corner(m, name)
@@ -96,7 +96,7 @@ def test_open_costs_no_pixel_and_unfolding_brings_everything_back(
     m._set_autosave_banner(240)
     _settle(1)
     parts = (m._preview._img_label, m._preview._nav, m._preview._notice_lbl,
-             m._pace_group, m._preview._page_label)
+             m._turned_view.bars.under, m._preview._page_label)
 
     def places():
         return [(w.isVisible(), w.mapTo(win, QPoint(0, 0)), w.size()) for w in parts]
@@ -123,11 +123,11 @@ def test_only_the_times_go_and_everything_else_stays(
     for name, put in _verdicts(m):
         put()
         _click(fold.button)
-        assert m._pace_group.isHidden() and not fold.badge.isVisible(), name
+        assert m._turned_view.bars.under.isHidden() and not fold.badge.isVisible(), name
         assert [w.isVisible() for w in stay] == was, name
         assert "Auto-save on" in m._preview._page_label.text(), name
         _click(fold.button)
-        assert m._pace_group.isVisible(), name
+        assert m._turned_view.bars.under.isVisible(), name
 
 
 def test_what_was_hidden_up_to_4_3_140_is_there_again(
@@ -138,7 +138,7 @@ def test_what_was_hidden_up_to_4_3_140_is_there_again(
     dict(_verdicts(m))["good"]()
     m._set_autosave_banner(240)
     _settle(1)
-    assert not fold.is_collapsed() and m._pace_group.isVisible()
+    assert not fold.is_collapsed() and m._turned_view.bars.under.isVisible()
     assert "Auto-save on" in m._preview._page_label.text()
 
 
@@ -329,10 +329,10 @@ def test_the_same_in_every_run_type(window, monkeypatch, tmp_path, kind):  # noq
     assert ctl.target.is_calibration() == (kind == "CALIBRATION")
     dict(_verdicts(m))["good"]()
     _click(fold.button)
-    assert m._pace_group.isHidden()
+    assert m._turned_view.bars.under.isHidden()
     _in_the_corner(m, kind)
     _click(fold.button)
-    assert m._pace_group.isVisible()
+    assert m._turned_view.bars.under.isVisible()
 
 
 @pytest.mark.parametrize("folded", [False, True])
@@ -364,7 +364,7 @@ def test_a_button_only_with_something_to_hide(
         assert fold.button.isVisible() == (pace and read), where
         assert not fold.badge.isVisible(), where
         shown = pace and read and not folded
-        assert (not m._pace_group.isHidden()) == shown, where
+        assert (not m._turned_view.bars.under.isHidden()) == shown, where
         assert note_lbl.isHidden() == (note != "warning"), where
         assert ("Auto-save on" in p._page_label.text()) == (note == "auto-save"), where
         assert fold.is_collapsed() == folded, where

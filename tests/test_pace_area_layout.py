@@ -6,14 +6,12 @@ His requirements, one test each:
   not a hard drawn box;
 * the frame's **title** names the strip length, and sits above the times so a
   reading can be drawn in any column without colliding with it;
-* the frame's **left and right edges** are the page row's.
+  (both are kept for the tooltip and the bars' data).
 
-Since 2026-12-30 (the owner) the frame stands directly under the chart, the page
-row below it, and the verdict in the box on the left
-(`tests/test_every_instrument_says_what_is_wanted_now.py`).
-
-Geometry is asserted on a real laid-out tab, because every one of these faults
-passed a test that only looked at the widgets in isolation.
+Since 2026-12-30 (the owner) the bars stand inside the preview, under the sheet
+or beside the turned one: `tests/test_the_turned_view_of_a_chart.py`,
+`tests/test_4435_a_note_never_lies_on_the_chart.py`. The verdict stands in the
+box on the left (`tests/test_every_instrument_says_what_is_wanted_now.py`).
 """
 from __future__ import annotations
 
@@ -89,46 +87,3 @@ def test_nothing_is_shown_before_a_strip_is_read(tab):
     tab._clear_pace_readout()
     QApplication.processEvents()
     assert not tab._pace_group.isVisible()
-
-
-def test_the_gaps_and_the_alignment_are_the_ones_asked_for(tab, tmp_path):
-    """Chart, bars, page row, each right under the other, on the same edges.
-
-    Needs the preview's page controls on screen, which is what the two pages
-    below are for.
-    """
-    from PIL import Image
-    from pathlib import Path
-    # tmp_path, not tempfile.mkdtemp(): mkdtemp is never cleaned up by anyone,
-    # so every run of this test left two TIFFs behind for good.
-    tmp = tmp_path
-    pages = []
-    for i in range(2):
-        f = tmp / f"p{i}.tif"
-        Image.new("RGB", (900, 1200), (250, 250, 250)).save(f)
-        pages.append(f)
-    tab._preview.load_tiff(pages)
-    tab._preview.set_navigation_visible(True)
-    _fill(tab)
-
-    def geo(w):
-        p = w.mapTo(tab, w.rect().topLeft())
-        return p.x(), p.y(), w.width(), w.height()
-
-    px, py, pw, ph = geo(tab._preview._prev_btn)
-    nx, _ny, nw, _nh = geo(tab._preview._next_btn)
-    gx, gy, gw, gh = geo(tab._pace_group)
-    _ix, iy, _iw, ih = geo(tab._preview._img_label)
-
-    # THE PAGE ROW'S OWN INSET, NOT THE BUTTONS (2026-11-14). The frame
-    # lined up with PREV and NEXT while they stood at the two ends of the
-    # row (Knut, #131); since the page buttons are one compact centred group
-    # (Basti, 2026-11-14, every preview alike), the frame keeps the edges
-    # they used to mark: the row's 12 px inset on each side.
-    vx, _vy, vw, _vh = geo(tab._preview._nav)
-    m = tab._preview._nav.layout().contentsMargins()
-    assert gx == vx + m.left(), f"frame starts at {gx}, row inset {vx + m.left()}"
-    assert gx + gw == vx + vw - m.right(), "frame ends off the row's inset"
-    assert gx < px and nx + nw < gx + gw, "the buttons sit inside the frame"
-    assert gy == iy + ih, "the bars stand right under their strips"
-    assert 4 <= py - (gy + gh) <= 16, f"{py - (gy + gh)}px between the bars and the page row"

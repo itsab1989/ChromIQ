@@ -148,19 +148,16 @@ def _wrong(m):
     p = m._preview
     note, image = p._notice_lbl, p._img_label
     right = m._right_column
-    cut_title = False
     rows = [("the header", p._header), ("the chart", image)]
     if not note.isHidden():
         rows.append(("the note", note))
-    if not m._pace_group.isHidden():
-        rows.append(("the strip times", m._pace_group))
-        g = m._pace_group
-        if (g.fontMetrics().horizontalAdvance(g.title()) + 28 > g.width()):
-            cut_title = True
     rows.append(("the page buttons", p._nav))
     found, last, name_before = [], -1, "the top"
-    if cut_title:
-        found.append("the title of the strip times is cut")
+    under = m._turned_view.bars.under       # the strip times stand in the chart's own frame, under the sheet
+    if under.isVisible():
+        sheet = image.y() + p._paint_geom[2] + p._pixmap.height() * (p._paint_scale_y or p._paint_geom[0])
+        if under.y() < sheet or under.geometry().bottom() > image.geometry().bottom():
+            found.append(f"the strip times lie on the sheet or leave the frame: {sheet} {under.geometry()}")
     for name, w in rows:
         r = _box(w, right)
         if r.top() <= last:
@@ -207,7 +204,7 @@ def test_no_note_lies_on_the_chart(window, monkeypatch, tmp_path, lang, high):  
         for name, put in _notes(m):
             put()
             _settle(1)
-            assert m._pace_group.isVisible()
+            assert m._turned_view.bars.under.isVisible()
             if name.startswith("sav"):          # auto-save is on: in the page row, unless a warning stands
                 assert "\n" in m._preview._page_label.text() or m._preview._notice_lbl.isVisible(), name
             elif name != "nothing":

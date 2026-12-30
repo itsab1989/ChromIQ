@@ -125,15 +125,15 @@ def test_from_start_on_the_bars_have_their_room_and_the_button_is_there(m, monke
     m._sync_pace_area_visible()
     _settle(2)
     want = name != "CR30" and not spot
-    assert fold.button.isVisible() == want == (not m._pace_area.isHidden())
-    was = chart.size()
+    assert fold.button.isVisible() == want == (m._preview._room[3] > 0)
+    was = chart.size(), m._preview._room
     _read(m, "S1")
     _settle(2)
-    assert chart.size() == was and fold.button.isVisible() == want
+    assert (chart.size(), m._preview._room) == was and fold.button.isVisible() == want
     if want:
         fold.toggle()
         _settle(2)
-        assert chart.height() > was.height() + 60 and fold.button.isVisible()
+        assert m._preview._room[3] == 0 and fold.button.isVisible()
 
 
 @pytest.mark.parametrize("spot, resume", [(True, True), (True, False), (False, True)])
