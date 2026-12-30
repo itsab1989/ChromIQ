@@ -90,6 +90,13 @@ class TurnedView(QObject):
         self.preview.refresh_view_rotation()
         self.changed.emit()
 
+    def key(self, key) -> "str | None":
+        """What Up and Down send while the strips lie across: "f" (next strip) or "b" (previous), or None. Strip A is
+        the top row of a chart turned clockwise and the bottom one of a chart turned anticlockwise."""
+        if not self.is_turned() or key not in (Qt.Key.Key_Up, Qt.Key.Key_Down):
+            return None
+        return "f" if (key == Qt.Key.Key_Down) == (self._turn == 90) else "b"
+
 
 def install(tab) -> TurnedView:
     """The turned view of the Measure tab."""

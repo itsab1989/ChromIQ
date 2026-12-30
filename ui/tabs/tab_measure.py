@@ -25508,6 +25508,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 self._manager.send_key("b")
             elif key == Qt.Key.Key_Right:
                 self._manager.send_key("f")
+            elif self._turned_view.key(key):        # Up, Down: the strips lie across
+                self._manager.send_key(self._turned_view.key(key))
             else:
                 text = event.text()
                 if text:
