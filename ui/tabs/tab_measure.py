@@ -14340,7 +14340,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._status_bar_lbl.setToolTip(
                 getattr(self, "_dual_status_detail", ""))
             self._dual_status_style(True)
-            self._status_bar_lbl.setVisible(True)
+            self._status_bar_lbl.setVisible(not TabMeasure._dual_line_in_the_box(self))
             return
         lbl = getattr(self, "_status_bar_lbl", None)
         if lbl is not None:
@@ -15104,12 +15104,20 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if getattr(self, "_dual_status_text", ""):
             self._dual_status("")
 
+    def _dual_line_in_the_box(self) -> bool:
+        """The box says this prompt already: it does not stand twice in the column. Only the prompts that go to the
+        box as well (`_dual_said_in_box`); every other line, a warning above all, shows as always."""
+        box = getattr(self, "_reading_box", None)
+        text = getattr(self, "_dual_status_text", "")
+        return bool(text and box is not None and box.shown and text == getattr(self, "_dual_said_in_box", ""))
+
     def _dual_status(self, text: str, detail: str = "", hide_kind: str = "") -> None:
         """The dual scan's line in the Measure tab's own status line (under
         the log, where the tab says what happens next): the note before
         START and "Strip A, pass 2 of 2 (UV light)". Never a box over the
         chart; a flashed line (`_flash_status`) still shows for its time and
-        then gives this one back."""
+        then gives this one back. A pass prompt the
+        box says as well keeps its words here and does not show."""
         self._dual_status_text = str(text or "")
         lbl = getattr(self, "_status_bar_lbl", None)
         if lbl is None:
@@ -15130,7 +15138,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             lbl.setText(self._dual_status_markup())
             lbl.setToolTip(self._dual_status_detail)
             self._dual_status_style(True)
-            lbl.setVisible(True)
+            lbl.setVisible(not TabMeasure._dual_line_in_the_box(self))
         else:
             self._dual_status_style(False)
             if not getattr(self, "_gesture_paused", None):
@@ -16563,6 +16571,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         """The pass prompt, as a variant of the tab's strip prompt line: the
         headline there, the whole sentence on hover and in the log. *want*:
         what the box says; without it, the headline."""
+        self._dual_said_in_box = title
         self._dual_status(title, body)
         TabMeasure._say_now(self, want or reading_now.Want("told", title))
 
@@ -16592,6 +16601,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             from workflow.measure_manager import shown_reason
             title, body = M.M_DUAL_PASS_ONE_AGAIN.render(
                 strip=name, reason=shown_reason(again[1] or "misread"))
+            self._dual_said_in_box = title
             self._dual_status(title, body)
             TabMeasure._say_dual_strip(self, strip_id, 1, True)
             self._log.appendPlainText(f"[{title}]\n{body}")
@@ -16620,6 +16630,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             msg = M.M_DUAL_PASS_ONE_NO_CAL
         title, body = msg.render(strip=name)
         if msg is M.M_DUAL_PASS_ONE:
+            self._dual_said_in_box = title
             self._dual_status(title, body)
             TabMeasure._say_dual_strip(self, strip_id, 1)
         else:
