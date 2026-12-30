@@ -17459,6 +17459,16 @@ M_DUAL_ON = _m(
     "passes with the {source} factor {factor}, are kept beside it. {use}",
     approved=False)
 
+#: 4.3.140: the last line of M-DUAL-ON in the log, only for strips by hand while
+#: "Play sounds during measurement" ({sounds}) is off (`TabMeasure._dual_sound_tip`).
+#: The headline is not shown: the line belongs to the note above it.
+M_DUAL_SOUND_TIP = _m(
+    "M-DUAL-SOUND-TIP",
+    "Dual scan",
+    "Tip: tick “{sounds}” on this tab, and you hear when the first pass of a strip "
+    "has been read. You can then keep your eyes on the paper.",
+    approved=False)
+
 #: 2026-12-29: the same patch by patch.
 M_DUAL_ON_PATCH = _m(
     "M-DUAL-ON-PATCH",
@@ -21378,7 +21388,7 @@ CATALOGUE = {m.id: m for m in (
     M_FILTER_REFUSED,
     M_DUAL_FILTER_OFF, M_DUAL_FILTER_NOT_DUAL, M_DUAL_BEFORE_START,
     M_DUAL_CONTINUES_OFF, M_DUAL_FIXED_ORDER,
-    M_DUAL_BEFORE_START_PATCH, M_DUAL_ON_PATCH,
+    M_DUAL_BEFORE_START_PATCH, M_DUAL_ON_PATCH, M_DUAL_SOUND_TIP,
     M_DUAL_CAL_TILE, M_DUAL_CAL_DONE, M_DUAL_CAL_REFUSED, M_DUAL_CAL_CANNOT,
     M_DUAL_PASS_ONE, M_DUAL_PASS_TWO, M_DUAL_PASS_TWO_UNREAD,
     M_DUAL_PASS_ONE_REFUSED, M_DUAL_PASS_ONE_AGAIN,

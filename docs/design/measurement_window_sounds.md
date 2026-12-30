@@ -472,6 +472,10 @@ says (Knut's option C, #148, 2026-08-15): one when the instrument is ready to sl
 a good reading, two after a refused one. The help card in Preferences > Sounds said until 4.3.139
 that they are silenced; it now says that they may be heard.
 
+**The tip.** With the switch off, the "Dual scan" note in the Measure log (M-DUAL-ON) ends with one
+sentence that names the switch (M-DUAL-SOUND-TIP, unified measurement management §M-PROPOSED). There
+is no question at Start and the switch stays off by default (the owner, 2026-12-30).
+
 ## 5. Related documents
 
 - [`measurement_exit_strategy.md`](measurement_exit_strategy.md) — the same windows, from the point of view of how each one ends a session

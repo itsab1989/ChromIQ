@@ -16178,8 +16178,27 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             factor=factor, use=TabMeasure._dual_use(
                 self, chosen, "patches" if getattr(self, "_spot_session", False)
                 else "strips"))
+        tip = TabMeasure._dual_sound_tip(self)
+        if tip:
+            body = f"{body}\n{tip}"
         self._log.appendPlainText(f"[Engine] {title}: {body}")
         self._log.ensureCursorVisible()
+
+    def _dual_sound_tip(self) -> str:
+        """4.3.140: the last sentence of the "Dual scan" note (M-DUAL-SOUND-TIP):
+        "Play sounds during measurement" lets the person hear that pass 1 was
+        read. Only for strips read by hand on ChromIQ's engine, with that box
+        off, where ticking it would really be heard; "" otherwise."""
+        import core.sound as _snd
+        from workflow import measurement_messages as M
+        if (getattr(self, "_spot_session", False)
+                or getattr(self._manager, "engine_active", True) is False
+                or bool(self._settings.get("sound_enabled", False))
+                or _snd.choice_for(self._settings, _snd.DUAL_PASS_ONE_OK) == _snd.OFF
+                or not _snd.audio_available()):
+            return ""
+        return M.M_DUAL_SOUND_TIP.render(
+            sounds=tr("Play sounds during measurement"))[1]
 
     def _on_dual_ended(self, why: str) -> None:
         """M1 / M2 end for this session, M0 goes on (M-DUAL-ENDED): under the
