@@ -617,6 +617,12 @@ filed on the right patches, and every refusal of 6.7 has a test.
       there, and a table's capability is asked through the table window's
       read-only question (`ui/i1io_table_window.py::table_can_dual`), never
       by importing the table package.
+- [ ] **7.13** The box at the top left of the Measure tab: call
+      `ui/tabs/tab_measure.py::_say_now` for what is wanted and
+      `ui/tabs/tab_measure.py::_say_last` for how it went, and say how a
+      reading starts in `workflow/reading_now.py::starts_it`. Without them
+      the box says "Measuring" and counts the patches, which is true but
+      little.
 
 **Done means:** Start runs the whole preflight for the instrument (a test),
 every ending releases the lease and settles the chart (tests), and a session

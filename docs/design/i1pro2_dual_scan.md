@@ -1967,7 +1967,8 @@ A strip has ONE bar also in a dual scan (Basti chose this over two bars, 2026-12
 * The bar is the second pass (UV light). The title over the bars says so: "Strip reading times, pass 2 (UV light), 22 patches per strip".
 * It is the first pass (lamp), with a small 1 under it, when the first pass was refused, when only M0 was kept for
   the strip, or when the strip was read with one pass because M1 and M2 had ended.
-* The line under the bars names both times of the last strip, also after a refusal. The hint has one line per strip
+* The box on the left of the Measure tab names both times of the last strip, also after a refusal (4.3.141; before,
+  a line under the bars). The hint has one line per strip
   with both.
 * Without a second pass in any strip, the title and the hint are those of every other measurement.
 * Which measurements have bars at all: `per_target_settings.md`, "the strip reading times are bars".
