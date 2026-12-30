@@ -136,6 +136,57 @@ class SideTimesPanel(StripTimesPanel):
                 yield words, QRectF(4, last + 6, self.width() - 8, need.height() + 2)
 
 
+class UnderTimesPanel(StripTimesPanel):
+    """The same bars standing under the upright sheet, inside the preview: no frame. What the frame's title said
+    stands left of the bars, or in a line of its own where the sheet is too wide for that."""
+
+    ROOM, LINE = 60, 16         #: the bars' room under the sheet; and the title's own line
+    BESIDE = 96                 #: from this width left of the first strip on, the title stands there
+    titles: "list[str]" = []
+
+    def __init__(self, preview) -> None:
+        super().__init__(preview)
+        self._preview = preview
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
+        self.set_reference_widget(preview, preview._img_label)
+        self.set_position_provider(preview.stripe_x_centres)
+
+    def room(self) -> int:
+        """What the sheet has to leave. Worked out from the preview's size and the page alone, never from what is on
+        screen now, so two forms cannot alternate."""
+        p, rects = self._preview, self._preview._stripe_rects
+        if p._pixmap is None or not rects:
+            return self.ROOM
+        area, w, h = p._img_label.size(), p._pixmap.width(), p._pixmap.height()
+        s = min((area.width() - 20) / w, (area.height() - self.ROOM - 20) / h)
+        left = (area.width() - w * s) / 2 + min(r.left() for r in rects) * s
+        return self.ROOM + (0 if left - 13 >= self.BESIDE else self.LINE)
+
+    def paintEvent(self, ev) -> None:      # noqa: N802
+        super().paintEvent(ev)
+        xs, pitch = self._columns()
+        if not self.titles or not xs or not self._bars:
+            return
+        p = QPainter(self)
+        p.setFont(self._font())
+        p.setPen(QColor(self._muted_ink()))         # (as quiet as the words of the line)
+        fm = QFontMetricsF(self._font())
+        left = min(xs) - pitch / 2 - 4
+        if self.height() < self.ROOM + self.LINE:
+            flags = int(Qt.TextFlag.TextWordWrap | Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            wide = min(left - 13, 190.0)
+            for words in self.titles:
+                words = words.replace(" · ", "\n").replace("-", "\u2011")     # (a line ends only between words)
+                need = fm.boundingRect(QRectF(0, 0, wide, 400), flags, words)
+                if need.height() <= self.HEIGHT and need.width() <= wide:
+                    break
+            p.drawText(QRectF(left - 5 - wide, 0, wide, self.HEIGHT), flags, words)
+        else:
+            words = next((t for t in self.titles if fm.horizontalAdvance(t) <= self.width() - 16), self.titles[-1])
+            p.drawText(QRectF(8, self.HEIGHT, self.width() - 16, self.LINE), Qt.AlignmentFlag.AlignCenter, words)
+        p.end()
+
+
 class BarsBeside(QObject):
     """Keeps the panel beside the chart in step with the tab's own bars, and shows it while the chart is turned."""
 
@@ -144,6 +195,8 @@ class BarsBeside(QObject):
         self._tab, self._view, self._preview = tab, view, view.preview
         self.side = SideTimesPanel(self._preview)
         self.side.hide()
+        self.under = UnderTimesPanel(self._preview)
+        self.under.strip_pointed.connect(tab._highlight_strip_and_bar)
         self.side.strip_pointed.connect(tab._highlight_strip_and_bar)
         tab._pace_panel.shown_changed.connect(self.follow)
         self._preview.page_painted.connect(self.follow)
@@ -152,9 +205,8 @@ class BarsBeside(QObject):
 
     def take_over(self) -> bool:
         """The bars stand beside the chart now, not under it (asked by `_sync_pace_area_visible`)."""
-        turned = self._view.is_turned()
         self.follow()
-        return turned
+        return True
 
     def _turned(self) -> None:
         self._tab._sync_pace_area_visible()
@@ -162,15 +214,18 @@ class BarsBeside(QObject):
 
     def _wanted(self) -> bool:
         t = self._tab
-        return self._view.is_turned() and not t._times_hidden() and t._has_times_to_hide()
+        return not t._times_hidden() and t._has_times_to_hide()
 
     def follow(self) -> None:
         """The room beside the page, and the panel in it."""
         p, side, want = self._preview, self.side, self._wanted()
         self._tab._details_fold.set_sideways(self._view.is_turned())
-        room = (GAP, GAP, side.WIDE if want else GAP, GAP) if self._view.is_turned() else (0, 0, 0, 0)
+        turned = self._view.is_turned()
+        room = ((GAP, GAP, side.WIDE if want else GAP, GAP) if turned
+                else (0, 0, 0, self.under.room() if want else 0))
         if p.set_room(*room):
             return                                          # it painted again, and that came back here
+        self._stand_under(want and not turned)
         page = p.turned_page_rect() if want else None
         side.setVisible(page is not None)
         if page is None:
@@ -186,3 +241,21 @@ class BarsBeside(QObject):
         side.raise_()
         p._place_corner_extras()        # the round buttons stay above it
         side.update()
+
+    def _stand_under(self, want: bool) -> None:
+        p, under, bars = self._preview, self.under, self._tab._pace_panel
+        if not want or p._paint_geom is None or p._pixmap is None:
+            under.setVisible(False)
+            return
+        area = p._img_label.geometry()
+        s, _ox, oy = p._paint_geom
+        foot = area.y() + oy + p._pixmap.height() * (p._paint_scale_y or s) + 10       # (the sheet's white edge)
+        high = under.room()
+        under.setGeometry(area.x() + 1, int(min(foot + 1, area.bottom() - high)), area.width() - 2, high)
+        under._bars, under.newest, under._lit = bars._bars, bars.newest, bars._lit
+        under.titles = getattr(self._tab, "_pace_titles", None) or []
+        under.setToolTip(self._tab._pace_group.toolTip())
+        under.setVisible(True)
+        under.raise_()
+        p._place_corner_extras()
+        under.update()
