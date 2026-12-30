@@ -3009,6 +3009,12 @@ class TiffPreview(QWidget):
         for gap in (self._header_image_gap, self._image_nav_gap):
             if gap.minimumHeight() != high:
                 gap.setFixedHeight(high)
+        if self._row_has_note and self._nav.layout().contentsMargins().top() != self._row_top(on):
+            self._nav.layout().setContentsMargins(12, self._row_top(on), 12, 0)
+
+    @staticmethod
+    def _row_top(tight: bool) -> int:
+        return 4 if tight else 8
 
     def height_beside_image(self, *, tight: bool = False) -> int:
         """What the preview's other rows take, the notice not counted."""
@@ -3019,7 +3025,10 @@ class TiffPreview(QWidget):
                 return self.TIGHT_GAP if tight else self.GAP
             if w is self._header and w.layout().hasHeightForWidth():
                 return w.layout().heightForWidth(self.width())
-            return max(w.minimumHeight(), w.sizeHint().height())
+            more = 0                        # (the page row's margin as it would be, not as it is)
+            if w is self._nav and self._row_has_note:
+                more = self._row_top(tight) - w.layout().contentsMargins().top()
+            return max(w.minimumHeight(), w.sizeHint().height() + more)
         return sum(high(w) for w in (
             self._header, self._header_image_gap, self._ink_row,
             self._image_nav_gap, self._nav) if not w.isHidden())

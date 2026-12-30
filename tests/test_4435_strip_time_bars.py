@@ -93,6 +93,8 @@ def test_the_colours_follow_the_appearance_while_the_window_is_open(m):
 
 def test_strips_of_different_length_have_their_own_limits(m):
     c = PaceConfig(min_samples=20, sample_hz=100.0, min_patch_seconds=0.0)
+    m.window().resize(1100, 700)        # (room beside the bars for the words)
+    _settle()
     m._show_strip_pace("S0", PaceTracker(c).strip_timed(5.0, 22), c)
     assert m._pace_panel.drawing().label[1] == "min 4.4 s"
     m._show_strip_pace("S6", PaceTracker(c).strip_timed(2.0, 9), c)

@@ -79,7 +79,7 @@ def test_the_three_places_never_touch(qapp, preview, tmp_path, width, name):
     qapp.processEvents()
     line = preview._header
     _clear(line, PL.EDGE + line.left_room())
-    if name == LONG and width < 700:
+    if name == LONG and width <= 700:
         shown = preview._filename_lbl.text()
         assert "…" in shown and shown.endswith("ches")       # the end says size and number
     else:

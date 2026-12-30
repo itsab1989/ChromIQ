@@ -363,7 +363,8 @@ def test_measure_still_says_it_after_a_reading(qapp, tmp_path, engine):
     tab.set_chart_notice("This chart has no pages")
     tab._manager._engine_active = engine
     tab._set_autosave_banner()
-    assert ("Auto-save on" in said()) is engine
+    # (since 4.3.141 the saved strips stand in the page row)
+    assert bool(tab._preview._row_note) is engine
     assert ("no pages" in said()) is not engine
     tab._show_standing_notice()                      # the reading has ended
     assert "no pages" in said() and not tab._preview._notice_lbl.isHidden()

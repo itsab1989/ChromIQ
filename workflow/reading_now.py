@@ -79,7 +79,7 @@ def starts_it(family: "str | None", patch: bool, space: bool = True) -> str:
         return ""
     if not patch and family != "cr30":
         return tr("Hold the button and slide")
-    return tr("Press the button on the instrument, or the space bar") if space else tr(
+    return tr("Press the button on the instrument, or the space bar") if patch and space else tr(
         "Press the button on the instrument")
 
 
@@ -181,17 +181,20 @@ def strip_read(strip: str, verdict: str, detail: str = "") -> Last:
         "ok": ("ok", tr("Strip {strip}: good reading speed")),
         "close": ("close", tr("Strip {strip}: close to the limit")),
         "fast": ("fast", tr("Strip {strip}: too fast, read more slowly")),
-        "failed": ("close", tr("Strip {strip} was not read: this does not look like speed")),
-        "failed_fast": ("fast", tr("Strip {strip} was not read: probably too fast")),
-        "failed_slow": ("close", tr("Strip {strip} was not read: too many patches were found")),
+        "failed": ("close", tr("Strip {strip} was not read")),
+        "failed_fast": ("fast", tr("Strip {strip} was not read")),
+        "failed_slow": ("close", tr("Strip {strip} was not read")),
     }[verdict]
-    return Last(kind, text.format(strip=strip), detail)
+    why = {"failed": tr("This does not look like speed"), "failed_fast": tr("Probably too fast"),
+           "failed_slow": tr("Too many patches were found")}.get(verdict, "")
+    return Last(kind, text.format(strip=strip), " · ".join(x for x in (why, detail) if x))
 
 
 def patch_read(patch: str, suspicious: bool, expected: tuple = (), measured: tuple = ()) -> Last:
-    text = tr("Patch {patch}: looks wrong, worth reading again") if suspicious else tr("Patch {patch}: read")
+    text = tr("Patch {patch}: looks wrong") if suspicious else tr("Patch {patch}: read")
     return Last("close" if suspicious else "ok", text.format(patch=patch),
-                tr("expected / measured") if expected else "", tuple(expected), tuple(measured))
+                " · ".join(x for x in (tr("Worth reading again") if suspicious else "",
+                                       tr("expected / measured") if expected else "") if x), tuple(expected), tuple(measured))
 
 
 def row_read(row: str, ok: bool) -> Last:

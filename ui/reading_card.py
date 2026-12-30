@@ -315,7 +315,7 @@ class ReadingCard(QWidget):
 
 # ---- how a text is made to fit (the tests ask the same functions) ------------------------------
 def fitted(text: str, font: QFont, room: float) -> QFont:
-    font, least = QFont(font), max(11, int(font.pixelSize() * .72))
+    font, least = QFont(font), max(11, int(font.pixelSize() * .55))
     while font.pixelSize() > least and QFontMetrics(font).horizontalAdvance(text) > room:
         font.setPixelSize(font.pixelSize() - 1)
     return font

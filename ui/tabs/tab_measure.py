@@ -3944,7 +3944,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # which is not a request to read it
             self._say_now(reading_now.Want("all_read", how="strips"))
             return
-        page = self._locate_strip(name)[0] + 1
+        page = self._locate_strip(str(strip_id))[0] + 1
         self._say_now(reading_now.Want(
             "strip", name, page, len(self._tiff_pages), passes,
             bool(read) if again is None else again))
@@ -16630,8 +16630,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             msg = M.M_DUAL_PASS_ONE_NO_CAL
         title, body = msg.render(strip=name)
         if msg is M.M_DUAL_PASS_ONE:
-            self._dual_said_in_box = title
-            self._dual_status(title, body)
+            self._dual_prompt(title, body)
             TabMeasure._say_dual_strip(self, strip_id, 1)
         else:
             self._dual_prompt(title, body)
@@ -16697,8 +16696,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if not lamp_ok and ev.get("red_at_once"):
             msg = M.M_DUAL_PASS_ONE_REFUSED_RED     # 4.3.130, opt-in
         title, body = msg.render(strip=name)
-        self._dual_prompt(title, body, reading_now.pass_one_refused(name)
-                          if not lamp_ok else None)
+        self._dual_prompt(title, body)
+        if not lamp_ok:                     # the box has it in fewer words
+            TabMeasure._say_now(self, reading_now.pass_one_refused(name))
         if lamp_ok:
             TabMeasure._say_dual_strip(self, str(ev.get("strip") or ""), 2)
         self._log.appendPlainText(f"[{title}]\n{body}")

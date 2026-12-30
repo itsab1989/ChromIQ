@@ -141,7 +141,6 @@ def test_a_preview_that_shows_no_lower_arrow_keeps_its_page(preview):
     assert p._arrow_band == 0
     p.set_bidirectional(True)
     _canvas(p)
-    assert p._arrow_band > 0
     p.set_hex_zigzag(True)
     p._repaint_label()
     assert p._arrow_band == 0

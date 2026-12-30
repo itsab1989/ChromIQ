@@ -81,7 +81,9 @@ def tab(qapp, tmp_path, monkeypatch):
 
 
 def _shown(tab):
-    """The pause stands in the box on the left."""
+    """The pause stands in the box on the left (many changes in one go are one picture, on the next turn)."""
+    for _ in range(3):
+        QApplication.processEvents()
     return not tab._reading_box.pause.isHidden()
 
 
@@ -245,13 +247,10 @@ def test_a_page_turn_shows_the_panel_and_no_window(tab):
     assert QApplication.activeModalWidget() is None
     title = tab._reading_box.pause.said.title
     assert title == M.M_PAGE_PAUSE.render(
-        page=1, pages=2, next_page=2, target="D", reread="x",
+        page=1, pages=2, next_page=2,
         **{"continue": "y"})[0]
-    body = tab._page_pause_body.text()
-    assert "strip D" in body and "page 2" in body
-    # the button paragraph: the engine said the button can continue
-    assert M.M_PAGE_PAUSE_BUTTON.render(
-        **{"continue": "Continue with page 2"})[1] in body
+    body = tab._reading_box.pause.said.text
+    assert "put page 2 under the instrument" in body and "press the instrument's button once" in body
     assert tab._reading_box.pause.right.text() == "Continue with page 2"
     assert tab._reading_box.pause.left.text() == "Re-read strip C"
     # the engine still holds: nothing was sent
@@ -261,8 +260,8 @@ def test_a_page_turn_shows_the_panel_and_no_window(tab):
 def test_without_a_button_the_text_does_not_mention_one(tab):
     _read(tab._manager, "A", "B", "C")
     _hold(tab, "C", button=False)
-    body = tab._page_pause_body.text()
-    assert "button on your" not in body
+    said = tab._reading_box.pause.said
+    assert "put page 2" in said.text and "button" not in said.text + said.click
 
 
 def test_continue_goes_to_the_first_strip_of_the_next_page(tab):
