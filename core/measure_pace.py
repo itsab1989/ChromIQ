@@ -861,11 +861,11 @@ def explanation_for(key) -> "tuple[str, str]":
             "once with the lamp and once with the UV light), this row counts "
             "for each of the two passes. So take at least the time shown "
             "under “Min. strip reading speed” in this row for the first pass, "
-            "and the same time again for the second one. If one of them was "
-            "quicker, the strip still counts, and the line under the chart "
-            "tells you which pass it was. ChromIQ also "
+            "and the same time again for the second one. If one of them was a "
+            "little quicker, the strip can still count, and the line under "
+            "the chart tells you which pass it was. ChromIQ also "
             "checks the second pass in the background: if a patch got too few "
-            "readings because your hand moved faster there for a moment, it "
+            "readings, because the pass or a moment of it was too fast, it "
             "asks you to read the strip again.")
     if key == "i1pro3":
         return tr("i1Pro 3"), tr(

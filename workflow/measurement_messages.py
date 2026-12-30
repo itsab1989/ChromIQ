@@ -15588,8 +15588,8 @@ M_CHART_PATCHES_READINGS = _m(
     "The patches of this chart are {patch} mm long along the strip. For this "
     "length, please set “Minimum readings per patch” to {value} or more "
     "(Preferences → Measurement, in the row of the instrument you use: "
-    "{rows}). The value there is lower now, so ChromIQ could stay silent "
-    "although you read a strip of this chart too fast. You can still print "
+    "{rows}). The value there is lower now, so ChromIQ might not warn "
+    "you even when you read a strip of this chart too fast. You can still print "
     "and measure this chart.",
     approved=False)
 
@@ -17448,23 +17448,23 @@ M_DUAL_PASS_PACE = _m(
 M_DUAL_PASS_PACE_QUICK_1 = _m(
     "M-DUAL-PASS-PACE-QUICK-1",
     "Strip {strip}: good, but pass 1 (lamp) was quick",
-    "About {n} readings per patch, your minimum is {need}. From {secs} "
-    "seconds on, it is met.",
+    "About {n} readings per patch, your minimum is {need}. Next time, "
+    "take at least {secs} seconds.",
     approved=False)
 
 M_DUAL_PASS_PACE_QUICK_2 = _m(
     "M-DUAL-PASS-PACE-QUICK-2",
     "Strip {strip}: good, but pass 2 (UV light) was quick",
-    "About {n} readings per patch, your minimum is {need}. From {secs} "
-    "seconds on, it is met.",
+    "About {n} readings per patch, your minimum is {need}. Next time, "
+    "take at least {secs} seconds.",
     approved=False)
 
 M_DUAL_PASS_PACE_QUICK_BOTH = _m(
     "M-DUAL-PASS-PACE-QUICK-BOTH",
     "Strip {strip}: good, but both passes were quick",
     "About {lamp_n} readings per patch in pass 1 (lamp) and {uv_n} in pass 2 "
-    "(UV light), your minimum is {need}. From {secs} seconds on for each "
-    "pass, it is met.",
+    "(UV light), your minimum is {need}. Next time, take at least "
+    "{secs} seconds for each pass.",
     approved=False)
 
 #: The same where no reading speed is judged ("Minimum readings per patch" is

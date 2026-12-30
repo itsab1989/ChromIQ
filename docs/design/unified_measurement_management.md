@@ -11201,7 +11201,7 @@ alone.
 
 > **“Minimum readings per patch” is too low for this chart**
 >
-> The patches of this chart are {patch} mm long along the strip. For this length, please set “Minimum readings per patch” to {value} or more (Preferences → Measurement, in the row of the instrument you use: {rows}). The value there is lower now, so ChromIQ could stay silent although you read a strip of this chart too fast. You can still print and measure this chart.
+> The patches of this chart are {patch} mm long along the strip. For this length, please set “Minimum readings per patch” to {value} or more (Preferences → Measurement, in the row of the instrument you use: {rows}). The value there is lower now, so ChromIQ might not warn you even when you read a strip of this chart too fast. You can still print and measure this chart.
 
 ### M-CHART-PATCHES-READINGS-PANEL · PROPOSED · the same on the surface of the “Measured from Preview” frame, Create Chart
 
@@ -13141,7 +13141,7 @@ alone.
 
 > **Strip {strip}: good, but pass 1 (lamp) was quick**
 >
-> About {n} readings per patch, your minimum is {need}. From {secs} seconds on, it is met.
+> About {n} readings per patch, your minimum is {need}. Next time, take at least {secs} seconds.
 
 ### M-DUAL-PASS-PACE-QUICK-2 · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-12-30
 
@@ -13149,7 +13149,7 @@ alone.
 
 > **Strip {strip}: good, but pass 2 (UV light) was quick**
 >
-> About {n} readings per patch, your minimum is {need}. From {secs} seconds on, it is met.
+> About {n} readings per patch, your minimum is {need}. Next time, take at least {secs} seconds.
 
 ### M-DUAL-PASS-PACE-QUICK-BOTH · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-12-30
 
@@ -13157,7 +13157,7 @@ alone.
 
 > **Strip {strip}: good, but both passes were quick**
 >
-> About {lamp_n} readings per patch in pass 1 (lamp) and {uv_n} in pass 2 (UV light), your minimum is {need}. From {secs} seconds on for each pass, it is met.
+> About {lamp_n} readings per patch in pass 1 (lamp) and {uv_n} in pass 2 (UV light), your minimum is {need}. Next time, take at least {secs} seconds for each pass.
 
 ### M-DUAL-PASS-PACE-PLAIN · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-12-30
 

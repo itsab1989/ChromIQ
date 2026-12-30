@@ -25884,8 +25884,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "(lamp) instead: the first pass was quick, or it "
                 "failed, only M0 was kept for this strip, or the "
                 "dual scan had already ended when it was read. If a pass was "
-                "quicker than your minimum, its bar stays below the line; the "
-                "strip is good all the same."))
+                "quicker than your minimum, its bar stays below the line; if "
+                "the strip was accepted, it is good all the same."))
         if any(b.limit for b in bars):
             parts.append(tr(
                 "The thin line marks the shortest good time for each strip. "
@@ -25900,8 +25900,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 if active_mode() == APPEARANCE_NEUTRAL else tr(
                 "Green: good reading speed. The strip you read last is a "
                 "stronger green.\n"
-                "Amber: close to the limit, or reading the strip failed "
-                "for a reason other than being too fast.\n"
+                "Amber: close to the limit or, in a dual scan, good but with "
+                "a quick pass; or reading the strip failed for a reason other "
+                "than being too fast.\n"
                 "Magenta: too fast or, in a dual scan, the two passes did "
                 "not match. If it was too fast, reading the strip again "
                 "more slowly usually gives a more accurate reading."))

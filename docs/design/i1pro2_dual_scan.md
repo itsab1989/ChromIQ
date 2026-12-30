@@ -2015,7 +2015,7 @@ that hardly anybody sees a difference. Tests: `tests/test_4439_reading_speed_on_
   minimum (M-DUAL-PASS-PACE), and a green bar. "Close to the limit" is for normal strips only.
 * **A strip whose count of clean readings was accepted is good, and is told so quietly.** A quick pass: an amber line
   that says first that the strip is good, then which pass was quick, its readings per patch, the minimum, and from how
-  many seconds on it is met (M-DUAL-PASS-PACE-QUICK-1, -2, -BOTH); an amber, filled bar that ends below the line; the
+  many seconds to take at least next time (M-DUAL-PASS-PACE-QUICK-1, -2, -BOTH); an amber, filled bar that ends below the line; the
   sound of a good strip. No window. (A first version opened "Strip Read Quickly" as for a normal strip: with the default
   setting that would have been 57 of 482 accepted strips in the testers' logs, and none in 4.3.138.) Red and hollow
   stay for normal strips and for refused passes.
