@@ -1121,3 +1121,35 @@ No ending asks for i1Profiler. f0 is never sent with the arm out (not recorded).
 * A strip that already has M1 and M2 (it is being read again) would lose them. The window then says so before
   the choice, and that Skip Strip (`r`, then `f`, as always) leaves the earlier readings as they are.
   Detail: `i1pro2_dual_scan.md`, section 31.5.
+
+---
+
+## Quit on a Mac over an open window (4.3.140)
+
+⏳ **Awaiting confirmation.** **Confirmed by:** *nobody yet.*
+
+**Nothing about a running measurement changes.** macOS does nothing at all on
+Quit in the app menu, on ⌘Q and on Quit in the Dock while a modal window is open,
+unless that window allows it. Until 4.3.139 no window did ("Prepare black and
+white pictures" was the first one). While ChromIQ is at work
+(`MainWindow.quit_must_wait`: a measurement or a session of an instrument ChromIQ
+drives, readings being averaged, a tool of ArgyllCMS, a build with the profile
+engine) nothing gives way, not even an (i). With no window open Quit is what it
+was: the ending asks "Keep what you have measured so far?".
+
+At other times Quit closes these windows, one at a time, the front one first.
+The code that opened a window goes on before the next one closes, and the main
+window comes last, with its own questions (`core.macos_quit.Leaving`):
+
+| Window | Quit |
+|---|---|
+| an (i), a message with nothing but OK; not a message opened from Print or Measure, because some of those go on to print or to measure | closes it |
+| Profile Built, Black and White Profile Built, Calibration Applied, Calibration File Created, the result of a profile check, the notices about a duplicated run and about a loaded chart, "Update available", "ArgyllCMS Not Found", the 3D views, the inspectors of a profile and of a measurement | closes it |
+| Preferences, the other windows of the Tools menu, soft proof, Measurement Report, limits, reference values | closes it while nothing in it was pressed or typed since it opened (tabs, scroll bars and an (i) do not count) and it is not at work; else nothing happens, as before |
+| the patch set editor | its own question about unsaved changes comes first; "Keep editing" keeps ChromIQ open |
+| Prepare black and white pictures | as since 4.3.139 (`black_and_white_mode.md`) |
+| Read single patches; every question with more than one answer; a name or a file being asked for; windows that show progress; the windows of a measurement | nothing happens, as before |
+
+Quit is given up when a window says no, when another window comes up in between,
+or when work begins behind a closed window. ChromIQ then stays open. Windows and
+Linux are unchanged.

@@ -23,6 +23,7 @@ from PyQt6.QtWidgets import (QDialog, QGridLayout, QGroupBox, QHBoxLayout,
 from core.file_manager import TO_BE_PRINTED_DIRNAME
 from core.i18n import tr
 from core.logger import get_logger
+from core.macos_quit import ALWAYS
 from core.platform_paths import is_macos
 from ui import bw_icc
 from ui.dialogs import bw_mode_help
@@ -437,6 +438,7 @@ class GreyStrip(QWidget):
 
 class BuiltDialog(QDialog):
     """After the build, in place of the window for colour profiles."""
+    QUIT_CLOSES_IT = ALWAYS          # `core.macos_quit`
 
     def __init__(self, tab, made) -> None:
         super().__init__(tab)

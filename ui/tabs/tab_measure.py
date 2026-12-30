@@ -2275,6 +2275,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     #: The hue of this tab's step header, its accent: file-drop frames
     #: (4.3.33) are drawn in it (`ui.file_drop.context_accent`).
     TAB_ACCENT = _TAB_COLOR
+    QUIT_WAITS_FOR_BOXES = True                           # `core.macos_quit`
 
 
     measure_finished   = pyqtSignal(Path)  # emits the .ti3 path on success

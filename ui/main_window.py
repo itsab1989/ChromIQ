@@ -20,6 +20,7 @@ from core.argyll_detect import all_tools_present, find_argyll_bin_path
 from core.argyll_runner import ArgyllRunner
 from core.file_manager import FileManager, is_greyscale_icc
 from core.logger import get_logger
+from core.macos_quit import ALWAYS
 from core.settings import AppSettings
 from core.updater import UpdateChecker
 from ui.dialogs.settings_dialog import SettingsDialog
@@ -638,7 +639,8 @@ class MainWindow(QMainWindow):
         modal window is open the shortcut here stands down and ⌘Q falls
         through to that item, so the key quits either way. (Measured on macOS
         27, 2026-12-30: that item, and Quit in the Dock, do nothing while a
-        modal window is open, unless the window allows it: `core.macos_quit`.)
+        modal window is open, unless the window allows it. The ones that lose
+        nothing by it do: `core.macos_quit`.)
 
         Every route ends in the window's close, so a running measurement is
         asked about exactly as the close button asks.
@@ -653,6 +655,23 @@ class MainWindow(QMainWindow):
         act.triggered.connect(self.request_quit)
         self.addAction(act)
         self._quit_action = act
+
+    def quit_must_wait(self) -> bool:
+        """ChromIQ is at work: Quit in the Mac menu then does not close the
+        window in front, as before (`core.macos_quit`). When unsure, yes."""
+        try:
+            tm = self._tab_measure
+            if (tm.a_measurement_is_running()
+                    or getattr(tm, "_session_live", False)
+                    or getattr(tm, "_averaging_active", False)
+                    or self._runner.is_running):
+                return True
+            from workflow.engine_builder import EngineProfileBuilder
+            return EngineProfileBuilder.any_running()
+        except Exception:      # noqa: BLE001
+            log.warning("could not tell whether ChromIQ is at work",
+                        exc_info=True)
+            return True
 
     def request_quit(self) -> None:
         """Quit as the app menu's Quit does: every window is asked to close.
@@ -3284,6 +3303,7 @@ class MainWindow(QMainWindow):
 
         dlg = QDialog(self)
         dlg.setWindowTitle(tr("ArgyllCMS Not Found"))
+        dlg.QUIT_CLOSES_IT = ALWAYS            # `core.macos_quit`
         dlg.setMinimumWidth(520)
 
         layout = QVBoxLayout(dlg)

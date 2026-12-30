@@ -44,6 +44,7 @@ from PyQt6.QtWidgets import (QApplication, QDialog, QFrame, QHBoxLayout,
                              QWidget)
 
 from core.i18n import tr
+from core.macos_quit import UNTOUCHED
 from ui.styles import SPEC_GREEN
 from ui.theme import panel_border_qss
 from ui.tooltip_button import TooltipButton
@@ -432,6 +433,7 @@ def sources() -> "list[Source]":
 
 class ReferenceValuesDialog(QDialog):
     """Supply, replace or remove the data ChromIQ reads but did not write."""
+    QUIT_CLOSES_IT = UNTOUCHED          # `core.macos_quit`
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)

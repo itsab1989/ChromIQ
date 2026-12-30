@@ -165,6 +165,7 @@ tones, with black fitted to the darkest black of the ink and paper.
   (`ui.install_profile`, `workflow.profile_builder`), with the question about a
   profile of the same name.
 * The file is `Black and white only.icc` in the run (`Run.greyscale_print_icc`),
+  named in the build log (4.3.140; `greyscale.icc` is not),
   written at the build, and again at every installation (into a temporary folder
   when the run's may not be written). It is another one than
   `greyscale.icc`, which stays inside ChromIQ. No run has it as its colour profile,
@@ -206,6 +207,7 @@ tones, with black fitted to the darkest black of the ink and paper.
   written is dropped, the finished ones stay, the windows close and ChromIQ ends.
   macOS does nothing at all on Quit while a modal window is open that does not
   allow it; this window does (`core.macos_quit`). Driven on screen, 2026-12-30.
+  Other windows since 4.3.140: `measurement_exit_strategy.md`, last section.
 * The main window's own close button is switched off by the system meanwhile, as
   behind every modal window. The window's own close button stops the saving and
   leaves the window open, as Cancel does.

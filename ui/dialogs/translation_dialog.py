@@ -35,6 +35,7 @@ from PyQt6.QtWidgets import (
 
 from core.i18n import SOURCE_LANGUAGE, available_languages, tr
 from core.logger import get_logger
+from core.macos_quit import UNTOUCHED
 from core.preset_store import reveal_in_file_manager
 from ui.dialogs.tools_dialogs import neutral_controls_qss
 from ui.styles import SPEC_MAGENTA
@@ -58,6 +59,7 @@ _ISSUES_NEW = "https://github.com/itsab1989/ChromIQ/issues/new"
 
 class TranslationDialog(QDialog):
     """Export / import the UI language as a spreadsheet."""
+    QUIT_CLOSES_IT = UNTOUCHED          # `core.macos_quit`
 
     def __init__(self, settings: "AppSettings", parent: QWidget | None = None) -> None:
         super().__init__(parent)

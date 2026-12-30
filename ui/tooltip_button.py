@@ -23,6 +23,7 @@ from PyQt6.QtWidgets import (
 )
 
 from core.logger import get_logger
+from core.macos_quit import ALWAYS
 from core.i18n import tr
 from ui.styles import SPEC_CYAN
 
@@ -37,6 +38,7 @@ class TooltipButton(QToolButton):
     # Set by MainWindow._on_tab_changed() each time the tab switches. Until then one of the
     # five tab colours, never a sixth (tests/test_4434_no_accent_of_its_own.py).
     ACCENT: str = SPEC_CYAN
+    ONLY_SHOWS = True          # `core.macos_quit`: a press changes nothing
 
     # The ⓘ glyph is fully determined by its colour and the screen's device
     # pixel ratio (the size and font are constants), so identical-colour buttons
@@ -341,6 +343,8 @@ class _BodyScrollArea(QScrollArea):
 
 
 class _InfoDialog(QDialog):
+    QUIT_CLOSES_IT, QUIT_IS_A_BOX = ALWAYS, True          # `core.macos_quit`
+
     def __init__(
         self,
         title: str,

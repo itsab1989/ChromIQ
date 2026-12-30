@@ -48,6 +48,7 @@ from PyQt6.QtWidgets import (QButtonGroup, QCheckBox, QDialog, QFrame,
 
 from core.i18n import tr
 from core.logger import get_logger
+from core.macos_quit import UNTOUCHED
 from ui.dialogs.reference_values_dialog import SMALL_BTN_QSS
 from ui.fade_scroll import attach_edge_fades
 from pathlib import Path
@@ -357,6 +358,8 @@ def _trouble_qss(mode: "str | None" = None) -> str:
 
 
 class ThresholdsDialog(WorkAreaClamped, QDialog):
+    QUIT_CLOSES_IT = UNTOUCHED          # `core.macos_quit`
+
     def __init__(self, settings, parent: "QWidget | None" = None, *,
                  run=None, run_editable: bool = False,
                  buffer: "dict | None" = None,

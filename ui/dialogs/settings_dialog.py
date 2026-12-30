@@ -30,6 +30,7 @@ from PyQt6.QtWidgets import (
 
 from core.argyll_detect import find_argyll_bin_path
 from core.logger import get_logger
+from core.macos_quit import UNTOUCHED
 from core.platform_paths import (
     argyll_download_page,
     default_argyll_bin_dir,
@@ -2657,6 +2658,8 @@ def open_instrument_drivers(settings, parent=None) -> None:
 
 
 class SettingsDialog(QDialog):
+    QUIT_CLOSES_IT = UNTOUCHED          # `core.macos_quit`
+
     def __init__(self, settings: "AppSettings", parent: QWidget | None = None,
                  *, margin_combo: "tuple[str, str, str] | None" = None,
                  layout_combo: "tuple[str, str, str] | None" = None) -> None:

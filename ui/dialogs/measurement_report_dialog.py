@@ -30,6 +30,7 @@ from PyQt6.QtWidgets import (
 
 from core.i18n import DECIMAL_COMMA, decimal_text, tr
 from core.logger import get_logger
+from core.macos_quit import UNTOUCHED
 from core.text_io import read_text
 from ui import neutral_styles
 from ui.fade_scroll import attach_edge_fades
@@ -3153,6 +3154,8 @@ def _is_the_file_there_now(r: dict) -> bool:
 
 
 class MeasurementReportDialog(QDialog):
+    QUIT_CLOSES_IT = UNTOUCHED          # `core.macos_quit`
+
     def __init__(self, settings, parent=None, initial_ti3=None) -> None:
         super().__init__(parent)
         self._settings = settings
