@@ -523,6 +523,8 @@ measurements in them are simulated.</sub>
   profiles with up to four inks; for more, see [Betas](#betas).
 - **Scanners and cameras** can be profiled too, see the
   [guides](#guides-and-faq).
+- **Black and white prints (beta)**: get more accurate greys from your printer's own
+  black and white mode. [More below](#black-and-white-prints-beta)
 - **Fourteen languages, complete**: English plus German, Spanish, French,
   Italian, Dutch, Portuguese, Swedish, Norwegian, Polish, Russian, Ukrainian,
   Japanese and Chinese.
@@ -637,6 +639,7 @@ off, ChromIQ works as if it were not there. Some need a restart.
 | **Barbieri Spectro 100xy** | Charts with the numbers for Barbieri's software, and import of the result. [Guide](docs/barbieri_spectro100xy.md) | **Not yet** |
 | **Film recorder pages** | Charts with an exact number of pixels. [Guide](docs/film_recorder_pages.md) | **Not yet** |
 | **Camera profiles** | Frames and light checks for photographed charts, ICC and DCP profiles. [Guide](docs/guides/camera-profiles.md) | **Partly.** Our own examples are simulated |
+| **Black and white mode** | Corrects your pictures for the printer's own black and white mode. [More below](#black-and-white-prints-beta) | **Yes, on one printer**, an Epson ET-8550 with one paper |
 | **ChromIQ profile engine** | Another way to build the profile. [More below](#experimental-the-chromiq-profile-engine-beta) | **Experimental.** Please treat it as a trial |
 
 There are a few smaller ones too, for example for the i1Pro 2's lights and for
@@ -681,6 +684,43 @@ and reports are welcome in
 [issue 129](https://github.com/itsab1989/ChromIQ/issues/129). Our warm thanks to
 [crismi2](https://github.com/crismi2), whose recordings and patient tests made
 this possible, and to [printdata001](https://github.com/printdata001).
+
+### Black and white prints (beta)
+
+Many photo printers have their own black and white mode. Epson calls it
+"Advanced B&W Photo", Canon "Black and White Photo". It prints greys with hardly
+any colour tint, but some tones can come out too dark or too light. ChromIQ
+measures by how much, and saves copies of your pictures that make up for it.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/10-black-and-white-dark.png">
+    <img src="docs/readme/10-black-and-white-light.png" alt="The window Prepare black and white pictures: a colour picture, the same picture in black and white, and the corrected copy side by side; on the left the print settings to use" width="760">
+  </picture>
+  <br>
+  <sub>Your picture, the same in black and white, and the corrected copy.</sub>
+</p>
+
+1. Switch on the black and white mode in **Preferences → Beta** and restart
+   ChromIQ.
+2. In **Create Chart**, click **MANUAL** and choose a chart from the group
+   "Black and white mode" in the preset list.
+3. Print it from your picture program, in the printer's black and white mode. Let
+   it dry, then measure it as usual.
+4. **Build Profile** works out the correction and tells you how far the greys were
+   off.
+5. **Tools → Prepare black and white pictures** saves a corrected copy of each
+   picture. Colour pictures are turned into black and white first. Your own files
+   are never changed.
+6. Print the copies on the same paper, with the same printer settings as the
+   chart. Choose no profile for them.
+
+You need one chart for each paper and each set of printer settings. After that you
+can come back for new pictures at any time.
+
+**What has been tried:** on paper, one printer so far, an Epson ET-8550 with one
+paper. Other Epson printers and all Canon printers are untested, so your results
+are very welcome, good or bad.
 
 ### Experimental: the ChromIQ profile engine (beta)
 
