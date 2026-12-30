@@ -741,6 +741,7 @@ Knut, [6154440320](https://github.com/itsab1989/ChromIQ/issues/182#issuecomment-
 | V1 | a verification read without Refine / resume ends with a file written | the painting after it is the FILED measurement alone: the overlay is cleared and painted from the date's new file. Before, the end of the read painted the date's earlier measurement (still on the date until the filing) over the session's strips | `TabMeasure._on_measure_done` (`_verification_read_wrote_its_file`), `_finalize_verification` |
 | V2 | that file holds fewer readings than the chart has patches (§3a "Partial") | handled as a profiling run's partial measurement is: the log says "[INFO] Measurement was interrupted — partial readings saved." and "→ Press Continue Measurement to resume ...", Refine / resume is ticked so Start carries on, the automatic report is written as for any saved read, and the completion window M-VERIFY-SAVED is NOT shown | `_finalize_verification` |
 | V3 | the read finished (§3a "Complete") | unchanged: M-VERIFY-SAVED | same |
+| V4 | a partial measurement (any run type) is continued, kept, and holds more patches than before (4.3.139) | its automatic report records which earlier state it continues; the Measurement Report lists the latest state only and names the earlier report "unfinished, n of N patches" (`measurement_report_limits.md`, last section) | `workflow/measurement_continuation.py` |
 
 ## 6. Rebuilding the profile when the run already has verifications
 

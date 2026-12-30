@@ -11984,5 +11984,6 @@
  "The profile of this run was made from an earlier measurement. Click Build Profile again, or choose another profile above.": "Het profiel van deze run is van een eerdere meting gemaakt. Klik opnieuw op “Profiel maken” of kies hierboven een ander profiel.",
  "The profile you used last is no longer there. Choose the profile for your paper above.": "Het profiel dat je het laatst hebt gebruikt is er niet meer. Kies hierboven het profiel voor je papier.",
  "The profile you used last was made from an earlier measurement. Open its project and click Build Profile again, or choose another profile above.": "Het profiel dat je het laatst hebt gebruikt is van een eerdere meting gemaakt. Open het project en klik opnieuw op “Profiel maken”, of kies hierboven een ander profiel.",
- "With the correction, your prints should come closer. ChromIQ cannot say how close, because this chart holds most greys only once.": "Met de correctie zouden je afdrukken dichterbij moeten komen. Hoe dicht kan ChromIQ niet zeggen, omdat deze kaart de meeste grijstinten maar één keer bevat."
+ "With the correction, your prints should come closer. ChromIQ cannot say how close, because this chart holds most greys only once.": "Met de correctie zouden je afdrukken dichterbij moeten komen. Hoe dicht kan ChromIQ niet zeggen, omdat deze kaart de meeste grijstinten maar één keer bevat.",
+ "unfinished, {n} of {total} patches": "onvoltooid, {n} van {total} meetvelden"
 }

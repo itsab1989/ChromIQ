@@ -13018,5 +13018,6 @@
  "The profile of this run was made from an earlier measurement. Click Build Profile again, or choose another profile above.": "Профиль этого запуска сделан по более раннему измерению. Снова нажмите «Сборка профиля» или выберите выше другой профиль.",
  "The profile you used last is no longer there. Choose the profile for your paper above.": "Профиля, который вы использовали последним, больше нет. Выберите выше профиль для своей бумаги.",
  "The profile you used last was made from an earlier measurement. Open its project and click Build Profile again, or choose another profile above.": "Профиль, который вы использовали последним, сделан по более раннему измерению. Откройте его проект и снова нажмите «Сборка профиля» или выберите выше другой профиль.",
- "With the correction, your prints should come closer. ChromIQ cannot say how close, because this chart holds most greys only once.": "С коррекцией отпечатки должны стать ближе к нужному. Насколько, ChromIQ сказать не может: большинство серых тонов есть в этой мишени только по одному разу."
+ "With the correction, your prints should come closer. ChromIQ cannot say how close, because this chart holds most greys only once.": "С коррекцией отпечатки должны стать ближе к нужному. Насколько, ChromIQ сказать не может: большинство серых тонов есть в этой мишени только по одному разу.",
+ "unfinished, {n} of {total} patches": "не завершено, патчи: {n} из {total}"
 }

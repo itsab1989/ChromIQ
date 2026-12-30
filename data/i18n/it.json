@@ -11984,5 +11984,6 @@
  "The profile of this run was made from an earlier measurement. Click Build Profile again, or choose another profile above.": "Il profilo di questa esecuzione è stato fatto con una misurazione precedente. Fai di nuovo clic su «Crea profilo» oppure scegli un altro profilo qui sopra.",
  "The profile you used last is no longer there. Choose the profile for your paper above.": "L'ultimo profilo che hai usato non c'è più. Scegli qui sopra il profilo per la tua carta.",
  "The profile you used last was made from an earlier measurement. Open its project and click Build Profile again, or choose another profile above.": "L'ultimo profilo che hai usato è stato fatto con una misurazione precedente. Apri il suo progetto e fai di nuovo clic su «Crea profilo», oppure scegli un altro profilo qui sopra.",
- "With the correction, your prints should come closer. ChromIQ cannot say how close, because this chart holds most greys only once.": "Con la correzione le tue stampe dovrebbero avvicinarsi di più. ChromIQ non può dire quanto, perché questo grafico contiene la maggior parte dei grigi una sola volta."
+ "With the correction, your prints should come closer. ChromIQ cannot say how close, because this chart holds most greys only once.": "Con la correzione le tue stampe dovrebbero avvicinarsi di più. ChromIQ non può dire quanto, perché questo grafico contiene la maggior parte dei grigi una sola volta.",
+ "unfinished, {n} of {total} patches": "incompleta, {n} di {total} tasselli"
 }

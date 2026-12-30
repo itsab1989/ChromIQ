@@ -13054,5 +13054,6 @@
  "The profile of this run was made from an earlier measurement. Click Build Profile again, or choose another profile above.": "Профіль цього запуску зроблено за ранішим вимірюванням. Знову натисніть «Створити профіль» або виберіть вище інший профіль.",
  "The profile you used last is no longer there. Choose the profile for your paper above.": "Профілю, який ви використовували останнім, більше немає. Виберіть вище профіль для свого паперу.",
  "The profile you used last was made from an earlier measurement. Open its project and click Build Profile again, or choose another profile above.": "Профіль, який ви використовували останнім, зроблено за ранішим вимірюванням. Відкрийте його проєкт і знову натисніть «Створити профіль» або виберіть вище інший профіль.",
- "With the correction, your prints should come closer. ChromIQ cannot say how close, because this chart holds most greys only once.": "З корекцією відбитки мають стати ближчими до потрібного. Наскільки, ChromIQ сказати не може: більшість сірих тонів є у цій діаграмі лише по одному разу."
+ "With the correction, your prints should come closer. ChromIQ cannot say how close, because this chart holds most greys only once.": "З корекцією відбитки мають стати ближчими до потрібного. Наскільки, ChromIQ сказати не може: більшість сірих тонів є у цій діаграмі лише по одному разу.",
+ "unfinished, {n} of {total} patches": "не завершено, {n} із {total} патчів"
 }

@@ -10397,3 +10397,34 @@ Decision: M1 and M2 are to be named in the report's Scope and in the Measurement
 * **No figure, limit, limit name or verdict depends on it.**
 * **Measurement Inspector:** the row "Measurement condition" stays, and also appears for a file
   that names none but has M1 or M2 beside it. A new row "Also measured" names those kept beside it.
+
+## ⏳ Awaiting confirmation: a measurement that was stopped and continued is one measurement (2026-12-30, for 4.3.139)
+
+**Confirmed by:** *nobody yet.*
+
+A measurement stopped, saved and continued later has an automatic report of every stop, each dated
+by the file as it was then. One sheet read once therefore stood in the window as several
+measurements, was counted as several, and "Select all" put the parts into the trend.
+
+* **What is recorded.** The automatic report of the later state records `continues`: the earlier
+  state's `created`, its file name, its patches, and the patches of the chart. Only when the session
+  was started to build on a PARTIAL measurement, ended with more patches than before, and still
+  holds at least half of the earlier readings unchanged. Nothing is ever written into the earlier
+  report. Time plays no part, and the records of a measurement continued twice form a chain.
+* **"Included Measurements", its count, "Select all" and the trend** hold the latest state only.
+* **"Report shown"** keeps every report. An earlier one is named after its date "unfinished, 66 of
+  484 patches", and opens exactly as it was saved. While it is open, the state it covers is back in
+  the list, named the same, and ticked; the next report or "New report…" takes it out again. So does
+  any other saved report that covers such a state.
+* **"Already generated"** goes on counting reports, and K14's sentence is unchanged.
+* **No record always means: show the row.** Reports saved before 4.3.139, a sheet measured again, a
+  COMPLETE measurement some strips of which are read again, an import, a continued part whose
+  automatic report was switched off or has been deleted. Nothing is guessed.
+* **An Update or a new report** of the later state carries the record on.
+* **The change against the last raw check** is never worked out between two reports whose
+  measurement is the same file on disk (it read 0.00): the file belongs to the newest of them.
+* Profiling, verification, calibration and refinement, by hand and on the i1iO table.
+* Not replaced and not hidden, because K64, §55 and D23 (saved reports stay as saved, nothing is
+  overwritten unasked) are confirmed, and because the profile may have been built from the part.
+* Code: `workflow/measurement_continuation.py`, `MeasurementReportDialog._without_earlier_states`,
+  `_recall_the_states_of`. Tests: `tests/test_4439_a_continued_measurement_is_one_measurement.py`.

@@ -11984,5 +11984,6 @@
  "The profile of this run was made from an earlier measurement. Click Build Profile again, or choose another profile above.": "この実行のプロファイルは以前の測定から作られたものです。もう一度「プロファイル作成」をクリックするか、上で別のプロファイルを選んでください。",
  "The profile you used last is no longer there. Choose the profile for your paper above.": "前回使ったプロファイルはもうありません。上で、お使いの用紙のプロファイルを選んでください。",
  "The profile you used last was made from an earlier measurement. Open its project and click Build Profile again, or choose another profile above.": "前回使ったプロファイルは以前の測定から作られたものです。そのプロジェクトを開いて、もう一度「プロファイル作成」をクリックするか、上で別のプロファイルを選んでください。",
- "With the correction, your prints should come closer. ChromIQ cannot say how close, because this chart holds most greys only once.": "補正すると、プリントは本来の階調に近づくはずです。どのくらい近づくかは、ChromIQ にはわかりません。このチャートでは、ほとんどのグレーが1回ずつしかないためです。"
+ "With the correction, your prints should come closer. ChromIQ cannot say how close, because this chart holds most greys only once.": "補正すると、プリントは本来の階調に近づくはずです。どのくらい近づくかは、ChromIQ にはわかりません。このチャートでは、ほとんどのグレーが1回ずつしかないためです。",
+ "unfinished, {n} of {total} patches": "未完了、{total} 個のパッチのうち {n} 個"
 }

@@ -11984,5 +11984,6 @@
  "The profile of this run was made from an earlier measurement. Click Build Profile again, or choose another profile above.": "这次运行的配置文件是根据更早的测量生成的。请再次点击「生成配置文件」，或在上面选择另一个配置文件。",
  "The profile you used last is no longer there. Choose the profile for your paper above.": "你上次使用的配置文件已经不在了。请在上面选择适合你纸张的配置文件。",
  "The profile you used last was made from an earlier measurement. Open its project and click Build Profile again, or choose another profile above.": "你上次使用的配置文件是根据更早的测量生成的。请打开它的项目，再次点击「生成配置文件」，或在上面选择另一个配置文件。",
- "With the correction, your prints should come closer. ChromIQ cannot say how close, because this chart holds most greys only once.": "修正之后，打印件应该会更接近应有的样子。ChromIQ 无法说明会接近多少，因为这张色卡中大多数灰色只有一个色块。"
+ "With the correction, your prints should come closer. ChromIQ cannot say how close, because this chart holds most greys only once.": "修正之后，打印件应该会更接近应有的样子。ChromIQ 无法说明会接近多少，因为这张色卡中大多数灰色只有一个色块。",
+ "unfinished, {n} of {total} patches": "未完成，{total} 个色块中的 {n} 个"
 }

@@ -11984,5 +11984,6 @@
  "The profile of this run was made from an earlier measurement. Click Build Profile again, or choose another profile above.": "O perfil desta execução foi feito a partir de uma medição anterior. Clique outra vez em «Criar perfil» ou escolha outro perfil acima.",
  "The profile you used last is no longer there. Choose the profile for your paper above.": "O último perfil que usou já não existe. Escolha acima o perfil para o seu papel.",
  "The profile you used last was made from an earlier measurement. Open its project and click Build Profile again, or choose another profile above.": "O último perfil que usou foi feito a partir de uma medição anterior. Abra o projeto dele e clique outra vez em «Criar perfil», ou escolha outro perfil acima.",
- "With the correction, your prints should come closer. ChromIQ cannot say how close, because this chart holds most greys only once.": "Com a correção, as suas impressões devem ficar mais próximas. O ChromIQ não consegue dizer quanto, porque esta carta contém a maioria dos cinzentos só uma vez."
+ "With the correction, your prints should come closer. ChromIQ cannot say how close, because this chart holds most greys only once.": "Com a correção, as suas impressões devem ficar mais próximas. O ChromIQ não consegue dizer quanto, porque esta carta contém a maioria dos cinzentos só uma vez.",
+ "unfinished, {n} of {total} patches": "inacabada, {n} de {total} amostras"
 }

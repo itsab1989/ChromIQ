@@ -11984,5 +11984,6 @@
  "The profile of this run was made from an earlier measurement. Click Build Profile again, or choose another profile above.": "Profilen för den här körningen gjordes från en tidigare mätning. Klicka på ”Bygg profil” igen eller välj en annan profil ovan.",
  "The profile you used last is no longer there. Choose the profile for your paper above.": "Profilen du använde senast finns inte längre. Välj profilen för ditt papper ovan.",
  "The profile you used last was made from an earlier measurement. Open its project and click Build Profile again, or choose another profile above.": "Profilen du använde senast gjordes från en tidigare mätning. Öppna projektet och klicka på ”Bygg profil” igen, eller välj en annan profil ovan.",
- "With the correction, your prints should come closer. ChromIQ cannot say how close, because this chart holds most greys only once.": "Med korrigeringen bör dina utskrifter komma närmare. ChromIQ kan inte säga hur nära, eftersom det här diagrammet har de flesta gråtonerna bara en gång."
+ "With the correction, your prints should come closer. ChromIQ cannot say how close, because this chart holds most greys only once.": "Med korrigeringen bör dina utskrifter komma närmare. ChromIQ kan inte säga hur nära, eftersom det här diagrammet har de flesta gråtonerna bara en gång.",
+ "unfinished, {n} of {total} patches": "ofullständig, {n} av {total} fält"
 }

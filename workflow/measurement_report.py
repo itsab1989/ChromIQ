@@ -2606,8 +2606,18 @@ def annotate_raw_drift(runs: "list[dict]") -> None:
     """
     prev: "dict | None" = None
     prev_data = None
+    # ONE FILE IS NEVER COMPARED WITH ITSELF (4.3.139). A measurement
+    # continued or measured again takes the earlier one's place under the same
+    # name, so the earlier reports of that place name a file that is no longer
+    # theirs: the later one then read "0.00 against last time". The newest row
+    # of a file (oldest first here) is the one it belongs to.
+    owner = {(str(r.get("_origin_dir") or ""), str(r.get("ti3") or "")): id(r)
+             for r in runs}
     for r in runs:
         if not r.get("is_verification"):
+            continue
+        if owner[(str(r.get("_origin_dir") or ""),
+                  str(r.get("ti3") or ""))] != id(r):
             continue
         if r.get("reference_source") not in ("design", "device"):
             continue
