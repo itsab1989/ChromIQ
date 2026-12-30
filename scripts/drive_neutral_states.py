@@ -415,7 +415,7 @@ def main() -> int:   # noqa: PLR0915, PLR0912
                 tm._pace_facts = {"A": (3.0, colour), "B": (3.0, "ok")}
                 tm._refresh_pace_panel(verdict, colour)
                 pump(app, 400)
-                grp = getattr(tm, "_pace_group", None)
+                grp = getattr(tm, "_pace_panel", None)
                 if grp is not None:
                     s.take(f"S32-strip-times-{tag}", grp)
             except Exception as exc:            # noqa: BLE001

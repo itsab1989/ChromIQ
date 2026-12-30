@@ -170,6 +170,16 @@ turned view shows: `chart_load_and_generate_paths.md`.
 
 Tests: `tests/test_the_turned_view_of_a_chart.py`.
 
+#### ✅ Confirmed behaviour: where the strip reading times stand, and their words (2026-12-30)
+
+**Confirmed by:** Sebastian, 2026-12-30.
+
+The bars stand inside the preview, without a frame: under the upright sheet,
+beside the turned one. Beside them, or in a line of their own where the sheet
+is too wide, stand short words: "Reading times"; in a dual scan which pass the
+bars show ("Pass 2 (UV light)") and what the small 1 means ("1 = pass 1
+(lamp)"). How many patches a strip has is in the hint.
+
 #### ⏳ Awaiting confirmation: the strip reading times are bars (2026-12-29, 4.3.135)
 
 **Confirmed by:** *nobody yet.*
@@ -194,13 +204,10 @@ strip it belongs to:
   strip that was too fast but kept is a hollow bar, under the upright and
   beside the turned chart (up to 4.3.140 it was filled where the bars were
   narrower than 7 px; now only below 4 px, where an outline has no inside);
-* the bars stand inside the preview, without a frame: under the upright sheet,
-  beside the turned one (the owner, 2026-12-30). Left of them, or in a line of
-  their own under them where the sheet is too wide, stands "Reading times"; in
-  a dual scan which pass they show, and what the small 1 means. How many
-  patches a strip has is in the hint. Every word and number round the bars has
-  one size (12 px) and one quiet ink with at least 4.5:1; only the newest time
-  is bold. A long word group breaks before its bracket, never inside it
+* where the bars stand and what is written beside them: the confirmed section
+  above. Every word and number round the bars has one size (12 px) and one
+  quiet ink with at least 4.5:1; only the newest time is bold. A long word
+  group breaks before its bracket, never inside it
   (`tests/test_the_words_beside_the_strip_times.py`);
 * the newest strip's time stands above its bar, always; the others' too where
   all of them have room. The hint lists the time of every strip;

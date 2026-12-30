@@ -110,7 +110,7 @@ def test_every_height_comes_to_rest(
     for wide, case in ((900, CASES[n]), (1280, CASES[(n + 1) % len(CASES)])):
         _put(m, case)
         assert len(m._pace_panel._bars) == strips
-        assert m._pace_group.isHidden() == folded
+        assert m._pace_panel.isHidden() == folded
         for high in [*range(650, 1001), *range(1000, 649, -7)]:
             win.resize(wide, high)
             quiet = 0

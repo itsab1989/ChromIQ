@@ -108,9 +108,6 @@ class StripTimesPanel(QWidget):
         self._pointed = -1                      # the column under the pointer
         self._lit: "int | None" = None          # the highlighted strip
         self.setMouseTracking(True)
-        keep = self.sizePolicy()                # its room is there before its first bar
-        keep.setRetainSizeWhenHidden(True)
-        self.setSizePolicy(keep)
         self.setVisible(False)
 
     # ---- content ----------------------------------------------------------

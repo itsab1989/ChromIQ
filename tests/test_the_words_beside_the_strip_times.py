@@ -27,6 +27,13 @@ def test_which_pass_is_always_said(bars, words):
     assert TabMeasure._times_words(SimpleNamespace(_pace_dual_bars=bars)) == words
 
 
+def test_the_hint_says_how_many_patches_a_strip_has():
+    """Never "(1 patches per strip)"."""
+    assert [TabMeasure._times_title(n, []) for n in (0, 1, 15)] == [
+        "Strip reading times", "Strip reading times (1 patch per strip)", "Strip reading times (15 patches per strip)"]
+    assert TabMeasure._times_title(1, [False]) == "Strip reading times, pass 2 (UV light)"
+
+
 @pytest.mark.parametrize("language", ["en", *LANGUAGES])
 def test_a_line_breaks_only_before_a_bracket_or_between_words(qapp, language):
     said = {} if language == "en" else json.loads((I18N / f"{language}.json").read_text(encoding="utf-8"))

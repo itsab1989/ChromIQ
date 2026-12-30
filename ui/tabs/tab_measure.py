@@ -457,11 +457,6 @@ def _REREAD_TOOLTIP() -> str:
         "measurement is saved either way, and because the chart is already "
         "complete there is no second “All strips read” window to wait for.")
 
-#: The preview's nav row is inset by 12 px, so the reading-times frame uses the
-#: same inset (Knut, #131: its edges lined up with the PREV and NEXT buttons
-#: while those stood at the row's two ends; since 2026-11-14 they are one
-#: centred group and the frame keeps the row's inset).
-_PACE_SIDE_MARGIN = 12
 
 
 def _dual_model_short(again: bool) -> str:
@@ -476,13 +471,8 @@ def _dual_ended_short() -> str:
     """One line for the M-DUAL-ENDED messages under a small chart."""
     return tr("Dual scan: M1 and M2 stop, M0 goes on")
 
-#: ~2-3 mm of air above and below the frame, so the page buttons and the warning
-#: line are not crammed against it (Knut, #131 2026-07-27).
-_PACE_GAP = 10
-#: … and in a window too short for everything (4.3.135).
+#: The air under the right column in a window too short for everything (4.3.135).
 _PACE_GAP_TIGHT = 4
-#: what a frame's title needs beside its letters: its indent and padding
-_PACE_TITLE_FRAME = 28
 
 #: How long the completion sound waits for the final strip's own cue to finish
 #: (Knut, #131 2026-07-27: "a small 0.5 second delay … so that any sound that
@@ -4481,8 +4471,6 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # Bottom 15 = the left panel's 13 px button margin + the 2 px spacing
         # outside its log wrapper, so with the log hidden the preview's
         # Prev/Next row ends level with the action buttons (Basti, 2026-08-09).
-        # The pace area below contributes nothing while empty — see
-        # _sync_pace_area_visible.
         rl.setContentsMargins(0, 0, 0, 15)
         rl.setSpacing(0)
         self._preview = TiffPreview(right)
@@ -4520,44 +4508,16 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         rl.addWidget(self._preview, stretch=1)
 
         # #131 (Knut, 2026-07-26): reading pace, right under the chart where the
-        # eye already is. Two lines — the strips read so far with the time each
-        # scan took, and one large verdict line, green when the pace is fine and
-        # red when it is too fast. Hidden until there is something to say, so it
-        # takes no room from the preview otherwise.
-        from ui.strip_times_panel import StripTimesPanel
-        # Knut's layout (#131, 2026-07-27): a framed panel that looks like every
-        # other one in the window, its title naming the chart's strip length; a
-        # frame's left and right edges lined up with the preview's own. The
-        # verdict on the last strip stands in the box on the left (the owner,
-        # 2026-12-30), and the page row is the last one: chart, bars, pages.
-        pace_area = QWidget(right)
-        pa = QVBoxLayout(pace_area)
-        pa.setContentsMargins(_PACE_SIDE_MARGIN, 0, _PACE_SIDE_MARGIN, 0)
-        pa.setSpacing(0)
-
-        self._pace_group = QGroupBox("", pace_area)
-        self._pace_group.setFlat(True)
-        pg = QVBoxLayout(self._pace_group)
-        pg.setContentsMargins(8, 4, 8, 6)
-        pg.setSpacing(0)
-        self._pace_panel = StripTimesPanel(self._pace_group)
-        pg.addWidget(self._pace_panel)
+        # eye already is: a bar for each strip read so far. Since 2026-12-30
+        # (the owner) it stands inside the preview, without a frame;
+        # `ui.turned_view` gives it its place, under the sheet or beside the
+        # turned one. The verdict on the last strip stands in the box on the
+        # left, and the page row is the last one.
+        from ui.side_times_panel import UnderTimesPanel
+        self._pace_panel = UnderTimesPanel(self._preview)
         # A strip and its bar highlight each other (Basti, 2026-12-29).
         self._preview.strip_pointed.connect(self._highlight_strip_and_bar)
         self._pace_panel.strip_pointed.connect(self._highlight_strip_and_bar)
-        self._pace_group.setVisible(False)
-        pa.addWidget(self._pace_group)
-
-        self._pace_area = pace_area
-        # It takes room only for bars, and from START on where strips are read
-        # by hand: the chart then never moves (`_bars_have_their_room`). The
-        # frame's show and hide events keep it in step, see eventFilter.
-        keep = self._pace_group.sizePolicy()
-        keep.setRetainSizeWhenHidden(True)
-        self._pace_group.setSizePolicy(keep)
-        pace_area.setVisible(False)
-        self._pace_group.installEventFilter(self)
-        rl.addWidget(pace_area)
         rl.addWidget(self._preview.page_row_below())
         # What the chart leaves (4.3.135): `_fit_right_column` gives the note
         # under it its long or short form.
@@ -25251,14 +25211,6 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         note_event = getattr(self, "_page_pause_note_event", None)
         if note_event is not None and note_event(obj, event):
             return False
-        # The pace area shows when the bars do: reacting to their own show and
-        # hide events means no caller has to remember a sync call.
-        if obj is getattr(self, "_pace_group", None) \
-                and event.type() in (QEvent.Type.Show, QEvent.Type.Hide,
-                                     QEvent.Type.ShowToParent,
-                                     QEvent.Type.HideToParent):
-            self._sync_pace_area_visible()
-            return False
         if event.type() == QEvent.Type.KeyPress:
             # NO PROCESS, NO BUSINESS SWALLOWING KEYS.
             #
@@ -26245,24 +26197,17 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             columns = []
         self._pace_verdict = verdict
         self._pace_verdict_kind = kind
-        # The caption is the FRAME'S TITLE now, so it sits above the times and a
-        # reading can be drawn in any column without colliding with it (Knut,
-        # #131 2026-07-27). Singular and plural both spelled out.
-        group = getattr(self, "_pace_group", None)
-        if group is not None:
-            self._pace_dual_bars = [b.first for b in columns] if dual else []
-            self._pace_titles = TabMeasure._times_titles(
-                self._pace_patches, self._pace_dual_bars)
-            self._fit_times_title()
-            # Which strips have you read in THIS session? Exactly the ones with
-            # a time under them — which matters most while refining, where every
-            # strip already holds a reading and the overlay looks the same
-            # either way (Knut, #131 2026-07-27).
-            group.setToolTip(self._pace_titles[0] + "\n\n" + TabMeasure._bars_hint(columns, dual)
-                # every time, also those whose number has no room
-                + ("\n\n" + ("\n" if dual else ", ").join(
-                    t for _i, t in sorted(said)) if said else ""))
-            group.setVisible(bool(columns) and not TabMeasure._times_hidden(self))
+        self._pace_dual_bars = [b.first for b in columns] if dual else []
+        # Which strips have you read in THIS session? Exactly the ones with a
+        # time — which matters most while refining, where every strip already
+        # holds a reading and the overlay looks the same either way (Knut,
+        # #131 2026-07-27).
+        panel.setToolTip(
+            TabMeasure._times_title(self._pace_patches, self._pace_dual_bars)
+            + "\n\n" + TabMeasure._bars_hint(columns, dual)
+            # every time, also those whose number has no room
+            + ("\n\n" + ("\n" if dual else ", ").join(
+                t for _i, t in sorted(said)) if said else ""))
         panel.set_bars(columns)
         # without bars on screen there is nothing to belong to
         self._preview.set_strip_link(
@@ -26272,31 +26217,27 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._fit_right_column()
 
     @staticmethod
-    def _times_titles(n: int, first: list) -> list:
-        """The frame's title, the longest form first. *first*: one entry for
-        each bar of a dual scan, True where it shows the first pass. WHICH
-        PASS THE BARS SHOW IS ALWAYS SAID (a tester did not notice it), also
-        where single bars show the other one."""
+    def _times_title(n: int, first: list) -> str:
+        """The first line of the bars' hint, singular and plural both spelled
+        out. *first*: one entry for each bar of a dual scan, True where it
+        shows the first pass. WHICH PASS THE BARS SHOW IS ALWAYS SAID (a tester
+        did not notice it), also where single bars show the other one."""
         if first and all(first):
-            return [tr("Strip reading times, pass 1 (lamp)"), tr("Pass 1 (lamp)")]
+            return tr("Strip reading times, pass 1 (lamp)")
         if first:
-            short, least = tr("Strip reading times, pass 2 (UV light)"), tr("Pass 2 (UV light)")
-            out = [short, least]
-            if n > 1:
-                out.insert(0, tr("Strip reading times, pass 2 (UV light), "
-                                 "{n} patches per strip").format(n=n))
-            mark = " · " + tr("1 = pass 1 (lamp)")
-            return [t + mark for t in out] if any(first) else out
-        short = tr("Strip reading times")
+            title = (tr("Strip reading times, pass 2 (UV light), "
+                        "{n} patches per strip").format(n=n) if n > 1
+                     else tr("Strip reading times, pass 2 (UV light)"))
+            return title + (" · " + tr("1 = pass 1 (lamp)") if any(first) else "")
         if not n:
-            return [short]
-        return [tr("Strip reading times (1 patch per strip)") if n == 1 else
-                tr("Strip reading times ({n} patches per strip)").format(n=n), short]
+            return tr("Strip reading times")
+        return (tr("Strip reading times (1 patch per strip)") if n == 1 else
+                tr("Strip reading times ({n} patches per strip)").format(n=n))
 
     def _times_words(self) -> "list[str]":
         """What stands beside the bars, one thing in each line: what one needs
         while reading. WHICH PASS THEY SHOW IS ALWAYS SAID, as in
-        `_times_titles`; the patches of a strip are in the tooltip."""
+        `_times_title`; the patches of a strip are in the tooltip."""
         if not self._pace_dual_bars:
             return [tr("Reading times")]
         if all(self._pace_dual_bars):
@@ -26395,20 +26336,6 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if fold is not None:
             fold.set_available(TabMeasure._has_times_to_hide(self))
 
-    def _fit_times_title(self) -> None:
-        """The longest form of the frame's title that is not cut: a frame's
-        title cannot wrap (4.3.135)."""
-        group, titles = self._pace_group, getattr(self, "_pace_titles", None)
-        if not titles:
-            return
-        group.ensurePolished()
-        wide = self._right_column.width() - 2 * _PACE_SIDE_MARGIN
-        fm = group.fontMetrics()
-        title = next((t for t in titles if fm.horizontalAdvance(t)
-                      + _PACE_TITLE_FRAME <= wide), titles[-1])
-        if group.title() != title:
-            group.setTitle(title)
-
     def _fit_right_column(self) -> None:
         """The chart keeps its 200 px; what stands under it gives way, in this
         order: the note becomes one short line (the rest is its tooltip), the
@@ -26423,13 +26350,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if getattr(self, "_right_margin", None) is None:
             self._right_margin = lay.contentsMargins().bottom()
         room = right.height() - self._right_margin - p.IMAGE_FLOOR
-        self._fit_times_title()
         has_note = not note.isHidden()
-        # (always equally high, whatever is drawn in it)
-        times = 0 if self._pace_area.isHidden() else self._pace_group.sizeHint().height()
 
         def need(brief: bool, tight: bool) -> int:
-            return p.height_beside_image(tight=tight) + times + (
+            return p.height_beside_image(tight=tight) + (
                 note.height_for(right.width(), brief=brief) if has_note else 0)
         brief, tight = next((f for f in ((False, False), (True, False)) if need(*f) <= room),
                             (True, True))
@@ -26483,29 +26407,15 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         panel = getattr(self, "_pace_panel", None)
         if panel is not None:
             panel.clear()
-        group = getattr(self, "_pace_group", None)
-        if group is not None:
-            group.setVisible(False)
         self._sync_pace_area_visible()
 
     def _sync_pace_area_visible(self) -> None:
-        """The bars' area takes room while it shows some, and while they are to
-        come: from START on the chart keeps its place."""
+        """The bars have their room in the preview while there are some, and
+        while they are to come: from START on the chart keeps its place."""
         TabMeasure.refresh_details_fold(self)      # its button comes and goes with them
-        area = getattr(self, "_pace_area", None)
         view = getattr(self, "_turned_view", None)
-        if area is not None and view is not None and view.bars.take_over():
-            area.setVisible(False)      # they stand beside the turned chart
-            return
-        if area is not None:
-            # (isHidden() is the frame's own state, valid while the area is hidden)
-            area.setVisible(not self._pace_group.isHidden()
-                            or TabMeasure._bars_have_their_room(self))
-
-    def _bars_have_their_room(self) -> bool:
-        """Bars are to come, and the person has not folded them away."""
-        return (TabMeasure._times_are_to_come(self)
-                and not TabMeasure._times_hidden(self))
+        if view is not None:
+            view.bars.follow()
 
     def _times_are_to_come(self) -> bool:
         """Strips are read by hand now, with ChromIQ's own reader, which times

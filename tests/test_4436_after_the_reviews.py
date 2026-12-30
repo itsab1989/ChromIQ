@@ -138,7 +138,7 @@ def test_the_tooltip_and_the_log_round_like_the_bar(m, monkeypatch):  # noqa: F8
     pace = PaceTracker(config).strip_timed(4.28, 22)       # the limit: 4.4 s
     assert pace.too_fast, "test setup"
     m._show_strip_pace("S1", pace, config)
-    assert "S1: 4.2 s (too fast)" in m._pace_group.toolTip()
+    assert "S1: 4.2 s (too fast)" in m._pace_panel.toolTip()
 
     m._log.clear()
     m._manager = SimpleNamespace(steps_per_pass=22)

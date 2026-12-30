@@ -90,7 +90,7 @@ def test_the_button_turns_it_and_the_bars_stand_at_their_strips(window, monkeypa
         assert at is not None and abs(at[0] - r.center().x()) * p._paint_geom[0] < 1
     page = p.turned_page_rect()
     assert page.right() <= side.x() and page.left() >= area.x() + S.GAP - 1
-    assert side.toolTip() and side.toolTip() == m._pace_group.toolTip()
+    assert side.toolTip() and side.toolTip() == m._pace_panel.toolTip()
     QTest.mouseClick(view.button, Qt.MouseButton.LeftButton)
     _settle(2)
     assert p.view_rotation() == 0 and p._room[:3] == (0, 0, 0) and not side.isVisible() and view.bars.under.isVisible()

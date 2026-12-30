@@ -106,7 +106,7 @@ def test_the_tab_asks_the_rule_for_strips_read_and_refused(m, name, spot, whole)
     assert fold.button.isVisible() == want, "it hides the times and nothing else"
     fold.set_collapsed(False)
     m._refresh_pace_panel(m._pace_verdict, getattr(m, "_pace_verdict_kind", ""))
-    assert (not m._pace_group.isHidden()) == want
+    assert (not m._pace_panel.isHidden()) == want
     assert not fold.badge.isVisible()
 
 
@@ -160,7 +160,7 @@ def test_the_bars_stay_when_the_measurement_goes_on_patch_by_patch(
     assert shown == ["stop here"]
     stay = spot and resume
     assert set(m._pace_times) == ({"S1", "S2"} if stay else set())
-    assert (not m._pace_group.isHidden()) == stay
+    assert (not m._pace_panel.isHidden()) == stay
     assert not m._pace_verdict
     if stay:
         assert [b.index for b, _r, _h in m._pace_panel.drawing().bars] == [1, 2]
@@ -193,8 +193,13 @@ def _passes(m, strip, lamp_ok=True, **ev):
         m._on_dual_pass_result({"what": "strip", "strip": strip, "ok": False, "why": "lamp"})
 
 
+def _title(m):
+    """The hint's first line: what the bars show."""
+    return m._pace_panel.toolTip().split("\n")[0]
+
+
 def _tip(m):
-    return m._pace_group.toolTip().rsplit("\n\n", 1)[1].split("\n")
+    return m._pace_panel.toolTip().rsplit("\n\n", 1)[1].split("\n")
 
 
 UNLINED = dict(ok=False, why="uv_pass_not_lined_up", lamp_s=5.3, uv_s=4.6)
@@ -207,10 +212,10 @@ def test_a_dual_strips_bar_is_its_second_pass_and_the_hint_has_both(m):  # noqa:
     b, _r = _bar(m, "S0")
     assert (b.seconds, b.first, b.failed) == (4.3, False, False)
     assert m._pace_panel.drawing().ones == []
-    assert m._pace_titles[0] == ("Strip reading times, pass 2 (UV light), "
-                                 "22 patches per strip")
+    assert _title(m) == "Strip reading times, pass 2 (UV light), 22 patches per strip"
+    assert m._times_words() == ["Pass 2 (UV light)"]
     assert "readings per patch, 4.3 seconds" in m._pace_verdict
-    assert "a bar shows the time of the second pass" in m._pace_group.toolTip()
+    assert "a bar shows the time of the second pass" in m._pace_panel.toolTip()
     assert _tip(m) == ["Strip S0, pass 1: 3.4 s, pass 2: 4.3 s"]
 
 
@@ -220,13 +225,13 @@ def test_the_heading_always_says_which_pass_the_bars_show(m):  # noqa: F811
     _dual(m)
     _passes(m, "S0", lamp_s=5.3, uv_s=6.3)
     m._report_strip_pace({"strip": "S0", "patches": [1] * 22})
-    assert all("ass 2 (UV light)" in t and "1 =" not in t for t in m._pace_titles)
+    assert "pass 2 (UV light)" in _title(m) and "1 =" not in _title(m)
+    assert m._times_words() == ["Pass 2 (UV light)"]
     _passes(m, "S1", lamp_s=2.0, uv_s=6.3)
     m._report_strip_pace({"strip": "S1", "patches": [1] * 22})
     assert _bar(m, "S1")[0].first and _bar(m, "S1")[0].kind == "close"
-    assert len(m._pace_titles) == 3 and all(
-        "ass 2 (UV light)" in t and t.endswith(" · 1 = pass 1 (lamp)") for t in m._pace_titles)
-    assert "UV light" in m._pace_group.title() and "lamp" in m._pace_group.title()
+    assert "pass 2 (UV light)" in _title(m) and _title(m).endswith(" · 1 = pass 1 (lamp)")
+    assert m._times_words() == ["Pass 2 (UV light)", "1 = pass 1 (lamp)"]
     assert m._pace_verdict.startswith("Strip S1: good, but pass 1 (lamp) was quick")
 
 
@@ -240,7 +245,7 @@ def test_a_refused_first_pass_has_the_bar_and_a_one(m):  # noqa: F811
     assert i == 1 and one.left() > r.center().x() + 2.5, "beside the ✕"
     assert _tip(m) == ["Strip S1, pass 1: 2.5 s ✕, pass 2: not read"]
     assert m._pace_verdict.startswith(_tip(m)[0] + " · Too fast"), m._pace_verdict
-    assert m._pace_group.title() == "Strip reading times, pass 1 (lamp)"
+    assert _title(m) == "Strip reading times, pass 1 (lamp)" and m._times_words() == ["Pass 1 (lamp)"]
 
 
 @pytest.mark.parametrize("why, text", [("uv_pass_too_fast", True),
@@ -324,8 +329,8 @@ def test_strips_with_one_pass_only_need_no_word_of_two(m):  # noqa: F811
         _session(m, "X-Rite i1 Pro 2")
         m._dual_started = started           # it ended before its first strip
         _read(m, "S1")
-        assert m._pace_group.title() == "Strip reading times (22 patches per strip)"
-        assert "pass" not in _tip(m)[0] and "Dual scan:" not in m._pace_group.toolTip()
+        assert _title(m) == "Strip reading times (22 patches per strip)"
+        assert "pass" not in _tip(m)[0] and "Dual scan:" not in m._pace_panel.toolTip()
         assert m._pace_panel.drawing().ones == []
 
 

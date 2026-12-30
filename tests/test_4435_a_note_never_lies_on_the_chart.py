@@ -153,7 +153,7 @@ def _wrong(m):
         rows.append(("the note", note))
     rows.append(("the page buttons", p._nav))
     found, last, name_before = [], -1, "the top"
-    under = m._turned_view.bars.under       # the strip times stand in the chart's own frame, under the sheet
+    under = m._pace_panel       # the strip times stand in the chart's own frame, under the sheet
     if under.isVisible():
         sheet = image.y() + p._paint_geom[2] + p._pixmap.height() * (p._paint_scale_y or p._paint_geom[0])
         if under.y() < sheet or under.geometry().bottom() > image.geometry().bottom():
@@ -204,7 +204,7 @@ def test_no_note_lies_on_the_chart(window, monkeypatch, tmp_path, lang, high):  
         for name, put in _notes(m):
             put()
             _settle(1)
-            assert m._turned_view.bars.under.isVisible()
+            assert m._pace_panel.isVisible()
             if name.startswith("sav"):          # auto-save is on: in the page row, unless a warning stands
                 assert "\n" in m._preview._page_label.text() or m._preview._notice_lbl.isVisible(), name
             elif name != "nothing":

@@ -198,25 +198,19 @@ class UnderTimesPanel(StripTimesPanel):
 
 
 class BarsBeside(QObject):
-    """Keeps the panel beside the chart in step with the tab's own bars, and shows it while the chart is turned."""
+    """Gives the bars their place: under the upright sheet, or in the panel beside the turned one."""
 
     def __init__(self, tab, view) -> None:
         super().__init__(tab)
         self._tab, self._view, self._preview = tab, view, view.preview
         self.side = SideTimesPanel(self._preview)
         self.side.hide()
-        self.under = UnderTimesPanel(self._preview)
-        self.under.strip_pointed.connect(tab._highlight_strip_and_bar)
+        self.under = tab._pace_panel                    # (it holds the bars, whichever of the two is on screen)
         self.side.strip_pointed.connect(tab._highlight_strip_and_bar)
         tab._pace_panel.shown_changed.connect(self.follow)
         self._preview.page_painted.connect(self.follow)
         self._preview.pages_shown.connect(self.follow)          # (also: no page any more)
         view.changed.connect(self._turned)
-
-    def take_over(self) -> bool:
-        """The bars stand beside the chart now, not under it (asked by `_sync_pace_area_visible`)."""
-        self.follow()
-        return True
 
     def _turned(self) -> None:
         self._tab._sync_pace_area_visible()
@@ -243,16 +237,16 @@ class BarsBeside(QObject):
         area = p._img_label.geometry()
         side.setGeometry(int(page.right()) + 1, area.y() + 1,
                          int(min(area.right() - page.right() - 2, 190)), area.height() - 2)
-        bars = self._tab._pace_panel
+        bars = self.under
         side._bars, side.newest, side._lit = bars._bars, bars.newest, bars._lit
         side.words = self._tab._times_words() if bars._bars else []
-        side.setToolTip(self._tab._pace_group.toolTip())
+        side.setToolTip(self.under.toolTip())
         side.raise_()
         p._place_corner_extras()        # the round buttons stay above it
         side.update()
 
     def _stand_under(self, want: bool) -> None:
-        p, under, bars = self._preview, self.under, self._tab._pace_panel
+        p, under = self._preview, self.under
         if not want or p._paint_geom is None or p._pixmap is None:
             under.setVisible(False)
             return
@@ -261,9 +255,7 @@ class BarsBeside(QObject):
         foot = area.y() + oy + p._pixmap.height() * (p._paint_scale_y or s) + 10       # (the sheet's white edge)
         high = under.room()
         under.setGeometry(area.x() + 1, int(min(foot + 1, area.bottom() - high)), area.width() - 2, high)
-        under._bars, under.newest, under._lit = bars._bars, bars.newest, bars._lit
-        under.words = self._tab._times_words() if bars._bars else []
-        under.setToolTip(self._tab._pace_group.toolTip())
+        under.words = self._tab._times_words() if under._bars else []
         under.setVisible(True)
         under.raise_()
         p._place_corner_extras()

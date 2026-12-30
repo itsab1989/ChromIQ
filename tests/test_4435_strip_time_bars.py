@@ -58,7 +58,7 @@ def test_bar_line_and_verdict_agree_at_every_speed(m, hz, least, patches):
         assert (r.height() < half) == pace.too_fast, i
         assert m._pace_verdict_kind == ("fast" if pace.too_fast else
                                         "close" if pace.marginal else "ok")
-        assert ("(too fast)" in m._pace_group.toolTip()) == pace.too_fast
+        assert ("(too fast)" in m._pace_panel.toolTip()) == pace.too_fast
 
 
 def test_the_colours_follow_the_appearance_while_the_window_is_open(m):
@@ -74,7 +74,7 @@ def test_the_colours_follow_the_appearance_while_the_window_is_open(m):
             for mode in ("light", "neutral", "dark", "light", "dark", "neutral"):
                 _in_appearance(mode)
                 win.apply_theme(mode)
-                tip = m._pace_group.toolTip()
+                tip = m._pace_panel.toolTip()
                 hues = [w in tip for w in ("Green", "Amber", "Magenta", "green")]
                 assert hues == [mode != "neutral"] * 4 and "hollow" in tip, mode
                 assert ("Darker bars" in tip) == (mode == "neutral")
@@ -93,7 +93,7 @@ def test_strips_of_different_length_have_their_own_limits(m):
     m._show_strip_pace("S6", PaceTracker(c).strip_timed(2.0, 9), c)
     assert m._pace_panel.drawing().label[1] == "minimum"
     assert _bar(m, "S6")[0] == Bar(6, 2.0, "ok", pytest.approx(1.8))
-    assert "The thin line" in m._pace_group.toolTip()
+    assert "The thin line" in m._pace_panel.toolTip()
 
 
 def test_an_instrument_without_a_limit_has_grey_bars_and_no_line(m):
@@ -102,7 +102,7 @@ def test_an_instrument_without_a_limit_has_grey_bars_and_no_line(m):
     m._show_strip_pace("S1", PaceTracker(off).strip_timed(5.0, 22), off)
     d = m._pace_panel.drawing()
     assert d.band is None and d.label is None and d.bars[0][0].limit is None
-    tip = m._pace_group.toolTip()
+    tip = m._pace_panel.toolTip()
     assert "There is no line here" in tip and "The thin line" not in tip and "Green" not in tip
     assert m._pace_verdict_kind == d.bars[0][0].kind
 
@@ -126,11 +126,11 @@ def test_a_failed_strip_is_failed_until_it_is_read_again(m, why, kind):
     assert r.height() < StripTimesPanel.FULL / 2
     # too fast is rounded down, any other time up (4.3.136)
     shown = "0.9" if kind == "fast" else "1.0"
-    assert f"S1: {shown} s ✕" in m._pace_group.toolTip()
-    assert "reading this strip failed" in m._pace_group.toolTip()
+    assert f"S1: {shown} s ✕" in m._pace_panel.toolTip()
+    assert "reading this strip failed" in m._pace_panel.toolTip()
     m._show_strip_pace("S1", tracker.strip_timed(6.0, 22), c)
     assert _bar(m, "S1")[0][2:] == ("ok", pytest.approx(4.4), False, False)
-    assert "✕," not in m._pace_group.toolTip()
+    assert "✕," not in m._pace_panel.toolTip()
 
 
 @pytest.mark.parametrize("before", [0, 4, 30])
@@ -192,12 +192,12 @@ def test_the_hint_lists_every_strip_in_the_charts_order(m):
     c = PaceConfig(min_samples=20, sample_hz=100.0, min_patch_seconds=0.0)
     for i in (5, 0, 3, 1, 6, 2, 4, 0):
         m._show_strip_pace(f"S{i}", PaceTracker(c).strip_timed(5.0 + i, 22), c)
-    last = m._pace_group.toolTip().rsplit("\n\n", 1)[1]
+    last = m._pace_panel.toolTip().rsplit("\n\n", 1)[1]
     assert last == ", ".join(f"S{i}: {5 + i}.0 s" for i in range(7))
     assert m._pace_panel.newest == 0
     # a new measurement starts empty
     m._clear_pace_readout()
-    assert m._pace_facts == {} and m._pace_group.isHidden()
+    assert m._pace_facts == {} and m._pace_panel.isHidden()
 
 
 def test_closing_preferences_reaches_the_measure_tab(
@@ -210,7 +210,7 @@ def test_closing_preferences_reaches_the_measure_tab(
     m._refresh_pace_panel("Good reading speed · x", "ok")
     _settle(1)
     fold = m._details_fold
-    assert fold.button.isVisible() and m._turned_view.bars.under.isVisible()
+    assert fold.button.isVisible() and m._pace_panel.isVisible()
 
     class Dialog:
         def __init__(self, settings, *_a, **_k):
@@ -230,7 +230,7 @@ def test_closing_preferences_reaches_the_measure_tab(
     monkeypatch.setattr(MW, "SettingsDialog", Dialog)
     win._open_settings()
     QApplication.processEvents()
-    assert not fold.button.isVisible() and m._pace_group.isHidden()
+    assert not fold.button.isVisible() and m._pace_panel.isHidden()
     win._open_settings()
     QApplication.processEvents()
-    assert fold.button.isVisible() and m._turned_view.bars.under.isVisible()
+    assert fold.button.isVisible() and m._pace_panel.isVisible()

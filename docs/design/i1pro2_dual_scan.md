@@ -1964,7 +1964,7 @@ The i1Pro 3 option, the i1Pro 2's lights, the ruler check, the margin tolerance 
 
 A strip has ONE bar also in a dual scan (Basti chose this over two bars, 2026-12-29):
 
-* The bar is the second pass (UV light). The title over the bars says so: "Strip reading times, pass 2 (UV light), 22 patches per strip".
+* The bar is the second pass (UV light). The words beside the bars say so: "Pass 2 (UV light)" (the hint: "Strip reading times, pass 2 (UV light), 22 patches per strip").
 * It is the first pass (lamp), with a small 1 under it, when the first pass was refused, when only M0 was kept for
   the strip, or when the strip was read with one pass because M1 and M2 had ended.
 * The box on the left of the Measure tab names both times of the last strip, also after a refusal (since 2026-12-30; before,
