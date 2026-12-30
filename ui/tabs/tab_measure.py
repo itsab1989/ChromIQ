@@ -4570,6 +4570,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # that strip or None, too fast although accepted). Noted where the
         # verdict is given, so a bar never judges by a rule of its own.
         self._pace_facts: dict = {}
+        self._pace_dual_bars: list = []         # a dual scan: does this bar show the first pass?
         # ONE ROUND BUTTON HIDES THE STRIP READING TIMES, and nothing else (the
         # owner, 2026-12-30): the box, the settings, the log, the auto-save
         # note and every warning stay in view.
@@ -26249,14 +26250,15 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # #131 2026-07-27). Singular and plural both spelled out.
         group = getattr(self, "_pace_group", None)
         if group is not None:
+            self._pace_dual_bars = [b.first for b in columns] if dual else []
             self._pace_titles = TabMeasure._times_titles(
-                self._pace_patches, [b.first for b in columns] if dual else [])
+                self._pace_patches, self._pace_dual_bars)
             self._fit_times_title()
             # Which strips have you read in THIS session? Exactly the ones with
             # a time under them — which matters most while refining, where every
             # strip already holds a reading and the overlay looks the same
             # either way (Knut, #131 2026-07-27).
-            group.setToolTip(TabMeasure._bars_hint(columns, dual)
+            group.setToolTip(self._pace_titles[0] + "\n\n" + TabMeasure._bars_hint(columns, dual)
                 # every time, also those whose number has no room
                 + ("\n\n" + ("\n" if dual else ", ").join(
                     t for _i, t in sorted(said)) if said else ""))
@@ -26290,6 +26292,17 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return [short]
         return [tr("Strip reading times (1 patch per strip)") if n == 1 else
                 tr("Strip reading times ({n} patches per strip)").format(n=n), short]
+
+    def _times_words(self) -> "list[str]":
+        """What stands beside the bars, one thing in each line: what one needs
+        while reading. WHICH PASS THEY SHOW IS ALWAYS SAID, as in
+        `_times_titles`; the patches of a strip are in the tooltip."""
+        if not self._pace_dual_bars:
+            return [tr("Reading times")]
+        if all(self._pace_dual_bars):
+            return [tr("Pass 1 (lamp)")]
+        return [tr("Pass 2 (UV light)")] + (
+            [tr("1 = pass 1 (lamp)")] if any(self._pace_dual_bars) else [])
 
     def _highlight_strip_and_bar(self, index: int) -> None:
         """The pointer is over a strip or over a bar's column: show both, the

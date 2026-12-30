@@ -206,13 +206,11 @@ class StripTimesPanel(QWidget):
         return self.sizeHint()
 
     def _font(self, *, bold: bool = False) -> QFont:
-        """The interface's normal size (Knut, #131 2026-07-27), as long as it
-        fits above the highest bar."""
+        """One size for every word and number round the bars, the page row's
+        (the owner, 2026-12-30: "a little big"); only the newest time is bold."""
         f = QFont(self.font())
+        f.setPixelSize(12)
         f.setBold(bold)
-        room = 2 * self.NUMBERS + 2
-        if QFontMetricsF(f).height() > room:
-            f.setPixelSize(12)
         return f
 
     def _ink(self, b: Bar, ground: QColor, dim: QColor, *,
@@ -245,6 +243,12 @@ class StripTimesPanel(QWidget):
         In Neutral `#909090` would read as "disabled": darker there."""
         from ui.theme import ink_for
         return ink_for("#909090", level="dim")
+
+    def _word_ink(self) -> QColor:
+        """The quiet ink for words and numbers: darker in Light, where
+        `#909090` has only 2.7:1 on the preview's ground (this has 4.7:1)."""
+        from ui.theme import active_mode
+        return QColor("#6b6762" if active_mode() == "light" else self._muted_ink())
 
     def _offset(self) -> int:
         if self._reference is None:
@@ -413,10 +417,10 @@ class StripTimesPanel(QWidget):
         shown = self.newest if self._lit is None else self._lit
         for i, r, text in d.numbers:
             p.setFont(self._font(bold=i in (self.newest, self._lit)))
-            p.setPen(ink if i == shown else dim)
+            p.setPen(ink if i == shown else self._word_ink())
             p.drawText(r, flags, text)
         if d.label is not None:
             p.setFont(self._font())
-            p.setPen(dim)
+            p.setPen(self._word_ink())
             p.drawText(d.label[0], flags, d.label[1])
         p.end()

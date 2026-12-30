@@ -16,6 +16,17 @@ from ui.strip_times_panel import StripTimesPanel, _mix
 GAP = 10                    #: between a turned sheet and the preview's edges
 
 
+def fold(words: str, fm: QFontMetricsF, wide: float) -> "list[str]":
+    """*words* in one line where it fits, else in two, broken where it means something: before a bracket, else at the
+    space (in Japanese and Chinese: the place) that leaves both lines about equally long."""
+    if fm.horizontalAdvance(words) <= wide:
+        return [words]
+    at = [i for i, c in enumerate(words) if c in "(\uff08" and i]
+    at = at or [i for i, c in enumerate(words) if c == " "] or list(range(1, len(words)))
+    both = [(words[:i].rstrip(), words[i:].lstrip()) for i in at]
+    return list(min(both, key=lambda two: max(map(fm.horizontalAdvance, two)))) if both else [words]
+
+
 class SideTimesPanel(StripTimesPanel):
     """The same bars, lying to the right of the turned chart, each at the height of its strip."""
 
@@ -23,7 +34,7 @@ class SideTimesPanel(StripTimesPanel):
     FULL = 44               #: a bar at twice the limit (there is more room this way than under the chart)
     LEAST = 8               #: the shortest bar that can still be seen
     FROM = 20               #: where the bars start: the x and the 1 stand between the chart and here
-    title: str = ""
+    words: "list[str]" = []             #: what the bars are, one thing in each line
 
     def __init__(self, preview) -> None:
         super().__init__(preview)
@@ -98,51 +109,49 @@ class SideTimesPanel(StripTimesPanel):
                     if strong:
                         text = tr("{secs} s").format(secs=text)
                     p.setFont(self._font(bold=strong))
-                    p.setPen(ink if b.index == shown else dim)
+                    p.setPen(ink if b.index == shown else self._word_ink())
                     p.drawText(QRectF(x0 + self.FULL + 6, y - 9, 60, 18),
                                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, text)
             if judged:
                 p.setPen(QPen(dim, .9))
                 p.drawLine(QPointF(x0 + half, low), QPointF(x0 + half, high))
                 p.setFont(self._font())
-                p.setPen(dim)
+                p.setPen(self._word_ink())
                 words = (tr("min {secs} s").format(secs=_tenths(common, up=True)) if common else tr("minimum"))
                 w = fm.horizontalAdvance(words) + 2
                 p.drawText(QRectF(max(0.0, x0 + half - w / 2), low - fm.height() - 1, w, fm.height()),
                            Qt.AlignmentFlag.AlignCenter, words)
                 first = low - fm.height() - 4
-        if self.title:
-            p.setFont(self._font())
-            p.setPen(ink)
-            last = max(ys) + pitch / 2 + 3 if ys else 0.0
-            for words, r in self._places(fm, first, last):
-                p.drawText(r, int(Qt.TextFlag.TextWordWrap), words)
-                break
+        p.setFont(self._font())
+        p.setPen(self._word_ink())
+        for lines, x, y in self._places(fm, first, max(ys) + pitch / 2 + 3 if ys else 0.0):
+            for n, line in enumerate(lines):
+                p.drawText(QPointF(x, y + n * fm.height() + fm.ascent()), line)
+            break
         p.end()
 
     def _places(self, fm, first: float, last: float):
-        """Where the title fits, best place first: above the bars or, in a language with long words, below them; and
-        in a dual scan at least which pass it is, without the note on the small 1 (the tooltip has it). The round buttons
-        stand at the top and the bottom right."""
-        flags = int(Qt.TextFlag.TextWordWrap)
-        for words in dict.fromkeys((self.title, self.title.split("\n")[0])):
-            for wide, top in ((self.width() - 8, 34.0), (self.width() - 40, 0.0)):
-                need = fm.boundingRect(QRectF(0, 0, wide, 400), flags, words)
-                y = first - 4 - need.height()
-                if y >= top and need.width() <= wide:
-                    yield words, QRectF(4, y, wide, need.height() + 2)
-            need = fm.boundingRect(QRectF(0, 0, self.width() - 8, 400), flags, words)
-            if last + 6 + need.height() <= self.height() - 34 and need.width() <= self.width() - 8:
-                yield words, QRectF(4, last + 6, self.width() - 8, need.height() + 2)
+        """Where the words fit, best place first: above the bars or, in a small window, below them; and in a dual
+        scan at least which pass it is, without the line on the small 1 (the tooltip has it). The round buttons stand
+        at the top and the bottom right."""
+        for words in (self.words, self.words[:1]):
+            for wide, top in ((self.width() - 5, 34.0), (self.width() - 40, 0.0)):
+                lines = [part for line in words for part in fold(line, fm, wide)]
+                high = len(lines) * fm.height()
+                if first - 4 - high >= top and all(fm.horizontalAdvance(t) <= wide for t in lines):
+                    yield lines, 4.0, first - 4 - high
+            lines = [part for line in words for part in fold(line, fm, self.width() - 5)]
+            if last + 6 + len(lines) * fm.height() <= self.height() - 34:
+                yield lines, 4.0, last + 6
 
 
 class UnderTimesPanel(StripTimesPanel):
-    """The same bars standing under the upright sheet, inside the preview: no frame. What the frame's title said
-    stands left of the bars, or in a line of its own where the sheet is too wide for that."""
+    """The same bars standing under the upright sheet, inside the preview. What they are stands left of them, or in a
+    line of its own where the sheet is too wide for that; as quiet as the other words, only the newest time is bold."""
 
     ROOM, LINE = 60, 16         #: the bars' room under the sheet; and the title's own line
     BESIDE = 96                 #: from this width left of the first strip on, the title stands there
-    titles: "list[str]" = []
+    words: "list[str]" = []
 
     def __init__(self, preview) -> None:
         super().__init__(preview)
@@ -165,25 +174,26 @@ class UnderTimesPanel(StripTimesPanel):
     def paintEvent(self, ev) -> None:      # noqa: N802
         super().paintEvent(ev)
         xs, pitch = self._columns()
-        if not self.titles or not xs or not self._bars:
+        if not self.words or not xs:
             return
         p = QPainter(self)
         p.setFont(self._font())
-        p.setPen(QColor(self._muted_ink()))         # (as quiet as the words of the line)
+        p.setPen(self._word_ink())
         fm = QFontMetricsF(self._font())
-        left = min(xs) - pitch / 2 - 4
-        if self.height() < self.ROOM + self.LINE:
-            flags = int(Qt.TextFlag.TextWordWrap | Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-            wide = min(left - 13, 190.0)
-            for words in self.titles:
-                words = words.replace(" · ", "\n").replace("-", "\u2011")     # (a line ends only between words)
-                need = fm.boundingRect(QRectF(0, 0, wide, 400), flags, words)
-                if need.height() <= self.HEIGHT and need.width() <= wide:
-                    break
-            p.drawText(QRectF(left - 5 - wide, 0, wide, self.HEIGHT), flags, words)
+        if self.height() >= self.ROOM + self.LINE:
+            line = " · ".join(self.words)
+            if fm.horizontalAdvance(line) > self.width() - 16:
+                line = self.words[0]
+            p.drawText(QRectF(8, self.HEIGHT, self.width() - 16, self.LINE), Qt.AlignmentFlag.AlignCenter, line)
         else:
-            words = next((t for t in self.titles if fm.horizontalAdvance(t) <= self.width() - 16), self.titles[-1])
-            p.drawText(QRectF(8, self.HEIGHT, self.width() - 16, self.LINE), Qt.AlignmentFlag.AlignCenter, words)
+            right = min(xs) - pitch / 2 - 9             # (the line's own words stand as far from it)
+            for words in (self.words, self.words[:1]):
+                lines = [part for line in words for part in fold(line, fm, right - 8)]
+                if len(lines) <= 3:
+                    break
+            y = self.BASE - self.FULL / 2 - len(lines) * fm.height() / 2        # centred on the thin line
+            for n, line in enumerate(lines):
+                p.drawText(QPointF(right - fm.horizontalAdvance(line), y + n * fm.height() + fm.ascent()), line)
         p.end()
 
 
@@ -235,8 +245,7 @@ class BarsBeside(QObject):
                          int(min(area.right() - page.right() - 2, 190)), area.height() - 2)
         bars = self._tab._pace_panel
         side._bars, side.newest, side._lit = bars._bars, bars.newest, bars._lit
-        titles = getattr(self._tab, "_pace_titles", None) or [""]
-        side.title = titles[-1].replace(" · ", "\n") if bars._bars else ""     # (the shortest form)
+        side.words = self._tab._times_words() if bars._bars else []
         side.setToolTip(self._tab._pace_group.toolTip())
         side.raise_()
         p._place_corner_extras()        # the round buttons stay above it
@@ -253,7 +262,7 @@ class BarsBeside(QObject):
         high = under.room()
         under.setGeometry(area.x() + 1, int(min(foot + 1, area.bottom() - high)), area.width() - 2, high)
         under._bars, under.newest, under._lit = bars._bars, bars.newest, bars._lit
-        under.titles = getattr(self._tab, "_pace_titles", None) or []
+        under.words = self._tab._times_words() if bars._bars else []
         under.setToolTip(self._tab._pace_group.toolTip())
         under.setVisible(True)
         under.raise_()
