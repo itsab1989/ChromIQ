@@ -16,6 +16,8 @@
 - **CR30:** once ChromIQ knows the white tile of your instrument, its messages also name the space bar. It takes the reading without moving the instrument.
 - **Black and white mode (beta):** after the build, the log names the file to use in your picture program. The note on Check & Refine now also mentions **Install Profile**.
 - **Help on the sounds:** it now says correctly which beeps you hear with ChromIQ's own reader and with ArgyllCMS's chartread.
+- **Dual scan with the sounds off:** the note in the log now tells you which box to tick if you want to hear that the first pass was read.
+- **Questions and answers:** a new entry for Windows says that ChromIQ does not need X-Rite's own driver.
 
 ### Fixed
 
