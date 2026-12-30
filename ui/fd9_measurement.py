@@ -1167,7 +1167,6 @@ class FD9MeasureMixin:
         self._page_pause_effect.setOpacity(1.0)
         self._place_page_pause_note()
         self._page_pause_panel.show()
-        self._preview_legend_makes_way(True)
         self._fd9_log(f"[{title}]\n{body}")
         self._fd9_wait_timer().start(FD9_STILL_WAITING_MS)
 
@@ -1313,7 +1312,6 @@ class FD9MeasureMixin:
             return
         self._hide_page_pause()
         self._page_pause_panel.hide()
-        self._preview_legend_makes_way(False)
         self._page_pause_continue_btn.show()
         self._page_pause_reread_btn.show()
         self._page_pause_help_btn.show()

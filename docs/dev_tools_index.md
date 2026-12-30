@@ -274,7 +274,6 @@ Every file in `scripts/` (584 in all), by topic. TOOL: reusable, kept working. e
 | `scripts/drive_182_saved_reports_challenge.py` | example | The challenge round against B8-250: assume the Saved reports row broke something a user can see, in a REAL window. | display, settings sandbox, maintainer's paths: adapt first |
 | `scripts/drive_46_aiming_overlay_report.py` | example | Drive the REAL ChromIQ window for report 46 (aiming overlay design review). | - |
 | `scripts/drive_47_aiming_overlay_verify.py` | example | Adversarial on-screen verification of the CR30 aiming overlay (6b879c6e). | settings sandbox |
-| `scripts/drive_49_legend_hover_verify.py` | example | Adversarial on-screen verification of the legend hover-hide (29c1a7c6). | settings sandbox |
 | `scripts/drive_52_bt_report_verify.py` | example | Live verification of the in-app CR30 Bluetooth report (final beta-3 review). | display, settings sandbox |
 | `scripts/drive_b22_knuts_five_report_defects.py` | example | a maintainer's five Measurement Report defects, 2026-09-18, driven in a real window. | display, settings sandbox |
 | `scripts/drive_b29_report_review.py` | example | Drive a maintainer's beta-29 Measurement Report review ON SCREEN, in a real window. | display, settings sandbox |

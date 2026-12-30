@@ -10,7 +10,7 @@ of its `.ti2`; the side file is the same file). What must hold:
   bracket sides included, for a printer whose edges reach the brackets and one whose
   edges do not;
 * the Measure tab's rings (`_table_point_box`) stand on the same printed pixels, pixel
-  exact, in the picture of either frame; its legend keep-out covers the same pixels;
+  exact, in the picture of either frame;
 * `build_kwargs_as_built` describes an old chart in its own frame (proved in
   `test_i1io_old_save_conversion.py`), and the table gets the same targets: the side
   file, the aim points and the full command list of the simulated table (open,
@@ -114,10 +114,10 @@ def test_the_printer_edge_check_reads_the_printed_sheet(charts, name, edges):
     assert not (old / "cache").exists()
 
 
-# ---- the Measure tab's rings and legend keep-out (tab_measure.py) ---------------------------
+# ---- the Measure tab's rings (tab_measure.py) ---------------------------------------------
 
 class _Tab:
-    """The little of the Measure tab its ring and keep-out readers use."""
+    """The little of the Measure tab its ring readers use."""
 
     def __init__(self, folder: Path):
         from ui.tabs.tab_measure import TabMeasure
@@ -128,7 +128,6 @@ class _Tab:
         self._table_page_image = lambda page: folder / "chart.tif"
         self._table_point_box = TabMeasure._table_point_box.__get__(self)
         self._mark_box = TabMeasure._table_mark_box.__get__(self)
-        self._keepout = TabMeasure._i1io_legend_keepout_rects.__get__(self)
         self._table_picture_frame = TabMeasure._table_picture_frame.__get__(self)
 
 
@@ -169,22 +168,6 @@ def test_the_rings_of_an_old_chart_are_4383s(qapp, charts):
     px = lambda mm: int(round(mm * k))     # noqa: E731
     assert _box(t._mark_box(0, aim["number"])) == (
         px(cx - half), px(cy - half), px(cx + half), px(cy + half))
-
-
-@pytest.mark.parametrize("name", sorted(CASES))
-def test_the_legend_keep_out_covers_the_same_pixels(qapp, charts, name):
-    old, new = charts[name]
-    hp = _array(old / "chart.tif").shape[0]
-    k_old, k_new = _Tab(old)._keepout(), _Tab(new)._keepout()
-    assert k_old and set(k_old) == set(k_new)
-    for kind in ("keep", "ink"):
-        for page, rects in k_old[kind].items():
-            got = [(r.x(), r.y(), r.x() + r.width(), r.y() + r.height())
-                   for r in k_new[kind][page]]
-            want = [pf.landscape_px_rect_of_upright(
-                (r.x(), r.y(), r.x() + r.width(), r.y() + r.height()), hp)
-                for r in rects]
-            assert got == pytest.approx(want)
 
 
 # ---- the Measure tab's patch boxes and strip rects (safety review Q5) ----------------------

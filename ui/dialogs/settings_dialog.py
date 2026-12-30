@@ -5839,7 +5839,7 @@ class SettingsDialog(QDialog):
         # overlay ... on by default"). The LABEL only: how each patch is drawn
         # stays with the Measure tab's own "Each patch shows".
         self._preview_legend_cb = QCheckBox(
-            tr("Show the “expected · measured” label on the chart preview"), self)
+            tr("Show the “expected · measured” label above the chart preview"), self)
         self._preview_legend_cb.setChecked(
             bool(self._settings.get("measure_preview_legend", True)))
         preview_legend_tip = TooltipButton(
@@ -11325,29 +11325,24 @@ def page_pause_help() -> str:
 
 def preview_legend_help() -> str:
     """The ⓘ of Preferences ▸ Measurement ▸ "Show the “expected · measured”
-    label on the chart preview" (Basti, 2026-10-23)."""
+    label above the chart preview" (Basti, 2026-10-23)."""
     return tr(
         "While you measure, and when you look at a measurement afterwards, "
         "the chart preview on the Measure tab draws each patch you have read "
         "split in two: the top-left half (◤) in the colour "
         "the patch should have, the bottom-right half (◢) in the colour the "
-        "instrument measured. A small see-through label below the patches "
-        "explains this: “expected ◤ · measured ◢ (screen colours "
-        "approximate)”. If you choose to see only the expected or only the "
+        "instrument measured. A small label above the preview, on the right, "
+        "explains this: “◤ expected ◢ measured”. If you choose to see only the expected or only the "
         "measured colours, the label says that instead.\n\n"
         "WHAT THIS OPTION CHANGES\n"
-        "Only whether that label is shown. Switched off, the preview has no "
-        "label at all, so nothing covers the bottom of the page. The change "
-        "is visible at once, also in the middle of a measurement.\n\n"
+        "Only whether that label is shown. The change is visible at "
+        "once, also in the middle of a measurement.\n\n"
         "WHAT IT DOES NOT CHANGE\n"
         "How the patches are drawn: they are still split into expected and "
         "measured colours, or shown whole, exactly as “Each patch shows” on "
         "the Measure tab says. The red outlines on readings that look wrong, "
         "the patch values when you hover over a patch, and the measurement "
         "itself stay as they are.\n\n"
-        "Tip: you do not have to switch the label off to see what is under "
-        "it. Move the mouse onto it and it fades away until the mouse leaves "
-        "again.\n\n"
         "**Default:** on.")
 
 

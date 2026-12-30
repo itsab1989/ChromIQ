@@ -1,4 +1,4 @@
-"""A short opacity fade, shared by the preview's legend chip and the Measure
+"""A short opacity fade, of the Measure
 tab's pause note (Basti, 2026-10-23: the note "should take an example on the
 measured vs expected overlay ... the animation when it comes and goes, so it
 is not completely instant but a fast fade").

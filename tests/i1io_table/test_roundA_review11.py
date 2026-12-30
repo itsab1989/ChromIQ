@@ -283,56 +283,6 @@ def test_s3_back_to_a_plain_chart_everything_comes_back(tab, beta, tmp_path, mon
 
 # ---- S-1: the legend chip never covers the chart's own print ------------------------------------
 
-def _chip_rect(tab, qtbot, size):
-    pv = tab._preview
-    pv.resize(*size)
-    pv.show()
-    qtbot.wait(50)
-    pv._refresh() if hasattr(pv, "_refresh") else pv.update()
-    qtbot.wait(50)
-    return pv
-
-
-def test_s1_the_keepout_comes_from_the_side_file_and_only_for_an_i1io_chart(
-        tab, beta, tmp_path):
-    run, sheet = table_run(tmp_path)
-    sheet["generation"] = {"dpi": 100}
-    sheet["pages"][0]["wordmark_mm"] = [20.0, 280.0, 120.0, 290.0, 6.0]
-    run.i1io_side_file.write_text(json.dumps(sheet), encoding="utf-8")
-    tab.set_ti1_path(run.artefact(".ti1"))
-    ko = tab._preview._legend_keepout
-    assert 0 in ko and len(ko[0]) >= 2
-    assert 0 not in tab._preview._legend_ink or tab._preview._legend_ink[0]
-    wm = ko[0][1]
-    assert abs(wm.y() - 280 * 100 / 25.4) < 1 and abs(wm.height() - 10 * 100 / 25.4) < 1
-
-
-def test_s1_the_chip_takes_a_free_place_or_is_not_drawn(qapp):
-    """The placement alone: patches ending at y 360, a wordmark line under them with free
-    paper on its left; the chip goes beside the wordmark, never on it, and with no free place
-    at all it is not drawn (never over the print)."""
-    from PyQt6.QtCore import QRectF
-    from PyQt6.QtGui import QFont, QImage, QPainter
-    from ui.tiff_preview import TiffPreview
-    pv = TiffPreview()
-    img = QImage(800, 600, QImage.Format.Format_RGB32)
-    painter = QPainter(img)
-    painter.setFont(QFont("Helvetica", 11))
-    try:
-        obstacles = [QRectF(20, 20, 760, 340),        # the patches
-                     QRectF(420, 370, 360, 30)]       # the wordmark and name line
-        got = pv._legend_clear_place(painter, "expected ◤ · measured ◢ (screen colours "
-                                     "approximate)", obstacles, 0, 0, 800, 410, 0, 400)
-        assert got is not None
-        cx, cy, tw, th, _t, _f = got
-        chip = QRectF(cx, cy, tw, th)
-        assert not any(chip.intersects(o) for o in obstacles), (chip, obstacles)
-        assert pv._legend_clear_place(painter, "x", [QRectF(0, 0, 800, 410)],
-                                      0, 0, 800, 410, 0, 400) is None
-    finally:
-        painter.end()
-
-
 # ---- opinion (iii): Stop and Report a problem from the USB opening on --------------------------
 
 def test_iii_stop_is_not_shown_before_the_usb_is_opened(qtbot, monkeypatch, tmp_path, settings):

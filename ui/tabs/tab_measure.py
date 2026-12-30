@@ -3250,9 +3250,6 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 cb.setToolTip(why if is_cr30 else "")
         if table_on:
             table_options(is_cr30)
-        keepout = getattr(self, "_apply_i1io_legend_keepout", None)
-        if callable(keepout):
-            keepout()
 
     # ---- the i1iO table (Beta): the options with no meaning, greyed --------
     def _table_chart_loaded(self) -> bool:
@@ -3290,86 +3287,6 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return re.search(r'^\s*HEXAGON_PATCHES\s+"?True"?\s*$', text, re.M) is not None
         except Exception:      # noqa: BLE001 - never block the tab on this
             return False
-
-    def _apply_i1io_legend_keepout(self) -> None:
-        """Review 11, S-1: the preview's legend chip never covers what an
-        i1iO chart prints around its patches (the row letters and column
-        numbers, the three marks, the wordmark and name line, the text
-        column), for the table and the hand path alike. From the chart's side
-        file, read only while the i1iO Beta is on; every other chart: none."""
-        pv = getattr(self, "_preview", None)
-        if pv is None or not hasattr(pv, "set_legend_keepout"):
-            return
-        rects = self._i1io_legend_keepout_rects()
-        pv.set_legend_keepout(rects.get("keep", {}), rects.get("ink", {}))
-
-    def _i1io_legend_keepout_rects(self) -> "dict":
-        """{"keep": {page: [QRectF]}, "ink": {page: [QRectF]}} in image pixels."""
-        try:
-            from workflow.i1io.support import i1io_enabled
-            ti1 = getattr(self, "_ti1_path", None)
-            if not i1io_enabled() or ti1 is None:
-                return {}
-            chart = Path(self._chart_file_for(ti1))
-            name = chart.name[:-4] if chart.name.lower().endswith(".ti2") else chart.stem
-            side = chart.with_name(name + ".i1io.json")
-            if not side.is_file():
-                return {}
-            import json as _json
-            sheet = _json.loads(side.read_text(encoding="utf-8"))
-            dpi = float((sheet.get("generation") or {}).get("dpi") or 0)
-            if dpi <= 0:
-                return {}
-            from PyQt6.QtCore import QRectF
-            k = dpi / 25.4
-
-            def box(x0, y0, x1, y1):
-                return QRectF(x0 * k, y0 * k, (x1 - x0) * k, (y1 - y0) * k)
-            out, ink = {}, {}
-            for n, pg in enumerate(sheet.get("pages") or []):
-                rects = []
-                xs, ys = [], []
-                for st in pg.get("strips") or []:
-                    for q in st.get("patches") or []:
-                        cx, cy = (float(v) for v in q["centre_mm"])
-                        xs.append(cx)
-                        ys.append(cy)
-                if xs:
-                    # the patches with their printed row letters and column
-                    # numbers and the spacers around them
-                    rects.append(box(min(xs) - 14, min(ys) - 10,
-                                     max(xs) + 14, max(ys) + 10))
-                wm = pg.get("wordmark_mm")
-                if wm and len(wm) >= 4:
-                    rects.append(box(*(float(v) for v in wm[:4])))
-                tc = pg.get("text_column_mm")
-                if tc and len(tc) >= 4:
-                    # the text column is mostly empty paper: only what is
-                    # printed in it is kept out (measured in the page image)
-                    ink.setdefault(n, []).append(box(*(float(v) for v in tc[:4])))
-                for a in pg.get("aim_points") or []:
-                    mx, my = (float(v) for v in a.get("page_mm") or (0, 0))
-                    rects.append(box(mx - 6, my - 6, mx + 6, my + 6))
-                if rects:
-                    out[n] = rects
-            # a landscape chart (the i1iO redesign): the same pixels in its picture
-            for n in set(out) | set(ink):
-                rows = self._table_picture_frame(n)
-                if rows is None:
-                    continue
-                from workflow.layout_engine import page_frame as _pf
-
-                def turned(r, rows=rows):
-                    X0, Y0, X1, Y1 = _pf.landscape_px_rect_of_upright(
-                        (r.x(), r.y(), r.x() + r.width(), r.y() + r.height()), rows)
-                    return QRectF(X0, Y0, X1 - X0, Y1 - Y0)
-                for d in (out, ink):
-                    if n in d:
-                        d[n] = [turned(r) for r in d[n]]
-            return {"keep": out, "ink": ink}
-        except Exception:      # noqa: BLE001 - a drawing aid, never a blocker
-            log.debug("i1iO legend keep-out not read", exc_info=True)
-            return {}
 
     def _table_dead_widgets(self) -> "list[tuple[QWidget, str, object]]":
         """(widget, why, option or None) for every Measure option that has no
@@ -4370,7 +4287,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._preview.set_legend_enabled(
             bool(self._settings.get("measure_preview_legend", True)))
         # The pause between pages (jctay 149802, Basti 2026-10-23): a note
-        # laid over the chart preview, in the legend chip's see-through look
+        # laid over the chart preview, see-through
         # and with its fast fade, low on the preview where the eye already is.
         # Not a window and not in any layout, so nothing moves under it.
         self._make_page_pause_panel(self._preview)
@@ -4470,8 +4387,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "measure_details_collapsed", False)),
             takes_keyboard=False)
         self._preview.add_corner_extras(self._details_fold.button,
-                                        self._details_fold.badge,
-                                        legend_gives_way=True)
+                                        self._details_fold.badge)
         self._preview.hide_quiet_notices(self._details_fold.is_collapsed())
         self._details_fold.toggled.connect(self._on_details_toggled)
         self._preview.pages_shown.connect(self._on_details_pages_shown)
@@ -18809,19 +18725,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         box = getattr(self, "_page_pause_panel", None)
         if fade is not None and box is not None and fade.target <= 0.0:
             box.setVisible(False)
-            # the legend chip comes back once the note is gone
-            self._preview_legend_makes_way(False)
-
-    def _preview_legend_makes_way(self, on: bool) -> None:
-        """The preview's "expected ◤ · measured ◢" chip fades out while the
-        pause note is shown and back once it has gone (Basti, 2026-10-23)."""
-        prev = getattr(self, "_preview", None)
-        fn = getattr(prev, "set_legend_suppressed", None)
-        if callable(fn):
-            fn(on)
 
     def _apply_page_pause_style(self) -> None:
-        """The note paints itself in the legend chip's look
+        """The note paints itself see-through
         (`ui.see_through`), the same in every appearance (Basti, 2026-10-23).
         Only its secondary button needs a style for the see-through panel;
         Continue is the tab's primary."""
@@ -19019,7 +18925,6 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                         self._page_pause_continue_btn):
                 btn.ensurePolished()
                 btn.grab()
-            self._preview_legend_makes_way(True)
             self._page_pause_fade.run(self._page_pause_effect.opacity(), 1.0)
             self._page_pause_timer.start(self._page_pause_note_ms(t))
             log.info("page pause: note shown for up to %.1f s",
@@ -19093,9 +18998,6 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._page_pause_pending = None
         self._page_pause_review = None
         self._hide_page_pause()
-        panel = getattr(self, "_page_pause_panel", None)
-        if panel is None or panel.isHidden():
-            self._preview_legend_makes_way(False)
 
     def _on_engine_released(self) -> None:
         """The engine offered a strip again: the pause is over. If it went to

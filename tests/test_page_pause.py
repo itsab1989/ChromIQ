@@ -583,30 +583,6 @@ def test_the_note_option_is_on_by_default_and_greyed_without_the_pause(
     assert "—" not in help_
 
 
-def test_the_legend_chip_makes_way_while_the_note_is_up(tab):
-    _read(tab._manager, "A", "B", "C")
-    _hold(tab, "C")
-    assert tab._preview.legend_suppressed()
-    tab._hide_page_pause_note()
-    _settle(400)
-    assert not tab._preview.legend_suppressed()
-
-
-def test_the_end_of_the_session_gives_the_chip_back(tab):
-    _read(tab._manager, "A", "B", "C")
-    _hold(tab, "C")
-    tab._end_page_pause()
-    _settle(400)
-    assert not tab._preview.legend_suppressed()
-
-
-def test_with_the_note_off_the_chip_is_never_touched(tab):
-    tab._settings.set("measure_page_pause_note", False)
-    _read(tab._manager, "A", "B", "C")
-    _hold(tab, "C")
-    assert not tab._preview.legend_suppressed()
-
-
 def test_the_note_stays_long_enough_to_read_it(tab):
     """Basti, 2026-10-23: at least 6-8 s, scaled to the text."""
     assert tab._page_pause_note_ms({"title": "x", "body": "", "found": []}) \

@@ -1,6 +1,6 @@
-"""The see-through look of the chart preview's legend chip, shared with the
-Measure tab's pause note (Basti, 2026-10-23: the note keeps "the same look as
-the expected · measured legend chip in every mode").
+"""The see-through look of a note that lies over the chart preview
+(`ui.pause_note.PauseNote`). It was made for the expected · measured legend,
+which stood on the chart until it moved into the line above it (2026-12-30).
 
 K1 (Basti, 2026-10-21): a dark see-through panel, then the text in a light
 colour over a dark outline. The words do not depend on the panel: each glyph
@@ -9,15 +9,11 @@ the arrow and the patches show through. Measured on Knut's run 1 chart then:
 text against the darkest pixel beside it 12.8:1 (median), where a solid panel
 gave 7.2:1.
 
-`TiffPreview._paint_legend_chip` and `ui.pause_note.PauseNote` both paint
-through these two functions, so the two can never drift apart.
 """
 from __future__ import annotations
 
-import math
-
-from PyQt6.QtCore import QPointF, QRectF, Qt
-from PyQt6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QPixmap
+from PyQt6.QtCore import QRectF, Qt
+from PyQt6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen
 
 #: The panel: (20, 20, 20) at this alpha (of 255) at full opacity.
 PANEL_RGB = (20, 20, 20)
@@ -29,7 +25,7 @@ HALO_ALPHA = 220
 #: Width of that outline, logical px (half of it falls outside the glyph).
 TEXT_OUTLINE = 2.2
 #: The pause note's panel. The same colour, halo, text and square corners as
-#: the chip; only the panel is denser, because the chip's 80 does not carry
+#: that label; only the panel is denser, because its 80 does not carry
 #: several sentences (Basti, 2026-10-23: "readability is bad now"). The value
 #: is the lowest that measured at least 4.5:1 (WCAG AA for its text size)
 #: between the words and the panel around them, worst case over light, mid
@@ -70,61 +66,6 @@ def paint_halo_text(painter: QPainter, x: float, baseline: float,
     painter.strokePath(path, halo)
     painter.setPen(Qt.PenStyle.NoPen)
     painter.fillPath(path, QColor(*TEXT_RGB, int(255 * opacity)))
-    painter.restore()
-
-
-#: Pictures of halo text already drawn, by (font, text, device pixel ratio).
-_PICTURES: dict = {}
-_PICTURES_MAX = 32
-
-
-def halo_text_picture(font: QFont, text: str, dpr: float):
-    """*text* drawn by :func:`paint_halo_text` into a transparent picture,
-    once: ``(pixmap, left, top)``, the picture's top-left relative to the
-    text's own origin (x, baseline), in whole logical pixels so the glyphs
-    land on exactly the device pixels a direct draw would put them on."""
-    key = (font.key(), text, float(dpr))
-    hit = _PICTURES.get(key)
-    if hit is not None:
-        return hit
-    path = QPainterPath()
-    path.addText(0.0, 0.0, font, text)
-    br = path.boundingRect()
-    pad = TEXT_OUTLINE + 1.0
-    left = math.floor(br.left() - pad)
-    top = math.floor(br.top() - pad)
-    w = math.ceil(br.right() + pad) - left
-    h = math.ceil(br.bottom() + pad) - top
-    pix = QPixmap(max(1, math.ceil(w * dpr)), max(1, math.ceil(h * dpr)))
-    pix.setDevicePixelRatio(dpr)
-    pix.fill(Qt.GlobalColor.transparent)
-    p = QPainter(pix)
-    paint_halo_text(p, -left, -top, font, text)
-    p.end()
-    if len(_PICTURES) >= _PICTURES_MAX:
-        _PICTURES.clear()
-    _PICTURES[key] = (pix, left, top)
-    return _PICTURES[key]
-
-
-def paint_halo_text_cached(painter: QPainter, x: int, baseline: int,
-                           font: QFont, text: str,
-                           opacity: float = 1.0) -> None:
-    """:func:`paint_halo_text`, from a picture drawn once (for a fade).
-
-    Stroking every glyph's outline for its halo costs about 6 ms for the
-    chip's one line, and the chip's fade repainted it on every step (Basti,
-    2026-10-23: "the fade ... sometimes does not look smooth"). At full
-    opacity the result is the same pixels; while fading, the text and its
-    halo fade as one (no halo showing through half-faded letters)."""
-    if not text:
-        return
-    dev = painter.device()
-    dpr = float(dev.devicePixelRatioF()) if dev is not None else 1.0
-    pix, left, top = halo_text_picture(font, text, dpr)
-    painter.save()
-    painter.setOpacity(painter.opacity() * float(opacity))
-    painter.drawPixmap(QPointF(float(x) + left, float(baseline) + top), pix)
     painter.restore()
 
 

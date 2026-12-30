@@ -273,42 +273,6 @@ def test_expected_is_the_top_left_triangle_on_screen_at_every_angle(
         pv.deleteLater()
 
 
-@pytest.mark.parametrize("angle", ANGLES)
-def test_the_legend_stays_upright_under_the_lowest_patch_as_shown(
-        qapp, chart, angle):
-    r, pages, _ = chart
-    boxes = list(_boxes(pages[0]).values())
-    pv = _preview(qapp, 640, 520, angle, r.tiff_paths)
-    try:
-        pv.set_legend_enabled(True)
-        _settle(qapp, pv)
-        pv.set_patch_overlay(0, [(b, QColor(255, 0, 0), QColor(0, 0, 255), False)
-                                 for b in boxes], replace_page=True)
-        pv.set_overlay_mode("both")
-        _settle(qapp, pv)
-        cx, cy, tw, th, txt = pv._legend_paint
-        assert "expected ◤" in txt
-        assert tw > th                       # a row of text, not a column
-        pm = pv._img_label.pixmap()
-        assert 0 <= cx and cx + tw <= pm.width() + 1
-        assert 0 <= cy and cy + th <= pm.height() + 1
-        # Below every patch as shown (on A4 there is room under them).
-        s, ox, oy = pv._paint_geom
-        sy = pv._paint_scale_y
-        lowest = max(pv._virtual_to_label(QPointF(x * s + ox, y * sy + oy)).y()
-                     for b in boxes for x, y in ((b.left(), b.top()),
-                                                 (b.right(), b.bottom())))
-        centre = _label_point(pv, (cx + tw / 2, cy + th / 2))
-        assert centre.y() > lowest
-        # Pointing at the chip hides it, as at Off.
-        pv._apply_legend_pointer(centre.toPoint())
-        assert pv._legend_hidden
-        pv._apply_legend_pointer(QPoint(0, 0))
-        assert not pv._legend_hidden
-    finally:
-        pv.deleteLater()
-
-
 def test_the_page_is_never_turned_so_the_margins_are_the_papers(qapp, chart):
     """The page the margin inspector and every "Measured from Preview" number
     is measured from is the file's, unturned, at every angle."""
@@ -600,9 +564,8 @@ def test_measured_from_preview_and_the_guides_describe_the_paper_at_every_angle(
 def test_the_first_paint_after_a_resize_is_already_right(
         qapp, chart, angle, interactive):
     """Review r1, R1: the zoom path recorded the turned frame AFTER drawing
-    the overlays, so the first paint after a resize placed the legend chip
-    (and the hover-to-hide test) by the previous size. The first paint after
-    a resize must equal the second."""
+    the overlays, so the first paint after a resize placed what stood on it by
+    the previous size. The first paint after a resize must equal the second."""
     r, pages, _ = chart
     boxes = list(_boxes(pages[0]).values())
     pv = _preview(qapp, 640, 520, angle, r.tiff_paths)
@@ -624,13 +587,11 @@ def test_the_first_paint_after_a_resize_is_already_right(
 
         def paint():
             pv._repaint_label()
-            return (pv._legend_paint, pv._legend_label_off, pv._rot_frame,
-                    QRect(pv._legend_rect), _shown(pv))
+            return pv._rot_frame, pv._paint_geom, _shown(pv)
         first = paint()
         second = paint()
-        assert first[:4] == second[:4]
-        assert first[4] == second[4]
+        assert first == second
         if angle == 0:
-            assert first[1] is None and first[2] is None
+            assert first[0] is None
     finally:
         pv.deleteLater()

@@ -1,10 +1,10 @@
 """The Measure tab's pause note (jctay, forum 149802; Basti 2026-10-23), laid
-over the chart preview in the legend chip's own look: the same see-through
-panel and the same light words over a dark halo (`ui.see_through`), so the
+over the chart preview: a see-through panel and light words over a dark halo
+(`ui.see_through`), so the
 page shows through and the words read on any patch colour.
 
 Painted, not QLabels: a label cannot carry the halo, and without it the
-chip's transparency could not carry the words. The buttons are ordinary
+panel's transparency could not carry the words. The buttons are ordinary
 buttons in the bottom row; the ⓘ sits top right.
 """
 from __future__ import annotations

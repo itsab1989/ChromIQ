@@ -1,6 +1,5 @@
 """4.3.138: neither scan arrow ever lies on a patch, at any size of the preview
-and with any bottom margin, its white halo included; and the "expected /
-measured" legend stands under the lower one, not on it.
+and with any bottom margin, its white halo included.
 
 Before, a sheet with less than 12 px of paper under its patches (every ordinary
 one in a small window) had the lower arrow on its last two rows.
@@ -117,25 +116,6 @@ def test_a_patch_that_hangs_below_its_strip_counts(preview):
     for high in (330, 420, 700):
         p.resize(560, high)
         _check(p, high)            # a strip that ends higher than its neighbour
-
-
-@pytest.mark.parametrize("margin", [3, 36, 90])
-def test_the_legend_stands_under_the_arrow_not_on_it(preview, margin):
-    p = preview(margin)
-    red, blue = QColor(200, 0, 0), QColor(0, 0, 200)
-    p.set_patch_overlay(0, [(b, red, blue, False) for b in p.boxes[:31]])
-    for high in range(330, 1000, 95):
-        p.resize(560, high)
-        p.highlight_stripe(13)
-        _canvas(p)
-        sy, frame = p._paint_scale_y, p._paint_border
-        _tip, base = p._bottom_arrow_span(
-            sy, frame, frame + p._pixmap.height() * sy, 20)
-        chip = p._legend_rect
-        assert chip is not None
-        assert chip.top() >= base - 1.5, (high, chip, base)
-        assert chip.bottom() <= p._img_label.pixmap().height() \
-            / p._img_label.pixmap().devicePixelRatio() + 1
 
 
 def test_the_sheet_keeps_its_size_while_it_is_measured(preview):
