@@ -1728,12 +1728,13 @@ def stash_chart(folder: Path, items: "Iterable[Path]") -> "Path | None":
     locked = locked_file(items)
     if locked is not None:
         from core.i18n import tr
+        from core.platform_paths import file_manager_name
         raise LockedChartFile(errno.EPERM, tr(
             "The file “{file}” belongs to the chart that is here now, and it "
             "is locked. ChromIQ cannot replace it, so the new chart was not "
             "made and nothing was changed.\n\nTo unlock the file, select it in "
-            "the Finder, choose File > Get Info and untick “Locked”. Then try "
-            "again.").format(file=locked.name), str(locked))
+            "{manager}, choose File > Get Info and untick “Locked”. Then try "
+            "again.").format(file=locked.name, manager=file_manager_name()), str(locked))
     stash = make_chart_stash(folder)
     if stash is None:
         raise PermissionError(errno.EACCES, os.strerror(errno.EACCES),

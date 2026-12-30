@@ -11761,8 +11761,6 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                                 new_run_guard_message("measure"))
         return True
 
-    @_disarms_a_start_that_did_not_start
-    @_settles_the_replaced_chart
     def _note_what_this_read_continues(self, ti3) -> None:
         """Remember the partial measurement this read goes on from, so its
         report can say so (`workflow.measurement_continuation`). Asked at the
@@ -11772,6 +11770,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             state_at_start(ti3, self._chart_file_for(self._ti1_path))
             if ti3 is not None and self._ti1_path is not None else None)
 
+    @_disarms_a_start_that_did_not_start
+    @_settles_the_replaced_chart
     def _on_start(self) -> None:
         # 4.3.118: a start (the person's own, or the guided restart's) takes
         # over any restart still waiting (`_dual_restart_continue`)

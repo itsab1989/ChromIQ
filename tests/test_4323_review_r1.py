@@ -336,7 +336,9 @@ def _report_host():
     import types
     from ui.dialogs.measurement_report_dialog import (
         MeasurementReportDialog as M)
-    host = types.SimpleNamespace(_sources=[], _ti3=None)
+    host = types.SimpleNamespace(
+        _sources=[], _ti3=None,
+        _without_earlier_states=lambda runs: (runs, []))
     for n in ("_source_key", "_source_keys", "_source_has_moved_on",
               "_reread_one_source", "_source_signature"):
         setattr(host, n, types.MethodType(getattr(M, n), host))

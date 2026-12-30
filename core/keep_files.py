@@ -215,8 +215,8 @@ def copy_aside(paths: "Iterable[Path]", into: Path) -> None:
 
 
 def locked_file(paths: "Iterable[Path]") -> "Path | None":
-    """The first of *paths* that is locked (the Finder's "Locked"): it can be
-    neither moved nor removed nor written over, by us or by ArgyllCMS."""
+    """The first of *paths* that is locked (Get Info > Locked on a Mac): it can
+    be neither moved nor removed nor written over, by us or by ArgyllCMS."""
     locks = stat.UF_IMMUTABLE | stat.UF_APPEND | stat.SF_IMMUTABLE \
         | stat.SF_APPEND
     for p in paths:

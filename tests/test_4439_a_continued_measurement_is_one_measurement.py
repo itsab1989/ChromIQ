@@ -57,7 +57,7 @@ def place(request, tmp_path, qapp):
 
 def _reports(ti3):
     return sorted((ti3.parent / "reports").glob("report_*.json"),
-                  key=lambda p: json.loads(p.read_text())["created"])
+                  key=lambda p: json.loads(p.read_text(encoding="utf-8"))["created"])
 
 
 def _stop_and_continue(tab, ti3, counts=(3, 5, 8), note=True):
@@ -99,7 +99,7 @@ def test_one_row_and_every_report(place, qapp):
     _stop_and_continue(tab, ti3)
     files = _reports(ti3)
     assert len(files) == 3
-    links = [json.loads(p.read_text()).get("continues") for p in files]
+    links = [json.loads(p.read_text(encoding="utf-8")).get("continues") for p in files]
     assert links[0] is None
     assert [(x["patches"], x["total"]) for x in links[1:]] == [(3, 8), (5, 8)]
     before = [p.read_bytes() for p in files]
