@@ -16892,8 +16892,8 @@ _GESTURE_PAUSED_PATCH = ("{press}: paused at patch {label}. Nothing is read "
 _GESTURE_GOING_ON = "Measuring goes on."
 _GESTURE_AT_WINDOW = ("{press}: ChromIQ is already waiting for your answer in "
                       "the open window, so there is nothing to pause.")
-#: ...and the page-pause note's sentence on them, with the user's own choices
-#: (only while the shortcuts are on; off, the note is as before).
+#: ...and the sentence on them in the pause after a page, with the user's own
+#: choices (only while the shortcuts are on).
 _GESTURE_PAUSE_DOUBLE_BACK = 'A double press of the button goes back one strip.'
 _GESTURE_PAUSE_DOUBLE_FORWARD = 'A double press of the button moves on one strip.'
 _GESTURE_PAUSE_DOUBLE_NEXT = 'A double press of the button goes to the next strip not yet read.'

@@ -3872,7 +3872,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
     def _share_the_column_with_the_box(self, box, pane, log) -> None:
         """While a measurement runs: the box, the settings line, and below it
-        "Live preview" where the log keeps five lines beside it. Open, the
+        "Live preview" where the log keeps three lines beside it. Open, the
         settings have the room, and "Live preview" scrolls with them, outside
         the part a read locks."""
         guided = self._current_mode() == "guided"
@@ -3880,7 +3880,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             home = self._m_options.layout()
             if home.indexOf(self._m_presets_view) < 0:
                 home.insertWidget(0, self._m_presets_view)
-        need = pane.layout().minimumSize().height() - log_can_give(log)
+        # The log counts with its least two lines, whatever height it is on the
+        # way to, and a line that is flashed below it does not count: the
+        # options would leave for the seconds it stands there.
+        from ui.widgets import LOG_MIN_LINES, log_height_for_lines
+        flashed = self._status_bar_lbl
+        need = (pane.layout().minimumSize().height()
+                - max(0, log.minimumHeight() - log_height_for_lines(log, LOG_MIN_LINES))
+                - (0 if flashed.isHidden() else flashed.minimumSizeHint().height()))
         if box.settings_open:
             self._live_preview_home("scrolled")
             box.hold.hide()
@@ -3891,8 +3898,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             hold = box.hold
             if not hold.isHidden():
                 need -= hold.minimumSizeHint().height()
-            fits = (pane.height() - need - 3 * log.fontMetrics().lineSpacing()
-                    >= view.sizeHint().height())
+            # its height as it stood before the start: beside a scroll bar, or
+            # just moved, its rows wrap and it asks for more
+            high = (getattr(self, "_live_high", None) or {}).get(
+                self._stack.currentIndex(), view.sizeHint().height())
+            fits = pane.height() - need - log.fontMetrics().lineSpacing() >= high
             self._live_preview_home("box" if fits else "scrolled")
             hold.show()                         # empty, it still takes the free room
         if getattr(self, "_table_room_before", None) is None:
@@ -19109,7 +19119,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         said = reading_now.PagePause(
             title, text, " ".join(x for x in (click, shortcuts) if x), tr(head).format(page=page),
             tuple(f"{strip} ({', '.join(why)})" for strip, why in marks.items()), tuple(full),
-            tr(M._PAUSE_SHORT_MORE), reread, reread_tip, cont)
+            tr(M._PAUSE_SHORT_MORE), reread, reread_tip, cont,
+            short=tr("To read a strip again, click it in the chart."))
         return {"said": said, "log": "\n".join(x for x in (log_line, *listed, shortcuts) if x),
                 "reread_strip": reread_strip}
 

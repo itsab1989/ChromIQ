@@ -231,6 +231,42 @@ def test_the_line_opens_the_locked_settings_and_all_comes_back(tab, qtbot, mode)
     assert not box.settings_open, "a new measurement begins with the settings closed"
 
 
+@pytest.mark.parametrize("high", range(600, 700, 10))
+def test_live_preview_never_moves_to_and_fro_below_the_box(tab, qtbot, high, monkeypatch):
+    """The decision asked for the height the log happened to be on the way to, and for the view's height where it stood
+    at that moment: at some window heights it changed back and forth, and a line flashed below the log moved it too
+    (seen on screen in French, 2026-12-30)."""
+    seen, real = [], tab._live_preview_home
+    tab.resize(1280, high)
+    tab.measurement_active.emit(True)
+    qtbot.wait(60)
+    monkeypatch.setattr(tab, "_live_preview_home", lambda home: (seen.append(home), real(home)))
+    for text in ("", "a line", "", "another"):
+        tab._status_bar_lbl.setText(text)
+        tab._status_bar_lbl.setVisible(bool(text))
+        for _ in range(3):
+            tab._share_the_column()
+            qtbot.wait(5)
+    assert len(set(seen)) == 1, seen
+
+
+def test_the_pauses_small_line_is_never_cut(qapp):
+    from PyQt6.QtWidgets import QWidget
+    from ui.reading_card import ReadingCard
+    from ui.reading_pause import PausePage
+    said = []
+    host = QWidget()
+    card = ReadingCard(host)
+    page = PausePage(card, ("Title", "Help"))
+    card.resize(548, 184)
+    card._text = lambda p, x, y, text, f, room: said.append(text) or 0.0
+    for click, want in (("To read a strip again, click it.", 0), ("a long sentence " * 12, 1)):
+        said.clear()
+        page.say(R.PagePause("Done", "Look at it.", click, "Nothing", short="short"))
+        page.grab()
+        assert (click, "short")[want] in said
+
+
 def test_the_line_names_only_what_this_measurement_was_started_with(tab, qtbot):
     from workflow.measure_manager import MeasureParams
     p = tab._started_with = MeasureParams(ti1_path=Path("x.ti1"), force_bidir=True, engine_helper=Path("h"))
@@ -240,7 +276,7 @@ def test_the_line_names_only_what_this_measurement_was_started_with(tab, qtbot):
     p.engine_dual_args, p.patch_by_patch = None, True
     assert tab._settings_in_words() == "Guided · patch by patch"
     tab._started_with = None                                # a table, an i1iSis, a reader nobody knows
-    assert tab._settings_in_words() == "Guided · settings"
+    assert tab._settings_in_words() == "Guided · settings of this measurement"
 
 
 # ---- the look ---------------------------------------------------------------------------------

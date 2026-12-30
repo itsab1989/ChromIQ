@@ -188,7 +188,9 @@ class ReadingBox(QWidget):
     def last_reading(self) -> R.Last:
         if self.last is not None:
             return self.last
-        kind = self.want.kind
+        t = self._tab
+        by_rows = getattr(t, "_isis_drive", None) is not None or getattr(t, "_table_window", None) is not None
+        kind = "row" if by_rows else self.want.kind
         if kind in ("strip", "patch") and not self._tab._reader_reports_readings():
             return R.Last("", tr("The log below shows what the reading program says."))
         return R.nothing_yet(kind, self._continued, self._reading)

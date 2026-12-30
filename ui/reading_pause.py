@@ -113,7 +113,8 @@ class PausePage(QWidget):
         y = self._rows(p, y, s.text, _f(px), room, step, most)
         if two and not c.low:
             p.setPen(self.dim)
-            c._text(p, LEFT, y, s.click, _f(px), room)
+            whole = len(rows_of(s.click, _f(11), room, 99)) <= 1
+            c._text(p, LEFT, y, s.click if whole else s.short or s.click, _f(px), room)
         bottom = self.top_of_buttons
         line = bottom - (22 if c.low else 24)
         p.setPen(self.fine)

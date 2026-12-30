@@ -118,7 +118,7 @@ def settings_words(guided: bool, conditions: str = "", patch: bool = False, both
     """The settings of the running measurement in one line; only what is known and what steers it is named."""
     said = [conditions, tr("patch by patch") if patch else "", tr("both directions") if both and not patch else "",
             tr("wrong strip check on") if wrong_strip and not patch else ""]
-    return " · ".join([tr("Guided") if guided else tr("Manual"), *([x for x in said if x] or [tr("settings")])])
+    return " · ".join([tr("Guided") if guided else tr("Manual"), *([x for x in said if x] or [tr("settings of this measurement")])])
 
 
 def read_so_far(done: int, total: int) -> str:
@@ -152,6 +152,7 @@ class PagePause:
     reread: str = ""
     reread_tip: str = ""
     go_on: str = ""
+    short: str = ""             # `click` where there is no room for all of it
 
 
 def page_pause(pause: "PagePause | None") -> Now:
