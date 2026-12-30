@@ -221,7 +221,10 @@ def main_actions_card_subtitle() -> str:
 
 
 def _esc(text: str) -> str:
-    return html.escape(tr(text), quote=False)
+    """*text*, already translated, for the page. (A text translated in here is one
+    the catalogues never hear of: both tables' headings were English in every
+    language until 4.3.138.)"""
+    return html.escape(text, quote=False)
 
 
 _MEASURE_A_CHART = tr("Measure a chart")
@@ -240,13 +243,13 @@ def action_rows() -> "list[tuple[str, list[str]]]":
 def main_actions_html() -> str:
     """Both tables as HTML. Routes are lettered only when there is more than
     one — a single route needs no “(a)” in front of it (Knut)."""
-    out = ["<p>" + _esc(
+    out = ["<p>" + _esc(tr(
         "Most things in ChromIQ can be reached more than one way. This is every "
         "main action with all of its routes, so you can use whichever one suits "
-        "where you already are.") + "</p>",
+        "where you already are.")) + "</p>",
         '<table border="1" cellspacing="0" cellpadding="6">',
-        f"<tr><th>#</th><th>{_esc('Action')}</th>"
-        f"<th>{_esc('How to do it')}</th></tr>"]
+        f"<tr><th>#</th><th>{_esc(tr('Action'))}</th>"
+        f"<th>{_esc(tr('How to do it'))}</th></tr>"]
     for n, (action, routes) in enumerate(action_rows(), start=1):
         if len(routes) == 1:
             cell = _esc(routes[0])
@@ -258,12 +261,12 @@ def main_actions_html() -> str:
                    f"<td>{cell}</td></tr>")
     out.append("</table>")
 
-    out.append("<p><b>" + _esc("What ChromIQ cannot do today") + "</b> — "
-               + _esc("with the nearest thing it can, and where a future "
-                      "improvement is possible.") + "</p>")
+    out.append("<p><b>" + _esc(tr("What ChromIQ cannot do today"))
+               + ":</b> "
+               + _esc(tr("Each with the nearest thing you can do instead.")) + "</p>")
     out.append('<table border="1" cellspacing="0" cellpadding="6">')
-    out.append(f"<tr><th>#</th><th>{_esc('Not possible today')}</th>"
-               f"<th>{_esc('What to do instead')}</th></tr>")
+    out.append(f"<tr><th>#</th><th>{_esc(tr('Not possible today'))}</th>"
+               f"<th>{_esc(tr('What to do instead'))}</th></tr>")
     for n, (what, instead) in enumerate(CANNOT_ROWS, start=1):
         out.append(f"<tr><td>{n}</td><td><b>{_esc(what)}</b></td>"
                    f"<td>{_esc(instead)}</td></tr>")

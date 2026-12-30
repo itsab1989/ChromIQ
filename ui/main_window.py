@@ -431,6 +431,8 @@ class MainWindow(QMainWindow):
         self._tab_measure.measurement_active.connect(self._on_measurement_active)
         self._tab_profile.profile_active.connect(self._on_profile_active)
         self._tab_profile.profile_built.connect(self._tab_check.set_paths)
+        self._tab_profile.profile_built.connect(
+            self._tab_measure.a_profile_was_built)
         self._tab_profile.check_requested.connect(lambda: self._tabs.setCurrentWidget(self._tab_check))
         self._tab_profile.preconditioning_requested.connect(self._on_preconditioning_requested)
         self._tab_check.preconditioning_requested.connect(self._on_preconditioning_requested)
@@ -1252,7 +1254,13 @@ class MainWindow(QMainWindow):
                 "No verification chart for this run yet.\n\n"
                 "Create it in the Create Chart tab with “Run type” = "
                 "“Verification”, print it through this run's finished profile, "
-                "then come back here to measure it.")
+                "then measure it on the Measure tab.")
+        if ctl is not None and ctl.target.is_calibration():
+            return tr(
+                "No calibration chart for this project yet.\n\n"
+                "Create it in the Create Chart tab with “Run type” = "
+                "“Calibration”, print it with your printer's colour management "
+                "switched off, then measure it on the Measure tab.")
         return tr(
             "No chart for this profile run yet.\n\n"
             "Create it in the Create Chart tab, then print it and measure it "

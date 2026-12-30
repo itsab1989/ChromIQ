@@ -75,8 +75,9 @@ class UpdateAvailableDialog(QDialog):
         # below is measured.
         from ui.dialogs.tools_dialogs import neutral_controls_qss
         from ui.styles import SPEC_MAGENTA
-        self.setStyleSheet(
-            neutral_controls_qss(SPEC_MAGENTA, popup=SPEC_MAGENTA))
+        from ui.widgets import styled_for_mode
+        styled_for_mode(self, lambda mode=None: neutral_controls_qss(
+            SPEC_MAGENTA, popup=SPEC_MAGENTA, mode=mode))
 
         # THE WINDOW MAY NOT OPEN SHORTER THAN ITS OWN TEXT. Knut, 2026-09-22:
         # *"Sometime the window opens too short in height, making the text

@@ -285,7 +285,8 @@ xattr -dr com.apple.quarantine /Applications/ChromIQ.app
    see [Help](#troubleshooting).
 4. [Install ArgyllCMS](#installing-argyllcms).
 5. Your instrument may need a driver that ArgyllCMS can use. ChromIQ installs
-   it from **Preferences → Instrument drivers…**.
+   it from **Preferences → Instrument drivers…**. On Windows on ARM, Windows
+   normally refuses that driver: [here is what helps](docs/FAQ.md#windows-on-arm-the-usb-driver-is-not-installed).
 
 ### Linux (beta)
 
@@ -498,10 +499,10 @@ measurements in them are simulated.</sub>
   measurement you replace is moved to an `old` folder, not deleted.
 - **Refining.** Read single strips again, or use a finished profile to spread the
   colours of a second chart evenly by how they look on your paper.
-- **M0, M1 and M2 with an i1Pro 2.** ChromIQ can read each strip a second time with
-  the instrument's UV light, the dual scan. That gives three kinds of measurement
-  instead of one: M0 (the lamp as it is), M1 (as in daylight, with its UV) and M2
-  (without UV). [Guide](docs/i1pro2_dual_scan.md)
+- **M0, M1 and M2 with an i1Pro 3 or i1Pro 2.** Three kinds of measurement instead
+  of one: M0 (the lamp as it is), M1 (as in daylight, with its UV) and M2 (without
+  UV). An i1Pro 3 gives them in one pass. An i1Pro 2 reads each strip a second time
+  with its UV light, the dual scan. [Guide](docs/i1pro2_dual_scan.md)
 
 **For checking prints**
 

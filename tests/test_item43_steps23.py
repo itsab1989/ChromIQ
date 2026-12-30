@@ -761,25 +761,18 @@ def test_n2_the_spot_session_refuses_the_tables_dual_mode(tmp_path):
 
 
 @needs_helper
-@pytest.mark.parametrize("cond_beta,dual_beta,family,shown", [
-    (True, False, "i1pro_family", True),      # the hint's one case
-    (False, False, "i1pro_family", False),    # Betas off: 4.3.63's window
-    (True, True, "i1pro_family", False),      # the dual scan on: the row instead
-    (True, False, "i1pro3", False),           # an i1Pro 3: the row
-    (True, False, "other", False),
-])
-def test_the_dual_scan_hint(qapp, monkeypatch, cond_beta, dual_beta, family, shown):
-    from workflow import measurement_messages as M
-    d = _dialog(monkeypatch, family, conditions_beta=cond_beta, dual_beta=dual_beta)
-    assert (not d._dual_hint.isHidden()) is shown
-    from workflow.dual_scan import session as DS
-    assert d._dual_hint.text() == M.M_SPOT_DUAL_HINT.render(
-        option=DS.switch_label(), where=DS.where_label(),
-        value=DS.choice_label(DS.CHOICE_M1_M2))[0]
-    if shown:
-        d._mode.setCurrentIndex(1)                  # emissive: no hint
-        assert d._dual_hint.isHidden()
-    d.deleteLater()
+@pytest.mark.parametrize("family", ["i1pro_family", "other"])
+def test_the_i1pro3_setting_shows_nothing_to_another_instrument(qapp, monkeypatch, family):
+    """4.3.138: it is on for everybody; a window without an i1Pro 3 looks the
+    same with it and without."""
+    from PyQt6.QtWidgets import QLabel
+    seen = []
+    for on in (False, True):
+        d = _dialog(monkeypatch, family, conditions_beta=on, dual_beta=False)
+        seen.append(([w.text() for w in d.findChildren(QLabel) if not w.isHidden()],
+                     d._cond_row.isHidden(), d._helper_plan()))
+        d.deleteLater()
+    assert seen[0] == seen[1] and seen[0][2] is None
 
 
 # ============================ found while preparing 4.3.65 (2026-11-25)

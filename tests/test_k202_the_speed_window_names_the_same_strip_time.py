@@ -51,7 +51,7 @@ def test_27_patches_at_120_ms_read_3_3_s(qapp, monkeypatch):
     # and with the rate-based config an i1Pro 2 really has (24 at 200 Hz)
     from core.measure_pace import PaceConfig
     from ui.tabs.tab_measure import TabMeasure  # noqa: F401
-    assert "<b>3.3 s</b>" in text, text
+    assert "<b>3.3 s or more</b>" in text, text
     assert "<b>120 ms</b>" in text
 
 
@@ -63,4 +63,4 @@ def test_the_window_and_the_line_under_the_preview_agree(qapp, monkeypatch):
                          min_patch_seconds=target)
         line = strip_limit_phrase(cfg, n)
         secs = line.split("— ")[1].split(" sec.")[0]
-        assert f"<b>{secs} s</b>" in text, (target, n, line)
+        assert f"<b>{secs} s or more</b>" in text, (target, n, line)

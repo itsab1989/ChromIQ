@@ -1,10 +1,9 @@
 """4.3.136: the buttons of an open window through a switch of the appearance.
 
-Dark writes every button in Menlo and the other two appearances in Inter
-(`ui/styles.py`, since 2.0.5): that is the look of Dark, not a leftover. So a
-switched window must have the buttons of a window opened afterwards, and
-nothing but the family may change: not the size, the weight or the height
-(one pixel is Menlo's own taller line, on the small buttons).
+Every appearance writes its buttons in Inter. (Dark had Menlo from 2.0.5 to
+4.3.137; the owner decided against it, 2026-12-29.) So a switched window must
+have the buttons of a window opened afterwards, and nothing about them may
+change: not the family, the size, the weight or the height.
 
 In a process of its own, because it needs the whole application sheet.
 """
@@ -106,7 +105,7 @@ os._exit(0)
 '''
 
 
-def test_only_the_family_of_a_button_changes_and_only_as_in_a_fresh_window(tmp_path):
+def test_a_switch_changes_nothing_about_a_buttons_font_or_height(tmp_path):
     out = tmp_path / "found.json"
     env = dict(os.environ, QT_QPA_PLATFORM="offscreen",
                CHROMIQ_SETTINGS_FILE=str(tmp_path / "s.ini"),
@@ -121,5 +120,5 @@ def test_only_the_family_of_a_button_changes_and_only_as_in_a_fresh_window(tmp_p
         assert before, name
         assert after == fresh, (name, [q for q in zip(after, fresh) if q[0] != q[1]][:3])
         wrong = [(a, b) for a, b in zip(before, after)
-                 if [a[0], *a[2:5]] != [b[0], *b[2:5]] or abs(a[5] - b[5]) > 1]
+                 if a != b]
         assert len(before) == len(after) and not wrong, (name, wrong[:3])

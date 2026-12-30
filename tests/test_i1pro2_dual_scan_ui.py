@@ -596,7 +596,7 @@ def test_preferences_the_setting_does_not_depend_on_the_i1pro3_beta(qapp, tmp_pa
     s.set(D.SETTING, D.CHOICE_OFF)
     d = SettingsDialog(s)
     try:
-        assert d._dual_choice_lbl.text().rstrip(":") == D.switch_label()
+        assert D.switch_label().endswith(": " + d._dual_choice_lbl.text().rstrip(":"))
         assert d._dual_choice_combo.isEnabled()
         assert d._dual_choice_combo.currentData() == D.CHOICE_OFF
         assert not d._beta_page.isAncestorOf(d._dual_choice_combo)

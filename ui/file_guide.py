@@ -798,11 +798,11 @@ def _instrument_beta_rows():
     i1Pro 2 dual scan is no Beta since 2026-12-28: its files are listed unless it
     is set to "Off"."""
     rows = []
-    if _setting_on("i1pro3_conditions_beta") or _dual_scan_on():
+    if _setting_on("i1pro3_conditions_beta", True) or _dual_scan_on():
         rows += [
             ("conditions/<number>-M1.ti3, <number>-M2.ti3", "runs/runN/conditions",
-             tr("The same measurement in the two other conditions, from an "
-                "i1Pro 2's dual scan or an i1Pro 3 (Beta option). The number "
+             tr("The same measurement in the two other conditions, from the "
+                "dual scan of an i1Pro 2, or from an i1Pro 3. The number "
                 "ties the two files to the readings of {name}.ti3. “Build "
                 "from” in Build Profile chooses between them. Verifications "
                 "keep theirs in runs/runN/verifications/conditions."),

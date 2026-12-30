@@ -75,8 +75,8 @@ def test_the_migration_table(tmp_path, cond, dual, mode, want):
             assert s._qs.value(k, None) is None, k
         else:
             assert str(s._qs.value(k)).lower() == str(v).lower(), k
-    # the i1Pro 3 option stays exactly as it was
-    assert C.stored_value(s) is bool(cond)
+    # the i1Pro 3 option stays exactly as it was; nothing stored is "Always" since 4.3.138
+    assert C.stored_value(s) is (True if cond is None else bool(cond))
 
 
 @pytest.mark.parametrize("own", D.CHOICES)
@@ -237,6 +237,45 @@ def test_the_control_always_does_say_and_do_something(tmp_path, monkeypatch, cap
         fam = tab._dual_model_decision(fresh=True)
         assert fam.kind == IM.ASK
         tab._dual_ask_model(None)
+
+
+@pytest.mark.parametrize("mode", ["guided", "manual"])
+def test_the_note_leaves_the_log_with_the_run_type_it_was_true_for(tmp_path, monkeypatch, mode):
+    """"Each strip is read twice" stayed in the log box after a switch to Calibration, whose
+    chart is read once. What the log said before and after it stays untouched."""
+    twice = "Dual scan: each strip is read twice"
+    charts = {k: _chart(tmp_path, k) for k in ("profiling", "calibration", "verification")}
+    tab = _tab(monkeypatch, D.CHOICE_ALWAYS, INSTRUMENTS[2], mode=mode)
+    tab._log.appendPlainText("before \U0001F600")      # two units of a text cursor, one character
+    tab.set_ti1_path(charts["profiling"])
+    assert tab._log.toPlainText().count(twice) == 1
+    tab._log.appendPlainText("after")
+    with_note = tab._log.toPlainText()
+    tab.set_ti1_path(charts["calibration"])
+    said = tab._log.toPlainText()
+    assert twice not in said and "read twice" not in said and "M-DUAL" not in said
+    assert "before \U0001F600\n" in said and "\nafter" in said
+    assert len(said) < len(with_note)
+    tab.set_ti1_path(charts["profiling"])
+    assert tab._log.toPlainText().count(twice) == 1, "it comes back with the run type"
+    tab.set_ti1_path(charts["verification"])
+    assert tab._log.toPlainText().count(twice) == 1, "the other wording replaces it"
+
+
+def test_the_note_of_a_started_measurement_stays_in_the_log(tmp_path, monkeypatch, caplog):
+    tab = _tab(monkeypatch, D.CHOICE_ALWAYS, INSTRUMENTS[2], mode="guided",
+               ti1=_chart(tmp_path, "profiling"))
+    tab._log_dual_decision()                           # every START does this
+    tab.set_ti1_path(_chart(tmp_path, "calibration"))
+    assert "Dual scan: each strip is read twice" in tab._log.toPlainText()
+
+
+def test_an_emptied_log_stays_empty(tmp_path, monkeypatch):
+    tab = _tab(monkeypatch, D.CHOICE_ALWAYS, INSTRUMENTS[2], mode="guided",
+               ti1=_chart(tmp_path, "profiling"))
+    tab._log.clear()
+    tab._dual_note_take_back()
+    assert tab._log.toPlainText() == ""
 
 
 @pytest.mark.parametrize("row,cond", [("5", "M1"), ("u", "M2")])

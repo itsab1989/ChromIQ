@@ -128,6 +128,11 @@ def _label_reinstall_driver() -> str:
     return tr("Reinstall Driver")
 
 
+def _label_what_helps() -> str:
+    """Opens the FAQ section for Windows on ARM; it installs nothing."""
+    return tr("What helps…")
+
+
 def _label_open_zadig() -> str:
     return tr("Open Zadig")
 
@@ -318,6 +323,103 @@ def usb_unknown_publisher_line() -> str:
         + " " + usb_unknown_publisher_sentence()
 
 
+def windows_on_arm_notice_text(expected: str) -> str:
+    """The notice above the install buttons on a Windows on ARM computer.
+
+    *expected* is `core.usb_driver_installer.driver_refusal_expected`: "off" (test mode is
+    off, Windows refuses the driver: measured), "unknown" (it could not be read, so the
+    sentence promises less) or "" (every other computer: no notice at all).
+    """
+    if not expected:
+        return ""
+    if expected == "off":
+        first = tr(
+            "<b>Windows will most likely refuse the USB driver on this "
+            "computer.</b> The driver is put together and signed on your own "
+            "computer, for your instrument, and Windows on ARM, which runs "
+            "here, normally does not accept that signature. Computers with an "
+            "Intel or AMD processor do not have this problem.")
+    else:
+        first = tr(
+            "<b>Windows may refuse the USB driver on this computer.</b> The "
+            "driver is put together and signed on your own computer, for your "
+            "instrument, and Windows on ARM, which runs here, accepts that "
+            "signature only while its test mode is on. ChromIQ could not find "
+            "out whether it is on.")
+    return first + "<br><br>" + tr(
+        "You can still try the installation. If Windows refuses, there is a "
+        "way round it, and you can also measure on another computer. "
+        "<b>{button}</b> opens the step-by-step guide on the web (in English)."
+    ).format(button=_in_prose(_label_what_helps()))
+
+
+def usb_installed_on_arm_text() -> str:
+    """Where every driver of a section is installed and Windows on ARM would refuse it now."""
+    return tr("The driver is installed. If ChromIQ can open your instrument, "
+              "there is nothing to do. Installing it again would normally be refused: Windows on ARM "
+              "does not accept this driver while its test mode is off.")
+
+
+def usb_cancelled_on_arm_text() -> str:
+    """The person said No at the Windows prompt. No Zadig: Windows would refuse it as well."""
+    return tr("<b>The installation was cancelled, and nothing was changed.</b>")
+
+
+def usb_cancelled_midway_on_arm_text(names: "list[str]") -> str:
+    """The No came later: in a Windows security window, or at the prompt for a second
+    instrument. Something may have been done by then, so "nothing was changed" is not said.
+    *names*: the instruments that have no driver now. No Zadig, as above."""
+    said = [tr("<b>The installation was cancelled before it was finished.</b>")]
+    if names:
+        said.append(tr("The driver is not installed for: {names}.").format(names=", ".join(names)))
+    return "<br><br>".join(said)
+
+
+def usb_refused_by_windows_text(driver_was_missing: bool = True) -> str:
+    """The second window after Windows on ARM refused the driver. No Zadig here: it installs
+    drivers through the same library, so it is expected to be refused in the same way.
+
+    After a refused REINSTALL (*driver_was_missing* False) nothing is claimed about the driver
+    that was there before: what the refusal does to it was never measured."""
+    head = [tr("<b>Windows refused the driver, so it was not installed.</b>")] \
+        if driver_was_missing else [
+        tr("<b>Windows refused the driver, so it was not installed again.</b>"),
+        tr("ChromIQ cannot tell from here whether the driver that was "
+           "installed before still works. Open <b>{opener}</b> in Preferences "
+           "again. If your instrument is listed there with <b>{state}</b>, "
+           "try to measure with it first.").format(
+               opener=_in_prose(tr("Instrument drivers…")),
+               state=tr("driver installed"))]
+    return "<br><br>".join(head + [
+        tr("You did nothing wrong, and your instrument and its cable are not "
+           "the cause. This computer runs Windows on ARM. The driver is put "
+           "together and signed on your own computer, for your instrument, and "
+           "Windows on ARM normally does not accept that signature."),
+        tr("<b>You have two ways to go on:</b><br>"
+           "&nbsp;&nbsp;• <b>Install it with Windows' test mode on.</b> This "
+           "takes a few restarts and a change in your computer's firmware "
+           "settings, and Windows is less protected until you "
+           "switch everything back. Windows may ask for your BitLocker "
+           "recovery key after a restart, so have it ready before you begin. "
+           "<b>{button}</b> opens the step-by-step guide on the web (in "
+           "English).<br>"
+           "&nbsp;&nbsp;• <b>Measure on another computer</b>: a Mac, a Linux "
+           "computer, or a Windows computer with an Intel or AMD processor. "
+           "Copy your project folder there and back again afterwards.").format(
+               button=_in_prose(_label_what_helps())),
+        tr("Zadig, the other tool for such drivers, installs them in the same "
+           "way, so we expect Windows to refuse it here too."),
+    ])
+
+
+def open_windows_on_arm_help(_checked: bool = False) -> None:
+    """The FAQ section, in the person's browser."""
+    from PyQt6.QtCore import QUrl
+    from PyQt6.QtGui import QDesktopServices
+    from core.usb_driver_installer import WINDOWS_ON_ARM_HELP_URL
+    QDesktopServices.openUrl(QUrl(WINDOWS_ON_ARM_HELP_URL))
+
+
 def usb_certificate_notice_line() -> str:
     """The paragraph the user reads BEFORE the driver is installed.
 
@@ -449,7 +551,9 @@ def usb_certificate_details_text() -> str:
         + "<br><br>"
         + tr("<b>What was measured, and what was not.</b> This was measured on "
              "Windows 11 on ARM64, installing the libusb-win32 driver (the "
-             "only driver ChromIQ installs) for one instrument. It is how the "
+             "only driver ChromIQ installs) for one instrument, with Windows' "
+             "test mode switched on; with test mode off, Windows on ARM "
+             "refused the driver. The certificate is how the "
              "installer works rather than something peculiar to that machine, "
              "but one machine is what was checked. Deleting the certificate "
              "and restarting was not tested, which is why the paragraph above "
@@ -554,7 +658,8 @@ def usb_shows_certificate_details(devices, wdi_available: bool) -> bool:
 # means anything — and it is what made the `tr()` pass below safe, because the
 # English rendering is asserted character for character and did not move.
 
-def usb_installer_text(devices, wdi_available: bool) -> "tuple[str, str | None]":
+def usb_installer_text(devices, wdi_available: bool,
+                       refusal_expected: str = "") -> "tuple[str, str | None]":
     """The first window's message and its primary button.
 
     *devices* is any sequence of objects carrying ``.name`` and ``.has_winusb``
@@ -619,6 +724,10 @@ def usb_installer_text(devices, wdi_available: bool) -> "tuple[str, str | None]"
         # requires explicit singular and plural variants, and a translator
         # cannot reorder around a splice.
         action_text = (
+            usb_installed_on_arm_text() + "<br><br>"
+            + tr("If you still want to use <b>{button}</b>, this is what "
+                 "happens:")
+            if refusal_expected else
             tr("The driver is already installed for the device above. "
                "If ChromIQ or Argyll still can't open your instrument, click "
                "<b>{button}</b> to run the installer again.")
@@ -700,8 +809,9 @@ def usb_installer_text(devices, wdi_available: bool) -> "tuple[str, str | None]"
             "the repair, and you did nothing wrong. "
             "Afterwards Windows may list your instrument under a driver "
             "name you do not recognise. That is normal: it is the driver "
-            "ArgyllCMS reads instruments through. It is signed, so Windows "
-            "needs no special mode, and it works on x64 and ARM64.</i>"
+            "ArgyllCMS reads instruments through. On a computer with an Intel "
+            "or AMD processor Windows installs it without any special "
+            "mode.</i>"
         ).format(button=_label_install_driver(),
                  state=tr("driver not installed"),
                  publisher=" " + usb_unknown_publisher_sentence()) \
@@ -1002,6 +1112,9 @@ def usb_install_outcome(*, wdi_available: bool, ran_ok: bool,
                         stopped_watching: bool,
                         target_names: "list[str] | None" = None,
                         not_attempted_names: "list[str] | None" = None,
+                        refused_by_windows: bool = False,
+                        cancelled_on_arm: bool = False,
+                        cancelled_midway: bool = False,
                         ) -> "tuple[str, bool]":
     """What the second window says, and whether it offers a Zadig button.
 
@@ -1055,6 +1168,11 @@ def usb_install_outcome(*, wdi_available: bool, ran_ok: bool,
     "it failed" and gets *"Automatic installation failed or was cancelled"* plus
     a Zadig button — the single worst sentence to show about an install that is
     succeeding, which is the fault this argument exists to fix.
+
+    `refused_by_windows` is `InstallAttempt.REFUSED_BY_WINDOWS`: Windows on ARM did not
+    accept the driver's signature. It defaults to the ending every other computer has.
+    `cancelled_on_arm`: such a computer, and the person said No before anything ran.
+    `cancelled_midway`: the same computer, and the No came after something had run.
 
     `not_attempted_names` are the instruments ChromIQ never got as far as, and
     they are the SECOND fault in the same expression as the timeout one. The
@@ -1166,6 +1284,16 @@ def usb_install_outcome(*, wdi_available: bool, ran_ok: bool,
                        opener=_in_prose(tr("Instrument drivers…")),
                        button=_in_prose(_label_check_again())),
             ])), False)
+        if refused_by_windows:
+            # Windows on ARM with its test mode off. No Zadig: see the text's docstring.
+            return _with_the_unreached(
+                usb_refused_by_windows_text(driver_was_missing)), False
+        if cancelled_on_arm:
+            return usb_cancelled_on_arm_text(), False
+        if cancelled_midway:
+            return usb_cancelled_midway_on_arm_text(
+                still_unbound_names + (list(not_attempted_names or [])
+                                       if driver_was_missing else [])), False
         if not ran_ok:
             # THIS BRANCH OPENS ZADIG AND USED TO SAY NOTHING ABOUT IT.
             # `offer_zadig` is True here, so pressing the button in the window
@@ -4188,35 +4316,31 @@ class SettingsDialog(QDialog):
         _beta.addLayout(_marginrow)
         self._margin_tolerance_tip = margin_tip
 
-        # M0, M1 AND M2 FROM ONE SCAN (2026-11-15, workflow.i1pro3_conditions).
-        # Read at every Start: the helper is given --condition-dir and keeps
-        # the two conditions -F did not choose from the same pass; Build
-        # Profile offers them. Nothing new is sent. Off = the base command line.
-        self._i1pro3_conditions_check = QCheckBox(
-            tr("X-Rite i1Pro 3: keep M0, M1 and M2 from every scan (beta)"),
-            self)
-        cond_tip = TooltipButton(
-            tr("M0, M1 and M2 from one scan (beta)"),
+        # M0, M1 AND M2 FROM ONE SCAN (2026-11-15, workflow.i1pro3_conditions), out of
+        # Beta and "Always" for whoever has nothing stored since 4.3.138 (the
+        # owner, 2026-12-29). Shown beside the dual scan
+        # (`_build_conditions_group`). Read at every Start. Nothing new is sent.
+        from ui.widgets import NoScrollComboBox as _NSC3
+        self._i1pro3_conditions_combo = _NSC3(self)
+        self._i1pro3_conditions_combo.setObjectName("compact_input")
+        self._i1pro3_conditions_combo.setAccessibleName("i1pro3_conditions")
+        for _text, _data in ((tr("Always"), True), (tr("Off"), False)):
+            self._i1pro3_conditions_combo.addItem(_text, _data)
+        self._i1pro3_conditions_combo.setSizeAdjustPolicy(
+            _NSC3.SizeAdjustPolicy.AdjustToContents)
+        self._i1pro3_conditions_tip = TooltipButton(
+            tr("i1Pro 3: M0, M1 and M2 from one scan"),
             i1pro3_conditions_help(), self, min_width=680)
-        self._i1pro3_conditions_check.clicked.connect(
-            self._on_i1pro3_conditions_clicked)
-        _condrow = QHBoxLayout()
-        _condrow.addWidget(self._i1pro3_conditions_check)
-        _condrow.addStretch()
-        _condrow.addWidget(cond_tip)
-        _beta.addLayout(_condrow)
-        self._i1pro3_conditions_tip = cond_tip
         # THE i1Pro 2 DUAL SCAN (2026-11-18, workflow/dual_scan/session.py): one
         # setting of its own (the owner, 2026-12-27: it leaves
         # Beta), shown on the Measurement page (`_build_measurement_tab`).
         # Built here because the lights' waits below follow it. Read at every
-        # Start; it no longer depends on the i1Pro 3 option above.
+        # Start; it does not depend on the i1Pro 3's setting above.
         from PyQt6.QtWidgets import QLabel as _QL
         from ui.widgets import NoScrollComboBox as _NSC
         from workflow.dual_scan.session import mode_labels as _dual_modes
-        from workflow.dual_scan.session import switch_label as _dual_label
         self._dual_choice_lbl = _QL(
-            tr("{option}:").format(option=_dual_label()), self)
+            tr("{option}:").format(option="X-Rite i1Pro 2"), self)
         self._dual_choice_combo = _NSC(self)
         # the themes' compact box, as the other rows of that page
         self._dual_choice_combo.setObjectName("compact_input")
@@ -4665,8 +4789,8 @@ class SettingsDialog(QDialog):
                "Preferences > Beta. Everything else comes only from options "
                "you choose yourself: for an i1Pro 2 the lights, the ruler "
                "check and the margin tolerance in Preferences > Beta, and M1 "
-               "or M2 by a dual scan; for an i1Pro 3 the lights and “keep M0, "
-               "M1 and M2 from every scan”, also in Preferences > Beta. The ⓘ "
+               "or M2 by a dual scan; for an i1Pro 3 the lights, also in "
+               "Preferences > Beta. The ⓘ "
                "of each says what it changes.\n\n"
                "**If the engine cannot be used:** ChromIQ uses chartread by "
                "itself and says so in the log. That happens if the engine is "
@@ -5388,43 +5512,74 @@ class SettingsDialog(QDialog):
         if box.exec() != QMessageBox.StandardButton.Ok:
             self._i1pro2_lights_check.setChecked(False)
 
-    def _on_i1pro3_conditions_clicked(self, checked: bool) -> None:
-        """M0, M1 and M2 from one scan (beta): the own-risk confirmation, as
-        the ruler check's (Cancel is the default and leaves the box off)."""
-        if not checked:
-            return
-        from PyQt6.QtWidgets import QMessageBox, QSpacerItem, QSizePolicy
-        box = QMessageBox(self)
-        box.setObjectName("i1pro3_conditions_confirmation")
-        box.setWindowTitle(tr("M0, M1 and M2 from one scan (beta)"))
-        box.setIcon(QMessageBox.Icon.NoIcon)
-        box.setText(i1pro3_conditions_confirmation())
-        box.setStandardButtons(QMessageBox.StandardButton.Ok
-                               | QMessageBox.StandardButton.Cancel)
-        ok_btn = box.button(QMessageBox.StandardButton.Ok)
-        cancel_btn = box.button(QMessageBox.StandardButton.Cancel)
-        ok_btn.setText(tr("Turn it on"))
-        from ui.default_button import mark_destructive
-        mark_destructive(ok_btn)
-        cancel_btn.setText(tr("Keep it off"))
-        from PyQt6.QtGui import QFontMetrics
-        from PyQt6.QtWidgets import QDialogButtonBox
-        for b in (ok_btn, cancel_btn):
-            w = QFontMetrics(b.font()).horizontalAdvance(b.text()) + 44
-            b.setMinimumWidth(w)
-        bbox = box.findChild(QDialogButtonBox)
-        if bbox is not None:
-            bbox.setCenterButtons(True)
-        grid = box.layout()
-        if grid is not None:
-            spacer = QSpacerItem(620, 1, QSizePolicy.Policy.Minimum,
-                                 QSizePolicy.Policy.Minimum)
-            grid.addItem(spacer, grid.rowCount(), 0, 1, grid.columnCount())
-        box.setDefaultButton(QMessageBox.StandardButton.Cancel)
-        from ui.widgets import keep_message_box_inside_the_work_area
-        keep_message_box_inside_the_work_area(box, widen_when_it_fits=False)
-        if box.exec() != QMessageBox.StandardButton.Ok:
-            self._i1pro3_conditions_check.setChecked(False)
+    def _build_conditions_group(self):
+        """Preferences > Measurement, "Save M0, M1 and M2" (4.3.138, the
+        owner's choice of 2026-12-29): one row per instrument that can, with
+        what the choice means beside it, and below them the instrument the
+        dual scan is for."""
+        from PyQt6.QtWidgets import (QGridLayout, QGroupBox, QHBoxLayout,
+                                     QLabel, QVBoxLayout)
+        grp = QGroupBox(tr("Save M0, M1 and M2"), self)
+        v = QVBoxLayout(grp)
+        v.setSpacing(4)
+        intro = QLabel(tr(
+            "Paper with optical brighteners measures differently in M0, M1 "
+            "and M2. With all three saved, you choose in Build Profile which "
+            "one the profile is made from."), self)
+        intro.setWordWrap(True)
+        v.addWidget(intro)
+        v.addSpacing(4)
+        name3 = QLabel(tr("{option}:").format(option="X-Rite i1Pro 3"), self)
+        name3.setBuddy(self._i1pro3_conditions_combo)
+        self._i1pro3_conditions_says = QLabel("", self)
+        self._dual_choice_says = QLabel("", self)
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(10)
+        grid.setVerticalSpacing(4)
+        for r, (name, combo, says, tip) in enumerate((
+                (name3, self._i1pro3_conditions_combo,
+                 self._i1pro3_conditions_says, self._i1pro3_conditions_tip),
+                (self._dual_choice_lbl, self._dual_choice_combo,
+                 self._dual_choice_says, self._i1pro2_dual_tip))):
+            says.setWordWrap(True)
+            grid.addWidget(name, r, 0)
+            grid.addWidget(combo, r, 1)
+            grid.addWidget(says, r, 2)
+            grid.addWidget(tip, r, 3)
+            grid.setRowMinimumHeight(r, 28)
+            combo.currentIndexChanged.connect(self._conditions_say)
+        grid.setColumnStretch(2, 1)
+        v.addLayout(grid)
+        model = QHBoxLayout()
+        model.setContentsMargins(28, 0, 0, 0)
+        model.addWidget(self._dual_model_lbl)
+        model.addWidget(self._dual_model_combo)
+        model.addStretch()
+        model.addStrut(28)
+        v.addLayout(model)
+        note = QHBoxLayout()
+        note.setContentsMargins(28, 0, 0, 0)
+        note.addWidget(self._dual_model_note, 1)
+        v.addLayout(note)
+        self._conditions_say()
+        self._conditions_group = grp
+        return grp
+
+    def _conditions_say(self, *_a) -> None:
+        """The sentence beside each of the two lists."""
+        from workflow.dual_scan.session import CHOICE_ALWAYS, CHOICE_M1_M2
+        self._i1pro3_conditions_says.setText(
+            tr("Each strip is read once, as usual. All three are saved.")
+            if self._i1pro3_conditions_combo.currentData() else
+            tr("Each strip is read once. Only the condition chosen on the "
+               "Measure tab is saved."))
+        dual = self._dual_choice_combo.currentData()
+        self._dual_choice_says.setText(
+            tr("Each strip is read twice, but only when you choose M1 or M2.")
+            if dual == CHOICE_M1_M2 else
+            tr("Each strip is read twice, except on calibration charts.")
+            if dual == CHOICE_ALWAYS else
+            tr("Each strip is read once. Only M0 is saved."))
 
     def _dual_on_here(self) -> bool:
         """The dual scan is not set to "Off" in this window."""
@@ -5671,26 +5826,6 @@ class SettingsDialog(QDialog):
         pl_row.addWidget(preview_legend_tip)
         opts.addLayout(pl_row)
 
-        # The i1Pro 2 dual scan (the owner 2026-12-27: it leaves
-        # Beta and has one setting of its own), with the instrument it is for.
-        dc_row = QHBoxLayout()
-        dc_row.setContentsMargins(0, 0, 0, 0)
-        dc_row.addWidget(self._dual_choice_lbl)
-        dc_row.addWidget(self._dual_choice_combo)
-        dc_row.addStretch()
-        dc_row.addWidget(self._i1pro2_dual_tip)
-        opts.addLayout(dc_row)
-        dm_row = QHBoxLayout()
-        dm_row.setContentsMargins(28, 0, 0, 0)
-        dm_row.addWidget(self._dual_model_lbl)
-        dm_row.addWidget(self._dual_model_combo)
-        dm_row.addStretch()
-        opts.addLayout(dm_row)
-        dn_row = QHBoxLayout()
-        dn_row.setContentsMargins(28, 0, 0, 0)
-        dn_row.addWidget(self._dual_model_note, 1)
-        opts.addLayout(dn_row)
-
         # Refinement and averaging, moved here from General (Basti,
         # 2026-10-25): both are about what happens to a measurement, so they
         # sit with the other measuring options, before the patch checks.
@@ -5720,6 +5855,8 @@ class SettingsDialog(QDialog):
             for _r, _g in zip(_rows, _gaps):
                 _r.setSpacing(_g)
                 _r.addStrut(28)
+
+        v.addWidget(self._build_conditions_group())
 
         # Instrument button shortcuts (Basti, 2026-10-25; jctay, forum
         # 149841): a titled section of its own, after the single options,
@@ -7745,8 +7882,9 @@ class SettingsDialog(QDialog):
             bool(s.get("ruler_check_beta", False)))
         self._margin_tolerance_check.setChecked(
             bool(s.get("margin_tolerance_beta", False)))
-        self._i1pro3_conditions_check.setChecked(
-            bool(s.get("i1pro3_conditions_beta", False)))
+        from workflow.i1pro3_conditions import stored_value as _keeps_all
+        self._i1pro3_conditions_combo.setCurrentIndex(
+            self._i1pro3_conditions_combo.findData(_keeps_all(s)))
         from workflow.dual_scan import session as _ds
         self._dual_choice_combo.setCurrentIndex(
             max(0, self._dual_choice_combo.findData(_ds.choice(s))))
@@ -9745,7 +9883,7 @@ class SettingsDialog(QDialog):
         s.set("margin_tolerance_beta",
               self._margin_tolerance_check.isChecked())
         s.set("i1pro3_conditions_beta",
-              self._i1pro3_conditions_check.isChecked())
+              bool(self._i1pro3_conditions_combo.currentData()))
         s.set("i1pro2_dual_scan", str(self._dual_choice_combo.currentData()))
         # the instrument for the dual scan: written only when it was changed
         # here, so a model the instrument reported stays as it reported it
@@ -10099,7 +10237,8 @@ class SettingsDialog(QDialog):
         dlg.resize(width, min(wanted, dlg.maximumHeight()))
 
     def _driver_notice(self, title: str, text: str,
-                       extra_label: "str | None" = None) -> bool:
+                       extra_label: "str | None" = None, *,
+                       extra_only_informs: bool = False) -> bool:
         """Show a read-only window, and report whether the extra action was taken.
 
         ALWAYS shows the window. Returns True only when *extra_label*'s button
@@ -10154,7 +10293,7 @@ class SettingsDialog(QDialog):
 
             extra.clicked.connect(_accept_the_action)
         ok = box.addButton(QDialogButtonBox.StandardButton.Ok)
-        if extra_label:
+        if extra_label and not extra_only_informs:
             # AND WHEN THERE IS SOMETHING TO DECLINE, IT SAYS SO. Only the
             # text changes: the button stays `StandardButton.Ok` so it keeps
             # its role, its place in the row and its identity to everything
@@ -10527,7 +10666,7 @@ class SettingsDialog(QDialog):
         from core.usb_driver_installer import (
             ISIS_CHOICE_WORDS, TABLE_CHOICE_WORDS, ExplicitIsisChoice, ExplicitTableChoice,
             InstallAttempt, enumerate_connected, install_winusb, isis_device_for, launch_zadig,
-            table_device_for, table_driver_can_help, unbound_targets,
+            driver_refusal_expected, table_device_for, table_driver_can_help, unbound_targets,
         )
         # THE i1iO TABLE, LISTED LIKE AN INSTRUMENT (owner's ruling, 2026-11-18), only with
         # the Beta "X-Rite i1iO support" on: Beta off, this window is exactly as before.
@@ -10620,12 +10759,36 @@ class SettingsDialog(QDialog):
             body_lay.setSpacing(14)
             body_lay.setContentsMargins(0, 0, 0, 0)
 
+            # --- Windows on ARM: said before any install button (4.3.138) ----
+            # "" on every other computer and with test mode on, and nothing is built then.
+            # Only while a driver is MISSING: somebody whose driver works must not read
+            # that Windows will refuse it (each section says it is installed instead).
+            refusal = driver_refusal_expected()
+            arm_notice = windows_on_arm_notice_text(refusal) \
+                if any(not d.has_winusb
+                       for d in (*devices, *table_devices, *isis_devices)) else ""
+            if arm_notice:
+                arm_grp = QGroupBox(tr("Windows on ARM"), dlg)
+                arm_lay = QVBoxLayout(arm_grp)
+                arm_lay.setSpacing(12)
+                arm_msg = QLabel(arm_notice, arm_grp)
+                arm_msg.setWordWrap(True)
+                arm_msg.setTextFormat(Qt.TextFormat.RichText)
+                arm_lay.addWidget(arm_msg)
+                row = QHBoxLayout()
+                row.addStretch()
+                help_btn = QPushButton(_label_what_helps(), arm_grp)
+                help_btn.clicked.connect(open_windows_on_arm_help)
+                row.addWidget(help_btn)
+                arm_lay.addLayout(row)
+                body_lay.addWidget(arm_grp)
+
             # --- the WinUSB half, word for word as it always was ------------
             usb_grp = QGroupBox(
                 tr("Instruments that ArgyllCMS reads over USB"), dlg)
             usb_lay = QVBoxLayout(usb_grp)
             usb_lay.setSpacing(12)
-            msg_text, btn_label = usb_installer_text(devices, _wdi_available)
+            msg_text, btn_label = usb_installer_text(devices, _wdi_available, refusal)
             msg = QLabel(msg_text, usb_grp)
             msg.setWordWrap(True)
             msg.setTextFormat(Qt.TextFormat.RichText)
@@ -10659,6 +10822,8 @@ class SettingsDialog(QDialog):
                 table_msg = QLabel(usb_table_text(
                     table_devices, tables_not_offered, button=table_btn_label,
                     with_certificate_line=not devices), table_grp)
+                if refusal and table_devices and all(d.has_winusb for d in table_devices):
+                    table_msg.setText(table_msg.text() + "<br><br>" + usb_installed_on_arm_text())
                 table_msg.setWordWrap(True)
                 table_msg.setTextFormat(Qt.TextFormat.RichText)
                 table_lay.addWidget(table_msg)
@@ -10691,6 +10856,8 @@ class SettingsDialog(QDialog):
                 isis_msg = QLabel(usb_isis_text(
                     isis_devices, isis_not_offered, button=isis_btn_label,
                     with_certificate_line=_first_install_section), isis_grp)
+                if refusal and isis_devices and all(d.has_winusb for d in isis_devices):
+                    isis_msg.setText(isis_msg.text() + "<br><br>" + usb_installed_on_arm_text())
                 isis_msg.setWordWrap(True)
                 isis_msg.setTextFormat(Qt.TextFormat.RichText)
                 isis_lay.addWidget(isis_msg)
@@ -10838,6 +11005,17 @@ class SettingsDialog(QDialog):
                 not_attempted = targets[len(attempts):]
                 stopped_watching = any(a is InstallAttempt.STILL_RUNNING
                                        for a in attempts)
+                refused = any(a is InstallAttempt.REFUSED_BY_WINDOWS
+                              for a in attempts)
+                # the first prompt was declined, so nothing ran at all
+                cancelled = bool(refusal and attempts and
+                                 attempts[0] is InstallAttempt.CANCELLED_AT_PROMPT)
+                # a No that came later, with no other fault before it
+                midway = bool(
+                    refusal and attempts and not cancelled
+                    and attempts[-1] in (InstallAttempt.CANCELLED_AT_PROMPT,
+                                         InstallAttempt.CANCELLED_IN_WINDOWS)
+                    and all(a is InstallAttempt.INSTALLED for a in attempts[:-1]))
                 # `len(attempts) == len(targets)` is not redundant with the
                 # `all(...)`: an empty list makes `all` True and would claim a
                 # success nobody attempted.
@@ -10879,6 +11057,9 @@ class SettingsDialog(QDialog):
                     stopped_watching=stopped_watching,
                     still_unbound_names=[d.name for d in still_unbound],
                     not_attempted_names=[d.name for d in not_attempted],
+                    refused_by_windows=refused,
+                    cancelled_on_arm=cancelled,
+                    cancelled_midway=midway,
                     zadig_status=None,
                     # `needs_install` is the list read BEFORE the button was
                     # pressed, so it is the only thing that can tell a repair
@@ -10896,6 +11077,12 @@ class SettingsDialog(QDialog):
                     driver_was_missing=driver_was_missing,
                     target_names=[d.name for d in targets],
                 )
+
+            if _wdi_available and refused and not stopped_watching:
+                if self._driver_notice(tr("Driver Installation"), outcome_text,
+                                       _label_what_helps(), extra_only_informs=True):
+                    open_windows_on_arm_help()
+                break
 
             if self._driver_notice(tr("Driver Installation"), outcome_text,
                                    tr("Try Zadig") if offer_zadig else None):
@@ -11686,23 +11873,37 @@ def margin_tolerance_confirmation() -> str:
         "Would you like to use the margin tolerance?")
 
 
+def spot_conditions_words() -> str:
+    """What the i1Pro 3's setting does in Read single patches; the window's own
+    ⓘ says the same."""
+    return tr("With “{always}”, every reading of a patch with an i1Pro 3 "
+              "keeps M0, M1 and M2. We have not tried this part with a real "
+              "i1Pro 3 yet. If something looks wrong there, please choose "
+              "“{off}” and tell us: ChromIQ then reads single patches as it did "
+              "before. “{off}” also applies to your charts: only one condition "
+              "is saved then. So set it back to “{always}” before you measure "
+              "your next chart.").format(always=tr("Always"), off=tr("Off"))
+
+
 def i1pro3_conditions_help() -> str:
-    """The ⓘ of Preferences ▸ Beta ▸ M0, M1 and M2 from one scan
+    """The ⓘ of Preferences ▸ Measurement ▸ Save M0, M1 and M2, the i1Pro 3
     (2026-11-15). Checked against native/instlib/i1pro3_imp.c
     (i1pro3_comp_refl_value, i1pro3_cq_cond_*), the helper's --condition-dir
     and workflow/i1pro3_conditions.py."""
+    names = dict(always=tr("Always"), off=tr("Off"))
     return "\n\n".join((
         tr("Many papers contain optical brighteners: dyes that glow bluish "
            "when ultraviolet light (UV) falls on them, so that the paper "
            "looks whiter. How such a paper measures therefore depends on how "
            "much UV the light contains. There are three standard ways to "
            "measure, called M0, M1 and M2. An X-Rite i1Pro 3 can work out all "
-           "three from one pass over a strip. Normally ChromIQ keeps only one "
-           "of them. With this on, it keeps all three.\n\n"
-           "**If unsure:** leave it off and measure in M0, as most "
-           "instruments always have. Switch it on when your paper has "
-           "brighteners and you would like to choose, or compare, after you "
-           "have measured."),
+           "three from one pass over a strip. With “{always}”, ChromIQ saves "
+           "all three. With “{off}”, it saves only the one you choose.\n\n"
+           "**If unsure:** choose “{always}”. It costs no extra time, "
+           "because each strip is read once, as usual. After you have "
+           "measured, you choose in Build Profile which one the profile is "
+           "made from. If you change nothing there, it is made from the "
+           "condition you measured in, as before.").format(**names),
         tr("**M0** is the light of the instrument's own lamp, the way most "
            "instruments have always measured. How much UV it contains is not "
            "defined, so papers with brighteners can measure a little "
@@ -11740,10 +11941,13 @@ def i1pro3_conditions_help() -> str:
         tr("**Not covered yet:** calibration measurements and refinement "
            "builds use only the condition chosen in the Measure tab. A "
            "measurement that was started with this off and is continued with "
-           "it on also keeps only that one.\n\n"
+           "it on also keeps only that one. Saving all three needs the "
+           "ChromIQ chart-reading engine, which is the normal choice. With "
+           "ArgyllCMS chartread instead, or with the polariser or the D65 "
+           "filter chosen, only one condition is saved.\n\n"
            "**This option is only for the i1Pro 3.** An i1Pro 2 measures M1 "
            "and M2 with a dual scan, which has its own setting in Preferences "
-           "> Measurement: “X-Rite i1Pro 2: M1 and M2 by a dual scan”. With "
+           "> Measurement: “Save M0, M1 and M2: X-Rite i1Pro 2”. With "
            "every other instrument ChromIQ keeps one condition."),
         tr("**How far this has been tried:** the M0, M1 and M2 values of an "
            "i1Pro 3 have been compared with X-Rite's i1Profiler on one "
@@ -11756,10 +11960,15 @@ def i1pro3_conditions_help() -> str:
            "because ArgyllCMS uses the same driver for both. Nobody has told "
            "us yet that they tried it with one. If you do, we would be glad "
            "to hear how it went."),
+        tr("**Read single patches** follows this setting too.") + " "
+        + spot_conditions_words(),
         tr("Nothing extra is sent to the instrument: it measures exactly as "
            "it does today. The option is read each time you start a "
            "measurement."),
-        tr("**Default:** off")))
+        tr("**Default:** “{always}”. If you used an earlier version of "
+           "ChromIQ, “{off}” may be chosen here, because ChromIQ keeps a "
+           "setting it finds. You can simply set it to "
+           "“{always}”.").format(**names)))
 
 
 def i1pro2_dual_scan_help() -> str:
@@ -11845,30 +12054,6 @@ def i1pro2_dual_scan_help() -> str:
            "with “High resolution spectral mode (-H)”. Nothing is ever "
            "written into the instrument."),
         tr("**Default:** “{m1m2}”.").format(**names)))
-
-
-def i1pro3_conditions_confirmation() -> str:
-    """The window shown when M0, M1 and M2 from one scan is switched on."""
-    return tr(
-        "You are switching on “X-Rite i1Pro 3: keep M0, M1 and M2 from every "
-        "scan”. Here is what that means.\n\n"
-        "•  Every strip you measure with an i1Pro 3 in a profiling run is "
-        "saved in the condition chosen in the Measure tab, as it is without "
-        "this option, and also in the other two conditions, from the same "
-        "pass.\n\n"
-        "•  In Build Profile you can then choose which condition the profile "
-        "is made from.\n\n"
-        "•  ArgyllCMS's M0, M1 and M2 values for the i1Pro 3 have been "
-        "compared with X-Rite i1Profiler's on one instrument and one paper "
-        "only (they agreed within 0.15 to 0.19 ΔE00 on average); other "
-        "instruments and papers not yet. Nothing extra is sent to the "
-        "instrument.\n\n"
-        "•  With an i1Pro 2, this changes nothing: its M1 and M2 come from "
-        "the dual scan, which has its own setting in Preferences > "
-        "Measurement.\n\n"
-        "•  You use it at your own risk, and you can switch it off again at "
-        "any time.\n\n"
-        "Would you like to turn it on?")
 
 
 def ruler_check_confirmation() -> str:

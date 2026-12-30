@@ -341,6 +341,10 @@ def _engine_summary_log_line(total: int, steps: int, passes: int,
     a fixed-order chart read as if it did.
     """
     from core.i18n import count_phrase, tr
+    # 4.3.138: the layout names the strips of its LAST page; the line speaks of
+    # the whole chart ("240 patches (15×2), 3 pages" had 16 strips)
+    if int(pages) > 1 and int(steps) > 0:
+        passes = -(-int(total) // int(steps))
     patches = count_phrase(int(total), tr("1 patch"), tr("{n} patches"))
     page_text = count_phrase(int(pages), tr("1 page"), tr("{n} pages"))
     if not randomized:

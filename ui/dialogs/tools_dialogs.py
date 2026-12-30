@@ -1502,7 +1502,7 @@ class Ti1ToI1ProfilerDialog(_ToolDialogBase):
         self._ti1_field.setPlaceholderText(tr("No file selected"))
         row.addWidget(self._ti1_field, 1)
         btn = make_browse_button(
-            self, tr("Browse for the chart definition"), color=self._accent)
+            self, tr("Browse for the chart definition"), color=self.ACCENT)
         btn.clicked.connect(self._pick_ti1)
         row.addWidget(btn)
         self._ti1_zone = self._drop_row(row, self._content, (".ti1",),
@@ -1515,7 +1515,7 @@ class Ti1ToI1ProfilerDialog(_ToolDialogBase):
             on_change=self._refresh,
             initial_dir=_initial_dir(self._settings, self.TOOL_KEY),
             initial_name="i1profiler",
-            browse_color=self._accent,
+            browse_color=self.ACCENT,
         )
         self._content.addWidget(self._output)
 

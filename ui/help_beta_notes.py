@@ -19,7 +19,7 @@ the notes that are shown.
 
 The switches are read the way the app reads them: the instrument Betas through
 their latched ``*_enabled()`` (restart-to-apply), the two measurement-condition
-Betas from Preferences (read at every Start). Any trouble reading one answers
+settings (no Betas any more) from Preferences (read at every Start). Any trouble reading one answers
 "off": the help must never fail on a setting.
 """
 from __future__ import annotations
@@ -55,8 +55,7 @@ from core.i18n import tr
 Note = "tuple[str, str]"
 
 #: every switch the cards ask about, by the short name the notes use
-BETAS: "tuple[str, ...]" = ("conditions", "i1io", "isis", "barbieri",
-                            "fd9")
+BETAS: "tuple[str, ...]" = ("i1io", "isis", "barbieri", "fd9")
 #: the Betas that change how an instrument is used (not only which files)
 INSTRUMENT_BETAS: "tuple[str, ...]" = ("i1io", "isis", "barbieri",
                                        "fd9")
@@ -104,8 +103,9 @@ _READERS: "dict[str, Callable[[], bool]]" = {
 
 
 def beta_on(name: str) -> bool:
-    """Whether the Beta *name* (one of :data:`BETAS`) is switched on; "dual"
-    (no Beta since 2026-12-28): the i1Pro 2 dual scan is not "Off"."""
+    """Whether the Beta *name* (one of :data:`BETAS`) is switched on; "dual" and
+    "conditions" (no Betas any more): the i1Pro 2 dual scan is not "Off", an
+    i1Pro 3 saves M0, M1 and M2."""
     try:
         return bool(_READERS[name]())
     except Exception:  # noqa: BLE001 - the help must never fail on a setting
@@ -264,7 +264,7 @@ def dual_scan_note() -> "Optional[tuple[str, str]]":
                "Patch by patch, each press reads the patch twice, first with "
                "the lamp and then with the UV light: keep the instrument "
                "still until both readings are taken.").format(
-                dual=_ui("X-Rite i1Pro 2: M1 and M2 by a dual scan"),
+                dual=_ui("Save M0, M1 and M2: X-Rite i1Pro 2"),
                 where=_ui("Preferences > Measurement"), always=_ui("Always"),
                 filter=_ui("Spectral filter type (-F)")))
 
@@ -278,11 +278,12 @@ def conditions_note() -> "Optional[tuple[str, str]]":
         first.append(tr(
             "An i1Pro 3 measures in the condition chosen under "
             "“{filter}”, or in M0 while that row is off. With “{keep}” "
-            "switched on in {where}, it keeps all three, M0, M1 and M2, "
-            "from every scan.").format(
+            "set to “{always}” in {where}, it keeps all three, M0, M1 and M2, "
+            "from one scan.").format(
                 filter=_ui("Spectral filter type (-F)"),
-                keep=_ui("X-Rite i1Pro 3: keep M0, M1 and M2 from every scan"),
-                where=_ui("Preferences > Beta")))
+                keep=_ui("Save M0, M1 and M2: X-Rite i1Pro 3"),
+                always=_ui("Always"),
+                where=_ui("Preferences > Measurement")))
     if dual:
         first.append(tr("An i1Pro 2 measures M0, M1 and M2 together when it "
                         "reads each strip twice (the dual scan)."))
@@ -616,10 +617,11 @@ def modes_glossary_tail() -> str:
               "ColorMunki, refuse a choice in that row.")).format(
         filter=_ui("Spectral filter type (-F)"))
     if beta_on("conditions"):
-        out += " " + tr("With “{keep}” switched on in {where}, an i1Pro 3 "
+        out += " " + tr("With “{keep}” set to “{always}” in {where}, an i1Pro 3 "
                         "keeps all three from one measurement.").format(
-            keep=_ui("X-Rite i1Pro 3: keep M0, M1 and M2 from every scan"),
-            where=_ui("Preferences > Beta"))
+            keep=_ui("Save M0, M1 and M2: X-Rite i1Pro 3"),
+            always=_ui("Always"),
+            where=_ui("Preferences > Measurement"))
     if dual or beta_on("conditions"):
         out += " " + tr("The help card “{card}” says which file holds "
                         "which.").format(

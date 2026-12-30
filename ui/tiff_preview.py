@@ -2191,6 +2191,9 @@ class TiffPreview(QWidget):
     # #126 spot mode: user clicked a patch (page index, patch location id e.g.
     # "A12"). Only emitted while set_patch_click_enabled(True).
     patch_clicked = pyqtSignal(int, str)
+    #: The pointer is over another strip of the page on screen (its place on
+    #: the page, -1 for none). Only while `set_strip_link(True)`.
+    strip_pointed = pyqtSignal(int)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -2229,6 +2232,10 @@ class TiffPreview(QWidget):
         self._stripe_click_enabled: bool = False
         self._stripe_read_map: dict[int, bool] = {}
         self._hover_stripe: int = -1
+        #: strip and time bar highlight each other (Measure, 4.3.138)
+        self._strip_link: bool = False
+        self._pointed_strip: int = -1       # the strip under the pointer
+        self._outlined_strip: int = -1      # the strip with the fine outline
         self._pan_dist: int = 0
         self._patch_overlay: dict[int, list] = {}
         self._scan_grid = None
@@ -4102,6 +4109,27 @@ class TiffPreview(QWidget):
             self.unsetCursor()
         self._schedule_refresh()
 
+    def set_strip_link(self, on: bool) -> None:
+        """Say which strip the pointer is over (`strip_pointed`), whether or
+        not a strip can be clicked. A view only: no cursor, no tooltip, no
+        click."""
+        self._strip_link = bool(on)
+        if not on:
+            self._point_at_strip(-1)
+            self.outline_strip(-1)
+
+    def _point_at_strip(self, idx: int) -> None:
+        if idx != self._pointed_strip:
+            self._pointed_strip = idx
+            self.strip_pointed.emit(idx)
+
+    def outline_strip(self, idx: int) -> None:
+        """A fine neutral outline round this strip of the page on screen, -1
+        for none. Painted at once: it changes only from strip to strip."""
+        if idx != self._outlined_strip:
+            self._outlined_strip = idx
+            self._repaint_label()
+
     def set_stripe_read_map(self, read_map: "dict[int, bool]") -> None:
         """Which strips of the page on screen have been read.
 
@@ -4554,6 +4582,23 @@ class TiffPreview(QWidget):
         path.closeSubpath()
         return path
 
+    def _strip_outline(self, strip_rect: QRect, s: float, ox: float,
+                       oy: float, sy: float) -> "QPainterPath":
+        """Round a strip's patches: along the zigzag of a hexagon column, else
+        a rectangle."""
+        zig = (self._strip_zigzag_path(strip_rect, s, ox, oy, sy)
+               if self._hex_zigzag else None)
+        if zig is not None:
+            return zig
+        r = self._hover_patch_bounds(strip_rect) or strip_rect
+        x0 = round(r.x() * s + ox)
+        y0 = round(r.y() * sy + oy)
+        x1 = round((r.x() + r.width()) * s + ox)
+        y1 = round((r.y() + r.height()) * sy + oy)
+        path = QPainterPath()
+        path.addRect(x0, y0, x1 - x0, y1 - y0)
+        return path
+
     @staticmethod
     def _hex_column_points(col, flat: bool) -> "list[tuple[float, float]]":
         """The outer outline of a column of touching hexagons, in image px: the
@@ -4723,8 +4768,12 @@ class TiffPreview(QWidget):
         return bool(self._patch_overlay)
 
     def _stripe_at(self, widget_pos) -> int:
+        """The strip that can be clicked under a widget position, or -1."""
+        return self._strip_under(widget_pos) if self._stripe_click_enabled else -1
+
+    def _strip_under(self, widget_pos) -> int:
         """Local stripe index under a widget position, or -1."""
-        if not (self._stripe_click_enabled and self._stripe_rects):
+        if not self._stripe_rects:
             return -1
         pos = self._img_label.mapFrom(self, widget_pos)
         px = self._image_px_at(pos)
@@ -4922,6 +4971,8 @@ class TiffPreview(QWidget):
         if 0 <= index < len(self._pages) and index != self._current:
             self._current = index
             self._hide_patch_tile()   # its patch is on the page we just left
+            self._point_at_strip(-1)  # and so is the strip under the pointer
+            self._outlined_strip = -1
             self._update_nav()
             self._schedule_refresh()
             self.page_changed.emit(self._current)
@@ -4946,6 +4997,8 @@ class TiffPreview(QWidget):
         self._active_stripe = -1
         self._scan_arrows_held = False
         self._bidirectional = False
+        self._point_at_strip(-1)
+        self._outlined_strip = -1
         self._stripe_rects = []
         self._stripe_arrow_mode = "base"
         self._page_patch_boxes = {}
@@ -7779,17 +7832,21 @@ class TiffPreview(QWidget):
             pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
             painter.setPen(pen)
             painter.setBrush(Qt.BrushStyle.NoBrush)
-            zig = (self._strip_zigzag_path(strip_rect, s, ox, oy, sy)
-                   if self._hex_zigzag else None)
-            if zig is not None:
-                painter.drawPath(zig)             # follow the hex column's zigzag
-            else:
-                r = self._hover_patch_bounds(strip_rect) or strip_rect
-                x0 = round(r.x() * s + ox)
-                y0 = round(r.y() * sy + oy)
-                x1 = round((r.x() + r.width()) * s + ox)
-                y1 = round((r.y() + r.height()) * sy + oy)
-                painter.drawRect(x0, y0, x1 - x0, y1 - y0)
+            painter.drawPath(self._strip_outline(strip_rect, s, ox, oy, sy))
+        elif 0 <= self._outlined_strip < len(self._stripe_rects):
+            # The strip whose time bar is highlighted. NEUTRAL, dark with a
+            # light edge: green, amber and magenta mean a verdict here, and a
+            # tint would change the patches' colours.
+            path = self._strip_outline(
+                self._stripe_rects[self._outlined_strip], s, ox, oy, sy)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            for colour, width in ((QColor(255, 255, 255), 4.0),
+                                  (QColor(24, 24, 24), 1.8)):
+                pen = QPen(colour)
+                pen.setWidthF(width)
+                pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+                painter.setPen(pen)
+                painter.drawPath(path)
 
         chip = bool(getattr(self, "_legend_enabled", True))
         self._chip_under_arrow = 0
@@ -8502,6 +8559,7 @@ class TiffPreview(QWidget):
         # The patch card floats on the window: hidden with the preview (a
         # tab switch while the pointer is on a patch sends no leaveEvent).
         self._hide_patch_tile()
+        self._point_at_strip(-1)
         # A widget hidden while the pointer sat on the chip gets no leaveEvent,
         # so without this the chip would still be hidden when it came back.
         # The fade is stopped rather than left running into a hidden widget.
@@ -8528,6 +8586,8 @@ class TiffPreview(QWidget):
             self._repaint_label()
             event.accept()
             return
+        if self._strip_link:
+            self._point_at_strip(self._strip_under(event.position().toPoint()))
         # #126: hovering a clickable strip
         if self._stripe_click_enabled:
             idx = self._stripe_at(event.position().toPoint())
@@ -8585,8 +8645,12 @@ class TiffPreview(QWidget):
                 self._cursor_overlay.show_cursor(None, None)
         self._hide_patch_tile()
         self._forget_legend_pointer()
-        if self._hover_patch_loc:
+        self._point_at_strip(-1)
+        if self._hover_patch_loc or self._hover_stripe >= 0:
             self._hover_patch_loc = ""
+            self._hover_stripe = -1
+            self.setToolTip("")
+            self.unsetCursor()
             self._repaint_label()
         super().leaveEvent(event)
 

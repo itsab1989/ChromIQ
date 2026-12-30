@@ -20,7 +20,6 @@ BETA_SWITCHES: "tuple[str, ...]" = (
     "i1pro2_lights_beta",
     "ruler_check_beta",
     "margin_tolerance_beta",
-    "i1pro3_conditions_beta",
     "i1profiler_turned_export",
     "fd9_support_beta",
     "i1io_support_beta",
@@ -61,6 +60,8 @@ BETA_SUB_OPTIONS: "tuple[str, ...]" = (
 #: ordinary options a reading depends on, named in the header beside the Betas
 #: ("Warn me if a strip looks misaligned" is ``misalign_safenet``)
 MEASURE_OPTIONS: "tuple[str, ...]" = (
+    # M0, M1 and M2 from an i1Pro 3, out of Beta since 4.3.138 (the key keeps its name)
+    "i1pro3_conditions_beta",
     # the i1Pro 2 dual scan, out of Beta since 2026-12-28, and its instrument
     "i1pro2_dual_scan",
     "dual_scan_instrument",

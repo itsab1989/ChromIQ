@@ -3787,6 +3787,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return None
         return M.M_VERIFY_NO_PROFILE
 
+    def _verification_waits_for_a_profile(self) -> bool:
+        """START would refuse, because this run has no finished profile yet:
+        what START asks before anything else, and what holds back the window
+        "Before you measure this verification chart" (4.3.138)."""
+        from workflow import measurement_messages as M
+        return self._verification_guard() is M.M_VERIFY_NO_PROFILE
 
     #: How many lines of chartread output the log shows at once.
     _log_visible_lines = 9
@@ -4396,6 +4402,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         pg.setSpacing(0)
         self._pace_panel = StripTimesPanel(self._pace_group)
         pg.addWidget(self._pace_panel)
+        # A strip and its bar highlight each other (Basti, 2026-12-29).
+        self._preview.strip_pointed.connect(self._highlight_strip_and_bar)
+        self._pace_panel.strip_pointed.connect(self._highlight_strip_and_bar)
         self._pace_group.setVisible(False)
         pa.addWidget(self._pace_group)
 
@@ -5729,8 +5738,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                    "is not sent to an i1Pro 2, because it has no filter to "
                    "switch.\n\n"
                    "You measure the chart once, not once for each condition.\n\n"
-                   "In Preferences > Measurement, “X-Rite i1Pro 2: M1 and M2 by "
-                   "a dual scan” decides when this happens. Set to “Always”, "
+                   "In Preferences > Measurement, “Save M0, M1 and M2: "
+                   "X-Rite i1Pro 2” decides when this happens. Set to “Always”, "
                    "every strip is read twice whatever is chosen here, and this "
                    "row only chooses what the profile is made from. Set to "
                    "“Off”, an i1Pro 2 measures M0 only.")
@@ -10493,10 +10502,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
             detail = tr(
                 "<b>Strip {name} was accepted, but it was read quickly.</b><br><br>"
-                "It took {secs} s for {n} patches — about <b>{ms} ms</b> on each "
+                "It took {secs} s for {n} patches, about <b>{ms} ms</b> on each "
                 "patch, where this instrument is set to want at least "
-                "<b>{target} ms</b>. Reading the whole strip in about "
-                "<b>{good} s</b> would sit comfortably above that."
+                "<b>{target} ms</b>. For the whole strip, that means "
+                "<b>{good} s or more</b>."
             ).format(name=strip, secs=strip_seconds_text(pace.elapsed, True), n=pace.patches, ms=ms,
                      target=target_ms, good=_tenths(good_secs, up=True))
             if pace.est_samples is not None:
@@ -11756,6 +11765,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # instrument (`_start_fd9_measurement`). Nothing when it is off.
         if getattr(self, "_fd9_live", False) or _fd9_ask(
                 self, "_fd9_worker_running"):
+            return
+        # NO PROFILE, NO QUESTIONS (4.3.138): a verification of a run without
+        # a finished profile is refused below as always, but the questions
+        # about modes and conditions came first, for a start that could not
+        # happen. The button stays enabled: its window says the way out.
+        if not self._runner.is_running \
+                and self._verification_waits_for_a_profile():
+            self._show_verification_guard(self._verification_guard())
             return
         # F1a (Knut, 2026-11-30; CHALLENGE B1): a verification about to be measured in another
         # mode than its profile's. ONE check, BEFORE the FD-9 and the i1iO table hand-offs; it
@@ -15829,6 +15846,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         one app-log line with the setting and whether the dual scan runs, and why not, in
         plain words, also when its note was switched off on screen. Never raises; nothing
         for everybody else."""
+        self._dual_note_in_log = ""    # the note in the log box now belongs to this measurement
         try:
             from workflow.dual_scan import session as D
             if not self._dual_concerns_now():
@@ -16053,11 +16071,42 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 kind, title, body = "", "", ""   # switched off: the app log still says it
             if title or getattr(self, "_dual_status_text", ""):
                 self._dual_status(title, body, hide_kind=kind)
+            if body != getattr(self, "_dual_note_logged", ""):
+                self._dual_note_take_back()
             if title and getattr(self, "_dual_note_logged", "") != body:
                 self._dual_note_logged = body
-                self._log.appendPlainText(f"[{title}]\n{body}")
+                self._dual_note_in_log = f"[{title}]\n{body}"
+                self._log.appendPlainText(self._dual_note_in_log)
         except Exception:      # noqa: BLE001 - a note never breaks the tab
             log.debug("dual scan: no note", exc_info=True)
+
+    def _dual_note_take_back(self) -> None:
+        """Take the note out of the log box again when it is true no more: "each strip is
+        read twice" stayed there after a switch to a calibration chart, which is read once.
+        Only while no measurement started under it (`_log_dual_decision` forgets it there):
+        what was said before a measurement belongs to that measurement."""
+        said = getattr(self, "_dual_note_in_log", "")
+        if not said:
+            return
+        self._dual_note_in_log = self._dual_note_logged = ""
+        whole = self._log.toPlainText()
+        at = whole.rfind(said)
+        if at < 0:
+            return                     # the person emptied the log
+        end = at + len(said)
+        if end < len(whole):
+            end += 1                   # its line end, or the one before it at the very end
+        elif at:
+            at -= 1
+
+        from PyQt6.QtGui import QTextCursor
+
+        def units(s: str) -> int:      # a cursor counts UTF-16 units, Python characters
+            return len(s.encode("utf-16-le")) // 2
+        cur = QTextCursor(self._log.document())
+        cur.setPosition(units(whole[:at]))
+        cur.setPosition(units(whole[:end]), QTextCursor.MoveMode.KeepAnchor)
+        cur.removeSelectedText()
 
     def _dual_watch_filter_row(self) -> None:
         """The note names the row's choice, so it follows the row."""
@@ -24775,13 +24824,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         """M0, M1 and M2 of every read (Basti, 2026-11-15): the same reads
         averaged in the two other conditions as well, kept in step with the
         averaged measurement; a condition one of the reads has no readings in is
-        not averaged, and the log says which read. Asked of the files since
-        2026-12-28: reads that have M1 / M2 are averaged in them whatever the
-        settings say; nothing for reads that have none, unless the i1Pro 3 Beta
-        is on (which then says why, as before)."""
+        not averaged, and the log says which read. The FILES are asked, never a
+        setting: nothing, not even a log line, for reads that have no M1 / M2
+        at all, whatever instrument they come from (4.3.138)."""
         from workflow import i1pro3_conditions as _c
-        if not _c.stored_value(self._settings) and not any(
-                _c.keeps_conditions(r) for r in reads):
+        if not any(_c.keeps_conditions(r) for r in reads):
             return
         try:
             done = _c.average_conditions(
@@ -25938,6 +25985,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     t for _i, t in sorted(said)) if said else ""))
             group.setVisible(bool(columns) and not TabMeasure._details_hidden(self))
         panel.set_bars(columns)
+        # without bars on screen there is nothing to belong to
+        self._preview.set_strip_link(
+            bool(columns) and not TabMeasure._details_hidden(self))
 
         lbl = getattr(self, "_pace_verdict_lbl", None)
         if lbl is not None:
@@ -25951,6 +26001,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             TabMeasure.refresh_details_fold(self)
             if verdict:
                 self._refit_pace_verdict_height()
+
+    def _highlight_strip_and_bar(self, index: int) -> None:
+        """The pointer is over a strip or over a bar's column: show both, the
+        strip's outline and its bar. Paints only: nothing is sent to the
+        reader, and the keyboard stays where it is."""
+        self._pace_panel.highlight(index)
+        self._preview.outline_strip(index)
 
     @staticmethod
     def _time_in_words(secs: float, ok: bool, kind: str) -> str:
@@ -28683,6 +28740,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # depends on.
         if self._run_has_a_measured_verification():
             return False
+        # NOT WHILE START WOULD REFUSE (4.3.138): getting ready to measure is
+        # for a run with a finished profile. Owed again once there is one.
+        if self._verification_waits_for_a_profile():
+            return False
         # LAST, because it reads and parses the chart. Everything cheap that
         # can say "no" has said it by now.
         from workflow.preset_eligibility import patch_count
@@ -28905,6 +28966,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if gamut_only_shortfalls(row):
             parts.append((False, tr(M.M_VERIFY_PREFLIGHT_GAMUT)))
         return title, parts
+
+    def a_profile_was_built(self, *_paths) -> None:
+        """A run that waited for its profile may be measured now: the window
+        held back until then is owed (nothing when this tab is not shown;
+        showing it asks again anyway)."""
+        if self.isVisible():
+            self._queue_verification_preflight()
 
     def _queue_verification_preflight(self) -> None:
         """Ask for the pre-flight on the next turn of the event loop, once.
@@ -30794,7 +30862,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             log.debug("M0/M1/M2: no pruning", exc_info=True)
 
     def _condition_dir_for(self, p: MeasureParams) -> "Path | None":
-        """"X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 from every scan" (Beta): the
+        """"Save M0, M1 and M2: X-Rite i1Pro 3" (Preferences > Measurement): the
         folder the two other conditions are written to, for a profiling run
         (the run's conditions/) or a verification (the run's
         verifications/conditions/, one for all its dates; Basti,

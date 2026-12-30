@@ -213,9 +213,9 @@ def test_the_engine_help_names_what_the_engine_changes(qapp, settings):
     assert f"{iw.I1PRO2_LAMP_OFF.default_s:.1f} s" in body
     assert f"{iw.LAMP_OFF.default_s:.1f} s" in body
     for need in ("i1Pro 2", "lights", "ruler check", "margin tolerance",
-                 "dual scan", "Beta",
-                 # review M2: the conditions Beta changes the i1Pro 3 driver
-                 "keep M0, M1 and M2 from every scan"):
+                 # (the i1Pro 3's M0, M1 and M2 are no choice of the person's since 4.3.138:
+                 # they are worked out from the same readings, by default)
+                 "dual scan", "Beta"):
         assert need in body, need
 
 

@@ -192,12 +192,10 @@ def build_from_help() -> str:
            "and M2. They differ in the light: M0 is the instrument's own lamp, "
            "M1 is like daylight with its ultraviolet (UV), and M2 is without "
            "UV. An i1Pro 2 gives all three when you read each strip twice "
-           "(the dual scan), and an i1Pro 3 gives them from one scan, with the "
-           "Beta option “{keep}” switched on. Here you choose "
+           "(the dual scan), and an i1Pro 3 gives them from one scan. Here you choose "
            "which of them the profile is built from. Your measurement itself is "
            "not changed, and the other readings stay saved, so you can build "
-           "again from another condition at any time.").format(
-               keep=tr("X-Rite i1Pro 3: keep M0, M1 and M2 from every scan")),
+           "again from another condition at any time."),
         tr("**M0** is the light of the instrument's own lamp. How much "
            "ultraviolet (UV) light it contains is not defined, so papers with "
            "optical brighteners can measure a little differently from one "
@@ -2232,15 +2230,15 @@ class TabProfile(QWidget):
         g.addLayout(desc_row)
 
         for attr, flag, label, placeholder, tip in [
-            ("_pc_mfr",   "A", tr("Manufacturer"), "e.g. Epson",
+            ("_pc_mfr",   "A", tr("Manufacturer"), tr("e.g. Epson"),
              tr("The maker of your printer, for example Epson or Canon. It is stored "
                 "in the calibration file.\n\n"
                 "You can leave it empty. It does not change the calibration.")),
-            ("_pc_model", "M", tr("Model"),        "e.g. SC-P900",
+            ("_pc_model", "M", tr("Model"),        tr("e.g. SC-P900"),
              tr("The model of your printer, for example SC-P900. It is stored in "
                 "the calibration file as information.\n\n"
                 "You can leave it empty. It does not change the calibration.")),
-            ("_pc_copy",  "C", tr("Copyright"),    "e.g. © 2026 …",
+            ("_pc_copy",  "C", tr("Copyright"),    tr("e.g. © 2026 …"),
              tr("A note about who owns the calibration, for example “Copyright "
                 "2026 Anna Example”.\n\n"
                 "It is stored in the calibration file, and only useful if you pass "
@@ -3521,21 +3519,32 @@ class TabProfile(QWidget):
 
     def _conditions_kept(self) -> bool:
         """Whether "Build from" belongs into what is stored now (a preset, the
-        saved defaults, the build record): while it is there, or while the
-        i1Pro 3 Beta is on."""
-        from workflow.i1pro3_conditions import stored_value
-        return self._conditions_on() or stored_value(self._settings)
+        saved defaults, the build record): only while it is there to be seen.
+        No setting is asked (4.3.138): the one for the i1Pro 3 is on for
+        everybody, whatever they measure with."""
+        return self._conditions_on()
 
     def _resolve_build_from_default(self) -> None:
         """A target without a stored "Build from" starts at the saved default,
         as soon as it is known whether the measurement has other conditions."""
         if not getattr(self, "_build_from_due", False):
             return
-        from workflow.i1pro3_conditions import keeps_conditions, stored_value
-        offered = (stored_value(self._settings)
-                   or keeps_conditions(getattr(self, "_ti3_path", None)))
+        from workflow.i1pro3_conditions import keeps_conditions
+        ti3 = getattr(self, "_ti3_path", None)
+        offered = keeps_conditions(ti3) or self._i1pro3_should_have_them(ti3)
         self._build_from = (_build_from_default(self._settings)
                             if offered else "")
+
+    def _i1pro3_should_have_them(self, ti3) -> bool:
+        """A measurement of an i1Pro 3 while its setting says that all three are
+        saved: the saved default is not replaced silently when they are missing."""
+        from core.measure_pace import model_key
+        from workflow.i1pro3_conditions import stored_value
+        from workflow.measurement_condition import read_header_keyword
+        if ti3 is None or not stored_value(self._settings):
+            return False
+        return model_key(read_header_keyword(ti3, "TARGET_INSTRUMENT") or "") in (
+            "i1pro3", "i1pro3plus")
 
     def _build_from_choices(self):
         from workflow.i1pro3_conditions import choices_for
@@ -3716,9 +3725,8 @@ class TabProfile(QWidget):
         return ch.path
 
     def _build_from_suffix(self) -> str:
-        """"M1" or "M2" when the measurement has more than one condition (or
-        the i1Pro 3 Beta is on) and the profile is built from the
-        M1 or M2 readings (the measurement's own condition or another one),
+        """"M1" or "M2" when the measurement has more than one condition and
+        the profile is built from the M1 or M2 readings (the measurement's own condition or another one),
         for the end of the default Profile Description (Basti, 2026-11-15:
         "better for clarity"); "" otherwise."""
         try:
@@ -5202,9 +5210,9 @@ class TabProfile(QWidget):
         g.setSpacing(8)
 
         for attr, flag, placeholder, tip in [
-            ("_m_mfr",   "A", "e.g. Epson",   option_help.profile_maker()),
-            ("_m_model", "M", "e.g. SC-P900",  option_help.profile_model()),
-            ("_m_copy",  "C", "e.g. © 2026 …", option_help.profile_copyright()),
+            ("_m_mfr",   "A", tr("e.g. Epson"),   option_help.profile_maker()),
+            ("_m_model", "M", tr("e.g. SC-P900"),  option_help.profile_model()),
+            ("_m_copy",  "C", tr("e.g. © 2026 …"), option_help.profile_copyright()),
         ]:
             label_text = tr("Manufacturer") if flag == "A" else tr("Model") if flag == "M" else tr("Copyright")
             check = QCheckBox(tr("{label_text} (-{flag}):").format(label_text=label_text, flag=flag), grp)
@@ -5635,9 +5643,9 @@ class TabProfile(QWidget):
         g = QVBoxLayout(grp)
 
         for attr, flag, placeholder, tip in [
-            ("_mfr",   "A", "e.g. Epson",         option_help.profile_maker()),
-            ("_model", "M", "e.g. SC-P900",        option_help.profile_model()),
-            ("_copy",  "C", "e.g. © 2026 …",       option_help.profile_copyright()),
+            ("_mfr",   "A", tr("e.g. Epson"),         option_help.profile_maker()),
+            ("_model", "M", tr("e.g. SC-P900"),        option_help.profile_model()),
+            ("_copy",  "C", tr("e.g. © 2026 …"),       option_help.profile_copyright()),
         ]:
             label_text = tr("Manufacturer") if flag == "A" else tr("Model") if flag == "M" else tr("Copyright")
             check = QCheckBox(tr("{label_text} (-{flag}):").format(label_text=label_text, flag=flag), grp)

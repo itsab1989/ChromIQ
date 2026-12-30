@@ -24,7 +24,6 @@ from ui import help_beta_notes as hb  # noqa: E402
 #: words only that Beta's notes use (checked in English)
 _OWN_WORDS = {
     "dual": ("dual scan",),
-    "conditions": ("keep M0, M1 and M2", "“conditions”", "-M1.ti3"),
     "i1io": ("i1iO table (Beta)", "X-Rite i1iO table reads", ".i1io.json",
              "“i1io-table”", "i1iO 2 + i1Pro 2", "Re-reading on the X-Rite"),
     "isis": ("i1iSis",),
@@ -34,7 +33,6 @@ _OWN_WORDS = {
 #: the notes that belong to each Beta (their headings)
 _OWN_NOTES = {
     "dual": (hb.dual_scan_note, hb.dual_reread_note),
-    "conditions": (hb.conditions_note,),
     "i1io": (hb.table_note, hb.table_reread_note),
     "isis": (hb.isis_note,),
     "barbieri": (hb.barbieri_note,),
@@ -116,10 +114,6 @@ def test_with_every_beta_off_no_beta_note_is_shown(switch):
 def test_a_beta_that_is_off_is_not_named_while_the_others_are_on(switch,
                                                                   beta):
     others = set(hb.BETAS) - {beta}
-    if beta == "conditions":
-        # the dual scan sits under the M0/M1/M2 switch: with that off, the
-        # dual scan is off too (`workflow.dual_scan.session.switched_on`)
-        others.discard("dual")
     switch(on=others)
     assert not hb.beta_on(beta)
     text = _all_card_text()
@@ -184,3 +178,15 @@ def test_the_folder_guide_hides_the_colprof_comparison_when_it_is_off(
     vals["profile_engine_colprof_comparison"] = True
     names = [r[0] for r in fg._instrument_beta_rows()]
     assert "colprof-comparison.icc" in names
+
+
+@pytest.mark.parametrize("on", [{"conditions"}, {"dual"}, set()])
+def test_the_note_on_the_conditions_files_follows_its_two_settings(switch, on):
+    """No Betas any more (4.3.138), so not in `BETAS`: the note is there while an i1Pro 3 or an
+    i1Pro 2 saves all three."""
+    switch(on=on)
+    assert (hb.conditions_note() is not None) is bool(on)
+    text = _all_card_text()
+    for w in ("“conditions”", "-M1.ti3"):
+        assert (w in text) is bool(on)
+    assert "Betas you switched on" not in text

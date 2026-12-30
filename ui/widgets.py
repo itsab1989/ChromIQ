@@ -124,7 +124,7 @@ def _may_be_painted_by_the_platform(btn) -> bool:
 
     For a button on a tab page it is not a fix, it is 38 px of dead width apiece
     (Sebastian, #130 2026-07-29). The application stylesheet reaches those, so
-    Menlo is not a guess. A message box is the case that escapes it.
+    its font is not a guess. A message box is the case that escapes it.
     """
     try:
         if btn.parentWidget() is None:
@@ -152,8 +152,8 @@ def fit_button_width(btn) -> None:
 
     **The one place button widths are decided** (Knut, #130 2026-07-26). A
     button works out its own width from the font it has at the time — but
-    :class:`ButtonFontFilter` then swaps every button to Menlo in capitals,
-    which is wider. The button keeps its old width and paints the new, longer
+    :class:`ButtonFontFilter` then writes every button in capitals, which are
+    wider. The button keeps its old width and paints the new, longer
     label into it, so the text is clipped at both ends. That is why pop-up
     buttons could come up with "…EPLACE THE STORED CHAR…".
 
@@ -205,7 +205,7 @@ def fit_button_width(btn) -> None:
     # label of this length — so four buttons in the Print Chart row asked for
     # 648 px inside a panel fixed at 580, and could not be made to fit however
     # the minimum was computed. A button inside the main window is painted by
-    # the application stylesheet; Menlo is not a guess there, it is a fact. It
+    # the application stylesheet; its font is not a guess there, it is a fact. It
     # is the ALERT that escapes the stylesheet, so that is where the allowance
     # belongs.
     # THE DEFAULT BUTTON IS PAINTED BOLD (ui/default_button.py:
@@ -370,8 +370,12 @@ def fit_button_width(btn) -> None:
 
 
 class ButtonFontFilter(QObject):
-    """Applies Menlo + AllUppercase to every QPushButton as it is polished, and
-    keeps it wide enough for the label that font produces."""
+    """Writes every QPushButton in capitals as it is polished, and keeps it
+    wide enough for the label its font produces.
+
+    The family set here (Menlo) shows only on a button no style sheet reaches.
+    In the application the sheet of the appearance decides, and in all three
+    that is the interface's own font, Inter (Dark had Menlo until 4.3.137)."""
 
     #: Guards against the re-entry that a style change inside fit() would cause.
     _fitting: bool = False
@@ -3162,6 +3166,13 @@ class NoScrollDoubleSpinBox(QDoubleSpinBox):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # The decimal mark of ChromIQ's language, like every number beside the
+        # field, not the computer's: English Preferences on a German Mac
+        # showed "0,60 s" next to "2.10 s" (4.3.138)
+        from PyQt6.QtCore import QLocale
+        from core.i18n import uses_decimal_comma
+        self.setLocale(QLocale(QLocale.Language.German)
+                       if uses_decimal_comma() else QLocale.c())
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setStyleSheet(_input_bg_qss())
 
@@ -4572,10 +4583,11 @@ def _apply_groupbox_surface(gb: QGroupBox) -> None:
     # the handoff specifies — panel L* 93, raised surface L* 97 — is then
     # actually delivered instead of only declared.
     from ui.theme import active_mode
-    from ui.light_styles import LM_BG_SURFACE
     from ui.neutral_styles import NM_BG_SURFACE
-    _surface = {"light": LM_BG_SURFACE, "neutral": NM_BG_SURFACE}
-    surface = _surface.get(active_mode())
+    # LIGHT HAS NONE (the owner, 30 December 2026, 4.3.138). Its cream also
+    # filled the strip above the border, behind the heading, and it only showed
+    # after a look switch: at first polish the style sheet took it away again.
+    surface = {"neutral": NM_BG_SURFACE}.get(active_mode())
     if surface is not None:
         gb.setAutoFillBackground(True)
         pal = gb.palette()
@@ -4588,7 +4600,7 @@ def _apply_groupbox_surface(gb: QGroupBox) -> None:
 
 class GroupBoxSurfaceFilter(QObject):
     """Installs on QApplication. Whenever a QGroupBox is polished, applies
-    the cream surface colour via setPalette + autoFillBackground so the
+    the look's surface colour, if it has one, via setPalette + autoFillBackground so the
     QSS rule for QGroupBox can stay background-less and not contaminate
     descendant input widgets' palette.Base."""
 
@@ -6083,6 +6095,10 @@ def apply_themed_icons(root: QWidget) -> None:
             glyph, folder = str(twin).split("|", 1)
             btn.setIcon(load_folder_twin_icon(glyph, folder))
             continue
+        tinted = btn.property("themed_tinted_folder")
+        if tinted:
+            btn.setIcon(load_tinted_folder_icon(str(tinted), size=20))
+            continue
         reveal_color = btn.property("themed_reveal_icon")
         if reveal_color:
             btn.setIcon(load_reveal_folder_icon(str(reveal_color)))
@@ -6167,6 +6183,11 @@ def reapply_accent_html(label: "QWidget") -> None:
         **{k: accent_for(v) for k, v in dict(args).items()}))
 
 
+#: What :func:`tint_dialog_primary` appends to a button's own sheet, so that a
+#: second tint takes the place of the first.
+_TINT_START, _TINT_END = "/*tint*/", "/*tinted*/"
+
+
 def tint_dialog_primary(dlg: "QWidget", color: str) -> None:
     """Stamp tab accent color onto every QPushButton#primary inside a dialog (v2 only).
 
@@ -6178,29 +6199,49 @@ def tint_dialog_primary(dlg: "QWidget", color: str) -> None:
     ``#0a0a0a`` on an ACTION fill is black on black. Neutral gets ON_ACTION
     (15.53:1), the theme's one sanctioned light-on-dark pairing, and it is a
     fill rather than inverted page text. Light and Dark are untouched.
+
+    The colour is kept on each button, so :func:`restyle_for_mode` writes it
+    again when the look is switched while the window is open (4.3.138: "Start
+    session" stayed green in Neutral and black in Light).
     """
-    from ui.theme import accent_for, active_mode
-    mode = active_mode()
-    color = accent_for(color, mode)
-    label = primary_label(mode)
-    hover = primary_hover(color, mode)
     for btn in dlg.findChildren(QPushButton):
         if btn.objectName() == "primary":
-            # APPEND, never replace. fit_button_width writes a min-width rule
-            # into the button's own style sheet — the only thing the application
-            # sheet's own min-width respects — and replacing the sheet here threw
-            # it away, so the button collapsed to 72 px and clipped its label
-            # again (Knut, #131 2026-07-28, the third report of this).
-            existing = btn.styleSheet() or ""
-            btn.setStyleSheet(
-                existing
-                + f"\nQPushButton {{ background: {color}; border: 1px solid {color};"
-                f" color: {label}; font-weight: 700; }}"
-                f"QPushButton:hover {{ background: {hover}; border-color: {hover}; }}"
-            )
-            # …and re-assert the width afterwards, so the order of the two never
-            # matters again.
-            fit_button_width(btn)
+            btn._cq_tint = color
+            _tint_primary(btn)
+
+
+def _tint_primary(btn: QPushButton, mode: "str | None" = None, *,
+                  in_place: bool = False) -> None:
+    """*in_place*: rules added to the button's sheet after the tint (a button
+    that is not ready yet) stay after it."""
+    from ui.theme import accent_for, active_mode
+    mode = mode or active_mode()
+    color = accent_for(btn._cq_tint, mode)
+    label = primary_label(mode)
+    hover = primary_hover(color, mode)
+    # APPEND, never replace. fit_button_width writes a min-width rule
+    # into the button's own style sheet — the only thing the application
+    # sheet's own min-width respects — and replacing the sheet here threw
+    # it away, so the button collapsed to 72 px and clipped its label
+    # again (Knut, #131 2026-07-28, the third report of this).
+    existing, after = btn.styleSheet() or "", ""
+    a, b = existing.find(_TINT_START), existing.find(_TINT_END)
+    if 0 <= a < b:
+        existing, after = existing[:a].rstrip("\n"), existing[b + len(_TINT_END):]
+    if not in_place:
+        existing, after = existing + after, ""
+    btn.setStyleSheet(
+        existing
+        + f"\n{_TINT_START}QPushButton {{ background: {color}; border: 1px solid {color};"
+        f" color: {label}; font-weight: 700; }}"
+        f"QPushButton:hover {{ background: {hover}; border-color: {hover}; }}{_TINT_END}"
+        + after
+    )
+    # …and re-assert the width afterwards, so the order of the two never
+    # matters again. Not in place: the width rule is still there, and writing
+    # it again cuts off what was added after it.
+    if not in_place:
+        fit_button_width(btn)
 
 
 def primary_label(mode: "str | None" = None) -> str:
@@ -6474,11 +6515,15 @@ def detail_qss(which: str, tail: str = ""):
 
 
 def restyle_for_mode(root, mode: str) -> None:
-    """Write every :func:`styled_for_mode` sheet of *root* and below again."""
+    """Write every :func:`styled_for_mode` sheet of *root* and below again,
+    and the fill of every :func:`tint_dialog_primary` button."""
     for wgt in (root, *root.findChildren(QWidget)):
         make = getattr(wgt, "_cq_make_qss", None)
         if make is not None:
             wgt.setStyleSheet(make(mode))
+        # not a button that has been given another sheet since (greyed out)
+        if getattr(wgt, "_cq_tint", None) and _TINT_START in wgt.styleSheet():
+            _tint_primary(wgt, mode, in_place=True)
 
 
 def make_browse_button(
@@ -6493,8 +6538,8 @@ def make_browse_button(
     e.g. ``icon="folder_build"``. Pass ``color`` (a hex accent) to tint the
     plain folder glyph to an arbitrary colour instead — used where the button
     should match a dialog's masthead accent (e.g. the magenta Tools dialogs).
-    A tinted button carries no ``themed_folder_icon`` property, so the app's
-    theme-reload leaves its custom colour untouched.
+    The colour is kept on the button, so a look switched while the window is
+    open paints it again (:func:`apply_themed_icons`).
     """
     btn = QPushButton(parent)
     btn.setObjectName("browse")
@@ -6502,6 +6547,7 @@ def make_browse_button(
     btn.setToolTip(tooltip)
     if color is not None:
         btn.setIcon(load_tinted_folder_icon(color, size=20))
+        btn.setProperty("themed_tinted_folder", color)
     else:
         btn.setIcon(load_folder_icon(icon))
         btn.setProperty("themed_folder_icon", icon)

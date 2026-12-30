@@ -911,7 +911,9 @@ instrument or table. Tests: `tests/test_4354_dual_scan_mode.py`, `tests/test_435
   (settings schema 35, `_migrate_dual_scan_mode_keep_4353`), so nothing changes silently for the
   testers who use it. Decided once (the schema step), never again at a later start.
 * **The note before START** (status line under the log, one line, the whole note on hover and
-  once in the log; texts §M-PROPOSED M-DUAL-GUIDED-SINGLE, M-DUAL-OLD-FILE, M-DUAL-M0-CHOSEN, -SINGLE-CONTINUES, -NOT-I1PRO2,
+  once in the log, where it is taken out again when it is true no more, for example after a
+  switch to a calibration chart, unless a measurement was started under it (4.3.138); texts
+  §M-PROPOSED M-DUAL-GUIDED-SINGLE, M-DUAL-OLD-FILE, M-DUAL-M0-CHOSEN, -SINGLE-CONTINUES, -NOT-I1PRO2,
   -NOT-THIS-CHART, -NO-ENGINE, -HIGHRES-NOTE, -NOCAL-NOTE, -FILTER-NOTE, -CANNOT-CONTINUE,
   -LAST-CANNOT, -BEFORE-START-TABLE beside the existing M-DUAL-BEFORE-START and
   M-DUAL-CONTINUE-M0). Every reason the code has for not running the dual scan has its sentence:
@@ -1323,8 +1325,8 @@ Tests: `tests/test_spot_session_wire.py`, `tests/test_item43_steps23.py`. Texts 
   the reason's sentence and `M-SPOT-DUAL-CALIBRATE` on the status line, Calibrate offered.
   A failed UV half: the reason's sentence, the patch is read again. A session-level end:
   `M-SPOT-CONDITIONS-ENDED`, M0 goes on, the list keeps what it has.
-* **The hint** "M1 and M2 need the dual scan (Beta)" (`M-SPOT-DUAL-HINT`) for the i1Pro family
-  with the conditions Beta on and the dual scan off (study 2.1).
+* **No hint any more (4.3.138):** the line "M1 and M2 need the dual scan" depended on the
+  i1Pro 3's setting, which is on for everybody now, so it is gone.
 * **i1Pro 3 stays gated** on "keep M0, M1 and M2" (the coordinator's decision after the safety
   review, 2026-11-24); without it stock spotread `-F` as in step 1. Still to be checked on a
   real i1Pro 3 (and 3 Plus): a USB capture or ArgyllCMS debug log of `spotread -s` against the
@@ -1814,6 +1816,8 @@ is refused. Tests: `tests/test_4435_dual_scan_one_setting.py`, `tests/test_4435_
 `workflow/dual_scan/session.py`, and is filled in with the version number at the bump
 (`tests/test_the_dual_scan_names_its_first_version.py` is red until it is). Nothing else names it.
 
+*Named "Save M0, M1 and M2: X-Rite i1Pro 2" and shown in the group of section 32 since the i1Pro 3 option left the Beta page.*
+
 #### 31.1 One setting
 
 Preferences > Measurement, **"X-Rite i1Pro 2: M1 and M2 by a dual scan"** (`i1pro2_dual_scan`):
@@ -1963,3 +1967,33 @@ A strip has ONE bar also in a dual scan (Basti chose this over two bars, 2026-12
 * Without a second pass in any strip, the title and the hint are those of every other measurement.
 * Which measurements have bars at all: `per_target_settings.md`, "the strip reading times are bars".
 * Tests: `tests/test_4435_bars_by_hand_only.py`.
+
+### 32. ⏳ Awaiting confirmation: "Save M0, M1 and M2", one group for the i1Pro 3 and the i1Pro 2 (2026-12-29, 4.3.138)
+
+**Confirmed by:** *nobody yet.* Built on the feature owner's decision of 29 December 2026 (one row per
+instrument; "Always" for the i1Pro 3 where nothing is stored; a stored "off" stays off). Tests:
+`tests/test_4438_conditions_unnoticed_by_others.py`, `tests/test_i1pro3_conditions_beta_option.py`.
+
+Preferences > Measurement has a group **"Save M0, M1 and M2"** between the single options and "Instrument
+button shortcuts": one row per instrument, each with its list, a sentence saying what the choice means, and its
+ⓘ; below them "Instrument for the dual scan:" and its line. A text names a setting by the group and the row:
+"Save M0, M1 and M2: X-Rite i1Pro 3" / "... i1Pro 2" (`option_label`, `switch_label`).
+
+| row | choices | nothing stored |
+|---|---|---|
+| X-Rite i1Pro 3 (`i1pro3_conditions_beta`, the key of the Beta) | "Always" (True), "Off" (False) | "Always" |
+| X-Rite i1Pro 2 (`i1pro2_dual_scan`) | as section 31.1 | "Only when M1 or M2 is chosen" |
+
+* **No migration.** A stored value counts as it stands. Preferences closed with OK stored "off" for whoever had not
+  switched the Beta on, so for them it stays off until they choose "Always".
+* **Calibration charts** are never kept in three conditions, whatever is chosen.
+* **Read single patches** follows the i1Pro 3's row, as it followed the Beta. Never tried with a real i1Pro 3; the
+  setting's ⓘ and the window's say so.
+* **Nobody else notices.** The helper is given `--condition-dir` by every measurement now, and only an i1Pro 3
+  answers it. With any other instrument: no line in the Measure log, no `conditions` folder left behind (also when the
+  reader ends before it named its instrument), no build refused because of a saved default of M1 or M2 (that
+  stays so for a measurement of an i1Pro 3), no "Build from" in a preset, the saved defaults or a build record, no
+  sentence about kept readings in the window before a verification unless the profile was built from a measurement
+  that has them, no hint in Read single patches.
+* The help cards and the folder guide name the files while either row can give them; they are no longer among the
+  Betas.

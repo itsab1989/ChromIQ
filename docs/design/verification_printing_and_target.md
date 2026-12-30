@@ -782,6 +782,25 @@ from two technical fields.
 **Test T12** (§9): a regular verification chart offers both options with neither
 disabled, and the notice changes with the selection.
 
+#### ⏳ Awaiting confirmation: no finished profile yet, said the same on every tab (4.3.138, 2026-12-30)
+
+**Confirmed by:** *nobody yet.*
+
+A verification checks the finished profile of its run. While the run has none,
+START and IMPORT refuse (M-VERIFY-NO-PROFILE, unchanged). The other tabs
+promised something else: Create Chart said that printing has to wait too, and
+Print Chart said that the raw sheet can be measured. So a drift check of the
+printer in a run without a profile, which the text above describes, is not
+offered today.
+
+| Where | What it says or does now |
+|---|---|
+| Create Chart (M-VERIFY-CREATE-NO-PROFILE) | the chart can be made and printed raw; measuring waits for the profile; to judge the profile the sheet is printed again through it |
+| Print Chart, notice S7 (row A4) and its two forms that name another run | the same; raw printing stays available |
+| Opening Measure | the window "Before you measure this verification chart" is held back, and is owed again once the profile exists, also when it is built while the tab is open |
+| START MEASUREMENT | this refusal comes before every other question; the button stays enabled, because its window says the way out |
+| IMPORT, and charts outside a run | unchanged |
+
 ⏳ **Awaiting confirmation (K51, #182 5846167083, "yes for both"; built for
 beta 44, B8-1330):** Knut's answer is confirmed, what was built is not. On
 the report a raw print of a regular chart stays a drift check, with one

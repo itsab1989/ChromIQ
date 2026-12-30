@@ -907,7 +907,7 @@
     </p>
     <div class="callout warn">
       <span class="lbl">Windows — USB driver</span>
-      ArgyllCMS requires a WinUSB driver for spectrophotometers. If your instrument isn't detected, open <strong>Preferences → ArgyllCMS</strong> and click <strong class="btn ghost">Install USB Driver…</strong>. ChromIQ detects connected colorimeters via the Windows registry and installs the WinUSB driver silently (elevated via UAC). If automatic installation fails, a <strong>Try Zadig</strong> fallback opens the bundled Zadig GUI for guided installation.
+      ArgyllCMS reads spectrophotometers through the libusb-win32 driver. If your instrument isn't detected, open <strong>Preferences → General → ArgyllCMS Binaries → Instrument drivers…</strong> and click <strong class="btn ghost">Install Driver</strong>. ChromIQ lists the connected instruments that need this driver and installs it; Windows asks for your permission first. If the installation fails, <strong>Try Zadig</strong> opens the bundled Zadig program instead: choose libusb-win32 there, not WinUSB. On Windows on ARM, Windows normally refuses this driver: see <a class="inline" href="https://github.com/itsab1989/ChromIQ/blob/master/docs/FAQ.md#windows-on-arm-the-usb-driver-is-not-installed">what helps</a>.
     </div>
     <div class="callout">
       <span class="lbl">Windows — printing</span>
@@ -1444,7 +1444,7 @@
       <div class="faq-item">
         <div class="faq-q"><span class="q">Q.11</span><h4>Windows: my spectrophotometer isn't detected — "no instrument found".</h4></div>
         <div class="faq-a"><span class="a">A.</span><div>
-          <p>ArgyllCMS requires a WinUSB (or libusb0) driver to communicate with spectrophotometers on Windows — the native HID or vendor driver is not sufficient. Open <strong>Preferences → ArgyllCMS</strong> and click <strong>Install USB Driver…</strong>. ChromIQ scans the Windows registry for connected colorimeters and installs the WinUSB driver silently via UAC elevation. If that fails, click <strong>Try Zadig</strong> to open the bundled Zadig GUI for guided installation.</p>
+          <p>On Windows, ArgyllCMS reads spectrophotometers through the libusb-win32 driver. It cannot read them through WinUSB or the maker's own driver. Open <strong>Preferences → General → ArgyllCMS Binaries → Instrument drivers…</strong> and click <strong>Install Driver</strong>. ChromIQ lists the connected instruments that need this driver and installs it; Windows asks for your permission first. If that fails, click <strong>Try Zadig</strong> to open the bundled Zadig program, and choose libusb-win32 there. On Windows on ARM, Windows normally refuses this driver: see <a class="inline" href="https://github.com/itsab1989/ChromIQ/blob/master/docs/FAQ.md#windows-on-arm-the-usb-driver-is-not-installed">what helps</a>.</p>
           <p>Supported device IDs include all X-Rite i1Pro family (VID 0765), ColorMunki, i1Studio, ColorChecker Studio, Datacolor Spyder, and Colorvision devices. Once the driver is installed, retry measurement.</p>
         </div></div>
       </div>

@@ -4177,14 +4177,16 @@ M_DUPLICATE_BLOCKED = (
 M_VERIFY_CREATE_NO_PROFILE = _m(
     "M-VERIFY-CREATE-NO-PROFILE",
     "There's no finished profile in this run yet",
-    "You can go ahead and create the chart — the files will be ready and "
-    "waiting for you. Printing and measuring it will have to wait for the "
-    "profile, though: a verification chart is printed through your finished "
-    "profile, and that's the whole point of it. Measuring one without a "
-    "profile is turned off for the same reason.\n\n"
+    # 4.3.138: it said that printing has to wait too, which was not true, and
+    # Print Chart said that the raw sheet can be measured, which START refuses.
+    # Short, because it stands above Generate Chart and was cut there.
+    "You can create the chart and print it raw now. Measuring it waits until "
+    "this run has a finished profile, because a verification checks exactly "
+    "that profile. To judge that profile, print the sheet again through it."
+    "\n\n"
     "To get there: set Run type to Profiling, then create, print and measure "
     "the profiling chart as usual and build the profile on the Build Profile "
-    "tab. Come back here afterwards and everything will be ready for you.",
+    "tab.",
     approved=False)
 
 M_GAMUT_NO_PROFILE = _m(
@@ -8607,17 +8609,6 @@ M_SPOT_CONDITION_FALLBACK = _m(
     "no M1 or M2 here. So ChromIQ started the session again in the "
     "instrument's normal light. Nothing had been read yet, so nothing was "
     "lost.",
-    approved=False)
-
-#: A one-line hint in Read single patches for an i1Pro 2 while the i1Pro 3 Beta
-#: "keep M0, M1 and M2" is on and the dual scan is set to "Off": the line is the
-#: headline, the body is its tooltip.
-M_SPOT_DUAL_HINT = _m(
-    "M-SPOT-DUAL-HINT",
-    "M1 and M2 need the dual scan",
-    "An i1Pro 2 measures M1 and M2 only with the dual scan, and that is switched "
-    "off. Set “{option}” in {where} to “{value}”, and you can choose M1 or M2 here. "
-    "Until then this window reads M0, with the instrument's own lamp.",
     approved=False)
 
 #: A calibration asked for in ChromIQ's own spot session failed. Nothing is
@@ -20936,7 +20927,7 @@ AIM_AT_MESSAGES = (
 # {profile_mode}, {chosen_mode}: a mode by the name the "Spectral filter type (-F)" list gives
 # it ("M1: D50 daylight (with UV)"); {profile_short}, {chosen_short}: "M1"; {setting}: the
 # control's own name; {option}, {where}: the dual scan's setting, {value} / {off} two of its
-# entries; {keep}: the i1Pro 3 Beta switch, as Preferences names them.
+# entries; {keep}: the i1Pro 3's setting, as Preferences names them.
 
 #: the Measure tab's line, verification targets only (Guided, Manual and Import alike)
 M_VERIFY_MODE_LINE = _m(
@@ -21004,7 +20995,7 @@ M_VERIFY_MODE_INFO = _m(
     "M1 or M2 is read with two passes as well. If “{option}” in {where} is set to “{off}”, an "
     "i1Pro 2 cannot measure a verification in M1 or M2, and the line says so.\n\n"
     "A dual scan always keeps M0, M1 and M2, and an X-Rite i1Pro 3 keeps all three from one pass "
-    "while “{keep}” is switched on. The report then compares in the profile's mode whatever you "
+    "while “{keep}” is set to “{always}”. The report then compares in the profile's mode whatever you "
     "choose here, so ChromIQ does not ask in that case.\n\n"
     "When the profile does not record its mode (it was built before ChromIQ kept this, it was "
     "replaced or copied in afterwards, or it was built from imported readings that do not say), "
@@ -21095,7 +21086,7 @@ M_VERIFY_MODE_START_TABLE = _m(
 M_VERIFY_MODE_MAYBE_KEPT = _m(
     "M-VERIFY-MODE-MAYBE-KEPT",
     "This verification would be measured in a different mode from the profile's readings",
-    "Good to know: an X-Rite i1Pro 3 with “{keep}” switched on, or an i1Pro 2 "
+    "Good to know: an X-Rite i1Pro 3 with “{keep}” set to “{always}”, or an i1Pro 2 "
     "measuring with the dual scan, also keeps the readings in “{profile_mode}” from "
     "the same measurement, and the report then compares those. ChromIQ cannot tell "
     "yet which instrument you will use. With any other instrument, only "
@@ -21439,7 +21430,7 @@ CATALOGUE = {m.id: m for m in (
     M_SPOT_CAL_CONDITION_M1, M_SPOT_SAVE_CONDITION_FILES,
     M_SPOT_ALL_CONDITIONS, M_SPOT_DUAL_CALIBRATE, M_SPOT_CONDITIONS_ENDED,
     M_SPOT_DUAL_SKIP_CAL, M_SPOT_DUAL_CAL_TILE, M_SPOT_CONDITION_FALLBACK,
-    M_SPOT_CAL_FAILED, M_SPOT_DUAL_HINT,
+    M_SPOT_CAL_FAILED,
     M_SPOT_AMBIENT_READY, M_SPOT_AMBIENT_UNSUPPORTED, M_SPOT_AMBIENT_DIAL,
     M_SPOT_AMBIENT_ADAPTER, M_SPOT_AMBIENT_FILTER, M_SPOT_AMBIENT_SETUP,
     M_SPOT_AMBIENT_HEAD, M_SPOT_AMBIENT_CAL_DONE_DIAL,

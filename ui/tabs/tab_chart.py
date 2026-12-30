@@ -14211,6 +14211,44 @@ class TabChart(QWidget):
         except Exception as exc:  # noqa: BLE001 — never block the UI on this
             log.warning("Could not capture parent run for preconditioning: %s", exc)
             self._precond_parent_run_id = None
+        self._let_go_of_the_set_for_a_refinement(profile_path)
+
+    def _let_go_of_the_set_for_a_refinement(self, profile_path) -> None:
+        """The button's new run gets NEW patches, made with the profile.
+
+        A patch set that is still bound (a loaded one, or a built-in preset)
+        decided the build before the refinement was looked at: the new run got
+        the old patches again, without a word, and nothing linked it to the
+        run it refines (4.3.138). Whoever presses "Use as pre-conditioning
+        profile" has already said what they want, so nothing is asked. The
+        set is only let go of here: the run that holds it is not touched, and
+        selecting that run brings it back. A set loaded AFTER the button is
+        the later word and is laid out. A box ticked by hand is not this."""
+        self._refinement_let_go_of_a_set = False
+        ctl = getattr(self, "_target_ctl", None)
+        if ctl is not None and ctl.target.is_verification():
+            return
+        try:
+            if self._calibration_selected() or not Path(profile_path).is_file():
+                return
+            if (self._refinement_armed() and self._refinement_seed_problem(
+                    self._file_mgr.project()) is not None):
+                return
+        except Exception as exc:      # noqa: BLE001 - no project: nothing to refuse
+            log.debug("refinement not checked: %s", exc)
+        self._cancel_patch_set_question()
+        if not (self._ti1_preset_active() or self._prebuilt_active
+                or self._applied_active):
+            return
+        self._drop_preset_bindings("a refinement from the result window")
+        self._refinement_let_go_of_a_set = True
+        self._update_patch_count()
+        self._say_new_patches_for_the_refinement()
+
+    def _say_new_patches_for_the_refinement(self) -> None:
+        self._log.appendPlainText(tr(
+            "New patches are made for the refinement. The patch set chosen "
+            "before is not used for it."))
 
     def _refinement_armed(self) -> bool:
         return bool(self._preconditioning_from_dialog
@@ -20528,6 +20566,83 @@ class TabChart(QWidget):
         except Exception as exc:  # noqa: BLE001 — carry-back is best-effort
             log.warning("Could not carry engine recipe back from editor: %s", exc)
 
+    def _copy_chart_into_run(self, run, src_ti1: Path, src_ti2: Path,
+                             src_tiffs: "list[Path]") -> "list[Path]":
+        """Copy a finished chart's files over *run*'s own, all or nothing, and
+        return its pages: a built-in chart, or one from the layout editor.
+
+        THE OLD CHART IS SET ASIDE, NOT DELETED, as every other build does it
+        (`ChartCreator`). It used to be deleted first here, so a copy that then
+        failed (a full disk, a file that cannot be read) left the run without a
+        chart, and with half of the new one (4.3.138). Whatever goes wrong, the
+        old chart is back in its place and on screen, and nothing of the new
+        one stays, before the error goes on to the caller. The run's profiling
+        chart, kept aside for a verification build, is put back too."""
+        import shutil
+        wanted = [(src_ti1, run.chart_ti1)]
+        if src_ti2.is_file():
+            wanted.append((src_ti2, run.chart_ti2))
+        # Engine charts carry a channels.json (engine marker + recipe + strip
+        # geometry); copy it so the run reads as an engine chart (#93).
+        src_ch = src_ti1.with_suffix(".channels.json")
+        if src_ch.is_file():
+            wanted.append((src_ch, run.chart_channels_json))
+        pages = [(src, run.dir / f"{run.stem}_{i:02d}.tif")
+                 for i, src in enumerate(src_tiffs, start=1)]
+        stash, cleared, built = None, False, False
+        before = set(run.old_dir.rglob("*"))
+        self._copy_moved_results_to = None
+        try:
+            # raises before anything has moved when a file cannot be set aside
+            stash = run.reset_chart_artefacts(
+                keep_results=self._is_verification_target(), stash=True)
+            cleared = True
+            run.ensure_dir()
+            self._log.clear()
+            self._preview.clear()
+            for src, dest in wanted + pages:
+                shutil.copy(src, dest)
+            built = True
+            return [dest for _src, dest in pages]
+        finally:
+            kept = None
+            if stash is not None:
+                kept = run.settle_chart_stash(stash, built=built)
+            elif cleared and not built:
+                # no chart was here before: the half copied one goes
+                for _src, dest in wanted + pages:
+                    try:
+                        dest.unlink(missing_ok=True)
+                    except OSError as exc:
+                        log.warning("Could not clear %s: %s", dest.name, exc)
+            if not built:
+                # the results of the old chart stay where they were archived:
+                # `_say_chart_not_copied` names the folder
+                new = [p for p in run.old_dir.rglob("*") if p not in before]
+                if new:
+                    self._copy_moved_results_to = run.old_dir / new[
+                        0].relative_to(run.old_dir).parts[0]
+                self._layout_owned_by_build = False
+                if kept is not None and not getattr(
+                        self, "_verify_profiling_backup", None):
+                    self._say_files_not_put_back(kept)
+                self._restore_profiling_chart()
+                self._show_restored_chart_after_a_stop()
+
+    def _say_chart_not_copied(self, folder: Path, exc: OSError) -> None:
+        text = tr("Copying the chart into\n\n{folder}\n\nfailed:\n{error}\n\n"
+                  "If there was a chart here before, it is back in its place."
+                  ).format(folder=folder, error=exc.strerror or exc)
+        moved = getattr(self, "_copy_moved_results_to", None)
+        if moved is not None:
+            text += "\n\n" + tr(
+                "What was measured and built with that chart is safe. It was "
+                "moved here before the copying began:\n\n{folder}\n\nTo use it "
+                "again, move these files back into the run's folder."
+            ).format(folder=moved)
+        InfoDialog(tr("The chart could not be copied"), text, self,
+                   min_width=520).exec()
+
     @writes_chart_pages
     def _import_applied_chart(self, add_new_run: bool = False, *,
                               gate_already_asked: bool = False) -> None:
@@ -20599,33 +20714,12 @@ class TabChart(QWidget):
         # snapshotted like on every other route.
         if not self._arm_verification_snapshot():
             return
-        run.reset_chart_artefacts(keep_results=self._is_verification_target())
-        work_dir = run.ensure_dir()
-
-        self._log.clear()
-        self._preview.clear()
+        work_dir = run.dir
         try:
-            shutil.copy(src_ti1, run.chart_ti1)
-            if src_ti2.is_file():
-                shutil.copy(src_ti2, run.chart_ti2)
-            # Engine charts carry a channels.json (engine marker + recipe + strip
-            # geometry); copy it so the run reads as an engine chart (#93).
-            _src_ch = src_ti1.with_suffix(".channels.json")
-            if _src_ch.is_file():
-                shutil.copy(_src_ch, run.chart_channels_json)
-            tiffs: list[Path] = []
-            for i, src_tif in enumerate(src_tiffs, start=1):
-                dest = work_dir / f"{run.stem}_{i:02d}.tif"
-                shutil.copy(src_tif, dest)
-                tiffs.append(dest)
+            tiffs = self._copy_chart_into_run(run, src_ti1, src_ti2, src_tiffs)
         except OSError as exc:
             log.error("Applied-chart copy failed: %s", exc)
-            self._restore_profiling_chart()
-            InfoDialog(
-                "Could not create target",
-                f"Copying the chart into\n\n{work_dir}\n\nfailed:\n{exc}",
-                self, min_width=520,
-            ).exec()
+            self._say_chart_not_copied(work_dir, exc)
             return
 
         self._last_target_name = name
@@ -20930,35 +21024,12 @@ class TabChart(QWidget):
         # UNDER VERIFICATION the run's measurement and profile are not this
         # build's to archive (re-challenge R1, beta 39, #3): measured, every
         # prebuilt build copied the run's .icc/.ti3 into runs/runN/old/<stamp>/.
-        run.reset_chart_artefacts(keep_results=self._is_verification_target())
-        work_dir = run.ensure_dir()
-
-        self._log.clear()
-        self._preview.clear()
+        work_dir = run.dir
         try:
-            shutil.copy(src_ti1, run.chart_ti1)
-            if src_ti2.is_file():
-                shutil.copy(src_ti2, run.chart_ti2)
-            # Engine charts carry a channels.json (engine marker + recipe + strip
-            # geometry); copy it so the run reads as an engine chart (#93).
-            _src_ch = src_ti1.with_suffix(".channels.json")
-            if _src_ch.is_file():
-                shutil.copy(_src_ch, run.chart_channels_json)
-            tiffs: list[Path] = []
-            for i, src_tif in enumerate(src_tiffs, start=1):
-                dest = work_dir / f"{run.stem}_{i:02d}.tif"
-                shutil.copy(src_tif, dest)
-                tiffs.append(dest)
+            tiffs = self._copy_chart_into_run(run, src_ti1, src_ti2, src_tiffs)
         except OSError as exc:
             log.error("Prebuilt copy failed: %s", exc)
-            # The run root was already cleared for the copy — give the run its
-            # profiling chart back before bailing out (#130, Knut K3).
-            self._restore_profiling_chart()
-            InfoDialog(
-                "Could not create target",
-                f"Copying the bundled chart into\n\n{work_dir}\n\nfailed:\n{exc}",
-                self, min_width=520,
-            ).exec()
+            self._say_chart_not_copied(work_dir, exc)
             return True     # past the point of no return — see the docstring
 
         self._last_target_name = name
@@ -23601,6 +23672,10 @@ class TabChart(QWidget):
                 return
 
             self._log.clear()
+            if self._refinement_armed() and getattr(
+                    self, "_refinement_let_go_of_a_set", False):
+                self._say_new_patches_for_the_refinement()
+            self._refinement_let_go_of_a_set = False
             self._preview.clear()
             self._generate_btn.setEnabled(False)
 
@@ -24163,6 +24238,12 @@ class TabChart(QWidget):
             return
         params = self._collect_params()
         params.patch_set_given = True       # a loaded patch set (B8-1363)
+        # WHAT EVERY OTHER BUILD SETS AND THIS ONE FORGOT (4.3.138). The first sheet of a
+        # loaded patch set said "profile name: chart" (the field's default) and named a
+        # targen command that never ran; Generate Chart then printed both right.
+        params.target_name = self._last_target_name = self._file_mgr.get_target_name()
+        params.chart_layout_name = params.target_name
+        self._last_params = params          # for _stamp_chart_meta, as in _on_generate
         # VALUES OUTSIDE 0..100 (4.3.26, jctay): the build below holds them
         # inside 0..100 in the run's copy; say which, beside the preview.
         from workflow.device_range import changes_in
@@ -29094,6 +29175,13 @@ class TabChart(QWidget):
                 "chart options above and click “Generate Chart”. Then print that "
                 "chart on the Print Chart tab with “Colour” set to “Through the "
                 "profile”, and measure it on the Measure tab.")
+        if ctl is not None and ctl.target.is_calibration():
+            return tr(          # the project's, not a profile run's (4.3.138)
+                "No calibration chart for this project yet.\n\n"
+                "To make one, keep “Run type” set to “Calibration”, choose your "
+                "chart options above and click “Generate Chart”. Then print it on "
+                "the Print Chart tab with your printer's colour management "
+                "switched off, and measure it on the Measure tab.")
         return tr(
             "No chart for this profile run yet.\n\n"
             "Choose your chart options above and click “Generate Chart” to make "

@@ -56,7 +56,7 @@ from ui.widgets import (
     NoScrollSpinBox,
     confirm,
     icc_profile_paths,
-    load_folder_icon,
+    set_folder_icon,
     make_browse_button,
     open_file_dialog,
     open_files_dialog,
@@ -489,7 +489,7 @@ class DeviceLinkDialog(_ToolDialogBase):
         img_btns.setContentsMargins(0, 2, 0, 6)   # gap to the detail row below
         self._img_add = QPushButton(tr("Add images…"), self)
         self._img_add.setStyleSheet(_COMPACT_BTN)
-        self._img_add.setIcon(load_folder_icon("folder_build"))
+        set_folder_icon(self._img_add, "folder_build")
         self._img_add.setIconSize(QSize(14, 14))
         self._img_add.setEnabled(False)
         self._img_add.clicked.connect(self._pick_images)
@@ -649,8 +649,7 @@ class DeviceLinkDialog(_ToolDialogBase):
                 b.setText("")
                 b.setObjectName("browse")
                 b.setFixedWidth(36)
-                b.setIcon(load_folder_icon("folder_build"))
-                b.setProperty("themed_folder_icon", "folder_build")
+                set_folder_icon(b, "folder_build")
                 b.setIconSize(QSize(20, 20))
         form.addWidget(self._output)
 

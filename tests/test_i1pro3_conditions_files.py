@@ -75,7 +75,7 @@ def test_build_from_offers_what_is_in_step(tmp_path):
     only = C.choices_for(main)
     assert [c.cond for c in only] == ["M0", "M1", "M2"]
     assert only[0].main and only[0].path == main
-    assert not only[1].usable and "switched on" in only[1].reason
+    assert not only[1].usable and "“Always”" in only[1].reason
     m1 = _sibling(main, "M1")
     ch = C.choices_for(main)
     assert ch[1].usable and ch[1].path == m1 and not ch[2].usable

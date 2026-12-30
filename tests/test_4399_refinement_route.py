@@ -174,6 +174,7 @@ def test_f4_the_parent_is_the_run_whose_profile_was_checked(tmp_path):
     s._guided_precond_path = SimpleNamespace(setText=lambda t: None)
     s._guided_precond_check = SimpleNamespace(setChecked=lambda v: None)
     s._manual_targen_c_pw = None
+    s._let_go_of_the_set_for_a_refinement = lambda _p: None      # 4.3.138
     s.apply_preconditioning(proj.run("run1").profile_icc)
     assert s._precond_parent_run_id == "run1", (
         "Use as Pre-conditioning on run 1's profile seeds from the project's "

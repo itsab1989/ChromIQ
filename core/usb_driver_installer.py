@@ -961,7 +961,8 @@ WDI_DRIVER_TYPE = 1
 #     anywhere" rests on.
 #
 # MEASURED ON THE ARM64 BENCH, 2026-09-06, `--type 1`, one instrument
-# (0765:6008), read-only. Attribution is from three clocks:
+# (0765:6008), read-only. WINDOWS' TEST MODE WAS ON THERE, which decides it on
+# Windows on ARM: see `windows_test_mode` below. Attribution is from three clocks:
 #
 #     06:38:32  an unrelated `--type 0` (WinUSB) install
 #     06:43:28  chromiq.log: "Installing libusb-win32: wdi_simple.exe --vid …"
@@ -1064,6 +1065,109 @@ def wdi_simple_args(device: UsbDevice) -> str:
     )
 
 
+# ---------------------------------------------------------------------------
+# WINDOWS ON ARM REFUSES THIS DRIVER UNLESS ITS TEST MODE IS ON
+# ---------------------------------------------------------------------------
+#
+# Measured 2026-12-29, Windows 11 ARM64 (build 26300) in a virtual machine,
+# Secure Boot off, Memory Integrity off, no instrument, with the published
+# 4.3.137's wdi_simple.exe and the arguments of `wdi_simple_args`:
+#
+#     test mode on    exit 0, the driver package is in the driver store
+#     test mode off   exit -12, setupapi: "Driver package signer is not trusted
+#                     by system, and Code Integrity is enforced" (0xE0000243)
+#
+# Another developer reported the same refusal on the public ArgyllCMS list for
+# ArgyllCMS's own package on a real ARM laptop. Every earlier ARM64 measurement
+# in this file was made with test mode ON, so none of them shows what a normal
+# ARM computer does. Intel and AMD computers install it normally.
+
+#: The FAQ section for this case. Its heading is pinned by
+#: tests/test_4438_windows_on_arm_driver.py, because the address is made from it.
+WINDOWS_ON_ARM_HELP_URL = (
+    "https://github.com/itsab1989/ChromIQ/blob/master/docs/FAQ.md"
+    "#windows-on-arm-the-usb-driver-is-not-installed")
+
+_SYSTEM_CODE_INTEGRITY_INFORMATION = 103
+_CODE_INTEGRITY_TESTSIGN = 0x2
+
+
+def _code_integrity_options() -> int:
+    """Windows' code integrity flags. Read only, needs no administrator."""
+    class _Info(ctypes.Structure):
+        _fields_ = [("Length", ctypes.c_uint32), ("Options", ctypes.c_uint32)]
+
+    info = _Info(ctypes.sizeof(_Info), 0)
+    ntdll = ctypes.WinDLL("ntdll")
+    ntdll.NtQuerySystemInformation.restype = ctypes.c_int32
+    status = ntdll.NtQuerySystemInformation(
+        ctypes.c_int(_SYSTEM_CODE_INTEGRITY_INFORMATION), ctypes.byref(info),
+        ctypes.c_uint32(ctypes.sizeof(info)), None)
+    if status != 0:
+        raise OSError(f"NtQuerySystemInformation: 0x{status & 0xFFFFFFFF:08X}")
+    return int(info.Options)
+
+
+def windows_test_mode() -> "bool | None":
+    """Whether Windows' test mode is on now; None when it cannot be read."""
+    if sys.platform != "win32":
+        return None
+    try:
+        return bool(_code_integrity_options() & _CODE_INTEGRITY_TESTSIGN)
+    except Exception:      # noqa: BLE001 - cannot tell is an answer of its own
+        log.warning("Windows' test mode could not be read", exc_info=True)
+        return None
+
+
+def driver_refusal_expected() -> str:
+    """What to expect of the USB driver on THIS COMPUTER, before anything is installed:
+    ``"off"`` a Windows on ARM computer with test mode off (Windows refuses the driver),
+    ``"unknown"`` one whose test mode cannot be read, ``""`` everywhere else. The computer
+    decides, not the build: an x64 ChromIQ on an ARM computer meets the same refusal."""
+    try:
+        from core.usb_library import machine_is_arm64
+        if not machine_is_arm64():
+            return ""
+    except Exception:      # noqa: BLE001 - cannot tell: the window as it always was
+        return ""
+    mode = windows_test_mode()
+    return "" if mode else "unknown" if mode is None else "off"
+
+
+#: wdi-simple's exit codes (libwdi's `enum wdi_error`) that name ANOTHER cause than Windows
+#: refusing the package: -1 to -18 without -12, which is what the refusal gives (measured).
+_NOT_A_REFUSAL = frozenset(range(-18, 0)) - {-12}
+#: ...and the one that is the person's own No in a Windows security window.
+_CANCELLED_IN_WINDOWS = -14
+
+
+def _signed(code: int) -> int:
+    """An exit code as wdi-simple wrote it: Windows hands -12 back as 4294967284."""
+    return code - 0x1_0000_0000 if code & 0x8000_0000 else code
+
+
+def _judge_the_ending(attempt: "InstallAttempt", exit_code: "int | None") -> "InstallAttempt":
+    """Name a refusal by Windows on ARM as one, and write the one log line that explains it."""
+    expected = driver_refusal_expected()
+    code = None if exit_code is None else _signed(exit_code)
+    if attempt is InstallAttempt.FAILED and expected:
+        if code == _CANCELLED_IN_WINDOWS:
+            attempt = InstallAttempt.CANCELLED_IN_WINDOWS
+        elif code not in _NOT_A_REFUSAL:
+            attempt = InstallAttempt.REFUSED_BY_WINDOWS
+    try:
+        from core.ch34x_driver import machine_arch
+        arch = machine_arch() or "unknown"
+    except Exception:      # noqa: BLE001 - a log line never blocks the install
+        arch = "unknown"
+    mode = windows_test_mode()
+    log.info("USB driver install: %s (computer: %s, Windows test mode: %s, "
+             "installer exit code: %s)", attempt.value, arch,
+             "unknown" if mode is None else "on" if mode else "off",
+             "none" if code is None else code)
+    return attempt
+
+
 DEFAULT_INSTALL_TIMEOUT_MS = 300_000
 """How long ChromIQ WATCHES an elevated wdi-simple before it stops watching.
 
@@ -1142,6 +1246,12 @@ class InstallAttempt(Enum):
     ELEVATION_FAILED = "elevation_failed"
     #: The process ran and exited non-zero.
     FAILED = "failed"
+    #: The same on a Windows on ARM computer whose test mode is not on, with an exit
+    #: code that names no other cause: Windows does not accept the driver's signature.
+    REFUSED_BY_WINDOWS = "refused_by_windows"
+    #: On such a computer: the person said No in a Windows security window, after the
+    #: installer had started (elsewhere this stays FAILED, as it always was).
+    CANCELLED_IN_WINDOWS = "cancelled_in_windows"
     #: Still running when ChromIQ stopped watching. NOT stopped, NOT undone,
     #: and NOT a failure.
     STILL_RUNNING = "still_running"
@@ -1176,8 +1286,8 @@ class InstallAttempt(Enum):
 #:   while the last install is unfinished.
 #: * `CANCELLED_AT_PROMPT` — the user said No. Putting the prompt straight back
 #:   up is not a thing to do to somebody.
-#: * `ELEVATION_REFUSED` / `ELEVATION_FAILED` / `NOT_WINDOWS` / `NO_INSTALLER` —
-#:   nothing about the next device would go any differently.
+#: * `ELEVATION_REFUSED` / `ELEVATION_FAILED` / `NOT_WINDOWS` / `NO_INSTALLER` /
+#:   `REFUSED_BY_WINDOWS`: nothing about the next device would go any differently.
 #:
 #: `FAILED` and `REFUSED` are deliberately NOT here. A process that ran and
 #: exited non-zero has released the lock, and the serial-device guard's refusal
@@ -1192,11 +1302,14 @@ HALTS_A_MULTI_DEVICE_RUN = frozenset({
     InstallAttempt.ELEVATION_FAILED,
     InstallAttempt.NOT_WINDOWS,
     InstallAttempt.NO_INSTALLER,
+    InstallAttempt.REFUSED_BY_WINDOWS,
+    InstallAttempt.CANCELLED_IN_WINDOWS,
 })
 
 
 def _watch_the_installer(kernel32, handle, *, timeout_ms: int,
                          progress=None, label: str = "wdi-simple",
+                         on_exit=None,
                          ) -> InstallAttempt:
     """Wait for an elevated installer, without going deaf while it runs.
 
@@ -1259,6 +1372,8 @@ def _watch_the_installer(kernel32, handle, *, timeout_ms: int,
     finally:
         kernel32.CloseHandle(handle)
     log.info("%s exit code: %d", label, code.value)
+    if on_exit is not None:
+        on_exit(code.value)
     return (InstallAttempt.INSTALLED if code.value == 0
             else InstallAttempt.FAILED)
 
@@ -1397,20 +1512,23 @@ def install_winusb(device: UsbDevice, *,
         err = ctypes.get_last_error()
         if err == ERROR_CANCELLED:
             log.info("wdi-simple: the user said No at the permission prompt")
-            return InstallAttempt.CANCELLED_AT_PROMPT
+            return _judge_the_ending(InstallAttempt.CANCELLED_AT_PROMPT, None)
         if err == ERROR_ACCESS_DENIED:
             log.info("wdi-simple: Windows refused to ask for permission at "
                      "all — no prompt was shown")
-            return InstallAttempt.ELEVATION_REFUSED
+            return _judge_the_ending(InstallAttempt.ELEVATION_REFUSED, None)
         log.error("wdi-simple: ShellExecuteExW failed (%d)", err)
-        return InstallAttempt.ELEVATION_FAILED
+        return _judge_the_ending(InstallAttempt.ELEVATION_FAILED, None)
 
     # ctypes defaults `restype` to a SIGNED int, which would hand back -1 for
     # `WAIT_FAILED` instead of 0xFFFFFFFF. Neither is WAIT_OBJECT_0 so the
     # outcome is the same either way, but the log line should read 0xFFFFFFFF.
     kernel32.WaitForSingleObject.restype = wt.DWORD
-    return _watch_the_installer(kernel32, sei.hProcess,
-                                timeout_ms=timeout_ms, progress=progress)
+    codes: "list[int]" = []
+    attempt = _watch_the_installer(kernel32, sei.hProcess,
+                                   timeout_ms=timeout_ms, progress=progress,
+                                   on_exit=codes.append)
+    return _judge_the_ending(attempt, codes[0] if codes else None)
 
 
 def unbound_targets(targets: list[UsbDevice]) -> list[UsbDevice]:

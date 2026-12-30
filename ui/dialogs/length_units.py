@@ -83,6 +83,10 @@ def _decimals_needed(value: float, most: int) -> int:
 class LengthSpinBox(NoScrollDoubleSpinBox):
     """A length field whose value is millimetres, shown in mm or inches."""
 
+    #: Before ``__init__`` sets it: the base asks for its text as soon as it
+    #: is given ChromIQ's decimal mark.
+    _len_unit = LEN_MM
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._len_unit = LEN_MM

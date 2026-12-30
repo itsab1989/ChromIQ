@@ -45,6 +45,16 @@ screen, each fixed only in its own script. The harness now does it for all:
 * a :class:`onscreen_capture.PopupWatchdog` runs from the start (``d.dog``):
   an unscripted question is dismissed safely after 15 s, an unclaimed working
   window after 20 s. :meth:`top_dialog` claims the window it returns;
+* **the chart fits the instrument.** A measurement with a simulated instrument
+  (``CHROMIQ_REPLAY``) on a chart made for another one is not started: the run
+  ends with 5 and a sentence that names both. Wrong pairs give pictures and
+  results no user can ever get, and they were noticed three times only
+  afterwards. A drive that means it says ``Drive(..., allow_wrong_chart=True)``
+  or sets ``CHROMIQ_DRIVER_ALLOW_WRONG_CHART=1``. For the i1Pro family there
+  is a ready project, ``Drive(out, projects=["i1Pro-Demo"])``: run1 finished
+  with a verification chart, run2 with an unread chart, and a calibration
+  chart (``scripts/drive_projects/i1Pro-Demo.zip``). The usual demo projects
+  are ColorMunki charts;
 * an exception in one of the APP's slots is logged (as in main()) and makes
   the run 4 instead of 0: the app did something wrong while being driven;
 * nothing the app hands to another application (a PDF to Preview, a folder to
@@ -57,11 +67,13 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import sys
 import threading
 import time
 import traceback
+import zipfile
 from pathlib import Path
 
 os.environ.pop("QT_QPA_PLATFORM", None)          # a real, on-screen platform
@@ -81,6 +93,70 @@ DEMO_PACK = Path(os.environ.get(
         else Path("/private/tmp/chromiq-k3/ChromIQ-Report-Limit-Demos"))))
 
 
+#: Small ready projects for drives, one zip each (they are not in DEMO_PACK).
+READY_PROJECTS = ROOT / "scripts" / "drive_projects"
+
+
+def _bring_project(name: str, into: Path) -> None:
+    """Copy *name* from the demo pack, or unpack it from READY_PROJECTS."""
+    ready = READY_PROJECTS / f"{name}.zip"
+    if not (DEMO_PACK / name).is_dir() and ready.is_file():
+        with zipfile.ZipFile(ready) as z:
+            z.extractall(into)
+        return
+    shutil.copytree(DEMO_PACK / name, into / name)
+
+
+def simulated_instrument(env=os.environ) -> str:
+    """The family the replay instrument plays, as `chromiq_replay.c` reads the
+    environment: ``CHROMIQ_REPLAY_MODE`` first, then ``..._INSTRUMENT``, else
+    an i1Pro."""
+    mode = {"xy": "spectroscan", "chart": "i1isis"}.get(
+        env.get("CHROMIQ_REPLAY_MODE", ""))
+    named = env.get("CHROMIQ_REPLAY_INSTRUMENT", "")
+    return mode or (named if named in ("colormunki", "dtp20") else "i1pro")
+
+
+def chart_family(target_instrument: str) -> str:
+    """The family a chart's ``TARGET_INSTRUMENT`` belongs to; the i1iO table
+    carries an i1Pro, so its charts are i1Pro charts."""
+    from core.measure_pace import model_key
+    from workflow.i1io.support import is_i1io_instrument_name
+    low = "".join(target_instrument.lower().split())
+    if is_i1io_instrument_name(target_instrument):
+        return "i1pro"
+    if "i1isis" in low:
+        return "i1isis"
+    key = model_key(target_instrument) or low
+    return "i1pro" if key.startswith("i1pro") else \
+        "dtp20" if "dtp20" in key else key
+
+
+def wrong_chart(tool: str, args, cwd, env=os.environ) -> str:
+    """Why this start pairs a simulated instrument with a chart made for
+    another one; "" when it fits or nothing is simulated."""
+    args = [str(a) for a in args]
+    if "chartread" not in Path(tool).name or "--replay" not in args:
+        return ""
+    ti2 = Path(cwd) / f"{args[-1]}.ti2"
+    try:
+        found = re.search(r'^TARGET_INSTRUMENT\s+"([^"]*)"',
+                          ti2.read_text(encoding="latin-1"), re.M)
+    except OSError:
+        return ""
+    if found is None:
+        return ""
+    plays = simulated_instrument(env)
+    if chart_family(found[1]) == plays:
+        return ""
+    return (f"the chart {ti2.name} was made for \"{found[1]}\", but the "
+            f"simulated instrument is {plays}. Nothing was measured. Use a "
+            f"chart made for that instrument (for the i1Pro family: "
+            f"projects=[\"i1Pro-Demo\"]), set CHROMIQ_REPLAY_INSTRUMENT to "
+            f"the chart's instrument, or say Drive(..., "
+            f"allow_wrong_chart=True) if the wrong pair is the point")
+
+
 def _sandbox(out: Path) -> None:
     sb = out / "sandbox"
     (sb / "presets").mkdir(parents=True, exist_ok=True)
@@ -94,6 +170,7 @@ def _sandbox(out: Path) -> None:
 
 #: Return codes of :meth:`Drive.run`.
 RC_OK, RC_SCRIPT_RAISED, RC_TIME_LIMIT, RC_APP_RAISED = 0, 2, 3, 4
+RC_WRONG_CHART = 5
 #: Default hard limit for one drive, in seconds.
 DEFAULT_TIME_LIMIT_S = 600.0
 #: How long after the time limit the last-resort thread ends the process.
@@ -129,7 +206,10 @@ class Drive:
     def __init__(self, out, projects=(), language: str = "en",
                  appearance: str = "light", size=(1500, 1000), *,
                  time_limit_s: "float | None" = None,
-                 popup_policy: str = "dismiss", watchdog: bool = True):
+                 popup_policy: str = "dismiss", watchdog: bool = True,
+                 allow_wrong_chart: bool = False):
+        self.allow_wrong_chart = allow_wrong_chart or \
+            os.environ.get("CHROMIQ_DRIVER_ALLOW_WRONG_CHART") == "1"
         self.out = Path(out).resolve()
         self.time_limit_s = _time_limit(time_limit_s)
         self._ending = False
@@ -182,7 +262,7 @@ class Drive:
             shutil.rmtree(self.work)
         self.work.mkdir(parents=True)
         for name in projects:
-            shutil.copytree(DEMO_PACK / name, self.work / name)
+            _bring_project(name, self.work)
         self.settings.set("custom_output_path", str(self.work))
         self.settings.set("argyll_bin_path", "/Applications/Argyll/bin")
         self.settings.set("language", language)
@@ -212,6 +292,7 @@ class Drive:
         from ui.theme import apply_appearance
         apply_appearance(self.app, None, appearance)
         self.win = MainWindow(self.settings)
+        self._watch_the_chart(getattr(self.win, "_runner", None))
         apply_appearance(self.app, self.win, appearance)
         self.win.resize(*size)
         self.win.show()
@@ -227,6 +308,21 @@ class Drive:
     def _dog_line(self, line: str) -> None:
         print(line, flush=True)
         self.notes.append(line)
+
+    def _watch_the_chart(self, runner) -> None:
+        """Look at every start before it happens and hand it on unchanged;
+        only a wrong pair (`wrong_chart`) is not started and ends the drive."""
+        if runner is None:             # the suite's stand-in for a main window
+            return
+        start = runner.run
+
+        def run(tool, args, cwd, *a, **kw):
+            why = "" if self.allow_wrong_chart else wrong_chart(tool, args, cwd)
+            if why:
+                self.end(RC_WRONG_CHART, f"WRONG CHART: {why}")
+                return None
+            return start(tool, args, cwd, *a, **kw)
+        runner.run = run
 
     @staticmethod
     def _uncaught() -> list:
@@ -582,7 +678,8 @@ class Drive:
     def run(self, script) -> int:
         """Step the generator from the event loop until it ends, raises, or
         runs out of time; then close every window and return the verdict
-        (RC_OK 0, RC_SCRIPT_RAISED 2, RC_TIME_LIMIT 3, RC_APP_RAISED 4)."""
+        (RC_OK 0, RC_SCRIPT_RAISED 2, RC_TIME_LIMIT 3, RC_APP_RAISED 4,
+        RC_WRONG_CHART 5)."""
         from PyQt6.QtCore import QTimer
         gen = script(self)
         self.record["time_limit_s"] = self.time_limit_s
