@@ -29085,10 +29085,14 @@ class TabChart(QWidget):
         chart import uses, so both Replace paths behave identically.
 
         False when a file is locked: nothing has moved, and that was said."""
-        from core.file_manager import LockedChartFile
+        from core.file_manager import LockedChartFile, refuse_a_locked_file
         from workflow.chart_import import archive_run_for_replace
         try:
             run = self._file_mgr.project().current_run()
+            # The build then sets the run's own chart aside, for a verification
+            # too: a locked page of it was met with the verification chart
+            # already in old/. Asked before anything moves.
+            refuse_a_locked_file(run.chart_files_a_build_moves())
             archive_run_for_replace(
                 run, verification=self._is_verification_target())
         except LockedChartFile as exc:

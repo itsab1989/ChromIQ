@@ -1726,9 +1726,9 @@ def refuse_a_locked_file(paths: "Iterable[Path]") -> None:
     from core.i18n import tr
     from core.platform_paths import file_manager_name
     raise LockedChartFile(errno.EPERM, tr(
-        "The file “{file}” belongs to the chart that is here now, and it "
-        "is locked. ChromIQ cannot replace it, so the new chart was not "
-        "made and nothing was changed.\n\nTo unlock the file, select it in "
+        "The file “{file}” has to make room for the new chart, but it is "
+        "locked. ChromIQ cannot move it, so the new chart was not made and "
+        "nothing was changed.\n\nTo unlock the file, select it in "
         "{manager}, choose File > Get Info and untick “Locked”. Then try "
         "again.").format(file=locked.name, manager=file_manager_name()),
         str(locked))
@@ -3649,6 +3649,15 @@ class Run(I1ioTablePlace):
                 f"{s}.print.json", f"{s}.fd9.json", f"{s}.i1io.json",
                 f"{s}.isis.json", f"{s}.barbieri.json"]
 
+    def chart_files_a_build_moves(self) -> "list[Path]":
+        """The chart at the run's root, with its pages and exports: what
+        :meth:`reset_chart_artefacts` sets aside before a build."""
+        return [*(resolve_existing(self.dir / n)
+                  for n in self.chart_artefact_names()),
+                *self.chart_tiffs(),
+                *([self.exports_dir] if self.exports_dir.is_dir()
+                  and any(self.exports_dir.iterdir()) else [])]
+
     def settle_chart_stash(self, stash: "Path | None", *, built: bool
                            ) -> "KeptFiles | None":
         """Finish what :meth:`reset_chart_artefacts` started.
@@ -3735,12 +3744,8 @@ class Run(I1ioTablePlace):
         # SF-1) is not rebuilt with the option off. Before anything else
         # moves: when a file cannot be set aside this raises, and the run is
         # as it was.
-        stash_dir = stash_chart(self.dir, [
-            *(resolve_existing(self.dir / n)
-              for n in self.chart_artefact_names()),
-            *self.chart_tiffs(),
-            *([self.exports_dir] if self.exports_dir.is_dir()
-              and any(self.exports_dir.iterdir()) else [])]) if stash else None
+        stash_dir = stash_chart(
+            self.dir, self.chart_files_a_build_moves()) if stash else None
         s = self.stem
         # #130 (Knut, critical): a chart re-generation must NEVER delete the
         # run's finished MEASUREMENT / PROFILE — they can't be regenerated. If
