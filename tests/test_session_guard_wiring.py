@@ -81,6 +81,9 @@ def test_a_chart_outside_a_project_still_gets_a_guard():
 def test_resume_is_read_from_whichever_mode_is_showing():
     """The verdict differs for a resume, so getting this wrong turns a normal
     replace into a false "readings went backwards" alarm."""
-    src = inspect.getsource(TabMeasure._resume_is_active)
+    # (in the app, with the box up: tests/test_the_box_never_hides_an_answer.py)
+    assert "_resume_ticked()" in inspect.getsource(TabMeasure._resume_is_active)
+    src = inspect.getsource(TabMeasure._resume_ticked)
     assert "_resume_cb" in src and "_m_resume_cb" in src
-    assert "isVisible()" in src, "a hidden box's state is not the user's choice"
+    assert "is_offered(cb)" in src, "a tick that is not offered is not the user's choice"
+    assert "isVisible()" not in src, "the box covers the options while a measurement ends"

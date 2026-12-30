@@ -60,6 +60,7 @@ from core.resource_path import resource_path
 from core.strip_utils import letter_to_idx, parse_passes_per_page
 from ui.cr30_calibration import Cr30CalibrationMixin
 from ui import option_help
+from ui.option_offered import is_offered
 from ui.reading_box import ReadingBox
 from ui.fade_scroll import (OPTIONS_LEAST, OPTIONS_VIEW, OptionsScroll,
                             RoomWatch, YieldingGroup, banner_shown,
@@ -6252,7 +6253,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 return
             cb = (self._overlay_cb if self._current_mode() == "guided"
                   else self._m_overlay_cb)
-            if cb is not None and not cb.isHidden():
+            if is_offered(cb):
                 return          # a measurement is there; the box shows it
             if not self._selection_names_a_measurement():
                 return
@@ -6321,7 +6322,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._update_resume_availability()
             cb = (self._overlay_cb if self._current_mode() == "guided"
                   else self._m_overlay_cb)
-            if cb is None or cb.isHidden() or cb.isChecked():
+            if not is_offered(cb) or cb.isChecked():
                 return
             self._sync_overlay_checkboxes(True)
             self._on_overlay_toggled(True)
@@ -6720,7 +6721,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._on_overlay_toggled(want_overlay)
         # Refine/resume: tick the resume box in both modes, now that it is there.
         for cb in (self._resume_cb, self._m_resume_cb):
-            if cb is not None and cb.isVisibleTo(self):
+            if is_offered(cb):
                 cb.setChecked(want_resume)
         # AND THIS ANSWER OUTRANKS AN EARLIER REFINEMENT INSTRUCTION.
         #
@@ -7487,9 +7488,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if self._precond_ti3 is None:
             return None
         cb = self._use_precond_cb if self._current_mode() == "guided" else self._m_use_precond_cb
-        # isHidden() reflects the explicit show/hide state set in
-        # _update_precond_availability, independent of which tab is front-most.
-        if not cb.isHidden() and cb.isChecked():
+        if is_offered(cb) and cb.isChecked():
             return self._precond_ti3
         return None
 
@@ -7517,7 +7516,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._start_btn.setText(self._start_button_name())
             return
         cb = self._resume_cb if self._current_mode() == "guided" else self._m_resume_cb
-        if cb.isVisible() and cb.isChecked():
+        if is_offered(cb) and cb.isChecked():
             self._start_btn.setText(tr("Continue Measurement"))
         else:
             self._start_btn.setText(tr("Start Measurement"))
@@ -9442,7 +9441,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._update_resume_availability()
             cb = (self._resume_cb if self._current_mode() == "guided"
                   else self._m_resume_cb)
-            if cb.isVisible():
+            if is_offered(cb):              # (the box covers it still)
                 cb.setChecked(True)
             self._adopt_overlay_after_first_measurement()
             if choice is not None and not detail.get("chosen_unread"):
@@ -11086,7 +11085,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # decision and asks this method in turn)
             _m = self._current_mode()
             _cb = self._resume_cb if _m == "guided" else self._m_resume_cb
-            if (_cb is None or _cb.isHidden() or not _cb.isChecked()) \
+            if not (is_offered(_cb) and _cb.isChecked()) \
                     and not _only_strips(self, "ticked"):
                 # (Only these strips, i1iO table Beta: staged as for -r, DESIGN.md v2 §1.4)
                 return None
@@ -12682,11 +12681,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 .format(added=out.added, total=out.after))
 
     def _resume_is_active(self) -> bool:
-        for name in ("_resume_cb", "_m_resume_cb"):
-            cb = getattr(self, name, None)
-            if cb is not None and cb.isVisible() and cb.isChecked():
-                return True
-        return False
+        """The session that ends now continued a measurement. Asked while the
+        box still covers the options, so never of what can be seen."""
+        return self._resume_ticked()
 
     def _say_on_screen(self, title: str, body: str) -> None:
         """One informational window, with the title repeated in the body so it
@@ -17224,9 +17221,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._update_resume_availability()
         except Exception:      # noqa: BLE001 - the start then goes as it is
             log.debug("resume availability not refreshed", exc_info=True)
-        if not cb.isHidden() and not cb.isChecked():
+        if is_offered(cb):
             cb.setChecked(True)
-        resumes = (not cb.isHidden()) and cb.isChecked()
+        resumes = is_offered(cb) and cb.isChecked()
         log.info("dual scan: guided restart for strip %s: %s", strip,
                  "Continue Measurement" if resumes else "a new start (nothing "
                  "was saved to continue from)")
@@ -21517,7 +21514,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if partial:
                 rcb = (self._resume_cb if self._current_mode() == "guided"
                        else self._m_resume_cb)
-                if rcb is not None and rcb.isVisible():
+                if is_offered(rcb):
                     rcb.setChecked(True)
             # THE PROGRESS FIGURE FOLLOWS THE FILE TO ITS DATE (Knut, #182
             # 5973177088: "after measurement was completed the progress still
@@ -24553,7 +24550,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # chartread with -r against this partial file.
             self._update_resume_availability()
             cb = self._resume_cb if self._current_mode() == "guided" else self._m_resume_cb
-            if cb.isVisible():
+            if is_offered(cb):              # (the box covers it still)
                 cb.setChecked(True)
             # The overlay box has just appeared for the first time — tick it, so
             # the control agrees with the readings already on the preview
@@ -28578,7 +28575,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         """The module's "Refine / resume existing measurement (-r)" box offered and ticked."""
         mode = mode or self._current_mode()
         cb = self._resume_cb if mode == "guided" else self._m_resume_cb
-        return cb is not None and not cb.isHidden() and cb.isChecked()
+        return is_offered(cb) and cb.isChecked()
 
     def _will_resume(self, mode: "str | None" = None) -> bool:
         """THE decision whether this read continues the run's measurement (-r): the module's
@@ -30181,7 +30178,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 return
             cb = (self._overlay_cb if self._current_mode() == "guided"
                   else self._m_overlay_cb)
-            if cb is None or not cb.isVisible() or cb.isChecked():
+            if not is_offered(cb) or cb.isChecked():
                 return
             self._sync_overlay_checkboxes(True)
             self._show_overlay_from_existing_ti3()
