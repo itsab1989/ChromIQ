@@ -3025,15 +3025,17 @@ class MeasureManager(QObject):
         return False
 
     #: Patch by patch on ChromIQ's reader (4.3.140): "waits" while it sits on
-    #: a patch and a key would read it, "reading" after Space or Return asked
-    #: for that, "" at every other moment (a question, a calibration, strips).
+    #: a patch and a key would read it; "reading" from Space, Return or the
+    #: instrument's own trigger until the next patch, a question, an error or
+    #: the end; "" at every other moment (a question, a calibration, strips).
     _patch_wait: str = ""
-    #: Reported while the reader goes on waiting for the same patch.
-    _PATCH_STILL_WAITS = frozenset((
-        "lights", "lights_owed", "conditions", "gestures", "waits",
-        "press_armed", "press_disarmed", "press_ignored", "press_timeout",
-        "press_unknown", "press_wait_start", "press_wait_ready",
-        "press_wait_end"))
+    #: What ends both: the reader asks something, has failed or has finished.
+    _PATCH_WAIT_ENDS = frozenset((
+        "session_start", "strip_ready", "strip_interrupted", "strip_warning",
+        "strip_misaligned", "unread_confirm", "abort_confirm", "error",
+        "cal_required", "cal_message", "cal_result", "cal_done", "held",
+        "gesture", "mode_fallback", "xy_place_sheet", "xy_locate", "aborted",
+        "saved", "done"))
     #: Keys the reader has no use for while it waits for a patch.
     _PATCH_IGNORES = frozenset(("retry", "yes", "skip"))
 
@@ -3059,7 +3061,9 @@ class MeasureManager(QObject):
         import json as _json
         if self._dual_pass_holds(cmd):
             return
-        if self._patch_wait and cmd.get("cmd") not in self._PATCH_IGNORES:
+        # a move asked for during a reading waits for its end
+        if self._patch_wait == "waits" \
+                and cmd.get("cmd") not in self._PATCH_IGNORES:
             self._patch_wait = ("reading" if cmd.get("cmd") in ("read", "ok")
                                 else "")
         # ONE CHARACTER ENDS THE UNREAD PROMPT, WHATEVER IT IS.
@@ -5737,7 +5741,9 @@ class MeasureManager(QObject):
         self.engine_event_seen.emit(str(kind))
         if kind == "spot_ready":
             self._patch_wait = "waits"
-        elif kind not in self._PATCH_STILL_WAITS:
+        elif kind == "scan_started" and self._patch_wait:
+            self._patch_wait = "reading"      # the instrument has fired
+        elif kind in self._PATCH_WAIT_ENDS:
             self._patch_wait = ""
         if kind in ("session_start", "strip_ready", "strip_read", "error",
                     "spot_ready", "strip_interrupted", "done"):

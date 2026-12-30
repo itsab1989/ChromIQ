@@ -17166,7 +17166,7 @@ New in 4.3.138, with the black and white mode Beta on only. A note on the tab, n
 >
 > There is nothing to do on this tab: checking, refining and verifying are for colour profiles, and a black and white profile is not one.
 >
-> To print pictures, choose Tools > Prepare black and white pictures. Or click Install Profile on the Build Profile tab: your picture program then makes the correction itself while it prints. This works only if your printer's black and white mode can still be chosen then.
+> To print pictures, choose Tools > Prepare black and white pictures. Or, once the profile is built, click Install Profile on the Build Profile tab: your picture program then makes the correction itself while it prints. This works only if your printer's black and white mode can still be chosen then.
 >
 > How far the greys were off is shown in the window after the build. To see it again, click Build Profile on the Build Profile tab once more.
 

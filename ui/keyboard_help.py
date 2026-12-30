@@ -243,8 +243,9 @@ def _measurement_keys() -> list[tuple[str, str, str]]:
             "says what each of its buttons does."),
          BOTH),
         (tr("Space"),
-         tr("Patch by patch: read the patch you have been asked for. The "
-            "button on the instrument does the same."),
+         tr("Patch by patch with a hand-held i1Pro or ColorMunki: read the "
+            "patch you have been asked for. The button on the instrument does "
+            "the same."),
          BOTH),
         (tr("Space  ·  {enter}").format(enter=_enter()),
          tr("CR30 only, while it is waiting for a patch: take the reading "

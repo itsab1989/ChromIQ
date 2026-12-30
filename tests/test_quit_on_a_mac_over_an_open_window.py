@@ -306,7 +306,7 @@ def test_preferences_give_way_until_something_is_changed(main, qapp):
 
 
 @pytest.mark.parametrize("busy", ["measuring", "session", "averaging",
-                                  "a tool of ArgyllCMS", None])
+                                  "a tool of ArgyllCMS", "a chart", None])
 def test_when_chromiq_is_at_work(busy):
     from ui.main_window import MainWindow
     w = SimpleNamespace(
@@ -314,6 +314,23 @@ def test_when_chromiq_is_at_work(busy):
             a_measurement_is_running=lambda: busy == "measuring",
             _session_live=busy == "session",
             _averaging_active=busy == "averaging"),
+        _tab_chart=SimpleNamespace(
+            _chart_build_in_flight=lambda: busy == "a chart"),
         _runner=SimpleNamespace(is_running=busy == "a tool of ArgyllCMS"))
     assert bool(MainWindow.quit_must_wait(w)) is (busy is not None)
     assert MainWindow.quit_must_wait(SimpleNamespace()) is True, "unsure"
+
+
+def test_a_window_opened_during_the_work_allows_quit_later(main, qapp,
+                                                           monkeypatch):
+    """macOS is told when the window opens; whether ChromIQ is at work is asked
+    when somebody quits (an (i) opened during a chart build)."""
+    asked = []
+    monkeypatch.setattr(mq.sys, "platform", "darwin")
+    monkeypatch.setattr(mq, "at_work", lambda: asked.append(1) or True)
+    monkeypatch.setattr(QApplication, "platformName",
+                        staticmethod(lambda: "offscreen"))
+    d = QDialog(main)
+    d.QUIT_CLOSES_IT = mq.ALWAYS
+    mq.let_quit_through(d)
+    assert asked == []

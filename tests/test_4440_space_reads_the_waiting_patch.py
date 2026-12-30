@@ -71,6 +71,12 @@ def _space(tab, obj=None, repeat=False):
         Qt.KeyboardModifier.NoModifier, " ", repeat))
 
 
+def _return(tab, repeat=False):
+    return tab.eventFilter(tab, QKeyEvent(
+        QEvent.Type.KeyPress, Qt.Key.Key_Return,
+        Qt.KeyboardModifier.NoModifier, "\r", repeat))
+
+
 def test_space_reads_the_patch_that_waits(tab):
     _spot(tab._manager)
     assert _space(tab) is True
@@ -144,24 +150,105 @@ def test_with_a_question_open_the_key_is_the_windows(tab, qapp):
         dlg.close()
 
 
-def test_with_a_plain_window_in_front_nothing_is_read(tab, qapp):
+@pytest.mark.parametrize("key", [Qt.Key.Key_Space, Qt.Key.Key_Return])
+def test_another_window_in_front_gets_its_key(tab, qapp, key):
+    """A real key first reaches the filter with the window's HANDLE, so it is
+    sent there (the Help window, 30 December 2026)."""
+    from PyQt6.QtWidgets import QTextBrowser, QVBoxLayout
     _spot(tab._manager)
+    tab.show()
+    got = []
+
+    class _Page(QTextBrowser):
+        def keyPressEvent(self, e):
+            got.append(e.key())
+
     dlg = QDialog(tab)
+    page = _Page(dlg)
+    QVBoxLayout(dlg).addWidget(page)
     dlg.show()
+    page.setFocus()
     qapp.processEvents()
+    qapp.installEventFilter(tab)
     try:
-        _space(tab, dlg)
-        assert READ not in tab.out
+        for state in ("waits", "reading"):
+            tab._manager._patch_wait = state
+            QApplication.sendEvent(dlg.windowHandle(), QKeyEvent(
+                QEvent.Type.KeyPress, key, Qt.KeyboardModifier.NoModifier,
+                " " if key == Qt.Key.Key_Space else "\r"))
+        assert tab.out == [], "the reader got it"
+        assert got == [key, key], "the window did not get it"
     finally:
+        qapp.removeEventFilter(tab)
         dlg.close()
+        tab.hide()
 
 
-def test_with_the_focus_on_a_box_nothing_is_read(tab, monkeypatch):
+def test_a_focused_box_keeps_its_own_space(tab, monkeypatch):
     _spot(tab._manager)
     box = QCheckBox("x", tab)
     monkeypatch.setattr(QApplication, "focusWidget", staticmethod(lambda: box))
+    assert _space(tab) is False, "the box did not get it"
+    assert tab.out == []
+
+
+def test_going_on_after_stop_gives_the_focus_back_to_the_log(tab, qapp):
+    tab.show()
+    qapp.processEvents()
+    tab._stop_btn.setEnabled(True)
+    tab._stop_btn.setFocus()
+    assert tab.window().focusWidget() is tab._stop_btn
+    tab._measuring_goes_on()
+    assert tab.window().focusWidget() is tab._log
+    tab.hide()
+
+
+@pytest.mark.parametrize("by_key", [True, False])
+def test_a_reading_that_takes_time(tab, by_key):
+    """A real instrument says scan_started for a key as for its button, and
+    then reads for about a second. Nothing pressed meanwhile may be kept: it
+    would answer a failure question unseen."""
+    _spot(tab._manager)
+    if by_key:
+        _space(tab)
+    _ev(tab._manager, event="scan_started")
+    tab.out.clear()
+    for repeat in (False, True, True):
+        assert _space(tab, repeat=repeat) is True
+        assert _return(tab, repeat=repeat) is True
+    _ev(tab._manager, event="lights", state="read")
     _space(tab)
-    assert tab.out == [RETRY], "as before this change"
+    assert tab.out == []
+    tab._manager.send_command({"cmd": "forward"})      # a move is still kept
+    _space(tab)
+    assert tab.out == [{"cmd": "forward"}]
+    _ev(tab._manager, event="error", kind="misread", detail="x")
+    tab.out.clear()
+    _space(tab)
+    assert tab.out == [RETRY]
+    _spot(tab._manager)
+    tab.out.clear()
+    _space(tab)
+    assert tab.out == [READ]
+
+
+def test_return_held_down_reads_one_patch(tab):
+    _spot(tab._manager)
+    _return(tab)
+    for loc in ("A2", "A3"):
+        assert _return(tab, repeat=True) is True
+        _spot(tab._manager, loc)
+        assert _return(tab, repeat=True) is True
+    assert tab.out == [{"cmd": "ok"}]
+
+
+def test_return_on_strips_is_what_it_was(tab):
+    _ev(tab._manager, event="strip_ready", strip="A", read=False,
+        all_done=False)
+    tab.out.clear()
+    _return(tab)
+    _return(tab, repeat=True)
+    assert tab.out == [{"cmd": "ok"}, {"cmd": "ok"}]
 
 
 def test_strips_are_never_read_by_it(tab):

@@ -264,7 +264,7 @@ def let_quit_through(window) -> bool:
     if sys.platform != "darwin":
         return False
     try:
-        if not wants_quit(window) or at_work():
+        if not wants_quit(window):     # `Leaving.start` asks about the work
             return False
         from PyQt6.QtWidgets import QApplication
         if QApplication.platformName() != "cocoa":

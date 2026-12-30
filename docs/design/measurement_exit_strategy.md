@@ -1161,11 +1161,19 @@ chartread gets a real space and always read.
 |---|---|
 | ChromIQ's engine, a patch is waiting (`MeasureManager.patch_wait` = "waits") | `{"cmd":"read"}`, the same as Return |
 | the key is held down | reads one patch; the repeats are dropped |
-| pressed again before that reading is done | dropped, so it cannot answer the next question |
+| pressed while a patch is being read, also when the instrument's button started it | dropped, so it cannot answer the next question. The reading ends at the next patch, a question, an error or the end |
 | a failure question, a calibration, a strip | unchanged: `retry` |
-| a window is open, or the focus is on a button, a box or a field | reads nothing, as before |
+| another window is in front, Help for example | reads nothing; the key goes to that window |
+| the focus is on a button, a box, a list or a number field | the control gets the key: a focused Stop is pressed, a focused box is ticked. Nothing is read |
+| after Stop and "Keep measuring" (every answer that goes on) | the focus goes from Stop back to the log, so Space reads again |
 | stock chartread | unchanged: a real space |
 | CR30; the i1iO table and the i1iSis | unchanged: ways of their own |
+
+Return had the same gap and follows three of these rows, patch by patch on ChromIQ's engine: held
+down it reads one patch, pressed during a reading it is dropped, and with another window in front it
+goes to that window. On strips, on stock chartread and for every other key nothing changes: F, B, N,
+a jump and Return on strips still go to the reader with Help in front, and F, B and N pressed during
+a reading move the reader after it, as before.
 
 `KEY_TO_COMMAND` stays as it is, and `retry` never starts a reading. The same for profiling,
 verification and calibration runs. Tests: `tests/test_4440_space_reads_the_waiting_patch.py`.
@@ -1181,8 +1189,8 @@ Quit in the app menu, on ⌘Q and on Quit in the Dock while a modal window is op
 unless that window allows it. Until 4.3.139 no window did ("Prepare black and
 white pictures" was the first one). While ChromIQ is at work
 (`MainWindow.quit_must_wait`: a measurement or a session of an instrument ChromIQ
-drives, readings being averaged, a tool of ArgyllCMS, a build with the profile
-engine) nothing gives way, not even an (i). With no window open Quit is what it
+drives, readings being averaged, a tool of ArgyllCMS, a chart being laid out, a
+build with the profile engine) nothing gives way, not even an (i). With no window open Quit is what it
 was: the ending asks "Keep what you have measured so far?".
 
 At other times Quit closes these windows, one at a time, the front one first.

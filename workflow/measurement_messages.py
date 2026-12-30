@@ -8068,7 +8068,7 @@ M_BW_NOT_CHECKED = _m(
     "M-BW-NOT-CHECKED",
     "This run is for your printer's black and white mode",
     "There is nothing to do on this tab: checking, refining and verifying are for colour profiles, and a black and white profile is not one.\n\n"
-    "To print pictures, choose Tools > Prepare black and white pictures. Or click Install Profile on the Build Profile tab: your picture program then makes the correction itself while it prints. This works only if your printer's black and white mode can still be chosen then.\n\n"
+    "To print pictures, choose Tools > Prepare black and white pictures. Or, once the profile is built, click Install Profile on the Build Profile tab: your picture program then makes the correction itself while it prints. This works only if your printer's black and white mode can still be chosen then.\n\n"
     "How far the greys were off is shown in the window after the build. To see it again, click Build Profile on the Build Profile tab once more.",
     approved=False)
 

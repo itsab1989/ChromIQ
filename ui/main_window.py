@@ -666,6 +666,10 @@ class MainWindow(QMainWindow):
                     or getattr(tm, "_averaging_active", False)
                     or self._runner.is_running):
                 return True
+            # a chart laid out by ChromIQ itself runs no tool
+            chart = getattr(self, "_tab_chart", None)
+            if chart is not None and chart._chart_build_in_flight():
+                return True
             from workflow.engine_builder import EngineProfileBuilder
             return EngineProfileBuilder.any_running()
         except Exception:      # noqa: BLE001

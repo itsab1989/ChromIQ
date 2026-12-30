@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 from core.stem_paths import without_ext
 
 from PyQt6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt, QThread, QTimer, pyqtSignal
-from PyQt6.QtGui import QFont, QIcon, QKeySequence
+from PyQt6.QtGui import QFont, QIcon, QKeySequence, QWindow
 from PyQt6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -13388,6 +13388,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         goes_on = getattr(self._manager, "measuring_goes_on", None)
         if callable(goes_on):
             goes_on()
+        # Stop had the focus from the click; Space is for the patch again.
+        stop = getattr(self, "_stop_btn", None)
+        try:
+            if stop is not None and stop.window().focusWidget() is stop:
+                self._log.setFocus()
+        except (AttributeError, RuntimeError):
+            pass
 
     #: What ended the session, for the one window that asks about it (§S2).
     END_STOP = "stop"
@@ -13722,34 +13729,47 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     # Quitting the application, which is an ending like any other
     # ------------------------------------------------------------------
 
-    def _space_reads_the_patch(self, obj, event) -> bool:
-        """True when Space has been dealt with here: patch by patch on
-        ChromIQ's reader it reads the patch that waits, as the log offers and
-        as stock chartread does (4.3.140). False = the key goes on as always.
+    def _another_window_is_in_front(self, obj) -> bool:
+        """A window beside the main one has the keyboard, Help for example.
+        Qt hands a real key to the window's handle (a QWindow) first."""
+        front = QApplication.activeWindow()
+        if front is None and isinstance(obj, QWidget):
+            front = obj.window()
+        if front is not None:
+            return front is not self.window()
+        handle = self.window().windowHandle()
+        return (handle is not None and isinstance(obj, QWindow)
+                and obj is not handle)
 
-        A key held down reads one patch, and a second press while a reading is
-        under way is dropped: it would lie waiting for the next question. Not
-        with the focus in another window or on a button, a box or a text field:
-        that press was meant for the control."""
+    def _key_at_a_patch(self, obj, event) -> "bool | None":
+        """Space and Return patch by patch on ChromIQ's reader (4.3.140). Space
+        reads the patch that waits, as the log offers and as stock chartread
+        does. None = nothing special, the key goes on as always; True = dealt
+        with; False = the key belongs to the window or control that has it.
+
+        A key held down reads one patch, and a press while a reading is under
+        way is dropped: it would lie waiting for the next question or patch."""
         if getattr(self, "_table_window", None) is not None \
                 or getattr(self, "_isis_drive", None) is not None:
-            return False               # a table reads with a reader of its own
+            return None                # a table reads with a reader of its own
         wait = getattr(self._manager, "patch_wait", "")
-        if wait == "reading":
+        if wait not in ("waits", "reading"):
+            return None
+        if TabMeasure._another_window_is_in_front(self, obj):
+            return False
+        space = event.key() == Qt.Key.Key_Space
+        if space:
+            from PyQt6.QtWidgets import (QAbstractButton, QAbstractSpinBox,
+                                         QComboBox, QLineEdit)
+            if isinstance(QApplication.focusWidget(), (
+                    QAbstractButton, QAbstractSpinBox, QComboBox, QLineEdit)):
+                return False
+        if wait == "reading" or event.isAutoRepeat():
             return True
-        if wait != "waits":
-            return False
-        if event.isAutoRepeat():
-            return True
-        from PyQt6.QtWidgets import (QAbstractButton, QAbstractSpinBox,
-                                     QComboBox, QLineEdit)
-        if isinstance(obj, QWidget) and obj.window() is not self.window():
-            return False
-        if isinstance(QApplication.focusWidget(),
-                      (QAbstractButton, QAbstractSpinBox, QComboBox, QLineEdit)):
-            return False
+        if not space:
+            return None                # Return reads as it always did
         if not self._manager.read_the_waiting_patch():
-            return False
+            return None
         self._arm_key_watchdog()
         return True
 
@@ -25349,9 +25369,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if getattr(self._manager, "stock_ending", None) in ("save", "discard"):
                 TabMeasure._stock_is_ending(self)
                 return True
-            if key == Qt.Key.Key_Space \
-                    and TabMeasure._space_reads_the_patch(self, obj, event):
-                return True
+            if key in (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter):
+                taken = TabMeasure._key_at_a_patch(self, obj, event)
+                if taken is not None:
+                    return taken
             sent = True
             if key == Qt.Key.Key_Escape:
                 self._manager.send_key("\x1b")
