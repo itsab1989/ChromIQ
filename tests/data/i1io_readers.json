@@ -258,12 +258,12 @@
    "_first_strip_mm: _PAPER_MM": {
     "calls": 1,
     "is": "never divided",
-    "XRISIS": "never divided"
+    "XRISIS": "not an i1iSis reader"
    },
    "recipe: _PAPER_MM": {
     "calls": 1,
     "is": "never divided",
-    "XRISIS": "never divided"
+    "XRISIS": "not an i1iSis reader"
    }
   },
   "workflow/chart_creator.py": {
