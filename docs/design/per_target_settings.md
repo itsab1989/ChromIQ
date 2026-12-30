@@ -194,6 +194,14 @@ strip it belongs to:
   strip that was too fast but kept is a hollow bar, under the upright and
   beside the turned chart (up to 4.3.140 it was filled where the bars were
   narrower than 7 px; now only below 4 px, where an outline has no inside);
+* the bars stand inside the preview, without a frame: under the upright sheet,
+  beside the turned one (the owner, 2026-12-30). Left of them, or in a line of
+  their own under them where the sheet is too wide, stands "Reading times"; in
+  a dual scan which pass they show, and what the small 1 means. How many
+  patches a strip has is in the hint. Every word and number round the bars has
+  one size (12 px) and one quiet ink with at least 4.5:1; only the newest time
+  is bold. A long word group breaks before its bracket, never inside it
+  (`tests/test_the_words_beside_the_strip_times.py`);
 * the newest strip's time stands above its bar, always; the others' too where
   all of them have room. The hint lists the time of every strip;
 * the panel always has the same height, so nothing in it can change the size
