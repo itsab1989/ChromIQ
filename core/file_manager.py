@@ -53,7 +53,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 
-from core.keep_files import (PUTTING_BACK, KeptFiles, copy_aside, put_back,
+from core.keep_files import (COMPLETE, NOTES, KeptFiles, copy_aside,
+                             locked_file, put_back,
                              putting_back_began, set_aside)
 from core.logger import get_logger
 from core.platform_paths import default_output_root
@@ -1707,6 +1708,11 @@ def make_chart_stash(folder: Path) -> "Path | None":
     return None
 
 
+class LockedChartFile(PermissionError):
+    """A file of the old chart is locked; ``strerror`` is all the person needs
+    to be told."""
+
+
 def stash_chart(folder: Path, items: "Iterable[Path]") -> "Path | None":
     """Set *items* aside in a new stash in *folder*, all or none (4.3.136).
 
@@ -1716,6 +1722,18 @@ def stash_chart(folder: Path, items: "Iterable[Path]") -> "Path | None":
     items = [p for p in items if p.exists()]
     if not items:
         return None
+    # A LOCKED FILE WAS COPIED ASIDE AND STAYED WHERE IT WAS (4.3.139): the old
+    # page then lay beside the pages of the new chart as if it were one of
+    # them, and the build counted as a success. Refused before anything moves.
+    locked = locked_file(items)
+    if locked is not None:
+        from core.i18n import tr
+        raise LockedChartFile(errno.EPERM, tr(
+            "The file “{file}” belongs to the chart that is here now, and it "
+            "is locked. ChromIQ cannot replace it, so the new chart was not "
+            "made and nothing was changed.\n\nTo unlock the file, select it in "
+            "the Finder, choose File > Get Info and untick “Locked”. Then try "
+            "again.").format(file=locked.name), str(locked))
     stash = make_chart_stash(folder)
     if stash is None:
         raise PermissionError(errno.EACCES, os.strerror(errno.EACCES),
@@ -1726,7 +1744,16 @@ def stash_chart(folder: Path, items: "Iterable[Path]") -> "Path | None":
     except OSError:
         put_back(stash, folder)
         raise
+    _COMPLETE_HERE.add(str(stash))
+    try:
+        (stash / COMPLETE).touch()
+    except OSError as exc:      # (a full disk; this process knows it anyway)
+        log.warning("could not mark %s complete: %s", stash, exc)
     return stash
+
+
+#: the stashes this process made completely, whether or not it could note it
+_COMPLETE_HERE: "set[str]" = set()
 
 
 #: ``runs/runN/.profiling-chart-<pid>-<n>/``: the profiling chart, copied
@@ -1836,7 +1863,7 @@ def settle_chart_stash(folder: Path, stash: "Path | None", *, built: bool,
     # was harmless.
     try:
         if not any(q for q in stash.iterdir()
-                   if q.name not in (STASH_SUPERSEDED, PUTTING_BACK)):
+                   if q.name not in (STASH_SUPERSEDED, *NOTES)):
             log.info("An empty chart stash was left in %s; removing it and "
                      "leaving the folder alone", folder)
             shutil.rmtree(stash, ignore_errors=True)
@@ -1850,9 +1877,14 @@ def settle_chart_stash(folder: Path, stash: "Path | None", *, built: bool,
         # the dead build wrote under a name the OLD chart never had simply
         # stayed — raise the page count, press Generate, press Stop, and the run
         # kept two extra page images for a one-page chart.
+        #
+        # NOT WHEN CHROMIQ ENDED WHILE IT WAS STILL SETTING THE CHART ASIDE
+        # (4.3.139): no build had started, and what is not in the stash is the
+        # rest of the old chart. The sweep deleted it, the .ti2 among it.
         began = putting_back_began(stash)
+        whole = str(stash) in _COMPLETE_HERE or (stash / COMPLETE).exists()
         try:
-            dead = [] if began else list(leftovers())
+            dead = [] if began or not whole else list(leftovers())
         except Exception as exc:      # noqa: BLE001 — a restore must not fail
             log.warning("Could not list what the unfinished build left in "
                         "%s: %s", folder, exc)

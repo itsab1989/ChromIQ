@@ -46,6 +46,16 @@ def _same(a: Path, b: Path) -> bool:
 PUTTING_BACK = ".putting-back"
 
 
+#: Written into a copy once every file is in it (4.3.139). Found without it
+#: when a project is opened, the ChromIQ that made it ended in the middle: what
+#: is not in the copy is still in the folder and belongs to the old chart, so
+#: nothing is swept there.
+COMPLETE = ".complete"
+
+#: the notes ChromIQ leaves in a copy; none of them is a file of the chart
+NOTES = (PUTTING_BACK, COMPLETE)
+
+
 def putting_back_began(aside: Path) -> bool:
     return (aside / PUTTING_BACK).exists()
 
@@ -140,6 +150,20 @@ def copy_aside(paths: "Iterable[Path]", into: Path) -> None:
                          if f != p else into / p.name)
 
 
+def locked_file(paths: "Iterable[Path]") -> "Path | None":
+    """The first of *paths* that is locked (the Finder's "Locked"): it can be
+    neither moved nor removed nor written over, by us or by ArgyllCMS."""
+    locks = stat.UF_IMMUTABLE | stat.UF_APPEND | stat.SF_IMMUTABLE \
+        | stat.SF_APPEND
+    for p in paths:
+        try:
+            if getattr(p.lstat(), "st_flags", 0) & locks:
+                return p
+        except OSError:
+            continue
+    return None
+
+
 def set_aside(p: Path, into: Path) -> None:
     """Move *p* into *into*. Raises OSError, with *p* untouched, unless a
     complete copy is there."""
@@ -188,7 +212,7 @@ def put_back(aside: Path, place: Path) -> "KeptFiles | None":
     first: "OSError | None" = None
     try:
         again = putting_back_began(aside)
-        items = sorted((p for p in aside.iterdir() if p.name != PUTTING_BACK),
+        items = sorted((p for p in aside.iterdir() if p.name not in NOTES),
                        key=lambda p: (p.suffix.lower() == ".ti2",
                                       _is_folder(p), p.name))
     except OSError as exc:
@@ -242,7 +266,8 @@ def _keep(aside: Path, place: Path) -> Path:
             _mark(aside)            # (if there was no room for it before)
             return aside
     try:
-        (dest / PUTTING_BACK).unlink(missing_ok=True)
+        for note in NOTES:
+            (dest / note).unlink(missing_ok=True)
     except OSError:
         log.debug("could not clear the mark", exc_info=True)
     log.warning("kept what could not be put back in %s", dest)

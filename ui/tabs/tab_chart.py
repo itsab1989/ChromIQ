@@ -21316,6 +21316,11 @@ class TabChart(QWidget):
         self._log.ensureCursorVisible()
         if quiet:
             return
+        from core.file_manager import LockedChartFile
+        if isinstance(exc, LockedChartFile):
+            InfoDialog(tr("ChromIQ could not write into that project"),
+                       exc.strerror, self, min_width=580).exec()
+            return
         InfoDialog(
             tr("ChromIQ could not write into that project"),
             tr("ChromIQ could not write into your projects folder, so this "
