@@ -41,9 +41,10 @@ join this note (never a second one, never a window, never a refusal):
   must fall into the clean space, so the least good value is
   ``ceil(CLEAN_READINGS x length / (length - opening))``.
 
-Both only ever apply to patches that are already below ArgyllCMS's minimum: the
-lowest value Preferences offers is 10, which is enough from 7.5 mm (i1Pro
-family), 11.7 mm (ColorMunki) and 13.4 mm (i1Pro 3 Plus) on.
+The first can only happen to patches that are below ArgyllCMS's minimum anyway.
+The second is asked of every length: a minimum below 8 can be too low for
+longer patches too. With the default settings neither says anything about a
+built-in or a Guided chart (tests/test_4439_reading_speed_on_short_patches.py).
 """
 from __future__ import annotations
 
@@ -51,6 +52,8 @@ import json
 import math
 from dataclasses import dataclass, replace
 from pathlib import Path
+
+from core.measure_pace import OPENING_MM
 
 #: printtarg's minimum patch length along the strip, mm, by the layout
 #: engine's instrument key.
@@ -81,14 +84,10 @@ CALM_ABOVE_MM = 8.0
 #: the i1Pro 3 Plus (16 mm) keep their rules unchanged.
 I1_RED_BELOW_MM = 7.0
 
-#: The width an instrument sees at once, mm, FOR THIS CHECK ONLY. The
-#: ColorMunki's is 7 mm here, on the safe side of the 6 mm published for its
-#: optics (`instruments.STRIP_READ_APERTURE_MM`, which the Label offset help
-#: uses and which stays as it is): light from a slightly wider area gets in.
-OPENING_MM = {"i1": 4.5, "p3": 8.0, "CM": 7.0}
-
 #: Below this much clean space the note says that the patch is too short.
 #: 1.8 and not 2.0, because two built-in ColorMunki charts have 1.87 and 1.93.
+#: Judged with the length as the note shows it, in tenths of a millimetre, so
+#: that it never says "6.3 mm, but at least 6.3 mm is needed".
 MIN_CLEAN_SPACE_MM = 1.8
 
 #: Readings spread over the clean space so that at least 3 of them lie wholly
@@ -117,7 +116,8 @@ def _rows_too_low(instrument: str, need: "int | None", settings,
     """The rows of *instrument* whose minimum is set below *need*; only the
     row of *model* (`measure_pace.model_key`) when it is one of them. Off
     counts as set on purpose: nothing is judged, so nothing is asked for."""
-    if settings is None or need is None:
+    if (settings is None or need is None
+            or not settings.get("pace_hint_enabled", True)):
         return ()
     from core.measure_pace import MIN_SAMPLES_RANGE, defaults_for
     if need > MIN_SAMPLES_RANGE[1]:
@@ -192,28 +192,39 @@ def _with_clean_space(finding: ShortPatches, length: float, settings,
         return finding
     need = least_readings(finding.instrument, length)
     rows = _rows_too_low(finding.instrument, need, settings, model)
+    no_room = round(length, 1) - opening < MIN_CLEAN_SPACE_MM - 1e-6
     return replace(
-        finding, no_room=length - opening < MIN_CLEAN_SPACE_MM - 1e-6,
+        finding, no_room=no_room,
+        # (its words are for a patch that is long enough after all)
+        calm=finding.calm and not no_room,
         readings=need if rows else None, rows=rows)
 
 
 def judge(instrument: "str | None", patch_lengths_mm,
           dpi: float = 300.0, extra_high: bool = False,
           auto_sized: bool = False, settings=None,
-          model: "str | None" = None) -> "ShortPatches | None":
+          model: "str | None" = None,
+          strips: bool = True) -> "ShortPatches | None":
     """A :class:`ShortPatches` when the shortest of *patch_lengths_mm* is
     below the minimum for *instrument* by more than one pixel at *dpi* (a
     patch is drawn on a pixel grid: at 300 dpi a 10 mm patch is 118 px,
     9.99 mm), else None. With *settings* the finding also names the rows of
     "Minimum readings per patch" that are too low for it; *model* is the
-    instrument in hand, where it is known (`measure_pace.model_key`)."""
+    instrument in hand, where it is known (`measure_pace.model_key`).
+    *strips* False: the chart is read patch by patch, where nothing moves over
+    a patch and the clean space is not asked for."""
     lo = min_patch_length_mm(instrument)
     lengths = [float(x) for x in (patch_lengths_mm or []) if x]
     if lo is None or not lengths:
         return None
     shortest = min(lengths)
-    if shortest >= lo - _MM_PER_INCH / float(dpi or 300.0) - 1e-6:
-        return None
+    px = _MM_PER_INCH / float(dpi or 300.0)
+    laid_out = _length_as_laid_out(lengths, px)
+    if shortest >= lo - px - 1e-6:
+        finding = _with_clean_space(
+            ShortPatches(str(instrument), lo, round(laid_out, 1), calm=True),
+            laid_out, settings, model) if strips else None
+        return finding if finding is not None and finding.rows else None
     extra = bool(extra_high and instrument == "CM")
     patch = round(shortest, 1)
     if instrument == "i1" and patch >= I1_RED_BELOW_MM - 1e-9:
@@ -223,13 +234,13 @@ def judge(instrument: "str | None", patch_lengths_mm,
         finding = ShortPatches(str(instrument), lo, patch, extra,
                                calm=bool(auto_sized and not extra
                                          and patch > CALM_ABOVE_MM + 1e-9))
-    px = _MM_PER_INCH / float(dpi or 300.0)
-    return _with_clean_space(finding, _length_as_laid_out(lengths, px),
-                             settings, model)
+    return (_with_clean_space(finding, laid_out, settings, model) if strips
+            else finding)
 
 
 def from_channels(channels_json: "str | Path | None", settings=None,
-                  model: "str | None" = None) -> "ShortPatches | None":
+                  model: "str | None" = None,
+                  strips: bool = True) -> "ShortPatches | None":
     """Judge a chart from the layout engine's ``.channels.json``: its
     recorded instrument and the length of its patches along the strip (the
     patch rectangles' height, as the ruler diagnostics measure it). None for
@@ -252,7 +263,8 @@ def from_channels(channels_json: "str | Path | None", settings=None,
     except (OSError, ValueError, KeyError, TypeError):
         return None
     return judge(instrument, lengths, dpi, extra_high=extra,
-                 auto_sized=auto, settings=settings, model=model)
+                 auto_sized=auto, settings=settings, model=model,
+                 strips=strips)
 
 
 def is_auto_sized(layout: dict) -> bool:
@@ -269,16 +281,43 @@ def is_auto_sized(layout: dict) -> bool:
                    ("area_min_patch_mm", "patch_w_mm", "patch_h_mm"))
 
 
-def note_text(finding: ShortPatches) -> "tuple[str, str]":
-    """M-CHART-PATCHES-SHORT for *finding*: (title, body)."""
+def _readings_values(finding: ShortPatches) -> dict:
+    """The values of the M-CHART-PATCHES-READINGS texts."""
+    from core.measure_pace import explanation_for
+    return dict(patch=_mm(finding.patch_mm), value=finding.readings,
+                # each row by the name it has in Preferences
+                rows=", ".join(explanation_for(k)[0] for k in finding.rows))
+
+
+def _clean_space_text(finding: ShortPatches) -> "list[str]":
+    """What the note says about the clean space, a paragraph each."""
     from workflow import measurement_messages as M
+    said = []
+    if finding.no_room:
+        said.append(M.M_CHART_PATCHES_NO_ROOM.render(
+            least=_mm(OPENING_MM[finding.instrument] + MIN_CLEAN_SPACE_MM))[1])
+    if finding.rows:
+        # (the length and "you can still print it" are said already)
+        said.append(M.M_CHART_PATCHES_READINGS_PANEL.render(
+            **_readings_values(finding))[1])
+    return said
+
+
+def note_text(finding: ShortPatches) -> "tuple[str, str]":
+    """M-CHART-PATCHES-SHORT for *finding*: (title, body). What is to say
+    about the clean space follows in the same note; a calm finding with a
+    minimum that is too low says that alone (M-CHART-PATCHES-READINGS)."""
+    from workflow import measurement_messages as M
+    if finding.calm and finding.rows:
+        return M.M_CHART_PATCHES_READINGS.render(**_readings_values(finding))
     msg = (M.M_CHART_PATCHES_PACE if finding.pace
            else M.M_CHART_PATCHES_SHORT_AUTO if finding.calm
            else M.M_CHART_PATCHES_SHORT_EXTRA if finding.extra_high
            else M.M_CHART_PATCHES_SHORT)
-    return msg.render(
+    title, body = msg.render(
         patch=_mm(finding.patch_mm), min=_mm(finding.min_mm),
         instrument=instrument_label(finding.instrument))
+    return title, "\n\n".join([body, *_clean_space_text(finding)])
 
 
 def log_line(finding: ShortPatches) -> str:
@@ -292,17 +331,23 @@ def log_line(finding: ShortPatches) -> str:
     _t, body = msg.render(
         patch=_mm(finding.patch_mm), min=_mm(finding.min_mm),
         instrument=instrument_label(finding.instrument))
-    return body
+    return "\n".join([body, *_clean_space_text(finding)])
 
 
 def panel_line(finding: ShortPatches) -> str:
     """M-CHART-PATCHES-SHORT-PANEL: the one line on the surface of the
     "Measured from Preview" frame (the full note is in its ⓘ and the log)."""
     from workflow import measurement_messages as M
-    _t, body = M.M_CHART_PATCHES_SHORT_PANEL.render(
+    said = [] if finding.calm else [M.M_CHART_PATCHES_SHORT_PANEL.render(
         patch=_mm(finding.patch_mm), min=_mm(finding.min_mm),
-        instrument=instrument_label(finding.instrument))
-    return body
+        instrument=instrument_label(finding.instrument))[1]]
+    if finding.no_room:
+        said.append(M.M_CHART_PATCHES_NO_ROOM_PANEL.render(
+            least=_mm(OPENING_MM[finding.instrument] + MIN_CLEAN_SPACE_MM))[1])
+    if finding.rows:
+        said.append(M.M_CHART_PATCHES_READINGS_PANEL.render(
+            **_readings_values(finding))[1])
+    return " ".join(said)
 
 
 def _mm(v: float) -> str:

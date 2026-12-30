@@ -10397,8 +10397,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     return
                 elapsed = lamp_s
             from workflow.dual_scan import pace as _P
-            # a refused second pass: the bar has the seconds the helper states,
-            # and the limit that belongs to them
+            # a refused second pass: the bar has the seconds the helper states;
+            # its line is the same for every strip (4.3.139)
             _uv = (getattr(self, "_dual_result_ev", None) or {}
                    ) if getattr(self, "_dual_second_due", False) else {}
             _uv_s = _P.reading_seconds(_uv)
@@ -10427,8 +10427,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 letter = getattr(self, "_current_strip_letter", "") or "?"
                 TabMeasure._note_dual_passes(self, letter)
                 self._pace_times[letter] = (_P.reading_seconds(fev) or elapsed, False)
-                TabMeasure._note_pace_fact(self, letter, _P.limit_seconds(fev),
-                                           _P.TOO_FAST)
+                TabMeasure._note_pace_fact(
+                    self, letter, tracker.config.strip_target_seconds(patches),
+                    _P.TOO_FAST)
                 self._pace_last = letter
                 self._refresh_pace_panel(TabMeasure._with_both_passes(
                     self, letter, " · ".join(x for x in dual_line if x)), _P.TOO_FAST)
@@ -10448,8 +10449,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             TabMeasure._note_dual_passes(self, letter)
             self._pace_times[letter] = (elapsed, False)
             TabMeasure._note_pace_fact(
-                self, letter, _P.limit_seconds(_uv) if _uv_s else
-                tracker.config.strip_target_seconds(patches), speed)
+                self, letter, tracker.config.strip_target_seconds(patches), speed)
             self._pace_last = letter
             self._refresh_pace_panel(
                 TabMeasure._with_both_passes(self, letter, headline), speed)
@@ -10464,7 +10464,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         except Exception:      # noqa: BLE001 — a hint must never break a read
             log.warning("failed-strip pace hint failed", exc_info=True)
 
-    def _prompt_too_fast_strip(self, strip: str, pace, config) -> None:
+    def _prompt_too_fast_strip(self, strip: str, pace, config,
+                               which: str = "") -> None:
         """A strip ArgyllCMS accepted, but read faster than the minimum set for
         this instrument (#131, Knut 2026-07-26).
 
@@ -10476,6 +10477,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
         Only offered with the ChromIQ engine, because going back to a strip
         Argyll has already accepted needs the engine's own "go to strip".
+
+        *which*: in a dual scan, the pass or passes that were too fast, in
+        words; *pace* is then that pass's (the faster one's of both).
         """
         from PyQt6.QtWidgets import (QCheckBox, QDialog, QHBoxLayout, QLabel,
                                      QPushButton, QVBoxLayout)
@@ -10518,6 +10522,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     "At this speed each patch received roughly <b>{n} readings</b> "
                     "instead of the {want} asked for."
                 ).format(n=pace.est_samples, want=config.min_samples)
+            if which:
+                detail += "<br><br>" + tr(
+                    "<b>Dual scan:</b> this strip was read in two passes. Too "
+                    "fast: <b>{which}</b>. The numbers above are those of the "
+                    "faster pass. If you read the strip again, please read "
+                    "both passes again."
+                ).format(which=which)
             detail += "<br><br>" + tr(
                 "<b>Why it matters:</b> the instrument averages the readings it "
                 "takes while passing over a patch. Fewer readings mean a noisier "
@@ -16586,13 +16597,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._dual_failed = None
             if what == "strip" and strip:
                 getattr(self, "_dual_unlined", {}).pop(strip, None)
-                _txt = _P.accepted_text(ev, self._strip_name(strip) or strip)
-                if _txt is not None:
-                    _t, _b, _c = _txt
-                    self._log.appendPlainText(f"[{_t}]\n{_b}")
-                    self._dual_pace_line = (strip, f"{_t} · {_b}", _c,
-                                            _P.reading_seconds(ev))
-                    self._dual_pace_limit = _P.limit_seconds(ev)
+                _said = _P.accepted(
+                    ev, self._strip_name(strip) or strip,
+                    self._pace_tracker() if self._settings.get(
+                        "pace_hint_enabled", True) else None,
+                    TabMeasure._patches_per_strip(self))
+                if _said is not None:
+                    self._log.appendPlainText(f"[{_said.title}]\n{_said.body}")
+                    self._dual_pace_line = (strip, _said)
             notes = []
             if str(ev.get("pairing") or "") == "pairing_not_checked":
                 notes.append("pairing_not_checked")
@@ -18114,8 +18126,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         try:
             from workflow import patch_size_check as P
             stem = Path(ti1).with_suffix("")
-            finding = P.from_channels(stem.parent / (stem.name
-                                                     + ".channels.json"))
+            from core.measure_pace import model_key
+            finding = P.from_channels(
+                stem.parent / (stem.name + ".channels.json"), self._settings,
+                model_key(getattr(self, "_reported_instrument", None)),
+                strips=not self._is_pbp_checked())
             if finding is not None:
                 self._log.appendPlainText(P.log_line(finding))
                 self._log.ensureCursorVisible()
@@ -25875,9 +25890,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             parts.append(tr(
                 "Dual scan: a bar shows the time of the second pass (UV light). "
                 "A small 1 under a bar means that it shows the first pass "
-                "(lamp) instead: the first pass failed, only M0 was kept for "
-                "this strip, or the dual scan had already ended when it was "
-                "read."))
+                "(lamp) instead: the first pass was too fast or close to the "
+                "limit, or it failed, only M0 was kept for this strip, or the "
+                "dual scan had already ended when it was read."))
         if any(b.limit for b in bars):
             parts.append(tr(
                 "The thin line marks the shortest good time for each strip. "
@@ -26623,26 +26638,16 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 # a FAILED strip (which returns nothing) is judged by.
                 self._last_strip_patches = patches
             # ONE VERDICT PER DUAL STRIP (fix round of 2026-11-21, review M2).
-            # The clock above runs from the SECOND pass's beep, and its limit is
-            # ArgyllCMS's lamp-pass rule (samples per patch), which nothing
-            # applies to the UV pass: at i1Profiler's own normal pace it said
-            # "Too fast" (and offered to read again) while the strip's readings
-            # per patch, the rule that does decide the UV pass, left room. So a
-            # hand dual strip whose engine gave the pace is judged by that alone:
-            # its line, its seconds of reading under the strip, no #131 prompt.
+            # The clock above only knows the SECOND pass. The engine gives both
+            # passes' seconds of reading, and since 4.3.139 (agreed in the
+            # forum, 30 December 2026) each of them follows the rule of every
+            # other strip, so the slower-down cue and the question whether to
+            # read the strip again belong to it as well (`pace.accepted`).
             _dual = getattr(self, "_dual_pace_line", None)
             if _dual is not None and str(_dual[0]) == str((ev or {}).get("strip", "")):
                 self._dual_pace_line = None
-                self._pace_patches = pace.patches
-                TabMeasure._note_dual_passes(self, str(_dual[0]) or "?")
-                self._pace_times[str(_dual[0]) or "?"] = (_dual[3] or pace.elapsed, True)
-                TabMeasure._note_pace_fact(
-                    self, str(_dual[0]) or "?",
-                    getattr(self, "_dual_pace_limit", None) if _dual[3] else None,
-                    _dual[2])
-                self._pace_last = str(_dual[0]) or "?"
-                self._refresh_pace_panel(_dual[1], _dual[2])
-                self._strip_verdict(ev, too_fast=False)
+                self._show_dual_pace(ev, str(_dual[0]) or "?", _dual[1],
+                                     pace, tracker.config)
                 return
             _passes = None
             _last = getattr(self, "_dual_result_ev", None)
@@ -26673,6 +26678,28 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                                             pace, tracker.config)
         except Exception:      # noqa: BLE001 — a hint must never break a read
             log.warning("pace hint failed", exc_info=True)
+
+    def _show_dual_pace(self, ev, strip: str, said, pace, config) -> None:
+        """An accepted strip of a dual scan: its bar, its line, its cue, and
+        the question "read again?" where a pass was too fast. The bar shows
+        the second pass, or the first where that one was read worse. *pace*
+        is the clock's, for an engine that does not say the seconds."""
+        from workflow.dual_scan import pace as _P
+        last = getattr(self, "_dual_result_ev", None) or {}
+        self._pace_patches = pace.patches
+        TabMeasure._note_dual_passes(self, strip, _P.Passes(
+            True, _P.reading_seconds(last)) if said.first else None)
+        shown = said.pace.elapsed if said.pace else (
+            _P.reading_seconds(last) or pace.elapsed)
+        self._pace_times[strip] = (shown, True)
+        TabMeasure._note_pace_fact(
+            self, strip, config.strip_target_seconds(pace.patches)
+            if said.pace else None, said.kind)
+        self._pace_last = strip
+        self._refresh_pace_panel(f"{said.title} · {said.body}", said.kind)
+        too_fast = said.kind == _P.TOO_FAST
+        if not self._strip_verdict(ev, too_fast=too_fast) and too_fast:
+            self._prompt_too_fast_strip(strip, said.pace, config, said.which)
 
     # ---- measurement progress (#153, Knut) --------------------------------
     #

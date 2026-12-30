@@ -15562,6 +15562,44 @@ M_CHART_PATCHES_SHORT_PANEL = _m(
     "the Create Chart log.",
     approved=False)
 
+# --- PROPOSED: the clean space of a patch (2026-12-30, 4.3.139) --------------
+#: Part of the note above, never a note of its own (`patch_size_check`, "THE
+#: CLEAN SPACE"). {least} the shortest patch with enough clean space, in mm.
+M_CHART_PATCHES_NO_ROOM = _m(
+    "M-CHART-PATCHES-NO-ROOM",
+    "Patches shorter than ArgyllCMS recommends",
+    "For this instrument, patches shorter than {least} mm are too short for "
+    "dependable readings, because hardly any reading falls on one patch "
+    "alone. Longer patches are the best remedy.",
+    approved=False)
+
+M_CHART_PATCHES_NO_ROOM_PANEL = _m(
+    "M-CHART-PATCHES-NO-ROOM-PANEL",
+    "Patches shorter than ArgyllCMS recommends",
+    "Patches shorter than {least} mm are too short for dependable readings "
+    "with this instrument.",
+    approved=False)
+
+#: {patch} in mm, {value} the least good "Minimum readings per patch" for it,
+#: {rows} the rows of Preferences > Measurement that are set lower.
+M_CHART_PATCHES_READINGS = _m(
+    "M-CHART-PATCHES-READINGS",
+    "“Minimum readings per patch” is too low for this chart",
+    "The patches of this chart are {patch} mm long along the strip. For this "
+    "length, please set “Minimum readings per patch” to {value} or more "
+    "(Preferences → Measurement, in the row of your instrument: {rows}). The "
+    "value there is lower now, so ChromIQ would not tell you when you read a "
+    "strip of this chart too fast. You can still print and measure this "
+    "chart.",
+    approved=False)
+
+M_CHART_PATCHES_READINGS_PANEL = _m(
+    "M-CHART-PATCHES-READINGS-PANEL",
+    "“Minimum readings per patch” is too low for this chart",
+    "For patches {patch} mm long, set “Minimum readings per patch” to {value} "
+    "or more (Preferences → Measurement).",
+    approved=False)
+
 M_MEASURE_PATCHES_SHORT_EXTRA = _m(
     "M-MEASURE-PATCHES-SHORT-EXTRA",
     "Extra-high density: patches shorter than ArgyllCMS's usual length",
@@ -17390,125 +17428,102 @@ M_DUAL_PASS_NOTE = _m(
     "{note}",
     approved=False)
 
-#: After each hand dual strip whose two passes were accepted (after 4.3.54,
-#: the pace): in the Measure log and as the reading-speed line under the
-#: chart. {lamp_s} / {uv_s} the passes' seconds of reading (readings x their
-#: integration time; the time under the strip is the same number), {fewest}
-#: the UV readings of the patch that got the fewest, {need} the least ChromIQ
-#: asks for (3). Green while one reading fewer would still be accepted, so also
-#: with {fewest} == {need} on up to three patches (4.3.129); else the _CLOSE
-#: variant (amber), see `workflow/dual_scan/pace.py::little_room`.
+#: After each hand dual strip whose two passes were accepted: in the Measure
+#: log and as the reading-speed line under the chart. Since 4.3.139 both passes
+#: are judged by "Minimum readings per patch", each by its own time
+#: (`workflow/dual_scan/pace.py::accepted`). {lamp_s} / {uv_s} the passes'
+#: seconds of reading (readings x their integration time), {lamp_n} / {uv_n}
+#: the readings per patch that makes, {need} the minimum set in Preferences,
+#: {secs} the shortest good time of a strip, {which} "pass 1, lamp", "pass 2,
+#: UV light" or "both passes".
 M_DUAL_PASS_PACE = _m(
     "M-DUAL-PASS-PACE",
-    "Strip {strip}: both passes read",
-    "Good pace, with room to spare. Pass 1 (lamp): {lamp_s} seconds, pass 2 "
-    "(UV light): {uv_s} seconds. Fewest clean readings on a patch in pass 2: "
-    "{fewest} ({need} are enough).",
+    "Strip {strip}: good reading speed in both passes",
+    "Pass 1 (lamp): about {lamp_n} readings per patch, {lamp_s} seconds. "
+    "Pass 2 (UV light): about {uv_n} readings per patch, {uv_s} seconds. At "
+    "least {need} readings per patch are needed.",
     approved=False)
 
 M_DUAL_PASS_PACE_CLOSE = _m(
     "M-DUAL-PASS-PACE-CLOSE",
-    "Strip {strip}: both passes read, with little room to spare",
-    "Pass 1 (lamp): {lamp_s} seconds, pass 2 (UV light): {uv_s} seconds of "
-    "reading. This strip is good. Its emptiest patch got {fewest} clean readings "
-    "in pass 2. ChromIQ asks for at least {need} on every patch, and "
-    "accepts 2 on up to three patches of a strip. A little slower and more "
-    "even over the next strips gives you more room.",
+    "Strip {strip}: close to the limit ({which})",
+    "Pass 1 (lamp): about {lamp_n} readings per patch, {lamp_s} seconds. "
+    "Pass 2 (UV light): about {uv_n} readings per patch, {uv_s} seconds. At "
+    "least {need} readings per patch are needed: take {secs} seconds or more "
+    "for each pass.",
     approved=False)
 
-#: A second pass refused as too fast, when the engine says by how much
-#: (after 4.3.54): the {reason} of M-DUAL-PASS-FAILED and the log. Three
-#: cases (fix round of 2026-11-21, review M3 / m1): the pass was slow enough
-#: as a whole and one stretch was fast (_UNEVEN: half of the patches got
-#: {median} or more, twice what is needed); the time it would need stays well
-#: under the pass's limit (this one: {target_s} = the pass's seconds x
-#: ({need} + 0.5) / {fewest}, rounded up to half a second, the half reading
-#: for the room a count needs above the limit); or it would not (_EVEN, no
-#: time named, {cap_s} the longest pass ChromIQ takes).
+M_DUAL_PASS_PACE_FAST = _m(
+    "M-DUAL-PASS-PACE-FAST",
+    "Strip {strip}: too fast ({which})",
+    "Pass 1 (lamp): about {lamp_n} readings per patch, {lamp_s} seconds. "
+    "Pass 2 (UV light): about {uv_n} readings per patch, {uv_s} seconds. At "
+    "least {need} readings per patch are needed: take {secs} seconds or more "
+    "for each pass.",
+    approved=False)
+
+#: The same where no reading speed is judged ("Minimum readings per patch" is
+#: Off, or the reading speed is switched off).
+M_DUAL_PASS_PACE_PLAIN = _m(
+    "M-DUAL-PASS-PACE-PLAIN",
+    "Strip {strip}: both passes read",
+    "Pass 1 (lamp): {lamp_s} seconds. Pass 2 (UV light): {uv_s} seconds.",
+    approved=False)
+
+#: A second pass refused as too fast by the count of clean readings on each
+#: patch, when the engine says by how much: the {reason} of M-DUAL-PASS-FAILED
+#: and the log. That count is a net in the background; since 4.3.139 its
+#: numbers are not shown, because "Minimum readings per patch" is the only
+#: number to aim at. Three cases (fix round of 2026-11-21, review M3 / m1):
+#: the pass was slow enough as a whole and one stretch was fast (_UNEVEN); the
+#: time it would need stays well under the pass's limit (this one: {target_s}
+#: = the pass's seconds x (need + 0.5) / fewest, rounded up to half a second);
+#: or it would not (_EVEN, no time named, {cap_s} the longest pass ChromIQ
+#: takes).
 M_DUAL_PASS_TOO_FAST = _m(
     "M-DUAL-PASS-TOO-FAST",
     "The second pass (UV light) was too fast",
-    "In the second pass (UV light) some patches got only {fewest} readings."
-    " ChromIQ asks for at least {need} on every patch, and accepts 2 on up "
-    "to three patches of a strip. The pass lasted {uv_s} seconds of "
-    "reading: next time take a little longer than {target_s} seconds for "
-    "it, at an even speed. Read this strip once more, both passes: the "
-    "first pass with the lamp as usual, then the second pass with the UV "
-    "light right after it, without lifting the instrument. For now ChromIQ "
-    "always reads the two passes of a strip together, so the first pass is "
-    "read again too.",
-    body_one="In the second pass (UV light) one patch got only 1 reading. ChromIQ "
-    "asks for at least {need} on every patch, and accepts 2 on up to three "
-    "patches of a strip. The pass lasted {uv_s} seconds of reading: next "
-    "time take a little longer than {target_s} seconds for it, at an even "
-    "speed. Read this strip once more, both passes: the first pass with the"
-    " lamp as usual, then the second pass with the UV light right after it,"
-    " without lifting the instrument. For now ChromIQ always reads the two "
-    "passes of a strip together, so the first pass is read again too.",
-    count_key="fewest",
+    "In the second pass (UV light), too few readings fell on one or more "
+    "patches, because the instrument moved over them too fast. The pass "
+    "lasted {uv_s} seconds of reading: next time take a little longer than "
+    "{target_s} seconds for it, at an even speed. Read this strip once more, "
+    "both passes: the first pass with the lamp as usual, then the second pass "
+    "with the UV light right after it, without lifting the instrument. For "
+    "now ChromIQ always reads the two passes of a strip together, so the "
+    "first pass is read again too.",
     approved=False)
 
 M_DUAL_PASS_TOO_FAST_UNEVEN = _m(
     "M-DUAL-PASS-TOO-FAST-UNEVEN",
     "Some patches got too few readings in the second pass (UV light)",
-    "In the second pass (UV light) some patches got only {fewest} readings."
-    " ChromIQ asks for at least {need} on every patch, and accepts 2 on up "
-    "to three patches of a strip. Half of the patches got {median} readings"
-    " or more, so the pass as a whole was not too fast: only a few patches "
-    "got fewer readings than the others (a quicker moment there, or "
-    "narrower patches). Next time keep your pace and move evenly over the "
-    "whole strip. Read this strip once more, both passes: the first pass "
-    "with the lamp as usual, then the second pass with the UV light right "
-    "after it, without lifting the instrument. For now ChromIQ always reads"
-    " the two passes of a strip together, so the first pass is read again "
-    "too.",
-    title_one="One patch got too few readings in the second pass (UV light)",
-    body_one="In the second pass (UV light) one patch got only 1 reading. ChromIQ "
-    "asks for at least {need} on every patch, and accepts 2 on up to three "
-    "patches of a strip. Half of the patches got {median} readings or more,"
-    " so the pass as a whole was not too fast: this one patch got fewer "
-    "readings than the others (a quicker moment there, or a narrower "
-    "patch). Next time keep your pace and move evenly over the whole strip."
-    " Read this strip once more, both passes: the first pass with the lamp "
-    "as usual, then the second pass with the UV light right after it, "
-    "without lifting the instrument. For now ChromIQ always reads the two "
-    "passes of a strip together, so the first pass is read again too.",
-    count_key="fewest",
+    "In the second pass (UV light), too few readings fell on one or more "
+    "patches. The pass as a whole was not too fast: only there the instrument "
+    "moved faster for a moment, or the patches are narrower. Next time keep "
+    "your pace and move evenly over the whole strip. Read this strip once "
+    "more, both passes: the first pass with the lamp as usual, then the "
+    "second pass with the UV light right after it, without lifting the "
+    "instrument. For now ChromIQ always reads the two passes of a strip "
+    "together, so the first pass is read again too.",
     approved=False)
 
 M_DUAL_PASS_TOO_FAST_EVEN = _m(
     "M-DUAL-PASS-TOO-FAST-EVEN",
     "The second pass (UV light) was too fast",
-    "In the second pass (UV light) some patches got only {fewest} readings."
-    " ChromIQ asks for at least {need} on every patch, and accepts 2 on up "
-    "to three patches of a strip. Next time move a little slower and keep "
-    "the speed even over the whole strip; a pass may last up to about "
-    "{cap_s} seconds. Read this strip once more, both passes: the first "
-    "pass with the lamp as usual, then the second pass with the UV light "
-    "right after it, without lifting the instrument. For now ChromIQ always"
-    " reads the two passes of a strip together, so the first pass is read "
-    "again too.",
-    body_one="In the second pass (UV light) one patch got only 1 reading. ChromIQ "
-    "asks for at least {need} on every patch, and accepts 2 on up to three "
-    "patches of a strip. Next time move a little slower and keep the speed "
-    "even over the whole strip; a pass may last up to about {cap_s} "
-    "seconds. Read this strip once more, both passes: the first pass with "
-    "the lamp as usual, then the second pass with the UV light right after "
-    "it, without lifting the instrument. For now ChromIQ always reads the "
-    "two passes of a strip together, so the first pass is read again too.",
-    count_key="fewest",
+    "In the second pass (UV light), too few readings fell on one or more "
+    "patches. Next time move a little slower and keep the speed even over the "
+    "whole strip; a pass may last up to about {cap_s} seconds. Read this "
+    "strip once more, both passes: the first pass with the lamp as usual, "
+    "then the second pass with the UV light right after it, without lifting "
+    "the instrument. For now ChromIQ always reads the two passes of a strip "
+    "together, so the first pass is read again too.",
     approved=False)
 
-#: The reading-speed line under the chart after such a refusal: the numbers
-#: only (review m2: the whole message there was four lines of red).
+#: The reading-speed line under the chart after such a refusal (review m2: the
+#: whole message there was four lines of red).
 M_DUAL_PASS_TOO_FAST_LINE = _m(
     "M-DUAL-PASS-TOO-FAST-LINE",
     "The second pass (UV light) was too fast",
-    "Some patches got only {fewest} readings ({need} needed) in {uv_s} "
-    "seconds of reading.",
-    body_one="One patch got only 1 reading ({need} needed) in {uv_s} seconds of "
-    "reading.",
-    count_key="fewest",
+    "Too few readings on one or more patches. The pass took {uv_s} seconds.",
     approved=False)
 
 #: A second pass refused because it did not line up with the first over the
@@ -21294,6 +21309,8 @@ CATALOGUE = {m.id: m for m in (
     M_CHART_PATCHES_SHORT_EXTRA,
     M_CHART_PATCHES_SHORT_PANEL,
     M_CHART_PATCHES_SHORT_AUTO, M_CHART_PATCHES_PACE,
+    M_CHART_PATCHES_NO_ROOM, M_CHART_PATCHES_NO_ROOM_PANEL,
+    M_CHART_PATCHES_READINGS, M_CHART_PATCHES_READINGS_PANEL,
     M_MEASURE_PATCHES_SHORT_EXTRA,
     M_RESUME_CONDITION_DEFAULT,
     M_CHART_NEIGHBOURS_MOVED,
@@ -21317,7 +21334,8 @@ CATALOGUE = {m.id: m for m in (
     M_DUAL_PASS_ONE_REFUSED_RED, M_DUAL_RED_REPLUG,
     M_DUAL_PASS_FAILED, M_DUAL_SPOT_FAILED, M_DUAL_ENDED, M_DUAL_ON,
     M_DUAL_PASS_NOTE, M_DUAL_START_REFUSED,
-    M_DUAL_PASS_PACE, M_DUAL_PASS_PACE_CLOSE, M_DUAL_PASS_TOO_FAST,
+    M_DUAL_PASS_PACE, M_DUAL_PASS_PACE_CLOSE, M_DUAL_PASS_PACE_FAST,
+    M_DUAL_PASS_PACE_PLAIN, M_DUAL_PASS_TOO_FAST,
     M_DUAL_PASS_TOO_FAST_UNEVEN, M_DUAL_PASS_TOO_FAST_EVEN, M_DUAL_PASS_TOO_FAST_LINE,
     M_DUAL_PASS_SHIFTED, M_DUAL_PASS_BESIDE, M_DUAL_PASS_BESIDE_SPEED_FINE,
     M_DUAL_PASS_FEW_STEADY, M_UNEXPECTED_COLOUR,

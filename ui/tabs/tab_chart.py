@@ -31290,16 +31290,22 @@ class TabChart(QWidget):
         try:
             from workflow import patch_size_check as P
             stem = Path(ti2).with_suffix("")
-            finding = P.from_channels(stem.parent / (stem.name
-                                                     + ".channels.json"))
+            finding = P.from_channels(
+                stem.parent / (stem.name + ".channels.json"),
+                getattr(self, "_settings", None))
             if finding is None:
                 return None
             title, body = P.note_text(finding)
             said = getattr(self, "_short_patch_logged", None)
-            key = _chart_note_key(ti2)
+            # (once per chart; again when Preferences was closed with another
+            # "Minimum readings per patch" and a value is to be named now)
+            key = (_chart_note_key(ti2), finding.readings)
+            if said is not None and finding.readings is None \
+                    and said[0] == key[0]:
+                key = said
             log_w = getattr(self, "_log", None)
             can_log = log_w is not None and hasattr(log_w, "appendPlainText")
-            if finding.calm:
+            if finding.calm and not finding.rows:
                 # ChromIQ's own automatic size, a little short (combined
                 # review of 4.3.39, MAJOR-2): one calm [INFO] line in the
                 # log, nothing red on the panel and no warning counted

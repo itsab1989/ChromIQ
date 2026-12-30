@@ -782,6 +782,35 @@ def _calculation_note(key) -> str:
              secs=decimal_text(readings / hz, 1))
 
 
+#: The width an instrument sees at once, mm, by the layout engine's key, ONLY
+#: FOR THE SHORT PATCHES CHECK (`workflow.patch_size_check`) and the help of
+#: its setting. The ColorMunki's is 7 mm here, on the safe side of the 6 mm published for its
+#: optics (`instruments.STRIP_READ_APERTURE_MM`, which the Label offset help
+#: uses and which stays as it is): light from a slightly wider area gets in.
+OPENING_MM = {"i1": 4.5, "p3": 8.0, "CM": 7.0}
+
+#: The same by the rows of Preferences > Measurement.
+_ROW_FAMILY = {"i1pro": "i1", "i1pro2": "i1", "i1pro3": "i1",
+               "i1pro3plus": "p3", "colormunki": "CM"}
+
+
+def _short_patches_note(key) -> str:
+    """Why short patches need more readings, and how wide this instrument's
+    opening is (4.3.139)."""
+    from core.i18n import decimal_text, tr
+    mm = OPENING_MM[_ROW_FAMILY[key]]
+    return tr(
+        "\n\n"
+        "**Short patches need more readings:** this instrument looks at the "
+        "paper through a round opening about {mm} mm wide. A reading is only "
+        "clean while the whole opening lies on one patch. On a short patch "
+        "that is only a small part of the way, so more readings per patch are "
+        "needed until enough of them are clean. When you make or open a chart, "
+        "ChromIQ checks this for you and names a better value if this one is "
+        "too low for its patches."
+    ).format(mm=decimal_text(mm, 0 if mm == int(mm) else 1))
+
+
 def explanation_for(key) -> "tuple[str, str]":
     """``(title, body)`` explaining where an instrument's two defaults come
     from, and how they were worked out (Knut, #131 2026-07-26).
@@ -811,7 +840,7 @@ def explanation_for(key) -> "tuple[str, str]":
             "tightly packed i1Pro chart has about 29 patches in a strip, so "
             "that is about 20 readings for each patch. The row starts at 5.0 "
             "seconds, because it counts a strip of 25 patches."
-        ) + closing + _calculation_note(key)
+        ) + closing + _calculation_note(key) + _short_patches_note(key)
     if key == "i1pro2":
         return tr("i1Pro 2"), tr(
             "The i1Pro 2 takes 200 readings per second.\n\n"
@@ -823,16 +852,16 @@ def explanation_for(key) -> "tuple[str, str]":
             "only about 17. The row starts at 2.5 seconds, because it counts "
             "a strip of 25 patches, and for that length 2.5 seconds are "
             "enough."
-        ) + closing + _calculation_note(key) + "\n\n" + tr(
+        ) + closing + _calculation_note(key) + _short_patches_note(
+            key) + "\n\n" + tr(
             "**If each strip is read twice** (the dual scan of an i1Pro 2: "
-            "once with the lamp and once with the UV light), this row has no effect. ChromIQ then checks the second "
-            "pass in its own way. It counts only the clean readings, the ones "
-            "taken well inside a patch, and leaves out those near its edges. "
-            "It wants at least 3 of them on every patch, and accepts 2 on up "
-            "to three patches of a strip. With fewer, it asks you to read the "
-            "strip again. So the number of readings in the line under the "
-            "preview is much smaller than the time per patch would suggest. "
-            "That is normal.")
+            "once with the lamp and once with the UV light), this row counts "
+            "for each of the two passes. So take at least this time for the "
+            "first pass, and the same time again for the second one. If one "
+            "of them was too fast, ChromIQ tells you which one. ChromIQ also "
+            "checks the second pass in the background: if a patch got too few "
+            "readings because your hand moved faster there for a moment, it "
+            "asks you to read the strip again.")
     if key == "i1pro3":
         return tr("i1Pro 3"), tr(
             "The i1Pro 3 takes 400 readings per second, twice as many as the "
@@ -845,7 +874,7 @@ def explanation_for(key) -> "tuple[str, str]":
             "With 29 patches in a strip, that is about 34 readings for each "
             "patch. A strip of 33 patches needs a little longer, about 2.7 "
             "seconds, to reach the 33 readings this row starts with."
-        ) + closing + _calculation_note(key)
+        ) + closing + _calculation_note(key) + _short_patches_note(key)
     if key == "i1pro3plus":
         return tr("i1Pro 3 Plus"), tr(
             "The i1Pro 3 Plus takes 400 readings per second, like the i1Pro "
@@ -857,7 +886,7 @@ def explanation_for(key) -> "tuple[str, str]":
             "**Where the numbers come from:** 2.5 seconds give 1000 readings. "
             "With 15 patches in a strip, that is about 66 readings for each "
             "patch. At 2 seconds it would be about 53."
-        ) + closing + _calculation_note(key)
+        ) + closing + _calculation_note(key) + _short_patches_note(key)
     if key == "colormunki":
         return tr("ColorMunki / i1Studio"), tr(
             "The ColorMunki and the i1Studio take only 50 readings per "
@@ -887,7 +916,7 @@ def explanation_for(key) -> "tuple[str, str]":
             "• shortest time for the strip: 330 ÷ 50 = 6.6 seconds\n"
             "• distance between two readings: 262 ÷ 330 ≈ 0.8 mm\n"
             "• with 40 to 60 % to spare: spacers of about 1.1 to 1.3 mm"
-        ) + closing + _calculation_note(key)
+        ) + closing + _calculation_note(key) + _short_patches_note(key)
     if key == "spectroscan":
         return tr("SpectroScan (motorised table)"), tr(
             "The SpectroScan is a table with a motor. It moves to each patch "
