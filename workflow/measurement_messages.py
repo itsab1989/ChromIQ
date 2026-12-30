@@ -17484,9 +17484,9 @@ M_DUAL_PASS_TOO_FAST = _m(
     "M-DUAL-PASS-TOO-FAST",
     "The second pass (UV light) was too fast",
     "In the second pass (UV light), too few readings fell on one or more "
-    "patches, because the instrument moved over them too fast. The pass "
-    "lasted {uv_s} seconds of reading: next time take a little longer than "
-    "{target_s} seconds for it, at an even speed. Read this strip once more, "
+    "patches. The pass lasted {uv_s} seconds of reading: next time take a "
+    "little longer than {target_s} seconds for it, at an even speed. Read "
+    "this strip once more, "
     "both passes: the first pass with the lamp as usual, then the second pass "
     "with the UV light right after it, without lifting the instrument. For "
     "now ChromIQ always reads the two passes of a strip together, so the "
