@@ -206,7 +206,7 @@ class _Place(QWidget):
                            QSizePolicy.Policy.Expanding)
 
     def sizeHint(self) -> QSize:      # noqa: N802 (Qt override)
-        return QSize(self.wish, 420)
+        return QSize(self.wish, 450)
 
     def show_pictures(self, images, words=("", "")) -> None:
         self.images, self.words = list(images), words
@@ -778,12 +778,16 @@ class BwPicturesDialog(_ToolDialogBase):
             return rows.minimumSize().width() + edges.left() + edges.right()
         self._one_row_from = need(True, True)
         self._one_bar_from = need(False, True)
-        self._least_wide = need(False, False)
+        # the bar that then scrolls down needs room of its own
+        self._least_wide = need(False, False) + (
+            self._rows.verticalScrollBar().sizeHint().width())
         self.MIN_WIDTH = max(type(self).MIN_WIDTH, self._one_bar_from)
         self._put_the_ends(10_000)
         for w in gone:
             w.hide()
         rows.activate()
+        self._rows.updateGeometry()     # or the window opens for the old hint
+        self.layout().activate()
         self.setMinimumWidth(self.MIN_WIDTH)
 
     @staticmethod

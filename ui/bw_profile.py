@@ -136,14 +136,18 @@ class BwPage:
         v.addLayout(g)
         self.state = WrappedText("", box)
         self.state.setObjectName("bw_state")
-        v.addWidget(self.state)
-        # its own widget, so that it goes as a whole without a valid profile
+        now = QHBoxLayout()
+        now.setSpacing(12)
+        now.addWidget(self.state, 1)
+        v.addLayout(now)
+        # Beside the state, so the page needs hardly more height for it; its
+        # own widget, so it goes as a whole without a valid profile.
         self.icc_row = QWidget(box)
         row, self.save_icc = bw_icc.button_row(self.icc_row, self._save_icc)
         row.setContentsMargins(0, 0, 0, 0)
         self.icc_row.setLayout(row)
         self.icc_row.hide()
-        v.addWidget(self.icc_row)
+        now.addWidget(self.icc_row, 0, Qt.AlignmentFlag.AlignVCenter)
         v.addStretch(1)
         column = self._tab._colprof_column
         column.insertWidget(column.indexOf(self._tab._stack), view, 1)
