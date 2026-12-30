@@ -13031,7 +13031,7 @@ alone.
 
 ### M-DUAL-SOUND-TIP · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-12-30
 
-*New 2026-12-30 (4.3.140): the last line of M-DUAL-ON in the log, only for strips read by hand while “Play sounds during measurement” ({sounds}) is off and ticking it would be heard. Its headline is that note's and is not shown again. No window and no question at Start (the owner, 2026-12-30). Shown as a proposed text; approved afterwards.*
+*New 2026-12-30 (4.3.140): in the log, once per measurement, under the first “pass 1 of 2 (lamp)” prompt (M-DUAL-PASS-ONE), only for strips read by hand while “Play sounds during measurement” ({sounds}) is off and ticking it would be heard. Its headline is not shown. No window and no question at Start (the owner, 2026-12-30). Shown as a proposed text; approved afterwards.*
 
 > **Dual scan**
 >

@@ -398,8 +398,8 @@ never on a real instrument. Code: `workflow/dual_scan/session.py` (the rules),
 * **The ending, the lock, Continue Measurement, sounds and lights** are the hand path's, unchanged.
   Since 4.3.140 (awaiting confirmation) a first pass that read has a sound of its own, "First pass
   read (dual scan)", by hand and strip by strip only; the cases are in
-  `measurement_window_sounds.md` section 4n. With "Play sounds during measurement" off, the "Dual
-  scan" note in the log ends with a tip about it (M-DUAL-SOUND-TIP).
+  `measurement_window_sounds.md` section 4n. With "Play sounds during measurement" off, a tip about
+  it stands once in the log, under the first "pass 1 of 2 (lamp)" prompt (M-DUAL-SOUND-TIP).
 * **Known difference from i1Profiler (the coordinator's decision, 2026-11-18):** a strip's LAMP
   pass carries ArgyllCMS's own lamp clocks (102 in scan mode), where i1Profiler sends 41; that is
   identical to every single scan ChromIQ makes today. Only the UV-LED triggers carry the recorded

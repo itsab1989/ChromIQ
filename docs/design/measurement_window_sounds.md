@@ -472,8 +472,13 @@ says (Knut's option C, #148, 2026-08-15): one when the instrument is ready to sl
 a good reading, two after a refused one. The help card in Preferences > Sounds said until 4.3.139
 that they are silenced; it now says that they may be heard.
 
-**The tip.** With the switch off, the "Dual scan" note in the Measure log (M-DUAL-ON) ends with one
-sentence that names the switch (M-DUAL-SOUND-TIP, unified measurement management §M-PROPOSED). There
+**With stock ArgyllCMS chartread** ChromIQ holds back only the sounds of single patches and strips
+(`SoundManager.play`). The sounds of ChromIQ's windows (`play_window`), Measurement finished and
+Profile build finished are played there too; the help card says so since 4.3.140.
+
+**The tip.** With the switch off, one sentence in the Measure log names it, once per measurement, under
+the first "pass 1 of 2 (lamp)" prompt, where it can still be read while the person gets ready
+(M-DUAL-SOUND-TIP, unified measurement management §M-PROPOSED). There
 is no question at Start and the switch stays off by default (the owner, 2026-12-30).
 
 ## 5. Related documents

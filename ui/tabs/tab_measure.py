@@ -14895,7 +14895,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # 4.3.118 (issue 226): the strip whose second pass could not be read,
         # for the window's Restart Instrument (`_dual_restart_strip`)
         self._dual_restart_offer = ""
-        self._dual_quit_at_prompt = False   # 4.3.140: `_dual_stop_under_way`
+        self._dual_tip_due = True        # 4.3.140: `_dual_sound_tip`, once
         self._dual_lamp_refused = None   # 4.3.58: strip whose pass 1 was refused
         self._dual_lamp_refused_s = None  # ...and its lamp pass's seconds
         # for the strip's bar (`_note_dual_passes`):
@@ -16178,17 +16178,15 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             factor=factor, use=TabMeasure._dual_use(
                 self, chosen, "patches" if getattr(self, "_spot_session", False)
                 else "strips"))
-        tip = TabMeasure._dual_sound_tip(self)
-        if tip:
-            body = f"{body}\n{tip}"
         self._log.appendPlainText(f"[Engine] {title}: {body}")
         self._log.ensureCursorVisible()
 
     def _dual_sound_tip(self) -> str:
-        """4.3.140: the last sentence of the "Dual scan" note (M-DUAL-SOUND-TIP):
-        "Play sounds during measurement" lets the person hear that pass 1 was
-        read. Only for strips read by hand on ChromIQ's engine, with that box
-        off, where ticking it would really be heard; "" otherwise."""
+        """4.3.140: one line in the log under the first "pass 1 of 2" prompt of a
+        measurement (M-DUAL-SOUND-TIP), where it is still in sight: "Play sounds
+        during measurement" lets the person hear that pass 1 was read. Only for
+        strips read by hand on ChromIQ's engine, with that box off, where
+        ticking it would really be heard; "" otherwise."""
         import core.sound as _snd
         from workflow import measurement_messages as M
         if (getattr(self, "_spot_session", False)
@@ -16432,6 +16430,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._dual_prompt(title, body)
         self._dual_pass_one_shown = title
         self._log.appendPlainText(f"[{title}]\n{body}")
+        if msg is M.M_DUAL_PASS_ONE and getattr(self, "_dual_tip_due", False):
+            self._dual_tip_due = False
+            tip = TabMeasure._dual_sound_tip(self)
+            if tip:
+                self._log.appendPlainText(tip)
+            self._log.ensureCursorVisible()
 
     def _drop_dual_pass_one_prompt(self) -> None:
         """Take the "pass 1 of 2" line off the status line once every strip

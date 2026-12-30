@@ -1,5 +1,5 @@
-"""4.3.140: with the sounds off, the "Dual scan" note in the Measure log ends with a tip that names
-the switch (M-DUAL-SOUND-TIP, docs/design/measurement_window_sounds.md section 4n)."""
+"""4.3.140: with the sounds off, a tip that names the switch stands once in the Measure log, under the
+first "pass 1 of 2 (lamp)" prompt, where it is in sight (M-DUAL-SOUND-TIP, docs/design/measurement_window_sounds.md section 4n)."""
 from __future__ import annotations
 
 import json
@@ -16,19 +16,37 @@ TIP = ("Tip: tick “Play sounds during measurement” on this tab, and you hear
        "of a strip has been read. You can then keep your eyes on the paper.")
 
 
-def _note(tab) -> str:
+def _start(tab, *strips) -> str:
+    """A measurement begins, and the strips are asked for."""
     tab._log.clear()
+    tab._dual_reset()
     tab._on_dual_session(dict(SESSION))
     text = tab._log.toPlainText()
-    assert text.startswith("[Engine] Dual scan: ")
-    return text
+    assert text.startswith("[Engine] Dual scan: ") and "Tip:" not in text
+    for s in strips or ("A",):
+        tab._dual_pass_one(s)
+    return tab._log.toPlainText()
 
 
 @pytest.mark.parametrize("mode", ["guided", "manual"])
-def test_the_tip_ends_the_note_while_the_sounds_are_off(tab, mode):
+def test_the_tip_stands_under_the_first_prompt_while_the_sounds_are_off(tab, mode):
     tab._switch_mode(mode)
     tab._settings.set("sound_enabled", False)
-    assert _note(tab).endswith("\n" + TIP)
+    text = _start(tab)
+    assert text.endswith("\n" + TIP)
+    assert "[Strip A, pass 1 of 2 (lamp)]" in text.split("Tip:")[0].splitlines()[-2]
+
+
+def test_the_tip_comes_once_in_a_measurement(tab):
+    tab._settings.set("sound_enabled", False)
+    assert _start(tab, "A", "B", "A").count("Tip:") == 1
+    assert _start(tab, "A").count("Tip:") == 1    # the next measurement has its own
+    # with the sounds on at the first strip it does not turn up later
+    tab._settings.set("sound_enabled", True)
+    _start(tab, "A")
+    tab._settings.set("sound_enabled", False)
+    tab._dual_pass_one("B")
+    assert "Tip:" not in tab._log.toPlainText()
 
 
 @pytest.mark.parametrize("why", ["switched on", "patch by patch", "stock chartread", "no sound module",
@@ -43,11 +61,11 @@ def test_the_tip_is_in_no_other_case(tab, monkeypatch, why):
         monkeypatch.setattr(snd, "_QSOUND_EFFECT", None)
     elif why == "the row is Off":
         tab._settings.set("sound_choice_dual_pass_one_ok", snd.OFF)
-    assert "Tip:" not in _note(tab)
+    assert "Tip:" not in _start(tab)
 
 
 def test_the_tip_belongs_to_the_dual_scan_by_hand_only():
-    """One caller, the note of a dual scan by hand: no table, no i1Pro 3, no window at Start."""
+    """One caller, the strip prompt of a dual scan by hand: no table, no i1Pro 3, no window at Start."""
     users = [str(p.relative_to(ROOT)) for d in ("ui", "workflow") for p in (ROOT / d).rglob("*.py")
              if "M_DUAL_SOUND_TIP" in p.read_text(encoding="utf-8")]
     assert sorted(users) == ["ui/tabs/tab_measure.py", "workflow/measurement_messages.py"]

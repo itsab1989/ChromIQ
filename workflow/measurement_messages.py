@@ -17459,9 +17459,10 @@ M_DUAL_ON = _m(
     "passes with the {source} factor {factor}, are kept beside it. {use}",
     approved=False)
 
-#: 4.3.140: the last line of M-DUAL-ON in the log, only for strips by hand while
-#: "Play sounds during measurement" ({sounds}) is off (`TabMeasure._dual_sound_tip`).
-#: The headline is not shown: the line belongs to the note above it.
+#: 4.3.140: in the log, once per measurement, under the first "pass 1 of 2"
+#: prompt (M-DUAL-PASS-ONE), only for strips by hand while "Play sounds during
+#: measurement" ({sounds}) is off (`TabMeasure._dual_sound_tip`). The headline is
+#: not shown: the line belongs to the prompt above it.
 M_DUAL_SOUND_TIP = _m(
     "M-DUAL-SOUND-TIP",
     "Dual scan",
