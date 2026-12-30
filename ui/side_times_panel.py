@@ -64,7 +64,7 @@ class SideTimesPanel(StripTimesPanel):
         self._point_at(self.strip_at(ev.position().y()))
 
     def paintEvent(self, _ev) -> None:      # noqa: N802
-        from core.measure_pace import _tenths, strip_seconds_text
+        from core.measure_pace import strip_seconds_text
         ys, pitch = self._columns()
         ground, ink = self.palette().window().color(), self.palette().windowText().color()
         dim = QColor(self._muted_ink())
@@ -76,12 +76,16 @@ class SideTimesPanel(StripTimesPanel):
         x0, half = float(self.FROM), self.FULL / 2
         if d is not None:
             low, high = min(ys) - pitch / 2 - 3, max(ys) + pitch / 2 + 3
-            common = self.shared_limit()
             judged = d.band is not None
             if judged:
                 p.fillRect(QRectF(x0, low, half, high - low), _mix(ground, dim, .18))
             shown = self.newest if self._lit is None else self._lit
             roomy = pitch >= fm.height() - 3
+            texts = {b.index: strip_seconds_text(b.seconds, b.kind == "fast") for b, _r, _h in d.bars}
+            unit = tr("{secs} s").format(secs="")
+            # the numbers end at one edge, so that their decimal points stand in a column; a unit stands outside it
+            edge = min(x0 + self.FULL + 7 + max(map(fm.horizontalAdvance, texts.values()), default=0.0),
+                       self.width() - QFontMetricsF(self._font(bold=True)).horizontalAdvance(unit) - 1)
             for b, r, hollow in d.bars:
                 y, long_, thick = ys[b.index], r.height(), min(r.width(), pitch * .66)
                 bar = QRectF(x0, y - thick / 2, long_, thick)
@@ -105,22 +109,20 @@ class SideTimesPanel(StripTimesPanel):
                                Qt.AlignmentFlag.AlignCenter, "1")
                 if roomy or b.index in (shown, self.newest):
                     strong = b.index in (self.newest, self._lit)
-                    text = strip_seconds_text(b.seconds, b.kind == "fast")
-                    if strong:
-                        text = tr("{secs} s").format(secs=text)
                     p.setFont(self._font(bold=strong))
                     p.setPen(ink if b.index == shown else self._word_ink())
-                    p.drawText(QRectF(x0 + self.FULL + 6, y - 9, 60, 18),
-                               Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, text)
+                    p.drawText(QRectF(edge - 60, y - 9, 60, 18),
+                               Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, texts[b.index])
+                    if strong:
+                        p.drawText(QRectF(edge, y - 9, 40, 18),
+                                   Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, unit)
             if judged:
                 p.setPen(QPen(dim, .9))
                 p.drawLine(QPointF(x0 + half, low), QPointF(x0 + half, high))
                 p.setFont(self._font())
                 p.setPen(self._word_ink())
-                words = (tr("min {secs} s").format(secs=_tenths(common, up=True)) if common else tr("minimum"))
-                w = fm.horizontalAdvance(words) + 2
-                p.drawText(QRectF(max(0.0, x0 + half - w / 2), low - fm.height() - 1, w, fm.height()),
-                           Qt.AlignmentFlag.AlignCenter, words)
+                least = self.least_words()
+                p.drawText(QPointF(self._left(fm, [least], self.width() - 5), low - fm.descent() - 1), least)
                 first = low - fm.height() - 4
         p.setFont(self._font())
         p.setPen(self._word_ink())
@@ -129,6 +131,10 @@ class SideTimesPanel(StripTimesPanel):
                 p.drawText(QPointF(x, y + n * fm.height() + fm.ascent()), line)
             break
         p.end()
+
+    def _left(self, fm, lines, wide: float) -> float:
+        """All words start where the bars start; what is too long for that starts further left and is not cut."""
+        return max(4.0, min(float(self.FROM), 4 + wide - max(map(fm.horizontalAdvance, lines))))
 
     def _places(self, fm, first: float, last: float):
         """Where the words fit, best place first: above the bars or, in a small window, below them; and in a dual
@@ -139,10 +145,10 @@ class SideTimesPanel(StripTimesPanel):
                 lines = [part for line in words for part in fold(line, fm, wide)]
                 high = len(lines) * fm.height()
                 if first - 4 - high >= top and all(fm.horizontalAdvance(t) <= wide for t in lines):
-                    yield lines, 4.0, first - 4 - high
+                    yield lines, self._left(fm, lines, wide), first - 4 - high
             lines = [part for line in words for part in fold(line, fm, self.width() - 5)]
             if last + 6 + len(lines) * fm.height() <= self.height() - 34:
-                yield lines, 4.0, last + 6
+                yield lines, self._left(fm, lines, self.width() - 5), last + 6
 
 
 class UnderTimesPanel(StripTimesPanel):
@@ -151,6 +157,9 @@ class UnderTimesPanel(StripTimesPanel):
 
     ROOM, LINE = 60, 16         #: the bars' room under the sheet; and the title's own line
     BESIDE = 96                 #: from this width left of the first strip on, the title stands there
+    # The time has 6 pt of air under the sheet, and the lowest sign 3 pt above the preview's lower line. (The sheet's
+    # height does not depend on these.)
+    NUMBERS, BASE, CROSS = 11, 47, 53
     words: "list[str]" = []
 
     def __init__(self, preview) -> None:
@@ -168,8 +177,27 @@ class UnderTimesPanel(StripTimesPanel):
             return self.ROOM
         area, w, h = p._img_label.size(), p._pixmap.width(), p._pixmap.height()
         s = min((area.width() - 20) / w, (area.height() - self.ROOM - 20) / h)
-        left = (area.width() - w * s) / 2 + min(r.left() for r in rects) * s
-        return self.ROOM + (0 if left - 13 >= self.BESIDE else self.LINE)
+        edge = (area.width() - w * s) / 2
+        left, right = edge + min(r.left() for r in rects) * s, area.width() - edge - max(r.right() for r in rects) * s
+        fm = QFontMetricsF(self._font())
+        least = max(map(fm.horizontalAdvance, (tr("minimum"), tr("min {secs} s").format(secs="88.8"))))
+        return self.ROOM + (0 if left - 13 >= self.BESIDE and right - 15 >= least else self.LINE)
+
+    def _own_line(self) -> bool:
+        return self.height() >= self.ROOM + self.LINE
+
+    def drawing(self):
+        """In a narrow place the shortest good time stands in the title's own line, never at the panel's edge."""
+        d = super().drawing()
+        return d._replace(label=None) if d is not None and self._own_line() else d
+
+    def title_line(self) -> str:
+        """The title's own line: which bars these are, the shortest good time, and the small 1 where that fits."""
+        d, fm = self.drawing(), QFontMetricsF(self._font())
+        least = [self.least_words()] if d is not None and d.band is not None else []
+        lines = (self.words[:1] + least + self.words[1:], self.words[:1] + least)
+        return next((t for t in map(" · ".join, lines) if fm.horizontalAdvance(t) <= self.width() - 16),
+                    " · ".join(lines[-1]))
 
     def paintEvent(self, ev) -> None:      # noqa: N802
         super().paintEvent(ev)
@@ -180,11 +208,9 @@ class UnderTimesPanel(StripTimesPanel):
         p.setFont(self._font())
         p.setPen(self._word_ink())
         fm = QFontMetricsF(self._font())
-        if self.height() >= self.ROOM + self.LINE:
-            line = " · ".join(self.words)
-            if fm.horizontalAdvance(line) > self.width() - 16:
-                line = self.words[0]
-            p.drawText(QRectF(8, self.HEIGHT, self.width() - 16, self.LINE), Qt.AlignmentFlag.AlignCenter, line)
+        if self._own_line():
+            p.drawText(QRectF(8, self.HEIGHT + 1, self.width() - 16, self.LINE), Qt.AlignmentFlag.AlignCenter,
+                       self.title_line())
         else:
             right = min(xs) - pitch / 2 - 9             # (the line's own words stand as far from it)
             for words in (self.words, self.words[:1]):

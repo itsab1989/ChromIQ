@@ -170,15 +170,29 @@ turned view shows: `chart_load_and_generate_paths.md`.
 
 Tests: `tests/test_the_turned_view_of_a_chart.py`.
 
-#### ✅ Confirmed behaviour: where the strip reading times stand, and their words (2026-12-30)
+#### ✅ Confirmed behaviour: where the strip reading times stand, and their words (2026-12-30, 2026-12-31)
 
-**Confirmed by:** Sebastian, 2026-12-30.
+**Confirmed by:** Sebastian, 2026-12-30; the places of the words and the gap
+beside the sheet: Sebastian, 2026-12-31.
 
 The bars stand inside the preview, without a frame: under the upright sheet,
 beside the turned one. Beside them, or in a line of their own where the sheet
 is too wide, stand short words: "Reading times"; in a dual scan which pass the
 bars show ("Pass 2 (UV light)") and what the small 1 means ("1 = pass 1
 (lamp)"). How many patches a strip has is in the hint.
+
+* Under the upright sheet the newest time has 6 pt of air below the sheet, and
+  the lowest sign (the small 1, the ✕) stays 3 pt above the preview's lower
+  line. The chart gives up nothing for it.
+* The shortest good time ("min 4.4 s") stands right of its thin line. Where a
+  wide sheet leaves no room for it or for the title, both stand in the line of
+  their own under the bars ("Reading times · min 4.4 s"): it is never left out.
+* Beside the turned sheet the words, the shortest good time and the bars start
+  at one left edge; a line that is too long starts further left. The times end
+  at one right edge, so that their decimal points stand in a column; the " s"
+  of the bold one stands outside it.
+* The sheet keeps the same small gap (10 pt) left and right in every state,
+  with and without bars, upright and turned.
 
 #### ⏳ Awaiting confirmation: the strip reading times are bars (2026-12-29, 4.3.135)
 

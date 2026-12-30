@@ -201,6 +201,11 @@ class StripTimesPanel(QWidget):
         known = [b.limit for b in self._bars if b.limit]
         return known[0] if known and max(known) - min(known) < 1e-6 else None
 
+    def least_words(self) -> str:
+        """What the thin line means, wherever that is written."""
+        common = self.shared_limit()
+        return tr("min {secs} s").format(secs=_tenths(common, up=True)) if common else tr("minimum")
+
     # ---- geometry ---------------------------------------------------------
     def sizeHint(self) -> QSize:      # noqa: N802
         return QSize(200, self.HEIGHT)      # also before the first bar: the chart does not move when it comes
@@ -313,8 +318,7 @@ class StripTimesPanel(QWidget):
             left = max(0.0, across[0] - pitch / 2 - 4)
             right = min(float(self.width()), across[-1] + pitch / 2 + 4)
             band = QRectF(left, self.BASE - half, right - left, half)
-            text = (tr("min {secs} s").format(secs=_tenths(common, up=True))
-                    if common else tr("minimum"))
+            text = self.least_words()
             fm = QFontMetricsF(self._font())
             w = fm.horizontalAdvance(text) + 1
             for x in (right + 5, left - 5 - w):
