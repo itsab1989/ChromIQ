@@ -1050,6 +1050,8 @@ says about the UV pass's window.
     seconds of reading and the emptiest patch's readings against the 3 needed (M-DUAL-PASS-PACE,
     since 4.3.129 as section 27 says, until then green from 5; M-DUAL-PASS-PACE-CLOSE, amber, at 3 or 4); the time under the strip is the
     second pass's seconds of reading, the same number.
+  * *Changed in 4.3.139, section 33:* the line, its colour and the bar follow the time rule of every
+    other strip, for both passes. The two points around this one say how it was until 4.3.138.
   * ONE VERDICT PER DUAL STRIP (fix round, review M2). The reading-speed check of #131 times a
     strip from the SECOND pass's beep against ArgyllCMS's lamp-pass rule (samples per patch),
     which decides nothing about the UV pass; at i1Profiler's own normal pace (2.2 to 3.4 s) it said
@@ -1625,7 +1627,7 @@ adds only the opt-in red at once of section 18).
   `CQ_DUAL_FEW_UV` 2 and `CQ_DUAL_MAX_FEW` 3 in `chromiq_dualscan.h`, `FEW_UV_READINGS` and
   `MAX_FEW_PATCHES` in `workflow/dual_scan/cut.py`; the `dual_pass_result` event carries them as
   `few` and `max_few`. The rule holds wherever the UV pass is cut: by hand, and on the i1iO table.
-  * *Room to spare.* M-DUAL-PASS-PACE-CLOSE (amber) is shown when one reading fewer on the patches
+  * *Room to spare (until 4.3.138; section 33 replaces it).* M-DUAL-PASS-PACE-CLOSE (amber) is shown when one reading fewer on the patches
     that have least would have had the pass refused: a patch already has 2, or more than three
     patches have exactly 3. Otherwise the green text is shown. Until 4.3.128 it was amber at 3 or 4
     on the emptiest patch, which would now warn about strips that have room.
@@ -1997,3 +1999,55 @@ button shortcuts": one row per instrument, each with its list, a sentence saying
   that has them, no hint in Read single patches.
 * The help cards and the folder guide name the files while either row can give them; they are no longer among the
   Betas.
+
+### 33. ⏳ Awaiting confirmation: reading speed on short patches, one rule for every pass (2026-12-30, 4.3.139)
+
+**Confirmed by:** *nobody yet.* Built on the feature owner's decision of 30 December 2026, on the condition
+that hardly anybody sees a difference. Tests: `tests/test_4439_reading_speed_on_short_patches.py`,
+`tests/test_dual_scan_pace.py`.
+
+**33.1 The passes of a dual scan.**
+
+* "Minimum readings per patch" (Preferences > Measurement) is the one number to aim at. Each pass of a dual scan is
+  judged by its own time, with the limits of every other strip (`core/measure_pace.py::PaceTracker.strip_timed`):
+  quick below 98 % of the limit (2 % are the clock's own error).
+* Both passes reach the minimum, also just: the strip is good, a green line with the readings of both passes and the
+  minimum (M-DUAL-PASS-PACE), and a green bar. "Close to the limit" is for normal strips only.
+* **A strip whose count of clean readings was accepted is good, and is told so quietly.** A quick pass: an amber line
+  that says first that the strip is good, then which pass was quick, its readings per patch, the minimum, and how
+  many seconds to take at least next time (M-DUAL-PASS-PACE-QUICK-1, -2, -BOTH); an amber, filled bar that ends below the line; the
+  sound of a good strip. No window. (A first version opened "Strip Read Quickly" as for a normal strip: with the default
+  setting that would have been 57 of 482 accepted strips in the testers' logs, and none in 4.3.138.) Red and hollow
+  stay for normal strips and for refused passes.
+* The bar is the second pass; it is the first (small 1) when that was the quick one. The heading above the bars names
+  pass 2 only while every bar shows it.
+* A quick pass's time is cut to the tenth of a second, so it never reads as the time from which on the minimum is met.
+* "Off", or the reading-speed check switched off: the times only (M-DUAL-PASS-PACE-PLAIN), no judgement.
+* **The count of clean readings on each patch stays as a net in the background** (section 27 A: 3, and 2 on at most
+  three patches). It refuses a second pass as before. Its texts no longer name counts; the app log still has them.
+* A refused pass is asked for the longer of two times, rounded up to half a second: the one its count needs, and the
+  strip's shortest good time by the minimum. The "uneven" text is never used for a pass under that minimum.
+* **Known, left as it is:** the seconds of the second pass include about 0.45 s of readings from before the beep, so
+  pass 2 is judged that much more leniently than pass 1. It never blames a pass that was slow enough.
+
+**33.2 The check of the chart** (`workflow/patch_size_check.py`, "THE CLEAN SPACE").
+
+* A reading is clean while the whole opening lies on one patch: patch length minus opening. Openings: 4.5 mm for the
+  i1Pro, i1Pro 2 and i1Pro 3, 8 mm for the i1Pro 3 Plus, 7 mm for the ColorMunki / i1Studio.
+* Clean space under 1.8 mm: the patches are too short for dependable readings.
+* The setting has to be at least 4 x length / (length - opening), rounded up: 4 clean readings on a patch.
+* Both join the EXISTING note about short patches (the frame "Measured from Preview", its ⓘ, the logs). No window,
+  never a refusal. The texts name the patch length and the value to set, never the clean space.
+* Which rows count: every row of the chart's instrument family that is set too low, also in the line of the Measure log
+  at START, where the instrument has not reported itself yet. A row on Off is never named.
+* The ColorMunki's 7 mm is a value of its own for this check; its opening is about 6 mm (as the Label offset help says),
+  and the help of the row says why the two differ.
+* Judged on the length as shown (0.1 mm), as laid out: patches of one chart that differ by a pixel count as one length.
+* Not judged: charts without ChromIQ's layout record (printtarg, other programs), instruments that read no strips, and
+  the setting when a measurement goes patch by patch.
+* A changed setting shows at once when Preferences closes.
+
+**33.3 The numbers behind "hardly anybody".** 159 built-in charts for strip instruments: none too short, none needs
+more than its default (at most 11 of 20, 9 of 66, 19 of 20 readings). 714 Guided layouts, all papers: no new note. All
+accepted dual strips in the testers' logs (482, real i1Pro 2, default of 20): no window and no red line, as in 4.3.138;
+57 amber lines, all "good, but quick", where 4.3.138 had 63. None of the 77 normal strips of the first log is too fast.

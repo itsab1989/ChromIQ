@@ -8758,8 +8758,10 @@ class SettingsDialog(QDialog):
         sel = QGridLayout()
         sel.addWidget(QLabel(tr("Instrument:"), self), 0, 0)
         self._layout_instr = NoScrollComboBox(self)
+        from ui.dialogs.layout_options_panel import LayoutOptionsPanel
         for key, label in self._LAYOUT_INSTRUMENTS:
-            self._layout_instr.addItem(label, key)
+            self._layout_instr.addItem(
+                LayoutOptionsPanel.instrument_label(key, label), key)
         sel.addWidget(self._layout_instr, 0, 1)
         sel.addWidget(QLabel(tr("Paper:"), self), 0, 2)
         self._layout_paper = NoScrollComboBox(self)

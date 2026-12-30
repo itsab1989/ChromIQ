@@ -1179,6 +1179,8 @@ of 4.3.90" below.
 A New run copies the binding to a patch set from the run it is made from. The
 New run that "Use as pre-conditioning profile" selects does not: its patches
 are new (`chart_load_and_generate_paths.md`, the block of the same date).
+The same holds for "Make new patches in a new run", the answer Generate offers
+when the pre-conditioning box was ticked by hand (4.3.139, M-GUIDED-SET-PRECOND).
 
 ### ⏳ Awaiting confirmation — observed on screen 2026-08-08, not yet confirmed by a human
 

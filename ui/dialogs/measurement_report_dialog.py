@@ -38,6 +38,8 @@ from ui.tab_header import dialog_masthead
 from ui.theme import colour_links, resolve_mode
 from ui.tooltip_button import TooltipButton
 from ui.widgets import open_files_dialog
+from workflow.measurement_continuation import (CONTINUES_KEY, continues,
+                                               earlier_states)
 
 log = get_logger(__name__)
 
@@ -1083,6 +1085,11 @@ NOT_WORKED_OUT_AGAIN_KEY = "_not_worked_out_again"
 #: only (B8-1550). The saved report itself keeps the ``raw_drift`` its file
 #: holds, or none when it saved none.
 RAW_DRIFT_NOW_KEY = "_raw_drift_now"
+#: Session-only marks for a measurement that was stopped and continued
+#: (4.3.139): on the earlier state's row, the later report's record of it; on
+#: the later one's row, what it continues.
+EARLIER_STATE_KEY = "_earlier_state"
+CONTINUES_ROW_KEY = "_continues"
 
 
 def _worked_out_differently(saved: dict, rebuilt: dict) -> bool:
@@ -3133,6 +3140,18 @@ def _other_condition_sentence(r: "dict | None") -> str:
             profile=condition_name(str(rec.get("profile") or "M0")),
             own=condition_name(str(rec.get("condition") or "M0")))
 
+def _is_the_file_there_now(r: dict) -> bool:
+    """Whether a measurement in the folder of report *r* is the one it is
+    about, by the date that names a measurement (`created_stamp_for`)."""
+    from workflow.measurement_report import created_stamp_for
+    created = str(r.get("created") or "")
+    try:
+        return any(created_stamp_for(p) == created
+                   for p in Path(str(r.get("_origin_dir") or "")).glob("*.ti3"))
+    except OSError:
+        return True         # cannot be asked: shown
+
+
 class MeasurementReportDialog(QDialog):
     def __init__(self, settings, parent=None, initial_ti3=None) -> None:
         super().__init__(parent)
@@ -4498,7 +4517,7 @@ class MeasurementReportDialog(QDialog):
                         # happened to be, and its own creation stamp went too.
                         kept = {k: rep[k] for k in
                                 ("pass_thresholds", "verdict", "compliance",
-                                 "report_type", "document")
+                                 "report_type", "document", CONTINUES_KEY)
                                 if k in rep}
                         saved_rep = rep
                         rep = build_report(run_ti3, argyll_bin=self._argyll_bin())
@@ -4528,8 +4547,23 @@ class MeasurementReportDialog(QDialog):
             # file name sorts in the order the files were written.
             rep["_report_file"] = p.name
             runs.append(rep)
+        # WHICH OF THESE A LATER ONE CONTINUES (4.3.139), asked of every
+        # report file before the files of one measurement become one row.
+        earlier = earlier_states(runs)
+        links = {self._run_key(r): r[CONTINUES_KEY]
+                 for r in runs if continues(r) is not None}
         # ONE ROW PER MEASUREMENT, NOT ONE PER REPORT FILE OF IT.
         runs = self._one_row_per_measurement(runs)
+        for r in runs:
+            link = earlier.get((str(r.get("_origin_dir") or ""),
+                                str(r.get("created") or ""),
+                                str(r.get("ti3") or "")))
+            # NEVER THE MEASUREMENT THAT IS IN THE FOLDER NOW: the stopped
+            # file can have been put back by hand after a wrong sheet
+            if link is not None and not _is_the_file_there_now(r):
+                r[EARLIER_STATE_KEY] = link
+            if self._run_key(r) in links:
+                r[CONTINUES_ROW_KEY] = links[self._run_key(r)]
         # #130/#133: a dated verification trends across ALL of this run's
         # dates. A date measured with "Save measurement report" switched off
         # has no saved report — build its report fresh here, so the history is
@@ -4767,7 +4801,8 @@ class MeasurementReportDialog(QDialog):
         except Exception as exc:  # noqa: BLE001
             log.warning("could not re-read %s: %s", src.get("ti3"), exc)
             return
-        src["name"], src["runs"] = name, runs
+        src["name"] = name
+        src["runs"], src["earlier"] = self._without_earlier_states(runs)
         src["stamp"] = self._disk_stamp(src.get("ti3"))
         # The subject may be one of the rows just replaced, and a stale object
         # would draw the old numbers for ever.
@@ -4882,10 +4917,12 @@ class MeasurementReportDialog(QDialog):
         # borrowed source was never added): run 1's window opened on that
         # report, loaded run 2 and listed run 1 twice.
         _key = MeasurementReportDialog._run_key
-        have = {_key(r) for s in self._sources for r in s["runs"]}
+        have = {_key(r) for s in self._sources
+                for r in s["runs"] + (s.get("earlier") or [])}
         runs = [r for r in runs
                 if not (r.get("_origin_dir") and r.get("ti3"))
                 or _key(r) not in have]
+        runs, earlier = self._without_earlier_states(runs)
         if not runs:
             return False
         # ASKED ONCE, HERE, because this is the one place a measurement joins
@@ -4902,7 +4939,7 @@ class MeasurementReportDialog(QDialog):
                               "name": name, "dir": ti3.parent,
                               "ti3": ti3, "origin": Path(origin or ti3),
                               "condition": imported_condition,
-                              "runs": runs,
+                              "runs": runs, "earlier": earlier,
                               "stamp": self._disk_stamp(ti3),
                               "scale_note": the_colour_scale_note(ti3)})
         if self._ti3 is None:
@@ -4931,6 +4968,72 @@ class MeasurementReportDialog(QDialog):
             # a different measurement as soon as anything was loaded first.
             self._report = self._subject_of(self._sources[-1])
             self._rebuild_from_sources()
+
+    def _without_earlier_states(self, runs: list) -> "tuple[list, list]":
+        """*runs* as ``(the measurements, the earlier states of them)``.
+
+        A measurement stopped, saved and continued later has a report of every
+        stop, and each stood in the list, in the count, behind "Select all"
+        and in the trend as a measurement of its own (4.3.139). The list now
+        holds the latest state only. The earlier ones are set aside with their
+        source: "Report shown" still offers their reports, and a report that
+        covers one brings it back while it is open (`_recalled_states`).
+
+        Only a state a later report SAYS it continues is set aside
+        (`workflow.measurement_continuation`); without that record every row
+        is shown, as before.
+        """
+        recalled = getattr(self, "_recalled_states", None) or set()
+        kept, aside = [], []
+        for r in runs:
+            (aside if r.get(EARLIER_STATE_KEY)
+             and self._run_key(r) not in recalled else kept).append(r)
+        return kept, aside
+
+    def _earlier_rows(self) -> list:
+        """Every row set aside by `_without_earlier_states`."""
+        return [r for s in (getattr(self, "_sources", None) or [])
+                for r in (s.get("earlier") or [])]
+
+    def _recall_the_states_of(self, entry: "dict | None") -> None:
+        """List the earlier states *entry* covers, and no others.
+
+        A report that was made about a stopped part must be able to show and
+        tick that part; every other report, and a new one, is about finished
+        states. Nothing is read or drawn here."""
+        from workflow.measurement_report import relative_measurement_key
+        covers = {self._run_key(r)
+                  for r, _n in ((entry or {}).get("members") or [])}
+        recorded = {relative_measurement_key(str(m.get("key") or ""))
+                    for m in (((entry or {}).get("doc") or {})
+                              .get("measurements") or [])
+                    if isinstance(m, dict) and m.get("key")}
+        rows = [r for s in self._sources
+                for r in s["runs"] + (s.get("earlier") or [])
+                if r.get(EARLIER_STATE_KEY)]
+        wanted = {k for k in map(self._run_key, rows)
+                  if k in covers or relative_measurement_key(k) in recorded}
+        if wanted == (getattr(self, "_recalled_states", None) or set()):
+            return
+        self._recalled_states = wanted
+        for s in self._sources:
+            both = sorted(s["runs"] + (s.get("earlier") or []),
+                          key=lambda r: str(r.get("created") or ""))
+            s["runs"], s["earlier"] = self._without_earlier_states(both)
+        self._history = sorted(
+            (r for s in self._sources for r in s["runs"]),
+            key=lambda r: str(r.get("created") or ""))
+
+    @staticmethod
+    def _unfinished_text(r: dict) -> str:
+        """"unfinished, 66 of 484 patches" for a state continued later, or
+        "". The numbers are the later report's record of it; nothing is
+        written into the earlier report."""
+        link = r.get(EARLIER_STATE_KEY)
+        if not link:
+            return ""
+        return tr("unfinished, {n} of {total} patches").format(
+            n=link["patches"], total=link["total"])
 
     def _one_row_per_measurement(self, runs: list) -> list:
         """The gathered history, with the SAME MEASUREMENT listed once.
@@ -5420,7 +5523,8 @@ class MeasurementReportDialog(QDialog):
                 "through-profile": tr("printed through the profile"),
                 "raw": tr("printed raw — no profile"),
             }.get(colour, tr("printing method not recorded"))
-        return f"{when} — {label}"
+        part = MeasurementReportDialog._unfinished_text(r)
+        return f"{when} — {label}" + (f" ({part})" if part else "")
 
     def _rebuild_from_sources(self, repaint: bool = True) -> None:
         """Recompute the history, the profile list and button states, then repaint
@@ -5496,9 +5600,11 @@ class MeasurementReportDialog(QDialog):
             self._sync_limit_controls()
             self._show_stale_banner()
             return
-        before = len(self._sources)
+        before = (len(self._sources),
+                  getattr(self, "_recalled_states", None) or set())
         self._open_on_the_latest_report()
-        if len(self._sources) != before:
+        if (len(self._sources),
+                getattr(self, "_recalled_states", None) or set()) != before:
             # the report it opened on covers measurements that were not in
             # the list (A-F1), and they are now: the list is drawn again.
             # `_open_on_the_latest_report` runs once per window, so this
@@ -6059,6 +6165,7 @@ class MeasurementReportDialog(QDialog):
         self._sources = []
         self._opened_empty = False       # the user emptied it (K32)
         self._borrowed_sources = set()
+        self._recalled_states = set()
         self._report, self._ti3 = None, None
         # **NO SAVED REPORT SURVIVES THE CLEAR (round 2A, R2A-6).** The
         # cleared report stayed selected: the page went on printing its
@@ -8862,7 +8969,7 @@ class MeasurementReportDialog(QDialog):
         except Exception:                            # noqa: BLE001
             mine = {str(run.dir)}
         out: list = []
-        for r in self._history:
+        for r in self._history + self._earlier_rows():
             if str(r.get("_origin_dir") or "") not in mine:
                 continue
             for name in (r.get("_all_report_files") or []):
@@ -9006,7 +9113,9 @@ class MeasurementReportDialog(QDialog):
         records: "dict[str, list]" = {}
         from workflow.measurement_report import (is_verdict_record,
                                                  shared_documents)
-        for r in self._history:
+        # …the reports of a stopped part that was continued later included:
+        # its row is not in the list, its report is still a report.
+        for r in self._history + self._earlier_rows():
             origin = str(r.get("_origin_dir") or "")
             if origin not in mine:
                 continue
@@ -9076,6 +9185,17 @@ class MeasurementReportDialog(QDialog):
                 r, name = entry["members"][0]
                 entry["label"] = self._saved_report_label(
                     r, name, with_stamp=True)
+        # A STOPPED PART SAYS SO (4.3.139): its report looks like any other,
+        # verdict and all, and only the later report knows it was not the end.
+        for entry in out:
+            members = entry.get("members") or []
+            if len(members) == 1 and entry.get("file") is None:
+                part = self._unfinished_text(members[0][0])
+                if part:
+                    # RIGHT AFTER THE DATE: at the end it was cut off in the
+                    # closed list, which shows about 60 characters.
+                    when, sep, rest = entry["label"].partition(" · ")
+                    entry["label"] = f"{when} · {part}{sep}{rest}"
         # Newest first: the one a reader is most likely to want is at the top.
         # BY THE REPORT'S OWN CREATION DATE (#182 A9, `_report_created_at`),
         # and the file time (`_report_order`) only breaks a tie, so a copied
@@ -10515,8 +10635,10 @@ class MeasurementReportDialog(QDialog):
         self._load_the_defaults()
         # A NEW REPORT IS ABOUT THE NEWEST FILE OF EACH MEASUREMENT, so the
         # document a click left behind stops choosing which file is drawn.
-        had_choices = bool(self._chosen_reports)
+        had_choices = bool(self._chosen_reports
+                           or getattr(self, "_recalled_states", None))
         self._chosen_reports.clear()
+        self._recall_the_states_of(None)
         self._hidden_runs = set()
         # **AND THE ROWS ARE PICKED AGAIN (B40-A 4).** Which file a row is
         # drawn from is decided when the folders are read
@@ -10712,6 +10834,7 @@ class MeasurementReportDialog(QDialog):
                 if d["key"] == key), None)
             if again is not None:
                 entry = again
+        self._recall_the_states_of(entry)
         self._loaded_doc_id = key
         doc = entry["doc"] or self._settings_of_one_saved_report(entry)
         self._loaded_doc = doc
@@ -11112,7 +11235,8 @@ class MeasurementReportDialog(QDialog):
             except Exception as exc:                 # noqa: BLE001
                 log.warning("could not re-read %s: %s", src.get("ti3"), exc)
                 continue
-            src["name"], src["runs"] = name, runs
+            src["name"] = name
+            src["runs"], src["earlier"] = self._without_earlier_states(runs)
             src["stamp"] = self._disk_stamp(src.get("ti3"))
         rows = [r for s in self._sources for r in s["runs"]]
         self._report = next(
@@ -13993,6 +14117,10 @@ class MeasurementReportDialog(QDialog):
         for k in ("created", "report_type"):
             if k in r:
                 new[k] = r[k]
+        # What this measurement continues belongs to the measurement, so every
+        # report of it says so: an Update must not lose it (4.3.139).
+        if r.get(CONTINUES_ROW_KEY):
+            new[CONTINUES_KEY] = r[CONTINUES_ROW_KEY]
         # A NEW report's change figure is this version's (B8-1550): the one
         # worked out now when the row is a saved report, else the row's own.
         if RAW_DRIFT_NOW_KEY in r:

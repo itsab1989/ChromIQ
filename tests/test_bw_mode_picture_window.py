@@ -161,6 +161,25 @@ def test_another_projects_profile_is_never_taken_by_itself(
     assert w._bw().path == other and w._run_btn.isEnabled()
 
 
+def test_the_look_at_a_deleted_window_s_place_keeps_nothing_alive(app, caplog):
+    """`_settle` runs a moment after the window opened. Was the window
+    deleted by then, it wrote the error with its traceback into the log, and
+    the kept record held the window (release gate of 4.3.139)."""
+    import gc
+    import weakref
+    from PyQt6 import sip
+    from ui import window_place
+    caplog.set_level("DEBUG")
+    w = QWidget()
+    ref, at, size = weakref.ref(w), w.pos(), w.size()
+    sip.delete(w)
+    window_place._settle(ref, at, size)
+    assert not [r for r in caplog.records if "window's place" in r.message]
+    del w
+    gc.collect()
+    assert ref() is None
+
+
 def test_a_closed_window_is_freed_and_its_threads_end(
         app, root, settings, qtbot, tmp_path):
     """Five opened were five alive until ChromIQ quit, each with its

@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import Qt
 
+from core.file_manager import is_greyscale_icc
 from core.i18n import tr
 from core.logger import get_logger
 from core.measurement_target import (RUN_TYPE_PROFILING, RUN_TYPE_VERIFICATION,
@@ -1071,9 +1072,15 @@ def _handle_loose_into_project(parent, ti2_path, working_dir, controller,
             out = _chart_import.import_external_chart(ti2_path, ti1, tiffs, proj, t,
                                                      bin_dir=_bin_dir(settings))
         elif key == "replace":
-            out = _chart_import.import_external_chart(ti2_path, ti1, tiffs, proj,
-                                                     t, replace=True,
-                                                     bin_dir=_bin_dir(settings))
+            from core.file_manager import LockedChartFile
+            try:
+                out = _chart_import.import_external_chart(
+                    ti2_path, ti1, tiffs, proj, t, replace=True,
+                    bin_dir=_bin_dir(settings))
+            except LockedChartFile as exc:      # nothing has moved
+                _info_dialog(parent, tr("ChromIQ could not write into that "
+                                        "project"), exc.strerror)
+                return None
         else:
             return None
     _maybe_warn_no_control_strip(parent, out, verif)
@@ -1741,7 +1748,7 @@ def _ask_profile_name(
         _add(ti3)
     for ext in (".icc", ".icm"):
         icc = ti2_path.with_suffix(ext)
-        if icc.exists():
+        if icc.exists() and not is_greyscale_icc(icc):
             _add(icc)
             break
 
@@ -2066,7 +2073,7 @@ def _copy_files(
 
     for ext in (".icc", ".icm"):
         icc = ti2_path.with_suffix(ext)
-        if icc.exists():
+        if icc.exists() and not is_greyscale_icc(icc):
             shutil.copy2(icc, run.profile_icc)    # chart.icc
             break
 
@@ -2151,7 +2158,7 @@ def _copy_ti3_only(
     shutil.copy2(ti3_path, run.measurement_ti3)
     for ext in (".icc", ".icm"):
         icc = ti3_path.with_suffix(ext)
-        if icc.exists():
+        if icc.exists() and not is_greyscale_icc(icc):
             shutil.copy2(icc, run.profile_icc)
             break
     return run.measurement_ti3

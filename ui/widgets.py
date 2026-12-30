@@ -10,6 +10,7 @@ from PyQt6.QtCore import QEvent, QModelIndex, QObject, QPointF, QRect, QRectF, Q
 from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPainterPath, QPalette, QPen, QPixmap, QTextCursor
 
 from core.i18n import tr
+from core.macos_quit import let_quit_through
 from core.name_order import name_sort_key
 from core.logger import get_logger
 from core.platform_paths import default_output_root
@@ -4794,6 +4795,7 @@ class DialogFocusFilter(QObject):
             # that said nothing. Now it says which window was in the way.
             if obj.isModal():
                 _log_modal_window_shown(obj)
+                let_quit_through(obj)
             # A4 (4.3.50): the question and, at its Hide, the answer given
             _question_window_shown(obj)
             defer_clear_button_focus(obj)

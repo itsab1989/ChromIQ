@@ -18,7 +18,7 @@ from PyQt6.QtWidgets import (
 
 from core.argyll_detect import all_tools_present, find_argyll_bin_path
 from core.argyll_runner import ArgyllRunner
-from core.file_manager import FileManager
+from core.file_manager import FileManager, is_greyscale_icc
 from core.logger import get_logger
 from core.settings import AppSettings
 from core.updater import UpdateChecker
@@ -636,7 +636,9 @@ class MainWindow(QMainWindow):
         blocks application shortcuts and actions behind a modal; Qt's own item
         asks every window to close, the modal one first, and quits. While a
         modal window is open the shortcut here stands down and ⌘Q falls
-        through to that item, so the key quits either way.
+        through to that item, so the key quits either way. (Measured on macOS
+        27, 2026-12-30: that item, and Quit in the Dock, do nothing while a
+        modal window is open, unless the window allows it: `core.macos_quit`.)
 
         Every route ends in the window's close, so a running measurement is
         asked about exactly as the close button asks.
@@ -2198,7 +2200,7 @@ class MainWindow(QMainWindow):
             self._tab_profile.set_ti3_path(new_ti3, propagate=False)
             for ext in (".icc", ".icm"):
                 icc = new_ti2.with_suffix(ext)
-                if icc.exists():
+                if icc.exists() and not is_greyscale_icc(icc):
                     self._tab_check.set_paths(new_ti3, icc, propagate=False)
                     break
             else:
@@ -2646,13 +2648,15 @@ class MainWindow(QMainWindow):
             try:
                 run = self._target_ctl.selected_run()
                 from ui.bw_profile import run_is_bw
-                if run is not None and (run.greyscale_files[0].is_file()
+                if run is not None and (run.has_greyscale
                                         or run_is_bw(run)):
                     icc = run.greyscale_files[0]      # may not be made yet
             except Exception:      # noqa: BLE001 - it only selects one
                 log.debug("no run to take a profile from", exc_info=True)
         window = BwPicturesDialog(self._settings, self, start_with=icc)
         window.exec()
+        if window.quit_then:       # it finished the copy it was writing first
+            self.request_quit()
         window.deleteLater()       # else it stays until ChromIQ quits
 
     def _current_chart_ti2(self) -> "Path | None":

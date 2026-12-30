@@ -60,6 +60,9 @@ path construction are owned by `core/file_manager.py` via three classes:
                                      #   (4.3.138): the black and white profile and
                                      #   what it was made from. An earlier pair goes
                                      #   to old/<date>/
+      Black and white only.icc       # role-named; the same Beta (4.3.139): the same
+                                     #   correction as an RGB profile for picture
+                                     #   programs. "Install Profile" copies this one
       preconditioning.ti3 / .icc     # role-named; seeded from a parent run
       merged.ti3 / merged.icc        # role-named; build-time refinement merge
       calibrated.icc                 # role-named; applycal output
@@ -223,6 +226,16 @@ replacement was really written, putting every byte back when the build failed,
 was stopped, or was killed with the app (`Project.load` settles one a dead
 process left). No `cal/old/` folder is made. The owner ruled this on 2026-09-02;
 it is what a profile run has done since `93ba45ee`, and what K6 asked for.
+
+Two notes lie in such a folder (`core/keep_files.py`, 4.3.139). `.complete` is
+written after the last file has been moved in: without it ChromIQ ended in the
+middle, so `Project.load` puts back what is there and removes nothing from the
+folder. `.in-use` is kept locked by the ChromIQ that builds, so a second one
+that opens the project leaves the folder alone; the system drops the lock when
+a process ends, so what a crash left is settled at the next start as before. On
+a disk that cannot lock files the second ChromIQ cannot know. A project moved
+while a build runs is settled when it is opened at its new place. The copy of the
+profiling chart (`.profiling-chart-*`) is locked the same way.
 
 `chart_files()` is defined by subtraction (live, minus results) so a sidecar
 nobody has added yet is covered by construction — and it is what the calibration

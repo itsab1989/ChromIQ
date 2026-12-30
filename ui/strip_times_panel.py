@@ -10,7 +10,8 @@ bars are Basti's choice (2026-12-29, 4.3.135):
   read slowly enough;
 * a bar has the colour the verdict line had for that strip: green, amber
   (close to the limit, or failed for a reason other than speed) or magenta
-  (too fast); the older green ones are paler. Neutral, which has no hues,
+  (too fast); a quick pass of a good dual scan strip is amber and ends below
+  the line (4.3.139); the older green ones are paler. Neutral, which has no hues,
   has dark and quiet bars instead;
 * an ✕ under a bar, and nothing else, says that reading that strip failed;
 * in a dual scan a bar is the second pass (the panel's title says so); a small
@@ -41,7 +42,7 @@ from PyQt6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPen
 from PyQt6.QtWidgets import QWidget
 
 from core.i18n import tr
-from core.measure_pace import _tenths, strip_seconds_text
+from core.measure_pace import PaceConfig, _tenths, strip_seconds_text
 from ui.preview_details_fold import BADGE_AMBER, BADGE_GREEN, BADGE_MAGENTA
 
 #: ChromIQ's own accents (Basti, 2026-12-29) for the kinds of the verdict: its
@@ -90,6 +91,8 @@ class StripTimesPanel(QWidget):
     WIDEST = 12             #: a bar's greatest width
     HOLLOW = 7              #: from this width a too-fast bar is hollow
     AIR = 4                 #: the least room between two numbers
+    #: from this share of the limit on it counts as met (the clock's error)
+    MET = 1.0 - PaceConfig.too_fast_tolerance_percent / 100.0
     BACK = .38              #: what a bar keeps of its colour as it steps back
 
     def __init__(self, parent: QWidget | None = None) -> None:
@@ -278,7 +281,10 @@ class StripTimesPanel(QWidget):
             limit = b.limit or common
             if limit:
                 h = b.seconds / limit * half
-                if b.seconds < limit if b.failed else b.kind == "fast":
+                # a quick pass of a dual scan is not "fast": the strip is good
+                quick = b.seconds < limit * self.MET - 1e-9
+                if (b.seconds < limit if b.failed
+                        else b.kind == "fast" or quick):
                     h = min(h, half - 1.5)          # clearly below the line
                 elif not b.failed:
                     h = max(h, half)                # the verdict's own margin

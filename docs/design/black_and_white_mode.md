@@ -100,9 +100,11 @@ tones, with black fitted to the darkest black of the ink and paper.
   When that one is out of date, not built yet or gone, nothing is selected, the
   yellow box says why and what to do, and nothing can be saved until the person
   has chosen. Never used before: the only one there is, and with several none.
-* It can be made narrower than it opens, down to 1075 to 1186 points by
-  language (605 to 650 in height, and the title bar). Where that is too narrow
-  for one row, "Save in" and "File type" stand in two.
+* It can be made smaller than it opens. Where it is too narrow for one row,
+  "Save in" and "File type" stand in two, and below that the buttons above the
+  picture. Where the rows still have no room (a small or strongly enlarged
+  screen), everything between the title and the buttons scrolls; "Save Corrected
+  Copies" is always in sight (4.3.139). It never opens wider than the screen.
 * Left: the profile, the settings to print with, and the list of pictures.
   Right: one picture place that keeps its size and place whatever it shows.
   "Side by side" shows your picture, the black and white version (only of a
@@ -147,11 +149,73 @@ tones, with black fitted to the darkest black of the ink and paper.
   the note inside, or by its name together with the folder `To be printed`.
 * The profile is read only: no project is opened or changed.
 
+### Install Profile (4.3.139)
+
+* A second way to print, for people whose driver keeps its black and white mode
+  while the picture program manages the colours: the program prints the original
+  picture through an installed profile. The corrected copies do not depend on what
+  the driver allows then; the profile does. Either the one or the other, never
+  both: said in the window after the build, in the window after installing, in
+  the (i), in the help of "Prepare black and white pictures", in the overview of
+  the Betas and in Preferences > Beta.
+* The button stands in the window after the build, between the other two and
+  without an (i), like the window for colour profiles, and in the black and white
+  box on Build Profile with its (i), there while the profile is valid. It is never pressed by
+  ChromIQ. It goes through the same door as every Install button
+  (`ui.install_profile`, `workflow.profile_builder`), with the question about a
+  profile of the same name.
+* The file is `Black and white only.icc` in the run (`Run.greyscale_print_icc`),
+  written at the build, and again at every installation (into a temporary folder
+  when the run's may not be written). It is another one than
+  `greyscale.icc`, which stays inside ChromIQ. No run has it as its colour profile,
+  and no project can have its name, because project names have no spaces.
+* A project may be called "Greyscale". Its colour profile then has the name of
+  `greyscale.icc`, in the same or in another case. What is in the file decides
+  which of the two it is (`core.file_manager.is_greyscale_icc`): the black and
+  white one is a grey profile. It is never the run's colour profile, and it and
+  `greyscale.json` keep their names when the project is renamed. A new project
+  name that would put a colour profile in its place is refused.
+* Its name inside and as an installed file: "Black and white only", project, run
+  (from the second one on), paper, quality, tone, colour tone; at most 80 letters.
+  Letters are left out in the middle of the longest part ("\u2026"), never of the
+  run. So two runs never share a name, and neither do two papers that differ only
+  at the end. A part without a letter or a number is left out. Under another
+  file name, "Black and white only" is put before it inside. "Name the installed
+  copy after the description" has no influence. No date: after a new build the
+  usual question comes, and "Replace" puts the new one in place of the old one, as
+  with colour profiles. Until then programs use the old one. With another paper,
+  quality, tone or colour tone the name is new, and the old one stays installed.
+  The (i) says both.
+* Class RGB, ICC version 2, red, green and blue always equal. With relative
+  colorimetric and black point compensation, or perceptual, it sends the greys of
+  the corrected copy: at most 1.0 L* off for any tone and 0.2 on average
+  (littleCMS and ColorSync, `tests/test_bw_mode_icc_export.py`). Without black
+  point compensation the shadows are lost, and the texts say so. Colours become the
+  grey of their lightness. The preview shows the tint of the print.
+* ChromIQ has no list of installed profiles. Somebody who picks the file by hand in
+  one of the file windows (soft proof, gamut, device link, pre-conditioning, Check &
+  Refine) gets what the file says: a printer that prints greys only. No project
+  changes by it.
+* Calculated, not printed. Which drivers allow it is known for three printers
+  only, and the (i) names them.
+
+### Quitting while copies are saved (4.3.139)
+
+* \u2318Q, Quit in the app menu and Quit in the Dock work while "Prepare black and
+  white pictures" is open, also with an (i) over it: the copy that is being
+  written is dropped, the finished ones stay, the windows close and ChromIQ ends.
+  macOS does nothing at all on Quit while a modal window is open that does not
+  allow it; this window does (`core.macos_quit`). Driven on screen, 2026-12-30.
+* The main window's own close button is switched off by the system meanwhile, as
+  behind every modal window. The window's own close button stops the saving and
+  leaves the window open, as Cancel does.
+* On Windows and Linux Ctrl+Q does the same, but not while an (i) is open. Not
+  driven there.
+
 ### The words
 
 One name for the result everywhere: "black and white profile". One name for the
-output: "corrected copy". The sentences that say the profile is not installed
-are together in `ui/dialogs/bw_mode_help.py`. All messages are in §M-PROPOSED of
+output: "corrected copy". The sentences on how the profile is used are together in `ui/dialogs/bw_mode_help.py`. All messages are in §M-PROPOSED of
 `unified_measurement_management.md` (M-BW-*).
 
 ### Open questions

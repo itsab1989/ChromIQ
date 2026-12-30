@@ -53,8 +53,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 
-from core.keep_files import (PUTTING_BACK, KeptFiles, copy_aside, put_back,
-                             putting_back_began, set_aside)
+from core.keep_files import (COMPLETE, NOTES, KeptFiles, copy_aside,
+                             held_elsewhere, hold, let_go, locked_file,
+                             put_back, putting_back_began, set_aside)
 from core.logger import get_logger
 from core.platform_paths import default_output_root
 from core.stem_paths import without_ext
@@ -639,6 +640,10 @@ COLPROF_COMPARISON_NAME = "colprof-comparison.icc"
 #: black and white mode (Beta), and its record: `workflow.bw_mode.profile`.
 GREYSCALE_ICC = "greyscale.icc"
 GREYSCALE_RECORD = "greyscale.json"
+#: The same correction as a profile for picture programs, the one that
+#: "Install Profile" copies: `workflow.bw_mode.export`. With spaces, which no
+#: project name keeps, so no profile of a run can ever have this name.
+GREYSCALE_PRINT_ICC = "Black and white only.icc"
 
 
 def profile_file(icc: Path, icm: Path) -> Path:
@@ -663,6 +668,22 @@ def profile_file(icc: Path, icm: Path) -> Path:
         return icm if icm.stat().st_mtime > icc.stat().st_mtime else icc
     except OSError:
         return icc
+
+
+def is_greyscale_icc(path: "Path | str") -> bool:
+    """Whether *path* is a run's black and white profile, ``greyscale.icc``,
+    and not the colour profile of a project called "Greyscale", which has the
+    same file name (on a disk that ignores the case, or in lower case). What
+    is IN it decides: the black and white one is a grey profile, a printer's
+    colour profile never is."""
+    path = Path(path)
+    if path.name.casefold() != GREYSCALE_ICC:
+        return False
+    try:
+        with open(path, "rb") as f:
+            return f.read(20)[16:] == b"GRAY"
+    except OSError:
+        return False
 
 
 def _existing_folder_spelling(parent: Path, name: str) -> str:
@@ -1707,6 +1728,32 @@ def make_chart_stash(folder: Path) -> "Path | None":
     return None
 
 
+class LockedChartFile(PermissionError):
+    """A file of the old chart is locked; ``strerror`` is all the person needs
+    to be told."""
+
+
+def refuse_a_locked_file(paths: "Iterable[Path]") -> None:
+    """Raise :class:`LockedChartFile` when one of *paths* is locked. To be
+    asked before anything of a chart is moved.
+
+    A LOCKED FILE WAS COPIED ASIDE AND STAYED WHERE IT WAS (4.3.139): the old
+    page then lay beside the pages of the new chart as if it were one of
+    them, and the build counted as a success."""
+    locked = locked_file(paths)
+    if locked is None:
+        return
+    from core.i18n import tr
+    from core.platform_paths import file_manager_name
+    raise LockedChartFile(errno.EPERM, tr(
+        "The file “{file}” has to make room for the new chart, but it is "
+        "locked. ChromIQ cannot move it, so the new chart was not made and "
+        "nothing was changed.\n\nTo unlock the file, select it in "
+        "{manager}, choose File > Get Info and untick “Locked”. Then try "
+        "again.").format(file=locked.name, manager=file_manager_name()),
+        str(locked))
+
+
 def stash_chart(folder: Path, items: "Iterable[Path]") -> "Path | None":
     """Set *items* aside in a new stash in *folder*, all or none (4.3.136).
 
@@ -1716,17 +1763,28 @@ def stash_chart(folder: Path, items: "Iterable[Path]") -> "Path | None":
     items = [p for p in items if p.exists()]
     if not items:
         return None
+    refuse_a_locked_file(items)
     stash = make_chart_stash(folder)
     if stash is None:
         raise PermissionError(errno.EACCES, os.strerror(errno.EACCES),
                               str(folder))
+    hold(stash)
     try:
         for p in items:
             set_aside(p, stash)
     except OSError:
         put_back(stash, folder)
         raise
+    _COMPLETE_HERE.add(str(stash))
+    try:
+        (stash / COMPLETE).touch()
+    except OSError as exc:      # (a full disk; this process knows it anyway)
+        log.warning("could not mark %s complete: %s", stash, exc)
     return stash
+
+
+#: the stashes this process made completely, whether or not it could note it
+_COMPLETE_HERE: "set[str]" = set()
 
 
 #: ``runs/runN/.profiling-chart-<pid>-<n>/``: the profiling chart, copied
@@ -1752,12 +1810,16 @@ def copy_profiling_aside(folder: Path, paths: "Iterable[Path]") -> Path:
             break
         except FileExistsError:
             continue
+    hold(copying)
     try:
         copy_aside(paths, copying)
+        let_go(copying)         # (Windows renames no folder with an open file)
         os.rename(copying, done)
     except OSError:
+        let_go(copying)
         shutil.rmtree(copying, ignore_errors=True)
         raise
+    hold(done)
     return done
 
 
@@ -1770,10 +1832,12 @@ def recover_profiling_asides(folder: Path, *, marked: bool) -> None:
         return
     for d in folder.glob(PROFILING_COPY_PREFIX + "*"):
         # not complete, so its build never started: the files are in the run
-        if not d.name.startswith(f"{PROFILING_COPY_PREFIX}{os.getpid()}-"):
+        if not d.name.startswith(f"{PROFILING_COPY_PREFIX}{os.getpid()}-") \
+                and not held_elsewhere(d):
             shutil.rmtree(d, ignore_errors=True)
     for d in sorted(folder.glob(PROFILING_ASIDE_PREFIX + "*")):
-        if d.is_dir() and putting_back_began(d) == marked \
+        if d.is_dir() and not held_elsewhere(d) \
+                and putting_back_began(d) == marked \
                 and not d.name.startswith(
                 f"{PROFILING_ASIDE_PREFIX}{os.getpid()}-"):
             log.info("Putting back the profiling chart set aside in %s", d)
@@ -1817,9 +1881,14 @@ def settle_chart_stash(folder: Path, stash: "Path | None", *, built: bool,
     is opened. What lies in *folder* then is the old chart's own files or what
     the person made since, so nothing is taken and nothing is replaced.
     """
-    if stash is None or not Path(stash).is_dir():
+    if stash is None:
         return None
     stash = Path(stash)
+    if not stash.is_dir():
+        # (the project was moved during the build: at its new place the copy
+        # must not look as if a running build still needed it)
+        let_go(stash)
+        return None
     # AN EMPTY STASH REPRESENTS NOTHING, AND MUST THEREFORE TAKE NOTHING.
     #
     # The sweep below removes every chart file that is not in the stash, on the
@@ -1836,13 +1905,15 @@ def settle_chart_stash(folder: Path, stash: "Path | None", *, built: bool,
     # was harmless.
     try:
         if not any(q for q in stash.iterdir()
-                   if q.name not in (STASH_SUPERSEDED, PUTTING_BACK)):
+                   if q.name not in (STASH_SUPERSEDED, *NOTES)):
             log.info("An empty chart stash was left in %s; removing it and "
                      "leaving the folder alone", folder)
+            let_go(stash)
             shutil.rmtree(stash, ignore_errors=True)
             return None
     except OSError as exc:
         log.warning("Could not read the chart stash %s: %s", stash, exc)
+        let_go(stash)
         return None
     if not built:
         # SWEEP WHAT THE FAILED BUILD LEFT, not just the names we are about to
@@ -1850,9 +1921,14 @@ def settle_chart_stash(folder: Path, stash: "Path | None", *, built: bool,
         # the dead build wrote under a name the OLD chart never had simply
         # stayed — raise the page count, press Generate, press Stop, and the run
         # kept two extra page images for a one-page chart.
+        #
+        # NOT WHEN CHROMIQ ENDED WHILE IT WAS STILL SETTING THE CHART ASIDE
+        # (4.3.139): no build had started, and what is not in the stash is the
+        # rest of the old chart. The sweep deleted it, the .ti2 among it.
         began = putting_back_began(stash)
+        whole = str(stash) in _COMPLETE_HERE or (stash / COMPLETE).exists()
         try:
-            dead = [] if began else list(leftovers())
+            dead = [] if began or not whole else list(leftovers())
         except Exception as exc:      # noqa: BLE001 — a restore must not fail
             log.warning("Could not list what the unfinished build left in "
                         "%s: %s", folder, exc)
@@ -1879,6 +1955,7 @@ def settle_chart_stash(folder: Path, stash: "Path | None", *, built: bool,
                  "back in %s%s", folder,
                  "" if kept is None else f", but not {kept.files}")
         return kept
+    let_go(stash)
     try:
         shutil.rmtree(stash)
     except OSError as exc:
@@ -2735,6 +2812,11 @@ class Calibration(I1ioTablePlace):
         if self.exports_dir.is_dir():
             chart.append(self.exports_dir)
             everything_but_results.append(self.exports_dir)
+        # before anything is moved or marked, on both branches
+        refuse_a_locked_file([*chart, *results])
+        # (what is locked now is the person's own: it stays where it is)
+        everything_but_results = [p for p in everything_but_results
+                                  if locked_file([p]) is None]
         # THE i1iO TABLE'S SESSION FOLDERS GO WITH THE CHART THEY READ (round A):
         # left here, the next START would offer an interrupted session of the
         # old chart for completion into the new one. Set aside, never dropped,
@@ -3121,7 +3203,10 @@ class Run(I1ioTablePlace):
     # merged.icc / merged.icm instead — see built_profile_icc().
     @property
     def profile_icc(self) -> Path:
-        return profile_file(self.artefact(".icc"), self.artefact(".icm"))
+        icc, icm = self.artefact(".icc"), self.artefact(".icm")
+        # in a project called "Greyscale" the black and white profile has
+        # this name; it is never the run's profile
+        return icm if is_greyscale_icc(icc) else profile_file(icc, icm)
 
     def built_profile_icc(self) -> Path:
         """The profile a user should treat as the run's output.
@@ -3213,10 +3298,21 @@ class Run(I1ioTablePlace):
     # ---- the printer's black and white mode (Beta)
     @property
     def greyscale_files(self) -> "list[Path]":
-        """The black and white profile and its record, there or not. Never an
-        answer to "the run's profile": it corrects copies of pictures and is
-        no colour profile (`workflow.bw_mode.profile`)."""
-        return [self.dir / GREYSCALE_ICC, self.dir / GREYSCALE_RECORD]
+        """The black and white profile, its record and the one for picture
+        programs, there or not. Never an answer to "the run's profile": they
+        are no colour profiles (`workflow.bw_mode.profile`)."""
+        return [self.dir / GREYSCALE_ICC, self.dir / GREYSCALE_RECORD,
+                self.greyscale_print_icc]
+
+    @property
+    def has_greyscale(self) -> bool:
+        """A black and white profile was built in this run."""
+        return is_greyscale_icc(self.dir / GREYSCALE_ICC)
+
+    @property
+    def greyscale_print_icc(self) -> Path:
+        """What "Install Profile" installs for a black and white chart."""
+        return self.dir / GREYSCALE_PRINT_ICC
 
     def record_profile_build(self, info: dict) -> None:
         """Store how this run's profile was last built in ``meta.json``
@@ -3425,6 +3521,14 @@ class Run(I1ioTablePlace):
                         vexp / nfc(f.name).replace(nfc(old), nfc(new), 1)))
         return moved_ti2
 
+    def verify_chart_files(self) -> "list[Path]":
+        """The files of the verification chart that is here now, with its
+        exports: what a new one moves to ``verifications/old/``."""
+        return [p for d in (self.verifications_dir,
+                            self.verifications_dir / EXPORTS_DIRNAME)
+                if d.is_dir()
+                for p in stem_files(d, self.verify_stem, "*") if p.is_file()]
+
     def _clear_verify_chart_files(self) -> None:
         """**Archive** the shared verification CHART files at the
         ``verifications/`` root (``<verify_stem>.*`` + ``<verify_stem>_NN.tif``
@@ -3440,12 +3544,7 @@ class Run(I1ioTablePlace):
         vdir = self.verifications_dir
         if not vdir.exists():
             return
-        stem = self.verify_stem
-        targets = [p for p in stem_files(vdir, stem, "*") if p.is_file()]
-        vexp = vdir / EXPORTS_DIRNAME
-        if vexp.is_dir():
-            targets += [f for f in stem_files(vexp, stem, "*")
-                        if f.is_file()]
+        targets = self.verify_chart_files()
         # …AND THE i1iO TABLE'S SESSION FOLDERS OF THAT CHART (round A): their
         # readings belong to the chart being replaced, as for a run's chart.
         # Also when the chart's files were archived first (review 12, M-2: a
@@ -3503,6 +3602,9 @@ class Run(I1ioTablePlace):
         dest = (into or self.old_dir) / when.strftime("%Y-%m-%d_%H%M%S")
         dest.mkdir(parents=True, exist_ok=True)
         for p in existing:
+            if not p.exists():
+                continue        # listed twice, and moved under its other
+                                # spelling (a project called "Greyscale")
             target = dest / p.name
             n = 1
             while target.exists():
@@ -3584,6 +3686,15 @@ class Run(I1ioTablePlace):
                 f"{s}.print.json", f"{s}.fd9.json", f"{s}.i1io.json",
                 f"{s}.isis.json", f"{s}.barbieri.json"]
 
+    def chart_files_a_build_moves(self) -> "list[Path]":
+        """The chart at the run's root, with its pages and exports: what
+        :meth:`reset_chart_artefacts` sets aside before a build."""
+        return [*(resolve_existing(self.dir / n)
+                  for n in self.chart_artefact_names()),
+                *self.chart_tiffs(),
+                *([self.exports_dir] if self.exports_dir.is_dir()
+                  and any(self.exports_dir.iterdir()) else [])]
+
     def settle_chart_stash(self, stash: "Path | None", *, built: bool
                            ) -> "KeptFiles | None":
         """Finish what :meth:`reset_chart_artefacts` started.
@@ -3660,17 +3771,18 @@ class Run(I1ioTablePlace):
         belong in ``old/``, or it stops being readable — and a run with nothing
         to lose must not spawn an ``old/`` folder at all. A stash costs neither.
         """
+        # The measurement and the profiles are moved after the chart; a locked
+        # one must be refused before that.
+        if stash and not keep_results:
+            refuse_a_locked_file([*self._finished_results(), self.reads_dir,
+                                  self.i1io_pages_dir])
         # exports/ goes with the chart it describes, and comes back with it:
         # the order file of the turned i1Profiler export (review 4.3.17 r2,
         # SF-1) is not rebuilt with the option off. Before anything else
         # moves: when a file cannot be set aside this raises, and the run is
         # as it was.
-        stash_dir = stash_chart(self.dir, [
-            *(resolve_existing(self.dir / n)
-              for n in self.chart_artefact_names()),
-            *self.chart_tiffs(),
-            *([self.exports_dir] if self.exports_dir.is_dir()
-              and any(self.exports_dir.iterdir()) else [])]) if stash else None
+        stash_dir = stash_chart(
+            self.dir, self.chart_files_a_build_moves()) if stash else None
         s = self.stem
         # #130 (Knut, critical): a chart re-generation must NEVER delete the
         # run's finished MEASUREMENT / PROFILE — they can't be regenerated. If
@@ -3801,6 +3913,7 @@ class Run(I1ioTablePlace):
             "calibrated.icc",            # applycal output
             COLPROF_COMPARISON_NAME,     # colprof's profile beside the engine's
             GREYSCALE_ICC, GREYSCALE_RECORD,    # the black and white profile
+            GREYSCALE_PRINT_ICC,                # …and the one to install
         )
         for p in ([self.artefact(ext) for ext in stem_exts]
                   + [self.dir / n for n in role_named]):
@@ -4452,6 +4565,10 @@ class Project:
                 for _stash in _run.chart_stash_dirs():
                     if putting_back_began(_stash) != _marked:
                         continue
+                    if held_elsewhere(_stash):
+                        log.info("A chart build of another ChromIQ is running "
+                                 "in %s; its copy is left alone", _run.dir)
+                        continue
                     # A STASH THAT IS STILL HERE MEANS THE BUILD NEVER FINISHED.
                     # That is exact, not a guess: every ending a build can have
                     # goes through `_finish`, which settles the stash and removes
@@ -4481,6 +4598,10 @@ class Project:
             _cal = proj.calibration
             for _stash in sorted(_cal.chart_stash_dirs(),
                                  key=putting_back_began):
+                if held_elsewhere(_stash):
+                    log.info("A chart build of another ChromIQ is running in "
+                             "%s; its copy is left alone", _cal.dir)
+                    continue
                 _built = (_stash / STASH_SUPERSEDED).exists()
                 log.info("Found a calibration chart set aside in %s by a build "
                          "that never finished — %s", _cal.dir,
@@ -4816,14 +4937,22 @@ class Project:
         # a Mac OS Extended volume is spelled that way. Compared raw, a rename
         # skipped every accented artefact and left the whole chart behind under
         # the old name while the project moved on.
+        from core.i18n import tr
         plan: "list[tuple[Path, Path, str]]" = []   # (file, new name, how)
         for f in sorted(self._root.rglob("*")):
             if not f.is_file() or f.name in protected:
                 continue
             tail = project_file_tail(f.name, old_stem)
-            if tail is None:
-                continue
+            if (tail is None or f.name == GREYSCALE_RECORD
+                    or is_greyscale_icc(f)):
+                continue        # not named after the project, only alike
             dst = f.with_name(new_stem + tail)
+            if is_greyscale_icc(dst) and not same_entry(f, dst):
+                # moved aside, the black and white profile would be lost
+                raise ProjectRenameRefused(tr(
+                    "A file called \u201c{name}\u201d is already there "
+                    "and could not be moved out of the way.").format(
+                        name=dst.name))
             if same_entry(f, dst):
                 # **THE FILE ITSELF, UNDER ANOTHER SPELLING (F1).** A
                 # case-only (or normalisation-only) rename on a
@@ -4850,7 +4979,6 @@ class Project:
         # Asked of the whole plan before the first file is touched: two files
         # that would take one name, and a folder ChromIQ may not write in, are
         # refused here, with nothing changed.
-        from core.i18n import tr
         taken: "dict[str, Path]" = {}
         for f, dst, _how in plan:
             k = nfc(str(dst)).casefold()
@@ -5265,7 +5393,7 @@ class Project:
         ("profile", ("{stem}.icc", "{stem}.icm", "merged.ti3", "merged.icc",
                      "merged.icm", "calibrated.icc", "calibrated.icm",
                      COLPROF_COMPARISON_NAME, GREYSCALE_ICC, GREYSCALE_RECORD,
-                     *ANY_PROFILE,
+                     GREYSCALE_PRINT_ICC, *ANY_PROFILE,
                      "*.x3d.html", "x3dom.css", "x3dom.js")),
         ("refinement", ("preconditioning.ti3", "preconditioning.icc",
                         PRECONDITIONING_PROFILE)),
@@ -6753,7 +6881,7 @@ def peek_project(root: "Path | None") -> ProjectPeek:
         def _any(*patterns: str, skip: "tuple[str, ...]" = ()) -> bool:
             for pat in patterns:
                 for f in run_dir.glob(pat):
-                    if f.name not in skip:
+                    if f.name not in skip and not is_greyscale_icc(f):
                         return True
             return False
 
@@ -6773,7 +6901,7 @@ def peek_project(root: "Path | None") -> ProjectPeek:
             measurement=_any("*.ti3", skip=("preconditioning.ti3",)),
             profile=_any("*.icc", "*.icm", skip=("preconditioning.icc",
                                                  COLPROF_COMPARISON_NAME,
-                                                 GREYSCALE_ICC)),
+                                                 GREYSCALE_PRINT_ICC)),
             verifications=n_ver,
         )
 

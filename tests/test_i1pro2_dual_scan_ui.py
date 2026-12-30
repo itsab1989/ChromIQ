@@ -467,6 +467,7 @@ def test_the_pass_record_follows_the_events_and_build_from_is_preset_once(
     from workflow.dual_scan.record import PassRecord
     plan = D.plan_for(_on(), CAPS, None, "u")
     fake, _ = _tab_fake(tmp_path, plan)
+    fake._pace_tracker = lambda: None
     fake._manager = SimpleNamespace(_session_strips=[{"strip": "A"},
                                                      {"strip": "B"}])
     fake._preview = SimpleNamespace(set_banner=lambda *_a: None,

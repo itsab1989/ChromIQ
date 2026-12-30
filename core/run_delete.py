@@ -306,7 +306,7 @@ def plan_for(project, target, *, measuring: bool = False, busy: str = ""
         has_measurement=run.measurement_ti3.exists(),
         has_profile=run.profile_icc.exists() or run.artefact(".icm").exists(),
         bw_profile=(run.greyscale_files[0].name
-                    if run.greyscale_files[0].is_file() else ""),
+                    if run.has_greyscale else ""),
         archived_measurements=_arch_m, archived_profiles=_arch_p,
         picture_copies=_picture_copies(project),
         has_chart_snapshot=_has_snapshot(run),

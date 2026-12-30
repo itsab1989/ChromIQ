@@ -33,7 +33,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from core.file_manager import Run
+from core.file_manager import Run, is_greyscale_icc
 from core.platform_paths import file_manager_name
 from core.logger import get_logger
 from core.preset_store import (
@@ -1940,7 +1940,7 @@ class TabCheckRefine(QWidget):
                 candidates.append(run.built_profile_icc())
             candidates += [ti3.with_suffix(ext) for ext in (".icc", ".icm")]
         for candidate in candidates:
-            if candidate.exists():
+            if candidate.exists() and not is_greyscale_icc(candidate):
                 self._icc_path = candidate
                 self._icc_edit.setText(str(candidate))
                 self._update_run_btn()

@@ -125,7 +125,7 @@ def _bw_profile_exists(run) -> bool:
     """A black and white profile (`Run.greyscale_files`): not the run's
     profile, but as much lost with the chart as one."""
     try:
-        return run.greyscale_files[0].is_file()
+        return run.has_greyscale
     except Exception:      # noqa: BLE001 - a partial stand-in for a Run
         return False
 
@@ -203,7 +203,8 @@ def profile_built_from_measurement(ti3) -> bool:
 
     Never raises: it picks a text, and an unreadable folder answers no.
     """
-    from core.file_manager import VERIFICATIONS_DIRNAME, Run, profile_file
+    from core.file_manager import (VERIFICATIONS_DIRNAME, Run,
+                                   is_greyscale_icc, profile_file)
     from workflow.verification_profile_match import profile_created
     try:
         ti3 = Path(ti3)
@@ -221,7 +222,8 @@ def profile_built_from_measurement(ti3) -> bool:
             icc = _profile_path(run)
         else:
             icc = profile_file(ti3.with_suffix(".icc"), ti3.with_suffix(".icm"))
-            icc = icc if icc.exists() else None
+            icc = (icc if icc.exists() and not is_greyscale_icc(icc)
+                   else None)
         if icc is None:
             return False
         made = profile_created(icc)
