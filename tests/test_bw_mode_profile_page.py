@@ -325,8 +325,8 @@ def test_a_white_read_once_is_said_and_nothing_is_promised(
     texts = [w.text() for w in dlg.findChildren(bw_profile.QLabel)]
     assert kind == "built"
     assert not [t for t in texts if "should be left" in t]
-    said, = [t for t in texts if "white was read only once" in t]
-    assert f"patch {white}" in said and "read it again" in said
+    said, = [t for t in texts if "only one patch for the paper white" in t]
+    assert f"({white})" in said and "read it again" in said
 
 
 @pytest.mark.parametrize("dirt", [1, .93])

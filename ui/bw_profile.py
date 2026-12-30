@@ -505,12 +505,12 @@ class BuiltDialog(QDialog):
         if not at:
             return ""
         if len(at) == 1:
-            return tr("<b>Please check one patch:</b> the paper white was "
-                      "read only once (patch {patch}). Every grey is compared "
-                      "with it, so dust or a badly placed instrument there "
-                      "shifts the tones of every print. Look at this patch on "
-                      "your sheet. If in doubt, read it again and build the "
-                      "profile once more.").format(patch=at[0])
+            return tr("<b>Please check one patch:</b> this chart has only "
+                      "one patch for the paper white ({patch}). Every grey is "
+                      "compared with it, so dust or a badly placed instrument "
+                      "there shifts the tones of every print. Look at this "
+                      "patch on your sheet. If in doubt, read it again and "
+                      "build the profile once more.").format(patch=at[0])
         return tr("<b>Please check two patches:</b> the two readings of the "
                   "paper white do not agree (patches {first} and {second}). "
                   "Every grey is compared with this white, so a wrong reading "

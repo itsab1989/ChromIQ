@@ -84,22 +84,12 @@ def refusal_text(why: "pictures.PictureRefused") -> str:
 
 
 def note_text(key: str) -> str:
+    """What the person should know about one picture; the other notes of
+    `pictures.read` need nothing from them and only stand in the app's log."""
     return {
-        "colours": tr(
-            "This is a colour picture. ChromIQ turned it into black and white "
-            "by how light each colour looks to the eye."),
-        "other_space": tr(
-            "The greys of this picture are not in sRGB. ChromIQ converted "
-            "them, so they keep their lightness."),
-        "no_profile": tr(
-            "The picture does not say which colour space it is in. ChromIQ "
-            "took it as sRGB, which is right for most pictures."),
         "broken_profile": tr(
             "The colour profile inside this picture cannot be used. ChromIQ "
             "took the picture as sRGB."),
-        "camera_adobe": tr(
-            "The camera noted Adobe RGB for this picture, and ChromIQ used "
-            "that."),
         "transparent": tr(
             "The transparent parts of this picture are white in the copy."),
     }.get(key, "")
@@ -351,6 +341,10 @@ class BwPicturesDialog(_ToolDialogBase):
         "again, as long as the ink, the paper and the settings are the same. "
         "After a change of ink set, paper or printer driver, print and measure "
         "a new chart.\n\n"
+        "On screen a corrected copy can look too light, too dark or flat. "
+        "That is the correction. Do not lighten or darken the copy by hand: "
+        "that would undo the correction, and the print would no longer be "
+        "right.\n\n"
         "Each copy has the size and the resolution of your picture, and the "
         "sRGB colour space inside. You choose its file type at the bottom of "
         "the window.")
@@ -510,7 +504,9 @@ class BwPicturesDialog(_ToolDialogBase):
                 "picture.\n\n"
                 "ChromIQ turns a colour picture into black and white by how "
                 "light each colour looks to the eye. For any other look, turn "
-                "it into black and white in your own program first.\n\n"
+                "it into black and white in your own program first. A picture "
+                "that does not say which colour space it is in is taken as "
+                "sRGB, which is right for most pictures.\n\n"
                 "Always add your original pictures, never a corrected copy: "
                 "ChromIQ recognises its own copies and does not correct them a "
                 "second time."), "files"))))
@@ -537,7 +533,8 @@ class BwPicturesDialog(_ToolDialogBase):
         self._place.chosen.connect(self._see_large)
         right.addWidget(self._place, 1)
         self._about = self._note()
-        self._about.setAlignment(Qt.AlignmentFlag.AlignTop)
+        self._about.setAlignment(Qt.AlignmentFlag.AlignTop
+                                 | Qt.AlignmentFlag.AlignHCenter)
         right.addWidget(self._about)
         view = str(self._settings.get(VIEW_SETTING, "") or "")
         self._views.button(VIEWS.index(view) if view in VIEWS else 0
@@ -702,10 +699,6 @@ class BwPicturesDialog(_ToolDialogBase):
             w.hide()
         self.setMinimumWidth(self.MIN_WIDTH)
 
-    def resizeEvent(self, event) -> None:      # noqa: N802 (Qt override)
-        super().resizeEvent(event)
-        self._hold_the_lines()
-
     def _put_the_ends(self, wide: int) -> None:
         """"Save in" and "File type" in one row, or in two where a window
         *wide* px across has no room for both."""
@@ -724,15 +717,15 @@ class BwPicturesDialog(_ToolDialogBase):
                 self._hold_the_lines()
 
     def _hold_the_lines(self) -> None:
-        """The lines under the pictures have room for the longest usual case,
-        so that no picture moves when another one is selected."""
+        """There is always room for two lines under the pictures, so that
+        no picture moves when another one is selected."""
         wide = self._place.width()
         if wide < 100:
             return
         now = self._about.text()
         self._about.setMinimumHeight(0)
-        self._about.setText("\n".join([self._always(), note_text("colours"),
-                                       note_text("no_profile")]))
+        self._about.setText("\n".join([self._always(),
+                                       note_text("broken_profile")]))
         high = self._about.heightForWidth(wide)
         self._about.setText(now)
         self._about.setMinimumHeight(max(high, self._about.heightForWidth(wide)
@@ -743,8 +736,8 @@ class BwPicturesDialog(_ToolDialogBase):
 
     @staticmethod
     def _always() -> str:
-        return tr("The corrected copy is made for the print. Here it can look "
-                  "lighter or darker than your picture.")
+        return tr("Does the corrected copy look lighter or darker here? That "
+                  "is intended: it comes out right in the print.")
 
     # ------------------------------------------------------------ profile
     def _look_for_profiles(self) -> None:
@@ -1094,10 +1087,11 @@ class BwPicturesDialog(_ToolDialogBase):
                 images[2] = _image(self._screen.shown((
                     bw.correction.lut[grey.astype(np.uint16) * 257] >> 8
                 ).astype(np.uint8)))
-            lines = [self._always()] * (bw is not None)
-            lines += [t for t in map(note_text, notes) if t]
-            why = item.data(_WHY)
-            about = "\n".join([why] * bool(why) + lines)
+            # one line; a second one only when something is special
+            more = " ".join(t for t in (item.data(_WHY) or "",
+                                        *map(note_text, notes)) if t)
+            about = "\n".join(t for t in (
+                self._always() if bw is not None else "", more) if t)
         self._about.setText(about)
         self._place.show_pictures(images, words)
         self._show_view()

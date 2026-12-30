@@ -86,7 +86,7 @@ tones, with black fitted to the darkest black of the ink and paper.
 * The window after the build says how far the greys were off, what should be
   left (calculated, not measured), and how to go on. On a chart that holds most
   greys once (ColorMunki by hand, CR30) nothing is promised about what will be
-  left. When the paper white was read only once, or its two readings differ by
+  left. When the chart has only one patch of the paper white, or its two readings differ by
   more than 1 L* (the ColorMunki chart ends with a second white patch), the
   window names the patches to look at. The calculation is the same.
 
@@ -100,17 +100,23 @@ tones, with black fitted to the darkest black of the ink and paper.
   When that one is out of date, not built yet or gone, nothing is selected, the
   yellow box says why and what to do, and nothing can be saved until the person
   has chosen. Never used before: the only one there is, and with several none.
-* It fits 1093 x 600 points in every language: where the window is too narrow,
-  "Save in" and "File type" stand in two rows.
+* It can be made narrower than it opens, down to 1075 to 1186 points by
+  language (605 to 650 in height, and the title bar). Where that is too narrow
+  for one row, "Save in" and "File type" stand in two.
 * Left: the profile, the settings to print with, and the list of pictures.
   Right: one picture place that keeps its size and place whatever it shows.
   "Side by side" shows your picture, the black and white version (only of a
   colour picture) and the corrected copy; "One picture" shows one of them as
   large as it can be. A click on a small picture opens it large. The window
   starts with "Side by side" and comes back with the view used last.
-* Below the pictures it always says that the corrected copy is made for the
-  print and can look lighter or darker here. Before the first picture the place
-  says "Drop pictures here", and it takes dropped files, as the list does.
+* Below the pictures stands one line: the corrected copy may look lighter or
+  darker here, and it comes out right in the print. A second line comes only
+  when the colour profile of a picture is broken, when transparent parts become
+  white, or to say why a copy was not saved. Room for two lines is always kept,
+  so nothing moves. That a colour picture is converted, and that a picture
+  without a colour space is taken as sRGB, stands in the info texts.
+  Before the first picture the place says "Drop pictures here", and it takes
+  dropped files, as the list does.
 * There is no box for messages. The progress is shown beside the buttons, and
   only while saving; afterwards one line there says how many copies were saved.
   Why a picture cannot be used stands in the picture place when it is selected.

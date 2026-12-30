@@ -382,13 +382,33 @@ def test_before_and_after(window, root, qtbot, tmp_path):
     _seen(w, qtbot)
     mine, black_white, copy = w._place.images
     assert black_white is None and mine and copy   # a grey one is its own
-    first = "The corrected copy is made for the print."
+    first = "Does the corrected copy look lighter or darker here?"
     assert w._about.text().startswith(first)
+    assert "\n" not in w._about.text()             # one line
     _seen(w, qtbot, 1)
     assert all(w._place.images)
-    assert "colour picture" in w._about.text()
+    assert "\n" not in w._about.text()             # nothing special
     w._views.button(1).click()
     assert w._about.text().startswith(first)
+
+
+def test_a_second_line_only_where_something_is_special(
+        window, root, qtbot, tmp_path):
+    from PIL import Image
+    make(root, "One", 1)
+    a = np.full((60, 80, 4), 200, np.uint8)
+    a[:20, :, 3] = 0
+    Image.fromarray(a).save(tmp_path / "a.png")
+    w = window()
+    w.show()
+    w._add([str(tmp_path / "a.png"), str(picture(tmp_path / "b.tif"))])
+    _seen(w, qtbot)
+    first, second = w._about.text().split("\n")
+    assert first == w._always() and "transparent parts" in second
+    before = w._place.geometry()
+    _seen(w, qtbot, 1)
+    assert w._about.text() == w._always()
+    assert w._place.geometry() == before
 
 
 def test_before_the_first_picture_and_without_a_profile(
@@ -692,3 +712,85 @@ def test_deleting_the_old_project_names_the_copies(tmp_path):
     assert TargetChangeDialog._copies_too(p.root) == ""
     picture(p.to_be_printed_dir / "x.tif")
     assert TO_BE_PRINTED_DIRNAME in TargetChangeDialog._copies_too(p.root)
+
+
+# ----------------------------------------------- a full disk, the keyboard
+@pytest.mark.parametrize("kind", pictures.TYPES)
+def test_a_disk_that_gets_full_leaves_nothing_half_written(
+        window, root, qtbot, tmp_path, said, monkeypatch, settings, kind):
+    """The first copy still fits, the second one no longer does."""
+    icc = make(root, "One", 1)
+    folder = icc.parents[2] / TO_BE_PRINTED_DIRNAME
+    real, files = pictures._write, []
+
+    def write(file, *a, **kw):
+        if isinstance(file, Path):
+            files.append(file)
+            if len(files) == 2:
+                file.write_bytes(b"half")
+                raise OSError(28, "No space left on device")
+        real(file, *a, **kw)
+    monkeypatch.setattr(pictures, "_write", write)
+    w = window()
+    w._type.setCurrentIndex(pictures.TYPES.index(kind))
+    w._add([str(picture(tmp_path / "a.tif")), str(picture(tmp_path / "b.tif"))])
+    _save(w, qtbot)
+    (title, body), = said
+    assert title == "The corrected copy could not be saved"
+    assert "No space left on device" in body
+    assert len(files) == 2
+    one, = folder.iterdir()                     # hidden ones counted, too
+    assert one.name.startswith("a_ChromIQ-BW") and one.stat().st_size > 1000
+    assert w._said.text().startswith("1 of 2 copies saved.")
+    assert "(not saved)" in w._list.item(1).text()
+
+
+def test_everything_can_be_done_with_the_keyboard(
+        window, root, qtbot, tmp_path, monkeypatch):
+    """Tab reaches every control, and the whole way needs no mouse."""
+    make(root, "Older", 1)
+    make(root, "Newer", 2)
+    pics = [str(picture(tmp_path / f"{n}.tif")) for n in "ab"]
+    monkeypatch.setattr(D, "open_files_dialog", lambda *_a, **_k: pics)
+    w = window()
+    w.show()
+    w.activateWindow()
+    qtbot.waitUntil(lambda: QApplication.focusWidget() is not None,
+                    timeout=5000)
+
+    def reach(want):
+        for _ in range(60):
+            if QApplication.focusWidget() is want:
+                return
+            QTest.keyClick(QApplication.focusWidget(), Qt.Key.Key_Tab)
+        raise AssertionError(f"Tab never comes to {want.objectName() or want}")
+    assert w._profile.currentIndex() == -1
+    reach(w._profile)
+    QTest.keyClick(w._profile, Qt.Key.Key_Down)
+    assert w._profile.currentText().startswith("Newer")
+    reach(w._add_btn)
+    QTest.keyClick(w._add_btn, Qt.Key.Key_Space)
+    assert w._list.count() == 2
+    _seen(w, qtbot)
+    reach(w._list)
+    QTest.keyClick(w._list, Qt.Key.Key_Down)
+    assert w._list.currentRow() == 1
+    _seen(w, qtbot)
+    reach(w._views.button(0))
+    QTest.keyClick(w._views.button(0), Qt.Key.Key_Right)
+    assert w._views.checkedId() == 1
+    reach(w._type)
+    QTest.keyClick(w._type, Qt.Key.Key_End)
+    assert w._type.currentData() == "jpeg"
+    _seen(w, qtbot)
+    for one in (w._quality, w._browse_folder, w._close_btn, w._remove_btn):
+        reach(one)
+    reach(w._run_btn)
+    QTest.keyClick(w._run_btn, Qt.Key.Key_Space)
+    qtbot.waitUntil(lambda: w._save is None and bool(w._said.text()),
+                    timeout=60000)
+    assert w._said.text() == "2 copies saved."
+    _seen(w, qtbot)
+    reach(w._open_btn)
+    QTest.keyClick(QApplication.focusWidget(), Qt.Key.Key_Escape)
+    assert not w.isVisible()
