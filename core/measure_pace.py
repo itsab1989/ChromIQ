@@ -862,8 +862,8 @@ def explanation_for(key) -> "tuple[str, str]":
             "for each of the two passes. So take at least the time shown "
             "under “Min. strip reading speed” in this row for the first pass, "
             "and the same time again for the second one. If one of them was a "
-            "little quicker, the strip can still count, and the line under "
-            "the chart tells you which pass it was. ChromIQ also "
+            "little quicker, the strip can still count, and the box "
+            "on the left tells you which pass it was. ChromIQ also "
             "checks the second pass in the background: if a patch got too few "
             "readings, because the pass or a moment of it was too fast, it "
             "asks you to read the strip again.")

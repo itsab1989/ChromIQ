@@ -3024,6 +3024,49 @@ class TiffPreview(QWidget):
             self._header, self._header_image_gap, self._ink_row,
             self._image_nav_gap, self._nav) if not w.isHidden())
 
+    #: The page row stands below more rows of the tab (`page_row_below`), and
+    #: a *quiet* notice has its place in it, in its short form.
+    _row_has_note = False
+    _row_note = ""
+    #: The longest notes the row will hold: it keeps their width, so that the
+    #: page buttons never move while a count grows.
+    widest_row_notes: tuple = ()
+
+    def page_row_below(self) -> QWidget:
+        """The page row, for a tab that has more to show between the chart and
+        it (Measure: the bars stand right under their strips)."""
+        self._row_has_note = True
+        self._image_nav_gap.hide()
+        self._nav.layout().setContentsMargins(12, 8, 12, 0)
+        return self._nav
+
+    def _say_page_row(self) -> None:
+        """The page's number and the note in the row: one line, or two where
+        there are page buttons or one line has no room."""
+        page, width = self._page_text
+        note = "" if getattr(self, "_hide_quiet", False) else self._row_note
+        lab = self._page_label
+        two = False
+        if note:
+            fm = lab.fontMetrics()
+            many = len(self._pages) > 1
+            room = self.width() - 24 - (2 * (self._NAV_COMPACT_W + 10) if many else 0)
+            wide = max(fm.horizontalAdvance(t) for t in (note, *self.widest_row_notes)) + 4
+            one = width + fm.horizontalAdvance("   ·   ") + wide
+            two = bool(page) and (many or one > room)
+            wide = min(wide, max(60, room))
+            note = fm.elidedText(note, Qt.TextElideMode.ElideRight, wide)
+            width = (max(width, wide) if two else one) if page else wide
+            page = page + ("\n" if two else "   ·   ") + note if page else note
+        lab.setText(page)
+        lab.setToolTip(self._notice_whole if note else "")
+        lab.setMinimumWidth(width)
+        lab.setVisible(bool(page))
+
+    #: (the page's number, the width it keeps)
+    _page_text = ("", 0)
+    _notice_whole = ""
+
     def set_notice_brief(self, on: bool) -> None:
         self._notice_lbl.set_brief(on)
 
@@ -3046,7 +3089,7 @@ class TiffPreview(QWidget):
 
     def has_quiet_notice(self) -> bool:
         """There is one, shown or hidden by `hide_quiet_notices`."""
-        return bool(self._notice_lbl.text()) and bool(
+        return bool(self._row_note) or bool(self._notice_lbl.text()) and bool(
             getattr(self, "_notice_quiet", False))
 
     def _show_notice(self) -> None:
@@ -3054,6 +3097,8 @@ class TiffPreview(QWidget):
         want = bool(self._notice_lbl.text()) and not (
             quiet and getattr(self, "_hide_quiet", False))
         self._notice_lbl.setVisible(want)
+        if self._row_has_note:
+            self._fit_nav_to_width()
         if quiet != getattr(self, "_had_quiet", False):
             self._had_quiet = quiet
             self.quiet_notice_changed.emit()
@@ -3078,7 +3123,10 @@ class TiffPreview(QWidget):
         self._notice_warn = bool(text) and warn
         self._notice_quiet = bool(quiet) and not warn
         self._style_notice()
-        if text:
+        in_the_row = bool(text) and self._notice_quiet and self._row_has_note
+        self._row_note = (short or text) if in_the_row else ""
+        self._notice_whole = text if in_the_row else ""
+        if text and not in_the_row:
             self._notice_lbl.set_texts(text, short)
         else:
             self._notice_lbl.clear()
@@ -5150,14 +5198,12 @@ class TiffPreview(QWidget):
                                   self._current < n - 1)
         self._prev_btn.setVisible(visible)
         self._next_btn.setVisible(visible)
-        self._page_label.setVisible(n > 0)
         if n > 0:
             names = getattr(self, "_page_names", None) or []
             if len(names) != n:
                 names = []
-            self._page_label.setText(
-                names[self._current] if names else
-                tr("Page {page} / {total}").format(page=self._current + 1, total=n))
+            text = (names[self._current] if names else
+                    tr("Page {page} / {total}").format(page=self._current + 1, total=n))
             # The widest this chart's page text can be, so the buttons
             # beside it never move as the page number changes.
             fm = self._page_label.fontMetrics()
@@ -5167,10 +5213,10 @@ class TiffPreview(QWidget):
                 fm.horizontalAdvance(tr("Page {page} / {total}").format(
                     page=d * digits, total=n))
                 for d in "0123456789")
-            self._page_label.setMinimumWidth(widest + 4)
+            self._page_text = (text, widest + 4)
         else:
-            self._page_label.setText("")
-            self._page_label.setMinimumWidth(0)
+            self._page_text = ("", 0)
+        self._say_page_row()
         self._prev_btn.setEnabled(self._current > 0)
         self._next_btn.setEnabled(self._current < n - 1)
         self._fit_nav_to_width()
@@ -5199,6 +5245,8 @@ class TiffPreview(QWidget):
             # (its minimum width and padding) is in the number
             self._nav_full_w = max(prev.sizeHint().width(),
                                    nxt.sizeHint().width(), 84)
+        if self._row_has_note:
+            self._say_page_row()
         lay = nav.layout()
         m = lay.contentsMargins()
         need = (2 * getattr(self, "_nav_full_w", 84)

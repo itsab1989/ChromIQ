@@ -4517,18 +4517,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         from ui.strip_times_panel import StripTimesPanel
         # Knut's layout (#131, 2026-07-27): a framed panel that looks like every
         # other one in the window, its title naming the chart's strip length; a
-        # clear gap above it so the page buttons are not crammed against it; the
-        # frame's left and right edges lined up with PREV and NEXT; and the
-        # warning line BELOW the frame, as a label of its own — as part of the
-        # panel it was the first thing a squeeze removed, which is why he lost
-        # sight of it three times.
+        # frame's left and right edges lined up with the preview's own. The
+        # verdict on the last strip stands in the box on the left (the owner,
+        # 2026-12-30), and the page row is the last one: chart, bars, pages.
         pace_area = QWidget(right)
         pa = QVBoxLayout(pace_area)
-        # 12 px left/right is the preview's own nav-row margin, so the frame
-        # lines up with the PREV and NEXT buttons above it.
-        pa.setContentsMargins(_PACE_SIDE_MARGIN, _PACE_GAP,
-                              _PACE_SIDE_MARGIN, 0)
-        pa.setSpacing(_PACE_GAP)
+        pa.setContentsMargins(_PACE_SIDE_MARGIN, 0, _PACE_SIDE_MARGIN, 0)
+        pa.setSpacing(0)
 
         self._pace_group = QGroupBox("", pace_area)
         self._pace_group.setFlat(True)
@@ -4543,30 +4538,19 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._pace_group.setVisible(False)
         pa.addWidget(self._pace_group)
 
-        # The verdict. A real label, wrapped, with a floor under its height, so
-        # no amount of squeezing can hide it again.
-        from ui.brief_label import BriefLabel
-        self._pace_verdict_lbl = BriefLabel("", pace_area, one_line=False)
-        self._pace_verdict_lbl.setAlignment(Qt.AlignmentFlag.AlignHCenter
-                                            | Qt.AlignmentFlag.AlignVCenter)
-        _vf = self._pace_verdict_lbl.font()
-        _vf.setPointSizeF(_vf.pointSizeF() + 3)
-        _vf.setBold(True)
-        self._pace_verdict_lbl.setFont(_vf)
-        self._pace_verdict_lbl.setVisible(False)
-        pa.addWidget(self._pace_verdict_lbl)
         self._pace_area = pace_area
-        # Empty, the area's _PACE_GAP top margin still pushed the Prev/Next row
-        # ~10 px above the level every other action row sits at (Basti,
-        # 2026-08-09) — so it only takes room when it has something to show.
-        # The show/hide events of the two children keep it in step — see
-        # eventFilter.
+        # It takes room only for bars, and from START on where strips are read
+        # by hand: the chart then never moves (`_bars_have_their_room`). The
+        # frame's show and hide events keep it in step, see eventFilter.
+        keep = self._pace_group.sizePolicy()
+        keep.setRetainSizeWhenHidden(True)
+        self._pace_group.setSizePolicy(keep)
         pace_area.setVisible(False)
         self._pace_group.installEventFilter(self)
-        self._pace_verdict_lbl.installEventFilter(self)
         rl.addWidget(pace_area)
-        # The note under the chart and the verdict share what the chart leaves
-        # (4.3.135): `_fit_right_column` gives each its long or short form.
+        rl.addWidget(self._preview.page_row_below())
+        # What the chart leaves (4.3.135): `_fit_right_column` gives the note
+        # under it its long or short form.
         self._right_column = right
         self._preview.notice_host = self._fit_right_column
         self._right_watch = RoomWatch(right, self._fit_right_column)
@@ -10688,8 +10672,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             quiet.setToolTip(tr(
                 "Keeps the reading-speed window out of your way while you finish "
                 "this chart. The slow-down sound still plays, and the reading times "
-                "and verdict under the chart still update, so you can see the pace "
-                "without being interrupted. It comes back for your next "
+                "under the chart and the verdict in the box on the left still update, "
+                "so you can see the pace without being interrupted. It comes back for your next "
                 "measurement."))
             layout.addWidget(quiet)
 
@@ -25271,28 +25255,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         note_event = getattr(self, "_page_pause_note_event", None)
         if note_event is not None and note_event(obj, event):
             return False
-        # The pace area shows exactly when one of its two children does —
-        # reacting to their own show/hide events means no caller has to
-        # remember a sync call (and Knut's layout tests drive them directly).
-        if obj in (getattr(self, "_pace_group", None),
-                   getattr(self, "_pace_verdict_lbl", None)) \
+        # The pace area shows when the bars do: reacting to their own show and
+        # hide events means no caller has to remember a sync call.
+        if obj is getattr(self, "_pace_group", None) \
                 and event.type() in (QEvent.Type.Show, QEvent.Type.Hide,
                                      QEvent.Type.ShowToParent,
                                      QEvent.Type.HideToParent):
             self._sync_pace_area_visible()
-            return False
-        # THE VERDICT MUST STILL FIT AFTER THE WINDOW IS NARROWED.
-        #
-        # Its minimum height is computed from heightForWidth at the width it had
-        # when the text was set. Narrow the window afterwards and the same words
-        # need another line, but the floor still describes the old, wider
-        # label — so the last line is clipped. #149 makes this reachable: the
-        # message now carries the whole-strip limit as well, and Knut asked what
-        # happens to it when the preview area is made smaller —
-        # *"the message area must be adapted in height to fit the text"*.
-        if obj is getattr(self, "_pace_verdict_lbl", None) \
-                and event.type() == QEvent.Type.Resize:
-            self._refit_pace_verdict_height()
             return False
         if event.type() == QEvent.Type.KeyPress:
             # NO PROCESS, NO BUSINESS SWALLOWING KEYS.
@@ -26292,21 +26261,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # #131 2026-07-27). Singular and plural both spelled out.
         group = getattr(self, "_pace_group", None)
         if group is not None:
-            # (the heading names a pass only where every bar shows that pass)
-            uv_only = dual and not any(b.first for b in columns)
-            short = (tr("Strip reading times, pass 2 (UV light)") if uv_only
-                     else tr("Strip reading times"))
-            if self._pace_patches == 1:
-                title = (short if uv_only else
-                         tr("Strip reading times (1 patch per strip)"))
-            elif uv_only:
-                title = tr("Strip reading times, pass 2 (UV light), "
-                           "{n} patches per strip").format(n=self._pace_patches)
-            else:
-                title = tr("Strip reading times ({n} patches per strip)").format(
-                    n=self._pace_patches)
-            self._pace_title = title if self._pace_patches else short
-            self._pace_title_short = short
+            self._pace_titles = TabMeasure._times_titles(
+                self._pace_patches, [b.first for b in columns] if dual else [])
             self._fit_times_title()
             # Which strips have you read in THIS session? Exactly the ones with
             # a time under them — which matters most while refining, where every
@@ -26322,18 +26278,31 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._preview.set_strip_link(
             bool(columns) and not TabMeasure._details_hidden(self))
 
-        lbl = getattr(self, "_pace_verdict_lbl", None)
-        if lbl is not None:
-            # "Good reading speed · 412 ms per patch, …": the part before the
-            # dot is what the line says when the room is short
-            lbl.set_texts(verdict or "", (verdict or "").split(" · ", 1)[0])
-            TabMeasure._ink_pace_verdict(self)
-            lbl.setVisible(bool(verdict) and not TabMeasure._details_hidden(self))
-            self._sync_pace_area_visible()
-            self._fit_right_column()
-            TabMeasure.refresh_details_fold(self)
-            if verdict:
-                self._refit_pace_verdict_height()
+        self._sync_pace_area_visible()
+        self._fit_right_column()
+        TabMeasure.refresh_details_fold(self)
+
+    @staticmethod
+    def _times_titles(n: int, first: list) -> list:
+        """The frame's title, the longest form first. *first*: one entry for
+        each bar of a dual scan, True where it shows the first pass. WHICH
+        PASS THE BARS SHOW IS ALWAYS SAID (a tester did not notice it), also
+        where single bars show the other one."""
+        if first and all(first):
+            return [tr("Strip reading times, pass 1 (lamp)"), tr("Pass 1 (lamp)")]
+        if first:
+            short, least = tr("Strip reading times, pass 2 (UV light)"), tr("Pass 2 (UV light)")
+            out = [short, least]
+            if n > 1:
+                out.insert(0, tr("Strip reading times, pass 2 (UV light), "
+                                 "{n} patches per strip").format(n=n))
+            mark = " · " + tr("1 = pass 1 (lamp)")
+            return [t + mark for t in out] if any(first) else out
+        short = tr("Strip reading times")
+        if not n:
+            return [short]
+        return [tr("Strip reading times (1 patch per strip)") if n == 1 else
+                tr("Strip reading times ({n} patches per strip)").format(n=n), short]
 
     def _highlight_strip_and_bar(self, index: int) -> None:
         """The pointer is over a strip or over a bar's column: show both, the
@@ -26374,33 +26343,6 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         one, two = (shown, other) if passes.first else (other, shown)
         return tr("Strip {strip}, pass 1: {one}, pass 2: {two}").format(
             strip=strip, one=one, two=two)
-
-    def _ink_pace_verdict(self) -> None:
-        """Colour the verdict line for its kind and the appearance on screen."""
-        lbl = getattr(self, "_pace_verdict_lbl", None)
-        if lbl is None:
-            return
-        kind = getattr(self, "_pace_verdict_kind", "")
-        # THE VERDICT ONLY EXISTS WHILE A STRIP IS BEING READ, which is why
-        # no census had ever drawn it: magenta for "Too fast", amber for "Close
-        # to the limit", green for "Good reading speed", and an instrument
-        # in your hand is the only way to get any of the three on screen.
-        #
-        # THE SEVERITY IS THE INFORMATION HERE, so flattening all three to
-        # one ink would delete it rather than de-hue it. The words do say
-        # which is which — but a verdict you glance at while swiping has to
-        # be readable at a glance, so in Neutral the WEIGHT carries the
-        # escalation the colour carried: bold for a strip that must be read
-        # again, normal when nothing needs doing. Light and Dark keep all
-        # three hues and their normal weight (`verdict_text_ink`).
-        from ui.theme import APPEARANCE_NEUTRAL, active_mode
-        _needs_action = kind in ("fast", "close")
-        _extra = (" font-weight: 700;"
-                  if _needs_action and active_mode() == APPEARANCE_NEUTRAL
-                  else "")
-        from ui.preview_details_fold import verdict_text_ink
-        set_ink(lbl, verdict_text_ink(kind) if kind else "#909090", _extra,
-                level="main" if _needs_action else "dim")
 
     # ---- the fold (Basti, 2026-12-29) -----------------------------------
     def _details_hidden(self) -> bool:
@@ -26460,7 +26402,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                                              note_fold_tooltip)
         if speed:
             fold.set_words(measure_fold_tooltip(), tr(
-                "Hide or show the strip reading times and the reading speed"))
+                "Hide or show the strip reading times"))
         else:
             fold.set_words(note_fold_tooltip(),
                            tr("Hide or show the auto-save note"))
@@ -26469,87 +26411,52 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         fold.set_verdict(kind if words else "none", 0, words)
 
     def _fit_times_title(self) -> None:
-        """The frame's title without the patches per strip where the whole
-        one would be cut: a frame's title cannot wrap (4.3.135)."""
-        group = self._pace_group
-        short = getattr(self, "_pace_title_short", "")
-        whole = getattr(self, "_pace_title", "")
-        if not whole:
+        """The longest form of the frame's title that is not cut: a frame's
+        title cannot wrap (4.3.135)."""
+        group, titles = self._pace_group, getattr(self, "_pace_titles", None)
+        if not titles:
             return
         group.ensurePolished()
         wide = self._right_column.width() - 2 * _PACE_SIDE_MARGIN
-        title = (whole if group.fontMetrics().horizontalAdvance(whole)
-                 + _PACE_TITLE_FRAME <= wide else short)
+        fm = group.fontMetrics()
+        title = next((t for t in titles if fm.horizontalAdvance(t)
+                      + _PACE_TITLE_FRAME <= wide), titles[-1])
         if group.title() != title:
             group.setTitle(title)
 
     def _fit_right_column(self) -> None:
         """The chart keeps its 200 px; what stands under it gives way, in this
-        order: the note becomes one short line, the reading-speed verdict its
-        first part (the rest is each line's tooltip), the gaps close up, the
-        margin under it all does so too,
-        and at last the verdict keeps to one line.
+        order: the note becomes one short line (the rest is its tooltip), the
+        gaps close up, and at last the margin under it all.
 
         Worked out from the column's size and the texts, never from what is on
         screen now, so two forms cannot alternate."""
         right = getattr(self, "_right_column", None)
         if right is None:
             return
-        p, note, verdict = (self._preview, self._preview._notice_lbl,
-                            self._pace_verdict_lbl)
-        lay = right.layout()
+        p, note, lay = self._preview, self._preview._notice_lbl, right.layout()
         if getattr(self, "_right_margin", None) is None:
             self._right_margin = lay.contentsMargins().bottom()
         room = right.height() - self._right_margin - p.IMAGE_FLOOR
-        spare = max(0, self._right_margin - _PACE_GAP_TIGHT)
-        wide = right.width()
         self._fit_times_title()
-        has_note, has_verdict = not note.isHidden(), not verdict.isHidden()
-        has_times = not self._pace_group.isHidden()
+        has_note = not note.isHidden()
         # (always equally high, whatever is drawn in it)
-        times = self._pace_group.sizeHint().height() if has_times else 0
+        times = 0 if self._pace_area.isHidden() else self._pace_group.sizeHint().height()
 
-        def need(note_brief: bool, verdict_brief: bool, tight: bool,
-                 line: bool = False) -> int:
-            gap = _PACE_GAP_TIGHT if tight else _PACE_GAP
-            high = (p.height_beside_image(tight=tight) + times
-                    + gap * (has_times + has_verdict))
-            if has_note:
-                high += note.height_for(wide, brief=note_brief)
-            if has_verdict:
-                high += verdict.one_line_height() if line else \
-                    verdict.height_for(wide - 2 * _PACE_SIDE_MARGIN,
-                                       brief=verdict_brief)
-            return high
-
-        # (its wrapped form is measured; the last step below sets the other)
-        was_line = verdict._one_line
-        verdict._one_line = False
-
-        note_brief, verdict_brief, tight = next(
-            (f for f in ((False, False, False), (True, False, False),
-                         (True, True, False)) if need(*f) <= room),
-            (True, True, True))
-        lower = tight and need(True, True, True) > room
-        line = lower and need(True, True, True) > room + spare
-        verdict._one_line = was_line
-        p.set_notice_brief(note_brief)
+        def need(brief: bool, tight: bool) -> int:
+            return p.height_beside_image(tight=tight) + times + (
+                note.height_for(right.width(), brief=brief) if has_note else 0)
+        brief, tight = next((f for f in ((False, False), (True, False)) if need(*f) <= room),
+                            (True, True))
+        p.set_notice_brief(brief)
         p.set_tight(tight)
-        margin = self._right_margin - (spare if lower else 0)
-        if lay.contentsMargins().bottom() != margin:
-            m = lay.contentsMargins()
+        margin = self._right_margin
+        if tight and need(True, True) > room:
+            margin = min(margin, _PACE_GAP_TIGHT)
+        m = lay.contentsMargins()
+        if m.bottom() != margin:
             lay.setContentsMargins(m.left(), m.top(), m.right(), margin)
-        area, gap = self._pace_area.layout(), \
-            _PACE_GAP_TIGHT if tight else _PACE_GAP
-        if area.spacing() != gap:
-            area.setContentsMargins(_PACE_SIDE_MARGIN, gap,
-                                    _PACE_SIDE_MARGIN, 0)
-            area.setSpacing(gap)
-        if (verdict.is_brief(), was_line) != (verdict_brief, line):
-            verdict.set_one_line(line)
-            verdict.set_brief(verdict_brief)
-            self._refit_pace_verdict_height()
-        if has_note and note_brief:
+        if has_note and brief:
             self._log_short_note(note.text())
 
     def _log_short_note(self, text: str) -> None:
@@ -26564,34 +26471,6 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         said.add(kind)
         if text not in self._log.toPlainText():
             self._log.appendPlainText(text)
-
-    def _refit_pace_verdict_height(self) -> None:
-        """Give the verdict a height floor that matches its CURRENT width.
-
-        A floor under its own height is why the warning cannot be squeezed out
-        of the layout — the one failure Knut has reported three times. But the
-        floor has to be recomputed whenever the width changes, or a narrower
-        window wraps the text onto another line that the old floor has no room
-        for. Called on set and on every resize.
-        """
-        lbl = getattr(self, "_pace_verdict_lbl", None)
-        if lbl is None or not lbl.text():
-            return
-        try:
-            if lbl.wordWrap():
-                # 200 px is a floor for the *measurement*, not for the label:
-                # heightForWidth on a not-yet-laid-out label can be asked about
-                # width 0 and answer with a single line. And not the label's
-                # own `heightForWidth`: that is never less than the floor set
-                # here before, so a long verdict's height stayed for good.
-                want = lbl.height_for(max(lbl.width(), 200),
-                                      brief=lbl.is_brief())
-            else:
-                want = lbl.sizeHint().height()
-            if want > 0 and want != lbl.minimumHeight():
-                lbl.setMinimumHeight(want)
-        except Exception:      # noqa: BLE001 — a verdict must never break a read
-            log.debug("could not refit the pace verdict height", exc_info=True)
 
     def _clear_pace_readout(self, *, keep_bars: bool = False) -> None:
         """Forget the pace shown on screen — a new or re-read chart starts from
@@ -26622,25 +26501,29 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         group = getattr(self, "_pace_group", None)
         if group is not None:
             group.setVisible(False)
-        lbl = getattr(self, "_pace_verdict_lbl", None)
-        if lbl is not None:
-            lbl.clear()
-            lbl.setVisible(False)
         self._sync_pace_area_visible()
         TabMeasure.refresh_details_fold(self)
 
     def _sync_pace_area_visible(self) -> None:
-        """The pace area only takes vertical room when it has something to
-        show. Empty but visible, its top margin pushed the preview's Prev/Next
-        row ~10 px above the level the action buttons sit at (Basti,
-        2026-08-09)."""
+        """The bars' area takes room while it shows some, and while they are to
+        come: from START on the chart keeps its place."""
         area = getattr(self, "_pace_area", None)
-        if area is None:
-            return
-        # isHidden() reads each child's own explicit state, which stays valid
-        # while the area itself is hidden — isVisible() would not.
-        area.setVisible(not self._pace_group.isHidden()
-                        or not self._pace_verdict_lbl.isHidden())
+        if area is not None:
+            # (isHidden() is the frame's own state, valid while the area is hidden)
+            area.setVisible(not self._pace_group.isHidden()
+                            or TabMeasure._bars_have_their_room(self))
+
+    def _bars_have_their_room(self) -> bool:
+        """Strips are read by hand now, with ChromIQ's own reader, which times
+        them, and the person has not folded the bars away."""
+        box, p = getattr(self, "_reading_box", None), getattr(self, "_started_with", None)
+        return bool(
+            box is not None and box.shown and p is not None
+            and not (p.patch_by_patch or p.external_values)
+            and getattr(self, "_table_window", None) is None
+            and getattr(self, "_isis_drive", None) is None
+            and TabMeasure._reader_reports_readings(self)
+            and not TabMeasure._details_hidden(self))
 
     def _play_measurement_finished_once(self) -> None:
         """Sound "measurement finished" the moment the chart is read.
@@ -31100,6 +30983,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         _dual = getattr(self, "_dual_notice_shown", None)
         if callable(_dual) and _dual():
             return
+        now = self._patches_read_now()
+        most = "8" * max(3, len(str(now[1] if now else 0)))
+        self._preview.widest_row_notes = (
+            tr("Auto-save on: {count} patches saved").format(count=most),
+            tr("Auto-save on: each strip is saved at once"))
         if saved and saved > 0:
             self._preview.set_notice(tr(
                 "Auto-save on — {count} patches already safe on disk. Every "

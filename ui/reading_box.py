@@ -241,6 +241,8 @@ class ReadingBox(QWidget):
         t._left_panel.layout().setStretchFactor(self, 1 if large else 0)
         t._live_preview_home(None if on else "options")
         t._share_the_column()
+        t._sync_pace_area_visible()
+        t._fit_right_column()
         if not on and self._scrolled_to:
             QTimer.singleShot(0, self._scroll_back)     # once the options have their height again
 
