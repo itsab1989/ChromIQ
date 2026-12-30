@@ -623,6 +623,8 @@ filed on the right patches, and every refusal of 6.7 has a test.
       reading starts in `workflow/reading_now.py::starts_it`. Without them
       the box says "Measuring" and counts the patches, which is true but
       little.
+      An instrument that reads whole rows by itself is also named in
+      `ui/reading_box.py::last_reading`, so that the box says "No row read yet".
 
 **Done means:** Start runs the whole preflight for the instrument (a test),
 every ending releases the lease and settles the chart (tests), and a session
