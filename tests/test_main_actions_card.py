@@ -229,3 +229,28 @@ def test_they_use_the_shared_accent(qapp):
     src = inspect.getsource(WorkflowIcon.paintEvent)
     block = src.split('self._key == "getting_started"', 1)[1].split("elif", 2)
     assert "accent" in block[0], "the Getting started icon has no accent"
+
+
+@pytest.mark.parametrize("lang", ["de", "es", "fr", "it", "ja", "nl", "no", "pl",
+                                  "pt", "ru", "sv", "uk", "zh_CN"])
+def test_the_headings_are_in_the_language_of_chromiq(monkeypatch, lang):
+    """The headings and the two sentences were handed to a helper that
+    translated them, so no catalogue ever heard of them and both tables had
+    English headings in every language (4.3.138)."""
+    import json
+
+    from core.resource_path import resource_path
+    from ui import main_actions
+    said = json.loads(resource_path(f"data/i18n/{lang}.json").read_text(
+        encoding="utf-8"))
+    asked = []
+
+    def tr(text):
+        asked.append(text)
+        return said[text]              # KeyError: a text without a translation
+    monkeypatch.setattr(main_actions, "tr", tr)
+    html = main_actions_html()
+    for text in ("How to do it", "Not possible today", "What to do instead",
+                 "What ChromIQ cannot do today"):
+        assert text in asked and text not in html
+        assert main_actions._esc(said[text]) in html
