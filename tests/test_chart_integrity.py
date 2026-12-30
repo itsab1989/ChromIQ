@@ -704,7 +704,8 @@ def test_the_prebuilt_preset_asks_before_replacing_a_chart(qapp):
     assert src.index("self._gate_route_and_replace(") < src.index(
         "self.target_started.emit()"), "the project question comes first of all"
     # (the call names `keep_results` since re-challenge R1, #3)
-    assert ask < src.index("run.reset_chart_artefacts(")
+    # (the reset and the copy are one step since 4.3.138, all or nothing)
+    assert ask < src.index("self._copy_chart_into_run(")
 
 
 def test_no_chart_replacing_path_is_left_unguarded(qapp):

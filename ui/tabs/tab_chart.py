@@ -20528,6 +20528,61 @@ class TabChart(QWidget):
         except Exception as exc:  # noqa: BLE001 — carry-back is best-effort
             log.warning("Could not carry engine recipe back from editor: %s", exc)
 
+    def _copy_chart_into_run(self, run, src_ti1: Path, src_ti2: Path,
+                             src_tiffs: "list[Path]") -> "list[Path]":
+        """Copy a finished chart's files over *run*'s own, all or nothing, and
+        return its pages: a built-in chart, or one from the layout editor.
+
+        THE OLD CHART IS SET ASIDE, NOT DELETED, as every other build does it
+        (`ChartCreator`). It used to be deleted first here, so a copy that then
+        failed (a full disk, a file that cannot be read) left the run without a
+        chart, and with half of the new one (4.3.138). Whatever goes wrong, the
+        old chart is back in its place and on screen, and nothing of the new
+        one stays, before the error goes on to the caller. The run's profiling
+        chart, kept aside for a verification build, is put back too."""
+        import shutil
+        wanted = [(src_ti1, run.chart_ti1)]
+        if src_ti2.is_file():
+            wanted.append((src_ti2, run.chart_ti2))
+        # Engine charts carry a channels.json (engine marker + recipe + strip
+        # geometry); copy it so the run reads as an engine chart (#93).
+        src_ch = src_ti1.with_suffix(".channels.json")
+        if src_ch.is_file():
+            wanted.append((src_ch, run.chart_channels_json))
+        pages = [(src, run.dir / f"{run.stem}_{i:02d}.tif")
+                 for i, src in enumerate(src_tiffs, start=1)]
+        stash, cleared, built = None, False, False
+        try:
+            # raises before anything has moved when a file cannot be set aside
+            stash = run.reset_chart_artefacts(
+                keep_results=self._is_verification_target(), stash=True)
+            cleared = True
+            run.ensure_dir()
+            self._log.clear()
+            self._preview.clear()
+            for src, dest in wanted + pages:
+                shutil.copy(src, dest)
+            built = True
+            return [dest for _src, dest in pages]
+        finally:
+            kept = None
+            if stash is not None:
+                kept = run.settle_chart_stash(stash, built=built)
+            elif cleared and not built:
+                # no chart was here before: the half copied one goes
+                for _src, dest in wanted + pages:
+                    try:
+                        dest.unlink(missing_ok=True)
+                    except OSError as exc:
+                        log.warning("Could not clear %s: %s", dest.name, exc)
+            if not built:
+                self._layout_owned_by_build = False
+                if kept is not None and not getattr(
+                        self, "_verify_profiling_backup", None):
+                    self._say_files_not_put_back(kept)
+                self._restore_profiling_chart()
+                self._show_restored_chart_after_a_stop()
+
     @writes_chart_pages
     def _import_applied_chart(self, add_new_run: bool = False, *,
                               gate_already_asked: bool = False) -> None:
@@ -20599,28 +20654,11 @@ class TabChart(QWidget):
         # snapshotted like on every other route.
         if not self._arm_verification_snapshot():
             return
-        run.reset_chart_artefacts(keep_results=self._is_verification_target())
-        work_dir = run.ensure_dir()
-
-        self._log.clear()
-        self._preview.clear()
+        work_dir = run.dir
         try:
-            shutil.copy(src_ti1, run.chart_ti1)
-            if src_ti2.is_file():
-                shutil.copy(src_ti2, run.chart_ti2)
-            # Engine charts carry a channels.json (engine marker + recipe + strip
-            # geometry); copy it so the run reads as an engine chart (#93).
-            _src_ch = src_ti1.with_suffix(".channels.json")
-            if _src_ch.is_file():
-                shutil.copy(_src_ch, run.chart_channels_json)
-            tiffs: list[Path] = []
-            for i, src_tif in enumerate(src_tiffs, start=1):
-                dest = work_dir / f"{run.stem}_{i:02d}.tif"
-                shutil.copy(src_tif, dest)
-                tiffs.append(dest)
+            tiffs = self._copy_chart_into_run(run, src_ti1, src_ti2, src_tiffs)
         except OSError as exc:
             log.error("Applied-chart copy failed: %s", exc)
-            self._restore_profiling_chart()
             InfoDialog(
                 "Could not create target",
                 f"Copying the chart into\n\n{work_dir}\n\nfailed:\n{exc}",
@@ -20930,30 +20968,11 @@ class TabChart(QWidget):
         # UNDER VERIFICATION the run's measurement and profile are not this
         # build's to archive (re-challenge R1, beta 39, #3): measured, every
         # prebuilt build copied the run's .icc/.ti3 into runs/runN/old/<stamp>/.
-        run.reset_chart_artefacts(keep_results=self._is_verification_target())
-        work_dir = run.ensure_dir()
-
-        self._log.clear()
-        self._preview.clear()
+        work_dir = run.dir
         try:
-            shutil.copy(src_ti1, run.chart_ti1)
-            if src_ti2.is_file():
-                shutil.copy(src_ti2, run.chart_ti2)
-            # Engine charts carry a channels.json (engine marker + recipe + strip
-            # geometry); copy it so the run reads as an engine chart (#93).
-            _src_ch = src_ti1.with_suffix(".channels.json")
-            if _src_ch.is_file():
-                shutil.copy(_src_ch, run.chart_channels_json)
-            tiffs: list[Path] = []
-            for i, src_tif in enumerate(src_tiffs, start=1):
-                dest = work_dir / f"{run.stem}_{i:02d}.tif"
-                shutil.copy(src_tif, dest)
-                tiffs.append(dest)
+            tiffs = self._copy_chart_into_run(run, src_ti1, src_ti2, src_tiffs)
         except OSError as exc:
             log.error("Prebuilt copy failed: %s", exc)
-            # The run root was already cleared for the copy — give the run its
-            # profiling chart back before bailing out (#130, Knut K3).
-            self._restore_profiling_chart()
             InfoDialog(
                 "Could not create target",
                 f"Copying the bundled chart into\n\n{work_dir}\n\nfailed:\n{exc}",
