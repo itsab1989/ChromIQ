@@ -2279,11 +2279,10 @@ class TabPrint(QWidget):
         if self._bw_lbl is None:
             from workflow import measurement_messages as MM
             title, body = MM.M_BW_PRINT.render()
-            lbl = QLabel(self._warn_lbl.parentWidget())
-            lbl.setObjectName("warning")
-            lbl.setWordWrap(True)
-            lbl.setText(f"<b>{_html_escape(title)}</b><br><br>"
-                        + _html_escape(body).replace("\n", "<br>"))
+            from ui.widgets import WrappedText
+            lbl = WrappedText(f"<b>{_html_escape(title)}</b><br><br>"
+                              + _html_escape(body).replace("\n", "<br>"),
+                              self._warn_lbl.parentWidget(), notice=True)
             column = self._warn_lbl.parentWidget().layout()
             column.insertWidget(column.indexOf(self._verify_route_lbl), lbl)
             self._bw_lbl = lbl

@@ -477,7 +477,9 @@ class TabCheckRefine(QWidget):
 
     def set_calibration_mode(self, enabled: bool) -> None:
         """Hide guided mode toggle and lock to manual when calibration mode is active."""
-        self._mode_row_widget.setVisible(not enabled)
+        self._cal_mode_on = enabled
+        self._mode_row_widget.setVisible(
+            not enabled and not self._bw_on)
         if enabled:
             self._switch_mode("manual")
 
@@ -501,16 +503,26 @@ class TabCheckRefine(QWidget):
         if on and self._bw_note is None:
             from workflow import measurement_messages as M
             title, body = M.M_BW_NOT_CHECKED.render()
-            self._bw_note = QLabel(self._left_panel)
-            self._bw_note.setObjectName("warning")
-            self._bw_note.setWordWrap(True)
-            self._bw_note.setText(f"<b>{title}</b><br><br>"
-                                  + body.replace("\n", "<br>"))
+            from ui.widgets import WrappedText
+            self._bw_note = WrappedText(
+                f"<b>{title}</b><br><br>" + body.replace("\n", "<br>"),
+                notice=True)
+            self._bw_view = OptionsScroll.instead_of_the_options(
+                self._bw_note, self._left_panel)
+            inside = self._bw_view.widget().layout()
+            inside.setStretch(0, 0)          # no higher than its text
+            inside.addStretch(1)
             column = self._left_panel.layout()
-            column.insertWidget(column.indexOf(self._mode_row_widget) + 1,
-                                self._bw_note)
-        if self._bw_note is not None:
+            column.insertWidget(column.indexOf(self._stack), self._bw_view, 1)
+        if on != self._bw_on:
+            # nothing can be checked, so there is nothing to choose or start
+            self._bw_on = on
             self._bw_note.setVisible(on)
+            self._bw_view.setVisible(on)
+            self._stack.setVisible(not on)
+            self._run_btn.setVisible(not on)
+            self._save_defaults_btn.setVisible(not on)
+            self._mode_row_widget.setVisible(not on and not self._cal_mode_on)
         return on
 
     def set_paths(self, ti3: Path, icc: "Path | None",
@@ -660,7 +672,8 @@ class TabCheckRefine(QWidget):
     # ------------------------------------------------------------------
 
     def _build_ui(self) -> None:
-        self._bw_note: "QLabel | None" = None
+        self._bw_note: "QLabel | None" = None    # the black and white mode
+        self._bw_on = self._cal_mode_on = False
         root = QHBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
@@ -900,6 +913,9 @@ class TabCheckRefine(QWidget):
     def _share_out(self) -> None:
         """In a window too low for everything the banner goes first. It used
         to stand, and the two file rows were cut in half (2026-12-22)."""
+        if self._bw_on:
+            self._share_the_bw_column()
+            return
         if self._current_mode() == "manual":
             self._share_the_manual_column()
             return
@@ -914,6 +930,24 @@ class TabCheckRefine(QWidget):
             need += box.minimumSizeHint().height()
         need -= log_can_give(self._log)
         banner_shown(box, self._left_pane.height() >= need)
+
+    def _share_the_bw_column(self) -> None:
+        """The notice of the black and white mode stands for the options: the
+        banner goes first, then the log, and only then it scrolls."""
+        box, grp, view = self._nervous_box, self._file_grp, self._bw_view
+        have = (self._left_pane.height()
+                - self._left_column.minimumSize().height()
+                + view.minimumSizeHint().height() + log_can_give(self._log)
+                - max(0, grp.sizeHint().height()
+                      - grp.minimumSizeHint().height()))
+        if not box.isHidden():
+            high = box.minimumSizeHint().height()
+            if box.maximumHeight() > 0:
+                have += high
+            on = have - high >= view.widget().sizeHint().height()
+            banner_shown(box, on)
+            have -= high if on else 0
+        view.set_least(have)
 
     def _share_the_manual_column(self) -> None:
         """Manual has no banner to give: in a low window "Presets" scrolls with

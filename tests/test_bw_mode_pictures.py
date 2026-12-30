@@ -73,7 +73,8 @@ def test_a_grey_picture_gets_exactly_the_numbers_of_the_correction(
         tif(p, 65535 - a, photometric="miniswhite", iccprofile=prof)
     else:
         tif(p, seen, iccprofile=prof)
-    out, pic = P.save_copy(p, tmp_path / "to", corr, SET, day=DAY)
+    out, pic = P.save_copy(p, tmp_path / "to", corr, SET, day=DAY,
+                           kind="tiff16")
     got = tifffile.imread(out)
     assert got.dtype == np.uint16 and got.shape == a.shape + (3,)
     for k in range(3):
@@ -87,7 +88,8 @@ def test_a_grey_picture_is_the_same_copy_from_a_tiff_and_a_colour_png(
     a = tif(tmp_path / "a.tif", rgb(G16))
     b = tmp_path / "b.png"
     b.write_bytes(imagecodecs.png_encode(rgb(G16)))
-    one, two = (tifffile.imread(P.save_copy(p, tmp_path / "to", corr, SET)[0])
+    one, two = (tifffile.imread(P.save_copy(p, tmp_path / "to", corr, SET,
+                                            kind="tiff16")[0])
                 for p in (a, b))
     assert np.array_equal(one, two)
     assert np.array_equal(one[..., 0], corr.lut[G16])
@@ -140,6 +142,51 @@ def test_colours_become_their_luminance(tmp_path, space, bits):
     assert pic.grey[0, 6] == 65535 and pic.grey[0, 7] == 0
 
 
+@pytest.mark.parametrize("space", ["sRGB", "ClayRGB1998", "DisplayP3"])
+@pytest.mark.parametrize("bits", [np.uint8, np.uint16])
+def test_the_threads_change_no_number(monkeypatch, space, bits):
+    """1,003 rows: not a multiple of what one thread takes at a time."""
+    a = np.random.default_rng(6).integers(
+        0, np.iinfo(bits).max, (1003, 120, 3), bits, endpoint=True)
+    got = []
+    for n in (1, 6):
+        monkeypatch.setattr(P, "_threads", lambda n=n: n)
+        got.append(P._convert(a, icc(space), "RGB", P._never))
+    assert np.array_equal(*got)
+    whole = P._srgb_code(P._luminance(a, icc(space)) / float(P._luminance(
+        np.full((1, 1, 3), np.iinfo(bits).max, bits), icc(space))[0, 0]))
+    assert np.array_equal(got[0], whole)
+
+
+def test_how_many_threads(monkeypatch):
+    for cores, n in ((None, 1), (1, 1), (2, 1), (4, 2), (8, 6), (32, 6)):
+        monkeypatch.setattr(P.os, "cpu_count", lambda cores=cores: cores)
+        assert P._threads() == n
+
+
+def test_stop_and_errors_come_out_of_the_threads(monkeypatch):
+    monkeypatch.setattr(P, "_threads", lambda: 6)
+    a = np.zeros((64 * 200, 8, 3), np.uint8)
+    done, real = [], P._srgb_code
+
+    def count(v):
+        done.append(1)
+        return real(v)
+    monkeypatch.setattr(P, "_srgb_code", count)
+    with pytest.raises(P.Stopped):
+        P._convert(a, icc("sRGB"), "RGB", lambda: len(done) >= 20)
+    assert 20 <= len(done) <= 26                    # not one more per thread
+
+    def breaks(_v):
+        raise MemoryError("no room")
+    monkeypatch.setattr(P, "_srgb_code", breaks)
+    with pytest.raises(MemoryError, match="no room"):
+        P._convert(a, icc("sRGB"), "RGB", P._never)
+    import threading
+    assert not [t for t in threading.enumerate()
+                if t.name.startswith("ThreadPoolExecutor") and t.is_alive()]
+
+
 def test_a_colour_png_with_16_bits_keeps_all_16(tmp_path):
     a = np.array([[[1000, 30001, 500], [65535, 65535, 65535], [7, 0, 900]]],
                  np.uint16)
@@ -186,11 +233,12 @@ def test_the_orientation_of_a_phone_picture(tmp_path, turn):
                                            else [100, 200])
 
 
+@pytest.mark.parametrize("kind", ["tiff8", "tiff16"])
 def test_the_copy_keeps_size_and_resolution_and_carries_the_charts_profile(
-        tmp_path, corr):
+        tmp_path, corr, kind):
     p = tif(tmp_path / "My.photo 1.tif", rgb(G16), resolution=(240, 120),
             resolutionunit="INCH", iccprofile=icc("sRGB"))
-    out, _pic = P.save_copy(p, tmp_path / "to", corr, SET, day=DAY)
+    out, _pic = P.save_copy(p, tmp_path / "to", corr, SET, day=DAY, kind=kind)
     assert out.name == ("My-photo-1_ChromIQ-BW_Rag-Smooth-310_Dark_Neutral_"
                         "2026-03-09.tif")
     with tifffile.TiffFile(out) as t:
@@ -200,6 +248,90 @@ def test_the_copy_keeps_size_and_resolution_and_carries_the_charts_profile(
         assert page.tags["YResolution"].value == (120, 1)
         assert page.photometric.name == "RGB" and len(t.pages) == 1
         assert P.MARK in page.description
+        assert page.compression.name == "LZW"
+        assert page.bitspersample == int(kind[4:])
+
+
+# ------------------------------------------------------------ the file types
+def test_8_bits_are_the_16_bits_rounded_once(tmp_path, corr):
+    """The default type. Nothing else than the last step differs."""
+    p = tif(tmp_path / "a.tif", rgb(G16))
+    out, _pic = P.save_copy(p, tmp_path / "to", corr, SET)
+    want = np.floor(corr.lut[G16] / 257 + .5).astype(np.uint8)
+    assert np.array_equal(tifffile.imread(out), rgb(want))
+
+
+@pytest.mark.parametrize("quality, off", [(95, 2), (60, 14)])
+def test_a_jpeg_copy(tmp_path, corr, quality, off):
+    y, x = np.mgrid[0:200, 0:320]
+    a = ((x + y) / 520 * 65535).astype(np.uint16)
+    p = tif(tmp_path / "a.tif", a, resolution=(299.72, 299.72),
+            resolutionunit="INCH")
+    out, _pic = P.save_copy(p, tmp_path / "to", corr, SET, day=DAY,
+                            kind="jpeg", quality=quality)
+    assert out.name.endswith("_2026-03-09.jpg")
+    assert P.save_copy(p, tmp_path / "to", corr, SET, day=DAY, kind="jpeg",
+                       )[0].name.endswith("_2026-03-09-2.jpg")
+    with Image.open(out) as im:
+        assert im.format == "JPEG" and im.mode == "RGB"
+        assert im.info["icc_profile"] == srgb_profile()
+        exif = im.getexif()
+        assert exif[270] == P.DESCRIPTION
+        assert abs(float(exif[282]) - 299.72) < .01 and exif[296] == 2
+        got = np.asarray(im).astype(int)
+    assert np.ptp(got, axis=2).max() <= 1                 # it stays grey
+    assert np.abs(got[..., 1] - (corr.lut[a].astype(int) + 128) // 257
+                  ).max() <= off
+    renamed = tmp_path / "renamed.jpg"
+    renamed.write_bytes(out.read_bytes())
+    assert P.already_corrected(renamed)
+    # its exact resolution is read back, not the whole number of a JPEG
+    with Image.open(renamed) as im:
+        assert P._exact((300, 300), im.getexif())[0] == pytest.approx(299.72)
+
+
+def test_a_side_too_long_for_a_jpeg_is_said(tmp_path, corr):
+    p = tif(tmp_path / "a.tif", np.zeros((2, 65501), np.uint8))
+    with pytest.raises(P.PictureRefused) as e:
+        P.save_copy(p, tmp_path / "to", corr, SET, kind="jpeg")
+    assert e.value.reason == "jpeg_too_long"
+    assert e.value.facts == {"pixels": 65501, "most": 65500}
+    assert not (tmp_path / "to").exists()
+    P.save_copy(p, tmp_path / "to", corr, SET, kind="tiff8")
+    p = tif(tmp_path / "b.tif", np.zeros((2, 65500), np.uint8))
+    P.save_copy(p, tmp_path / "to", corr, SET, kind="jpeg")
+
+
+@pytest.mark.parametrize("kind", P.TYPES)
+@pytest.mark.parametrize("shape", [(300, 400), (2400, 3000), (900, 9000)])
+def test_how_large_it_will_be_is_about_right(tmp_path, corr, kind, shape):
+    rng = np.random.default_rng(4)
+    y, x = np.mgrid[0:shape[0], 0:shape[1]]
+    a = (30000 + 25000 * np.sin(x / 90) * np.cos(y / 70)
+         + rng.normal(0, 400, shape)).clip(0, 65535).astype(np.uint16)
+    p = tif(tmp_path / "a.tif", a)
+    out, pic = P.save_copy(p, tmp_path / "to", corr, SET, kind=kind)
+    said = P.estimate(*P.sample(pic.grey), corr, kind)
+    assert said == pytest.approx(out.stat().st_size, rel=.12)
+
+
+# ------------------------------------------------------------ for the screen
+def test_the_original_is_shown_from_its_own_numbers(tmp_path):
+    """A stop at sRGB on the way to the screen would cost the colours only
+    the wider space can hold."""
+    a = np.array([[(255, 0, 0), (0, 255, 0), (190, 130, 105)]], np.uint8)
+    a = np.repeat(np.repeat(a, 20, 0), 20, 1)
+    for space in ("ClayRGB1998", "DisplayP3", "sRGB"):
+        pic = P.read(tif(tmp_path / f"{space}.tif", a, iccprofile=icc(space)),
+                     show=True)
+        assert np.array_equal(pic.small, a) and pic.small_icc == icc(space)
+    pic = P.read(tif(tmp_path / "none.tif", a), show=True)
+    assert np.array_equal(pic.small, a)
+    assert pic.small_icc in (None, srgb_profile())
+    grey = P.read(tif(tmp_path / "grey.tif", rgb(G8), iccprofile=icc("sRGB")),
+                  show=True)
+    assert grey.small.ndim == 2 and grey.small_icc is None
+    assert np.array_equal(grey.small, G8)
 
 
 # ------------------------------------------------------------ refused
@@ -300,7 +432,7 @@ def test_cancel_leaves_nothing_half_written(tmp_path, corr, after):
 def test_a_disk_that_fails_leaves_nothing_behind(tmp_path, corr, monkeypatch):
     p = tif(tmp_path / "a.tif", G8)
 
-    def fails(path, *_a):
+    def fails(path, *_a, **_kw):
         path.write_bytes(b"half")
         raise OSError(28, "No space left on device")
     monkeypatch.setattr(P, "_write", fails)

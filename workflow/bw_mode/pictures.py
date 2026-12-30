@@ -2,9 +2,10 @@
 # Copyright (C) 2026 the ChromIQ authors. Part of ChromIQ (https://github.com/itsab1989/ChromIQ).
 """CORRECTED COPIES OF PICTURES for the printer's black and white mode.
 
-A copy is a 16 bit TIFF with red = green = blue, the sRGB profile the chart's
-pages carry (`support.srgb_profile`), and the picture's size and resolution.
-The original is only ever read.
+A copy is a TIFF with 8 or 16 bits or a JPEG, with red = green = blue, the sRGB
+profile the chart's pages carry (`support.srgb_profile`), and the picture's size
+and resolution. All of them are made from the same 16 bit numbers. The original
+is only ever read.
 
 **A grey sRGB picture** goes through ``Correction.lut`` number by number and
 nothing else is done to it: these are the numbers whose prints were measured
@@ -28,6 +29,7 @@ import os
 import re
 import unicodedata
 import warnings
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import date
 from functools import lru_cache
@@ -45,7 +47,12 @@ SUFFIXES = (".tif", ".tiff", ".jpg", ".jpeg", ".png")
 #: Above this a picture is refused; the largest camera backs have 151.
 MAX_MEGAPIXELS = 175
 #: The longer side of what the window shows, in pixels.
-SHOWN = 1000
+SHOWN = 2000
+#: How a copy can be saved; the first is what the window starts with.
+TYPES = ("tiff8", "tiff16", "jpeg")
+JPEG_QUALITY, JPEG_LEAST = 95, 60
+#: A JPEG cannot have a longer side (the library's own limit).
+JPEG_MOST = 65500
 #: What every copy says in its TIFF description.
 MARK = "ChromIQ corrected copy"
 DESCRIPTION = (MARK + " for a printer's black and white mode. The correction "
@@ -113,6 +120,7 @@ class Picture:
     dpi: "tuple[float, float]"
     notes: "list[str]"               # keys; the window words them
     small: "np.ndarray | None" = None    # the original for the screen, 8 bit
+    small_icc: "bytes | None" = None     # what its numbers mean; None = sRGB
 
 
 def _too_big(rows: int, columns: int) -> None:
@@ -161,6 +169,15 @@ def _dpi(x, y) -> "tuple[float, float]":
     except (TypeError, ValueError, ZeroDivisionError):
         return 300.0, 300.0
     return (x, y) if 1 < x < 1e5 and 1 < y < 1e5 else (300.0, 300.0)
+
+
+def _exact(dpi, exif) -> "tuple[float, float]":
+    """A JPEG's own resolution is a whole number; its camera data may hold the
+    same one exactly (299.72 and not 300)."""
+    if exif.get(296, 2) != 2:
+        return dpi
+    more = _dpi(exif.get(282), exif.get(283))
+    return more if all(abs(p - q) < 1 for p, q in zip(dpi, more)) else dpi
 
 
 def _read_tiff(path: Path, stop) -> _Raw:
@@ -224,6 +241,8 @@ def _read_other(path: Path, stop) -> _Raw:
             raise PictureRefused("pages")
         exif, icc = im.getexif(), im.info.get("icc_profile")
         dpi = _dpi(*(im.info.get("dpi") or (None, None))[:2])
+        if im.format == "JPEG":
+            dpi = _exact(dpi, exif)
         notes: "list[str]" = []
         head = b""
         if im.format == "PNG":
@@ -346,6 +365,11 @@ def _srgb_code(y: np.ndarray) -> np.ndarray:
     return (v * 65535 + .5).astype(np.uint16)
 
 
+def _threads() -> int:
+    """At most 6, and two cores stay free for the rest of the computer."""
+    return max(1, min(6, (os.cpu_count() or 1) - 2))
+
+
 def _convert(a: np.ndarray, icc: bytes, kind: str, stop) -> np.ndarray:
     if kind == "RGB" and a.ndim == 2:
         a = np.broadcast_to(a[..., None], a.shape + (3,))
@@ -354,26 +378,32 @@ def _convert(a: np.ndarray, icc: bytes, kind: str, stop) -> np.ndarray:
     white = np.full((1, 1) + a.shape[2:], np.iinfo(a.dtype).max, a.dtype)
     white = float(_luminance(white, icc)[0, 0])
     out = np.empty(a.shape[:2], np.uint16)
-    for y in range(0, len(a), _ROWS):
+
+    def some(y: int) -> None:
         if stop():
             raise Stopped
-        out[y:y + _ROWS] = _srgb_code(_luminance(a[y:y + _ROWS], icc) / white)
+        out[y:y + 64] = _srgb_code(_luminance(a[y:y + 64], icc) / white)
+    # every row is worked out on its own, so the threads change no number;
+    # what one of them raises comes out of the loop, the waiting ones are dropped
+    pool = ThreadPoolExecutor(_threads())
+    try:
+        for _ in pool.map(some, range(0, len(a), 64)):
+            pass
+    finally:
+        pool.shutdown(cancel_futures=True)
     return out
 
 
-def _for_the_screen(a: np.ndarray, icc: bytes, kind: str) -> np.ndarray:
-    """The original, small, 8 bit sRGB, red green blue."""
-    from PIL import Image, ImageCms
-    im = Image.fromarray(np.ascontiguousarray(small(a)))
-    if kind == "GRAY" and im.mode == "RGB":
-        im = im.convert("L")
-    elif kind == "RGB" and im.mode == "L":
-        im = im.convert("RGB")
-    return np.asarray(ImageCms.profileToProfile(
-        im, ImageCms.ImageCmsProfile(io.BytesIO(icc)),
-        ImageCms.createProfile("sRGB"),
-        renderingIntent=ImageCms.Intent.RELATIVE_COLORIMETRIC,
-        outputMode="RGB"))
+def _for_the_screen(a: np.ndarray, kind: str) -> np.ndarray:
+    """The original, small, 8 bit, in the picture's own numbers: turned into
+    sRGB here, the strong colours of a wider space would be lost before the
+    screen is asked. *kind*: what its profile speaks."""
+    a = small(a)
+    if kind == "GRAY" and a.ndim == 3:
+        return a[..., 1]
+    if kind == "RGB" and a.ndim == 2:
+        return np.repeat(a[..., None], 3, axis=2)
+    return a
 
 
 def small(a: np.ndarray) -> np.ndarray:
@@ -418,17 +448,20 @@ def read(path: "Path | str", *, stop=_never, show: bool = False) -> Picture:
         icc = None
     if not icc:
         icc, kind = srgb_profile(), "RGB"
-    shown = _for_the_screen(a, icc, kind) if show else None
     if grey and _greys_are_srgb(icc, kind):
         if a.ndim == 3:
             a = a[..., 1]
+        # it is its own black and white version, and shown as that
+        shown, icc = small(a) if show else None, None
         g = a.astype(np.uint16)
         if a.dtype == np.uint8:
             g *= 257
     else:
         notes.append("other_space" if grey else "colours")
+        shown = _for_the_screen(a, kind) if show else None
         g = _convert(a, icc, kind, stop)
-    return Picture(np.ascontiguousarray(g), raw.dpi, notes, shown)
+    return Picture(np.ascontiguousarray(g), raw.dpi, notes, shown,
+                   icc if show else None)
 
 
 # -------------------------------------------------------------- names, saving
@@ -454,10 +487,10 @@ def copy_name(name: str, settings: dict, day: "date | None" = None) -> str:
     return "_".join(p for p in parts if p)
 
 
-def _free(folder: Path, stem: str) -> Path:
+def _free(folder: Path, stem: str, ending: str) -> Path:
     """A path nobody uses yet, taken at once: the name, else -2, -3 ..."""
     for i in range(1, 10_000):
-        p = folder / f"{stem}{'' if i == 1 else f'-{i}'}.tif"
+        p = folder / f"{stem}{'' if i == 1 else f'-{i}'}{ending}"
         try:
             os.close(os.open(p, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
             return p
@@ -466,25 +499,75 @@ def _free(folder: Path, stem: str) -> Path:
     raise OSError(f"too many files called {stem}")
 
 
-def _write(path: Path, grey: np.ndarray, dpi) -> None:
+def _eight_bits(grey: np.ndarray) -> np.ndarray:
+    out = np.empty(grey.shape, np.uint8)
+    for y in range(0, len(grey), _ROWS):
+        out[y:y + _ROWS] = (grey[y:y + _ROWS].astype(np.uint32) + 128) // 257
+    return out
+
+
+def _write(file, grey: np.ndarray, dpi, kind: str = "tiff16",
+           quality: int = JPEG_QUALITY) -> None:
+    """*grey* (16 bit) as a file of the type *kind*; *file*: a path, or an open
+    file in memory."""
+    if kind != "tiff16":
+        grey = _eight_bits(grey)
+    a = np.repeat(grey[..., None], 3, axis=2)
+    if kind == "jpeg":
+        from PIL import Image
+        exif = Image.Exif()
+        exif[270], exif[296] = DESCRIPTION, 2
+        exif[282], exif[283] = dpi
+        Image.fromarray(a).save(file, "JPEG", quality=quality, subsampling=0,
+                                dpi=dpi, exif=exif, icc_profile=srgb_profile())
+        return
     import tifffile
     tifffile.imwrite(
-        str(path), np.repeat(grey[..., None], 3, axis=2), photometric="rgb",
+        file if hasattr(file, "write") else str(file), a, photometric="rgb",
         resolution=dpi, resolutionunit="INCH", iccprofile=srgb_profile(),
         compression="lzw", predictor=True, software="", metadata=None,
         description=DESCRIPTION, rowsperstrip=64)
 
 
+# ------------------------------------------------------- how large it will be
+def sample(grey: np.ndarray) -> "tuple[np.ndarray, float]":
+    """12 strips of 64 rows from top to bottom (of a very wide picture a piece
+    of each, further right every time), and how often they fit into it."""
+    rows, columns = grey.shape
+    if rows <= 12 * 64:
+        return grey.copy(), 1.0
+    wide = min(columns, 4096)
+    parts = [grey[y:y + 64, x:x + wide] for y, x in zip(
+        np.linspace(0, rows - 64, 12).astype(int) // 8 * 8,
+        np.linspace(0, columns - wide, 12).astype(int))]
+    out = np.concatenate(parts)
+    return out, grey.size / out.size
+
+
+def estimate(rows: np.ndarray, times: float, correction, kind: str,
+             quality: int = JPEG_QUALITY) -> int:
+    """About how many bytes the corrected copy will have, from
+    :func:`sample`, by saving that the way the copy is saved."""
+    file = io.BytesIO()
+    _write(file, correction.lut[rows], (300, 300), kind, quality)
+    head = min(len(srgb_profile()) + 1000, file.getbuffer().nbytes)
+    return round(head + (file.getbuffer().nbytes - head) * times)
+
+
 def save_copy(source: "Path | str", folder: "Path | str", correction,
-              settings: dict, *, stop=_never,
+              settings: dict, *, kind: str = TYPES[0],
+              quality: int = JPEG_QUALITY, stop=_never,
               day: "date | None" = None) -> "tuple[Path, Picture]":
     """Read *source* and save its corrected copy into *folder* (made when it
-    is not there). Nothing is ever overwritten, and nothing half written stays
+    is not there), as *kind* (:data:`TYPES`). Nothing is ever overwritten, and nothing half written stays
     behind, whether it is stopped or fails."""
     source, folder = Path(source), Path(folder)
     if already_corrected(source):
         raise PictureRefused("already")
     pic = read(source, stop=stop)
+    if kind == "jpeg" and max(pic.grey.shape) > JPEG_MOST:
+        raise PictureRefused("jpeg_too_long", pixels=max(pic.grey.shape),
+                             most=JPEG_MOST)
     lut = correction.lut
     for y in range(0, len(pic.grey), _ROWS):
         if stop():
@@ -494,10 +577,10 @@ def save_copy(source: "Path | str", folder: "Path | str", correction,
     stem = copy_name(source.stem, settings, day)
     part = folder / f".{stem}.{os.getpid()}.part"
     try:
-        _write(part, pic.grey, pic.dpi)
+        _write(part, pic.grey, pic.dpi, kind, quality)
         if stop():
             raise Stopped
-        target = _free(folder, stem)
+        target = _free(folder, stem, ".jpg" if kind == "jpeg" else ".tif")
         try:
             os.replace(part, target)
         except OSError:

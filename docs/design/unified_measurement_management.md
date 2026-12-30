@@ -17143,7 +17143,7 @@ New in 4.3.138, with the black and white mode Beta on only. A window; the pictur
 >
 > Your own pictures are untouched. Check that the disk is connected and has free space, or choose another folder, then click Save Corrected Copies again.
 
-Why a picture cannot be used, shown under the picture and in the list of what was saved:
+Why a picture cannot be used, shown in the place of the picture (or below it, when only saving the copy failed):
 
 - *This picture has {megapixels} megapixels, and ChromIQ can work with up to {most}. Make it smaller in your picture program first.*
 - *This file holds more than one picture. Save the one you want in a file of its own.*
@@ -17153,6 +17153,7 @@ Why a picture cannot be used, shown under the picture and in the list of what wa
 - *ChromIQ is not allowed to read this picture. Check the permissions of the file, or copy it to another folder.*
 - *This picture needs more memory than is free now. Close other programs and try again, or make the picture smaller.*
 - *This is a corrected copy already. Add the original picture instead.*
+- *One side of this picture has {pixels} pixels, and a JPEG can have {most} at most. Choose TIFF as the file type, then save again.*
 - *This file cannot be read as a picture. It may be damaged. Open it in your picture program and save it again.*
 
 ### M-x. Which table uses which message

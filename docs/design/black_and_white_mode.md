@@ -73,6 +73,12 @@ tones, with black fitted to the darkest black of the ink and paper.
   When those readings change it is not used any more. It is never the run's
   colour profile: no Check & Refine (M-BW-NOT-CHECKED), no verification
   (M-BW-NO-VERIFICATION), no pre-conditioning, no installing.
+* On Check & Refine the yellow notice M-BW-NOT-CHECKED stands where the options
+  usually stand. Guided / Manual, the options, "Analyse Profile Quality" and
+  "Save as Defaults" are hidden, because none of them has a meaning here; the
+  two file fields stay, and with another measurement everything is back. In a
+  low window the banner goes first, then the log becomes smaller, and only
+  then the notice (or the box on Build Profile) scrolls.
 * The window after the build says how far the greys were off, what should be
   left (calculated, not measured), and how to go on.
 
@@ -82,7 +88,21 @@ tones, with black fitted to the darkest black of the ink and paper.
   lists the black and white profiles of all projects, newest first, and comes
   back with the one used last. A profile whose chart was measured again is
   greyed out. None anywhere: M-BW-NO-PROFILE.
-* The three pictures shown go from sRGB through the profile of the screen, as the
+* Left: the profile, the settings to print with, and the list of pictures.
+  Right: one picture place that keeps its size and place whatever it shows.
+  "Side by side" shows your picture, the black and white version (only of a
+  colour picture) and the corrected copy; "One picture" shows one of them as
+  large as it can be. A click on a small picture opens it large. The window
+  starts with "Side by side" and comes back with the view used last.
+* Below the pictures it always says that the corrected copy is made for the
+  print and can look lighter or darker here. Before the first picture the place
+  says "Drop pictures here", and it takes dropped files, as the list does.
+* There is no box for messages. The progress is shown beside the buttons, and
+  only while saving; afterwards one line there says how many copies were saved.
+  Why a picture cannot be used stands in the picture place when it is selected.
+  The app's log keeps every line.
+* Every picture shown goes from its own colour space straight to the profile of
+  the screen (the black and white version and the copy from sRGB), as the
   Soft-proof window finds it: that of the main screen, read when the window opens.
   Moving the window to another screen, or another profile meanwhile, changes
   nothing until it is opened again. Without a usable profile they are shown as
@@ -90,8 +110,15 @@ tones, with black fitted to the darkest black of the ink and paper.
 * TIFF, JPEG and PNG with 8 or 16 bits, grey or colour, up to 175 megapixels.
   Greys keep their tones; a colour picture becomes black and white by lightness.
   All bits of a file are used.
-* Saves a 16 bit TIFF with sRGB inside and R = G = B in the picture's size and
-  resolution, into the folder `To be printed` of the profile's project or a
+* File types: TIFF with 8 bits (the default), TIFF with 16 bits, JPEG (quality
+  95, from 60 to 100; below 90 one sentence says what can change). Both choices
+  are remembered at once and for every project, until Restore Factory Defaults.
+  Beside them: about how large the copy of the selected picture will be, worked
+  out from strips of it. A JPEG cannot have a side of more than 65,500 pixels;
+  such a picture is refused with its reason.
+* Every copy has sRGB inside, R = G = B and the picture's size and resolution,
+  and says in its description that it is corrected already. It is saved into the
+  folder `To be printed` of the profile's project or a
   folder the person chose. The name says paper, settings and date. The
   originals are never changed, no file is ever overwritten, and a corrected
   copy is not corrected again (M-BW-ALREADY-CORRECTED).

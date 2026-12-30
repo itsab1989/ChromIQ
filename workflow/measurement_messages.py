@@ -8044,6 +8044,7 @@ _BW_PIC_GONE = "This picture is no longer where it was. Remove it from the list 
 _BW_PIC_LOCKED = "ChromIQ is not allowed to read this picture. Check the permissions of the file, or copy it to another folder."
 _BW_PIC_MEMORY = "This picture needs more memory than is free now. Close other programs and try again, or make the picture smaller."
 _BW_PIC_ALREADY = "This is a corrected copy already. Add the original picture instead."
+_BW_PIC_JPEG_TOO_LONG = "One side of this picture has {pixels} pixels, and a JPEG can have {most} at most. Choose TIFF as the file type, then save again."
 _BW_PIC_DAMAGED = "This file cannot be read as a picture. It may be damaged. Open it in your picture program and save it again."
 
 M_BW_NO_PROFILE = _m(

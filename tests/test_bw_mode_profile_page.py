@@ -126,10 +126,8 @@ def _everything(tab):
     """What every control of the tab shows and holds, the page's own apart."""
     out = []
     for w in tab.findChildren(QWidget):
-        p = w
-        while p is not None and p.objectName() != "bw_profile_box":
-            p = p.parentWidget()
-        if p is not None:
+        view = tab._bw_page.view         # the page and what it scrolls in
+        if view is not None and (w is view or view.isAncestorOf(w)):
             continue
         v = (w.currentText() if isinstance(w, QComboBox) else
              w.text() if isinstance(w, QLineEdit) else

@@ -353,6 +353,12 @@ DEFAULTS: dict[str, Any] = {
     #: (its greyscale.icc) they were last saved with.
     "bw_pictures_folder":        "",
     "bw_pictures_last_profile":  "",
+    #: … how the copies are saved ("tiff8", "tiff16", "jpeg", and the quality
+    #: of a JPEG, 60 to 100), and which view it was left in ("side", "one").
+    #: Remembered at once, there is no button for it.
+    "bw_pictures_file_type":     "tiff8",
+    "bw_pictures_jpeg_quality":  95,
+    "bw_pictures_view":          "side",
     #: Same Beta (Preferences > Paths > "Raw photos", shown only while it is
     #: on): a LibRaw the user chose instead of the one that comes with ChromIQ
     #: ("" = that one), where Adobe DNG Converter is ("" = found by itself),

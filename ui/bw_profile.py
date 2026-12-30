@@ -24,8 +24,10 @@ from core.file_manager import TO_BE_PRINTED_DIRNAME
 from core.i18n import tr
 from core.logger import get_logger
 from ui.dialogs import bw_mode_help
+from ui.fade_scroll import OptionsScroll
 from ui.theme import note_ink
 from ui.tooltip_button import InfoDialog, TooltipButton
+from ui.widgets import WrappedText
 from workflow.bw_mode.support import is_bw_chart
 
 log = get_logger(__name__)
@@ -86,23 +88,26 @@ class BwPage:
         self._tab = tab
         self.active = False
         self.box: "QGroupBox | None" = None
+        self.view: "OptionsScroll | None" = None      # what it scrolls in
         self._for: "Path | None" = None      # the measurement the fields show
 
     # ------------------------------------------------------------ the page
     def _make_box(self) -> None:
-        host = self._tab._stack.parentWidget()
-        box = QGroupBox(tr("Black and white profile"), host)
+        # in a low window it scrolls, as the usual options do; it drew its
+        # rows over each other at the smallest size
+        box = QGroupBox(tr("Black and white profile"))
+        view = OptionsScroll.instead_of_the_options(
+            box, self._tab._stack.parentWidget())
         box.setObjectName("bw_profile_box")
         v = QVBoxLayout(box)
         v.setSpacing(12)
         top = QHBoxLayout()
-        intro = QLabel(tr(
+        intro = WrappedText(tr(
             "This chart is for your printer's black and white mode. ChromIQ "
             "makes a black and white profile from it. Copy into the fields "
             "what you wrote on the printed sheet, then click Build Profile. "
             "The usual options are not shown, because they are settings for "
             "colour profiles and would change nothing here."), box)
-        intro.setWordWrap(True)
         top.addWidget(intro, 1)
         top.addWidget(TooltipButton(tr("Black and white profile"), help_text(),
                                     box, min_width=640), 0,
@@ -127,14 +132,13 @@ class BwPage:
             g.setColumnStretch(i, 2 if key == "paper" else 1)
             self.fields[key] = field
         v.addLayout(g)
-        self.state = QLabel("", box)
+        self.state = WrappedText("", box)
         self.state.setObjectName("bw_state")
-        self.state.setWordWrap(True)
         v.addWidget(self.state)
         v.addStretch(1)
         column = self._tab._colprof_column
-        column.insertWidget(column.indexOf(self._tab._stack), box, 1)
-        self.box = box
+        column.insertWidget(column.indexOf(self._tab._stack), view, 1)
+        self.box, self.view = box, view
 
     def follow(self) -> None:
         """Show this page or the usual one, by the measurement of the tab."""
@@ -148,6 +152,7 @@ class BwPage:
         if on != self.active or on:
             self.active = on
             self.box.setVisible(on)
+            self.view.setVisible(on)
             t._stack.setVisible(not on)
             t._install_btn.setVisible(not on)
             t._save_defaults_btn.setVisible(not on)

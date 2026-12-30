@@ -1095,14 +1095,22 @@ class TabProfile(QWidget):
             return
         pane, banner, grp = (self._outer_stack.widget(0),
                              self._build_state_box, self._file_grp)
-        if self._bw_page.active:        # no options to give room to
+        if self._bw_page.active:        # its page stands for the options
+            view = self._bw_page.view
             rest = (self._colprof_column.minimumSize().height()
-                    - log_can_give(self._log))
+                    - view.minimumSizeHint().height()
+                    - log_can_give(self._log)
+                    + max(0, grp.heightForWidth(pane.width())
+                          - grp.minimumSizeHint().height()))
             if banner.maximumHeight() > 0 and not banner.isHidden():
                 rest -= banner.minimumSizeHint().height()
+            have = pane.height() - rest
             if not banner.isHidden():
-                banner_shown(banner, pane.height() - rest
-                             >= banner.sizeHint().height())
+                high = banner.sizeHint().height()
+                on = have - high >= view.widget().sizeHint().height()
+                banner_shown(banner, on)
+                have -= high if on else 0
+            view.set_least(have)
             log_gives_way(self._log)
             return
         manual = self._stack.currentIndex() == 1

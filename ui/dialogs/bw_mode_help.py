@@ -66,8 +66,8 @@ def do_not_install() -> str:
 
 def choose_no_profile() -> str:
     """The picture window, under the settings of the chart."""
-    return tr("Let the printer manage the colours and choose no profile in "
-              "the print window: the correction is already in the copies.")
+    return tr("Let the printer manage the colours. Choose no profile in the "
+              "print window.")
 
 
 def where_the_profile_is() -> str:
