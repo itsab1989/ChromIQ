@@ -17006,11 +17006,11 @@ New in 4.3.138, with the black and white mode Beta on only. Stands in place of t
 >
 > 1. Click “Print Current Page”. ChromIQ opens the folder with the chart.
 >
-> 2. Open the chart in your picture program and print it at 100 % size. Let the printer manage the colours.
+> 2. Open the chart in your picture program and print it at 100 % size. Let the printer manage the colours. On a Mac, use the printer maker's own driver, not AirPrint. With an Epson printer on a Mac, also choose “EPSON Color Controls” under “Color Matching” in the print window: without it the black and white mode stays greyed out.
 >
-> 3. In the printer's own settings choose the paper first, then the black and white mode, the tone and the quality.
+> 3. In the printer's own settings choose the paper first, then the black and white mode, the tone, the colour tone and the quality.
 >
-> 4. Write paper, tone and quality on the printed sheet. You need the same ones for every picture.
+> 4. Write them on the printed sheet: the paper on the line “paper brand / type”, and the quality, the tone and the colour tone on the line “media / quality / tone”. You need the same settings for every picture.
 >
 > Let the ink dry before you measure: at least 1 hour, better 24 hours. Switch the black and white mode off again before you print in colour.
 
@@ -17027,8 +17027,8 @@ New in 4.3.138, with the black and white mode Beta on only. “Go back and measu
 > Dust, a scratch or a fingerprint on the sheet can do that, or a slip while measuring. Have a look at these patches on your sheet.
 >
 > What each button does:
-> •  Go back and measure: nothing is built, and ChromIQ takes you to the Measure tab. Tick “Refine / resume existing measurement (-r)” there and read these patches again. Everything else you have measured is kept.
-> •  Leave Them Out: the profile is built without them. The other greys are enough.
+> •  Go back and measure: nothing is built, and ChromIQ takes you to the Measure tab. Tick “Refine / resume existing measurement (-r)” there and read these patches again (if you measure strip by strip, the strips they are in: the letter of a patch names its strip). Everything else you have measured is kept.
+> •  Leave Them Out: the profile is built without them. The button is greyed out when too few greys would be left.
 > •  Use As Measured: the profile is built with them. Choose this only when the patches really look like that on the sheet.
 
 For exactly one patch:
@@ -17042,8 +17042,8 @@ For exactly one patch:
 > Dust, a scratch or a fingerprint on the sheet can do that, or a slip while measuring. Have a look at this patch on your sheet.
 >
 > What each button does:
-> •  Go back and measure: nothing is built, and ChromIQ takes you to the Measure tab. Tick “Refine / resume existing measurement (-r)” there and read this patch again. Everything else you have measured is kept.
-> •  Leave It Out: the profile is built without it. The other greys are enough.
+> •  Go back and measure: nothing is built, and ChromIQ takes you to the Measure tab. Tick “Refine / resume existing measurement (-r)” there and read this patch again (if you measure strip by strip, the strip it is in: the letter of the patch names its strip). Everything else you have measured is kept.
+> •  Leave It Out: the profile is built without it. The button is greyed out when too few greys would be left.
 > •  Use As Measured: the profile is built with it. Choose this only when the patch really looks like that on the sheet.
 
 ### M-BW-NOT-BUILT · PROPOSED · Build Profile for a chart of the black and white mode whose measurement cannot be used — Build Profile, 2026-12-29
@@ -17087,7 +17087,7 @@ New in 4.3.138, with the black and white mode Beta on only. A note on the tab, n
 >
 > There is nothing to do on this tab: checking, refining and verifying are for colour profiles, and a black and white profile is not one.
 >
-> How far the greys were off, and what is left of it, is in the window that opens when you build the black and white profile on the Build Profile tab.
+> To print pictures, choose Tools > Prepare black and white pictures. How far the greys were off is shown in the window after the build. To see it again, click Build Profile on the Build Profile tab once more.
 
 ### M-BW-NO-VERIFICATION · PROPOSED · Run type “Verification” while the run holds a chart of the black and white mode — Create Chart (note) and Measure, 2026-12-29
 
@@ -17105,7 +17105,7 @@ New in 4.3.138, with the black and white mode Beta on only. In place of the sett
 
 > **There is no black and white profile yet**
 >
-> To make one, choose a chart from the group “Black and white mode” in the Presets list on the Create Chart tab. Print it in your printer's black and white mode, measure it, and click Build Profile. After that you find the profile here.
+> To make one, open Create Chart, click “Manual” and choose a chart from the group “Black and white mode” in the Presets list. Click “Generate Chart”, print the chart in your printer's black and white mode, measure it, and click Build Profile. After that you find the profile here.
 
 ### M-BW-ALREADY-CORRECTED · PROPOSED · corrected copies were added in the window “Prepare black and white pictures”, 2026-12-29
 

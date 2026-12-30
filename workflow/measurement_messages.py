@@ -7961,9 +7961,9 @@ M_BW_PRINT = _m(
     "M-BW-PRINT",
     "Print this chart in your printer's black and white mode, from the program you also use for your pictures",
     '1. Click “Print Current Page”. ChromIQ opens the folder with the chart.\n\n'
-    '2. Open the chart in your picture program and print it at 100 % size. Let the printer manage the colours.\n\n'
-    "3. In the printer's own settings choose the paper first, then the black and white mode, the tone and the quality.\n\n"
-    '4. Write paper, tone and quality on the printed sheet. You need the same ones for every picture.\n\n'
+    '2. Open the chart in your picture program and print it at 100 % size. Let the printer manage the colours. On a Mac, use the printer maker\'s own driver, not AirPrint. With an Epson printer on a Mac, also choose “EPSON Color Controls” under “Color Matching” in the print window: without it the black and white mode stays greyed out.\n\n'
+    "3. In the printer's own settings choose the paper first, then the black and white mode, the tone, the colour tone and the quality.\n\n"
+    '4. Write them on the printed sheet: the paper on the line “paper brand / type”, and the quality, the tone and the colour tone on the line “media / quality / tone”. You need the same settings for every picture.\n\n'
     'Let the ink dry before you measure: at least 1 hour, better 24 hours. Switch the black and white mode off again before you print in colour.',
     approved=False)
 
@@ -7982,16 +7982,16 @@ M_BW_STANDS_OUT = _m(
     "{patches}\n\n"
     "Dust, a scratch or a fingerprint on the sheet can do that, or a slip while measuring. Have a look at these patches on your sheet.\n\n"
     "What each button does:\n"
-    "•  Go back and measure: nothing is built, and ChromIQ takes you to the Measure tab. Tick “Refine / resume existing measurement (-r)” there and read these patches again. Everything else you have measured is kept.\n"
-    "•  Leave Them Out: the profile is built without them. The other greys are enough.\n"
+    "•  Go back and measure: nothing is built, and ChromIQ takes you to the Measure tab. Tick “Refine / resume existing measurement (-r)” there and read these patches again (if you measure strip by strip, the strips they are in: the letter of a patch names its strip). Everything else you have measured is kept.\n"
+    "•  Leave Them Out: the profile is built without them. The button is greyed out when too few greys would be left.\n"
     "•  Use As Measured: the profile is built with them. Choose this only when the patches really look like that on the sheet.",
     body_one=
     "One patch came out clearly lighter or darker than it should, compared with the other greys (on a scale of 100 steps from black to white):\n\n"
     "{patches}\n\n"
     "Dust, a scratch or a fingerprint on the sheet can do that, or a slip while measuring. Have a look at this patch on your sheet.\n\n"
     "What each button does:\n"
-    "•  Go back and measure: nothing is built, and ChromIQ takes you to the Measure tab. Tick “Refine / resume existing measurement (-r)” there and read this patch again. Everything else you have measured is kept.\n"
-    "•  Leave It Out: the profile is built without it. The other greys are enough.\n"
+    "•  Go back and measure: nothing is built, and ChromIQ takes you to the Measure tab. Tick “Refine / resume existing measurement (-r)” there and read this patch again (if you measure strip by strip, the strip it is in: the letter of the patch names its strip). Everything else you have measured is kept.\n"
+    "•  Leave It Out: the profile is built without it. The button is greyed out when too few greys would be left.\n"
     "•  Use As Measured: the profile is built with it. Choose this only when the patch really looks like that on the sheet.",
     count_key="count", title_one="One patch does not fit the others",
     approved=False)
@@ -8025,7 +8025,7 @@ M_BW_NOT_CHECKED = _m(
     "M-BW-NOT-CHECKED",
     "This run is for your printer's black and white mode",
     "There is nothing to do on this tab: checking, refining and verifying are for colour profiles, and a black and white profile is not one.\n\n"
-    "How far the greys were off, and what is left of it, is in the window that opens when you build the black and white profile on the Build Profile tab.",
+    "To print pictures, choose Tools > Prepare black and white pictures. How far the greys were off is shown in the window after the build. To see it again, click Build Profile on the Build Profile tab once more.",
     approved=False)
 
 M_BW_NO_VERIFICATION = _m(
@@ -8049,7 +8049,7 @@ _BW_PIC_DAMAGED = "This file cannot be read as a picture. It may be damaged. Ope
 M_BW_NO_PROFILE = _m(
     "M-BW-NO-PROFILE",
     'There is no black and white profile yet',
-    "To make one, choose a chart from the group “Black and white mode” in the Presets list on the Create Chart tab. Print it in your printer's black and white mode, measure it, and click Build Profile. After that you find the profile here.",
+    "To make one, open Create Chart, click “Manual” and choose a chart from the group “Black and white mode” in the Presets list. Click “Generate Chart”, print the chart in your printer's black and white mode, measure it, and click Build Profile. After that you find the profile here.",
     approved=False)
 
 M_BW_ALREADY_CORRECTED = _m(

@@ -429,9 +429,10 @@ class BwPicturesDialog(_ToolDialogBase):
             "“{folder}” in the project of the profile. It is made when the "
             "first copy is saved. You can choose another folder, and ChromIQ "
             "remembers it.\n\n"
-            "The name of each copy says the paper, the settings and the date. "
-            "ChromIQ never overwrites a file: a second copy with the same "
-            "name gets a number.").format(folder=TO_BE_PRINTED_DIRNAME)), 0, 2)
+            "The name of each copy holds the paper, the tone, the colour tone "
+            "and the date, as far as you filled them in. ChromIQ never "
+            "overwrites a file: a second copy with the same name gets a "
+            "number.").format(folder=TO_BE_PRINTED_DIRNAME)), 0, 2)
         self._content.addLayout(under)
 
     # ------------------------------------------------------------ profile

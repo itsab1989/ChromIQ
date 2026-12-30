@@ -65,9 +65,14 @@ def help_text() -> str:
            "to the darkest black your ink and paper can show. The result is "
            "the black and white profile of this run."),
         tr("**Paper, Tone, Colour tone, Quality:** copy them from your "
-           "printed sheet. They do not change the profile. ChromIQ keeps them "
-           "with it and shows them again later, because every picture must be "
-           "printed with exactly these settings. You can leave a field empty."),
+           "printed sheet. “Tone” is the printer's setting for how light or "
+           "dark the black and white mode prints (for example “Dark” or "
+           "“Normal”). “Colour tone” is whether the greys are neutral, warm or "
+           "cool. “Quality” is the print quality. These fields do not change "
+           "the profile. ChromIQ keeps them with it and shows them again "
+           "later, because every picture must be printed with exactly these "
+           "settings. If your printer does not offer one of them, leave that "
+           "field empty."),
         tr("**Greys measured several times:** ChromIQ takes the middle "
            "one of the readings, so a single bad patch does no harm."),
         bw_mode_help.not_a_colour_profile(),
@@ -426,12 +431,13 @@ class BuiltDialog(QDialog):
         v.addSpacing(4)
         settings = settings_line(made.settings)
         self.how_to = line(
-            tr("<b>How to use it:</b> ChromIQ prepares a copy of each picture "
-               "with the correction already in it and puts it into the folder "
-               "“{folder}”. You print that copy in the program you "
-               "normally use, in the black and white mode and with the same "
-               "settings as the chart. You can do that at any time later: "
-               "Tools > Prepare black and white pictures.").format(
+            tr("<b>How to use it:</b> click “Prepare Black and White Pictures” "
+               "and add your pictures. ChromIQ saves a copy of each one, with "
+               "the correction already in it, into the folder “{folder}”. You "
+               "print that copy in the program you normally use, in the black "
+               "and white mode and with the same settings as the chart. You "
+               "can do that at any time later: Tools > Prepare black and white "
+               "pictures.").format(
                    folder=TO_BE_PRINTED_DIRNAME))
         if settings:
             from html import escape

@@ -27,17 +27,18 @@ def beta_help() -> str:
            "build a black and white profile from it. With that profile, "
            "ChromIQ prepares copies of your pictures that make up for the "
            "difference."),
-        tr("**Where you find it:** in Create Chart, in the list of presets, "
-           "under “Black and white mode”. There is a chart for each of the "
-           "usual instruments, for A4 and Letter paper. Pick one, and Create "
-           "Chart and Print Chart tell you the rest."),
+        tr("**Where you find it:** in Create Chart, click “Manual”. The list of "
+           "presets there has a group “Black and white mode”, with a chart for "
+           "each of the usual instruments, for A4 and Letter paper. Pick one, "
+           "and Create Chart and Print Chart tell you the rest."),
         tr("**Good to know:** you print the chart and your pictures from the "
            "program you normally use, with the same paper, quality and tone "
            "each time. ChromIQ itself does not print in this mode. The greys "
            "are only as good as the printer's own mode: ChromIQ corrects how "
            "light or dark they are, not their tint."),
-        tr("**How far it was tried:** on paper with one Epson printer so far, "
-           "not yet with a Canon."),
+        tr("**How far it was tried:** on paper with one Epson printer and one "
+           "paper so far. Canon printers and other Epson printers were not "
+           "tried."),
         tr("With this off (the default), nothing of it is shown and ChromIQ "
            "works exactly as before."),
         tr("The change takes effect the next time you start ChromIQ."),

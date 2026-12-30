@@ -676,12 +676,15 @@ def bw_mode_note() -> "Optional[tuple[str, str]]":
             tr("With “{switch}” switched on in {where}, ChromIQ corrects the "
                "greys your printer makes in its own black and white mode. The "
                "whole way:\n"
-               "1. Create Chart: choose a chart from the group “Black and "
-               "white mode” in the Presets list and click “Generate Chart”.\n"
+               "1. Create Chart: click “Manual”, choose a chart from the group "
+               "“Black and white mode” in the Presets list and click "
+               "“Generate Chart”.\n"
                "2. Print it from your picture program, in your printer's "
-               "black and white mode. Print Chart shows the steps.\n"
+               "black and white mode. Print Chart shows the steps. Write the "
+               "settings on the sheet.\n"
                "3. Let the ink dry, then measure the chart as usual.\n"
-               "4. Build Profile: click “Build Profile”. The window that "
+               "4. Build Profile: copy the settings you wrote on the sheet "
+               "into the fields and click “Build Profile”. The window that "
                "opens says how far the greys were off.\n"
                "5. {tool}: save corrected copies of your pictures and print "
                "those, on the same paper and with the same settings as the "
@@ -700,9 +703,9 @@ def bw_mode_action_rows() -> "list[tuple[str, list[str]]]":
                 "(Beta)"), [
         tr("{tool} saves corrected copies of your pictures. You print those "
            "in your picture program.").format(tool=_picture_tool()),
-        tr("No black and white profile yet: choose a chart from the group "
-           "“Black and white mode” in the Presets list of Create Chart, print "
-           "and measure it, then click “Build Profile”."),
+        tr("No black and white profile yet: in Create Chart click “Manual”, "
+           "choose a chart from the group “Black and white mode” in the "
+           "Presets list, print and measure it, then click “Build Profile”."),
     ])]
 
 
