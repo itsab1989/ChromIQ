@@ -197,5 +197,7 @@ def _settle(ref, at: QPoint, size: QSize) -> None:
         if (dlg is not None and dlg.isVisible() and dlg.pos() == at
                 and dlg.size() != size):
             centre_now(dlg)
-    except Exception:      # noqa: BLE001 - the window may be gone already
+    except RuntimeError:       # closed and deleted meanwhile, nothing to say
+        pass
+    except Exception:      # noqa: BLE001 - never fail over a window's place
         _log.debug("could not check a window's place", exc_info=True)
