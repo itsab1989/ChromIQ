@@ -441,17 +441,46 @@ def test_a_disk_that_fails_leaves_nothing_behind(tmp_path, corr, monkeypatch):
     assert not any((tmp_path / "to").iterdir())
 
 
-def test_a_copy_is_recognised_by_each_of_its_three_marks(tmp_path, corr):
+@pytest.mark.parametrize("dtype", [np.uint8, np.uint16])
+@pytest.mark.parametrize("extra, what", [
+    (0, "no alpha"), (1, "multiplied"), (2, "plain")])
+def test_white_is_zero_with_a_channel_more(tmp_path, dtype, extra, what):
+    """Only the greys are turned round, never the transparency: the copy was
+    completely white. Ink 30 %, over a channel from clear to opaque."""
+    top = np.iinfo(dtype).max
+    more = np.linspace(0, top, 256).round().astype(dtype)[None].repeat(8, 0)
+    ink = np.full((8, 256), .3 * top)
+    stored = ink * (more / top) if extra == 1 else ink
+    p = tmp_path / "a.tif"
+    tifffile.imwrite(p, np.stack([stored.round().astype(dtype), more], -1),
+                     photometric="miniswhite", planarconfig="contig",
+                     extrasamples=[extra], metadata=None)
+    got = P.read(p)
+    seen = 1 - .3 * (more / top if extra else 1)      # on white paper
+    assert abs(got.grey / 65535 - seen).max() < 1.01 / 255, what
+    assert ("transparent" in got.notes) == bool(extra)
+    whole = np.full((8, 256), top, dtype)
+    tifffile.imwrite(p, np.stack([ink.round().astype(dtype), whole], -1),
+                     photometric="miniswhite", planarconfig="contig",
+                     extrasamples=[extra], metadata=None)
+    got = P.read(p)
+    assert abs(got.grey / 65535 - .7).max() < 1.01 / 255
+    assert "transparent" not in got.notes
+
+
+def test_a_copy_is_recognised_by_each_of_its_marks(tmp_path, corr):
     p = tif(tmp_path / "a.tif", G8)
     out, _pic = P.save_copy(p, tmp_path / "to", corr, SET)
     assert not P.already_corrected(p)
     renamed = tmp_path / "renamed.tif"
     renamed.write_bytes(out.read_bytes())
     assert P.already_corrected(renamed)                      # the description
-    assert P.already_corrected(tif(tmp_path / out.name, G8))       # the name
     folder = tmp_path / P.TO_BE_PRINTED_DIRNAME
     folder.mkdir()
-    assert P.already_corrected(tif(folder / "x.tif", G8))          # the folder
+    assert P.already_corrected(tif(folder / out.name, G8))  # folder and name
+    # an original in a folder that only has this name, or named like one
+    assert not P.already_corrected(tif(folder / "x.tif", G8))
+    assert not P.already_corrected(tif(tmp_path / out.name, G8))
     with pytest.raises(P.PictureRefused) as e:
         P.save_copy(renamed, tmp_path / "to", corr, SET)
     assert e.value.reason == "already"

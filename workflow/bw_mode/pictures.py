@@ -81,10 +81,13 @@ def _never() -> bool:
 
 # ------------------------------------------------------------- is it a copy?
 def already_corrected(path: "Path | str") -> bool:
-    """Whether *path* is a corrected copy (reads its head only). A file that
-    cannot be read is not one; reading it says what is wrong with it."""
+    """Whether *path* is a corrected copy (reads its head only): by the note
+    inside, or, when a program removed that, by its name together with its
+    folder. Neither of these two alone: a person may name a folder or a
+    picture like that. A file that cannot be read is not one; reading it says
+    what is wrong with it."""
     path = Path(path)
-    if _NAMED.search(path.name) or path.parent.name == TO_BE_PRINTED_DIRNAME:
+    if _NAMED.search(path.name) and path.parent.name == TO_BE_PRINTED_DIRNAME:
         return True
     try:
         said = []
@@ -143,7 +146,7 @@ def _turned(a: np.ndarray, dpi, orientation) -> tuple:
 
 
 def _on_white(a: np.ndarray, colours: int, multiplied: bool, notes: list,
-              stop) -> np.ndarray:
+              stop, white_is_zero: bool = False) -> np.ndarray:
     """*a* without its transparency (the channel after the colours), laid on
     white as a picture program does. A file that is opaque all over loses
     nothing but the channel."""
@@ -158,7 +161,8 @@ def _on_white(a: np.ndarray, colours: int, multiplied: bool, notes: list,
             c = a[y:y + _ROWS].astype(np.float32)
             t = alpha[y:y + _ROWS, :, None].astype(np.float32) / top
             c = c if multiplied else c * t
-            out[y:y + _ROWS] = np.clip(c + (1 - t) * top + .5, 0, top)
+            paper = 0 if white_is_zero else (1 - t) * top
+            out[y:y + _ROWS] = np.clip(c + paper + .5, 0, top)
         a = out
     return a[..., 0] if colours == 1 else a
 
@@ -203,17 +207,17 @@ def _read_tiff(path: Path, stop) -> _Raw:
         if a.ndim == 3 and p.axes.startswith("S"):       # one plane a colour
             a = np.moveaxis(a, 0, -1)
         colours = 1 if kind.startswith("MINIS") else 3
-        if kind == "MINISWHITE":
-            a = np.iinfo(a.dtype).max - a
         notes: "list[str]" = []
         if a.ndim == 3 and a.shape[2] > colours:
             extra = [int(e) for e in (p.extrasamples or ())]
             see_through = extra[0] if extra else 0
             if see_through in (1, 2):
                 a = _on_white(a[..., :colours + 1], colours, see_through == 1,
-                              notes, stop)
+                              notes, stop, kind == "MINISWHITE")
             else:                    # a saved selection: not in the picture
                 a = a[..., 0] if colours == 1 else a[..., :3]
+        if kind == "MINISWHITE":     # the greys only, never another channel
+            a = np.iinfo(a.dtype).max - a
         if a.ndim not in (2, 3) or (a.ndim == 3 and a.shape[2] != 3):
             raise PictureRefused("colour_model")
         try:
