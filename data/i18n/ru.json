@@ -13118,5 +13118,13 @@
  "Reading {n} of this chart": "Чтение {n} этой мишени",
  "The log below shows what the reading program says.": "Сообщения программы чтения показаны в журнале ниже.",
  "Larger, to read from a distance": "Крупнее, чтобы читать издалека",
- "Smaller": "Мельче"
+ "Smaller": "Мельче",
+ "Guided": "Пошаговый",
+ "Manual": "Ручной",
+ "settings": "настройки",
+ "patch by patch": "патч за патчем",
+ "both directions": "в обоих направлениях",
+ "wrong strip check on": "проверка на неверную полосу включена",
+ "Show the settings of this measurement": "Показать настройки этого измерения",
+ "Hide the settings of this measurement": "Скрыть настройки этого измерения"
 }

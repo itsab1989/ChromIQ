@@ -3,7 +3,7 @@
 The routes of the tab say what is wanted (`TabMeasure._say_now`) and how a reading went (`TabMeasure._say_last`). Three
 things go before that, and each is asked of the tab, never kept twice: an open window, a pause made with the instrument's
 button, the pause after a page. The box comes at START and goes when the measurement has ended and its last window is
-closed. How it looks: `ui/reading_card.py`. The words: `workflow/reading_now.py`.
+closed. Below it one line opens the settings of the measurement, locked, to look at. How it looks: `ui/reading_card.py`. The words: `workflow/reading_now.py`.
 """
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import QApplication, QVBoxLayout, QWidget
 
 from core.i18n import tr
 from ui.reading_card import LOW_COLUMN, ReadingCard
+from ui.reading_settings_line import SettingsLine
 from workflow import reading_now as R
 
 log = logging.getLogger(__name__)
@@ -44,6 +45,18 @@ class ReadingBox(QWidget):
         self.card = ReadingCard(self)
         self.card.size_wanted.connect(self.set_large)
         lay.addWidget(self.card)
+        self.settings_open = False
+        self.line = SettingsLine(self)
+        self.line.toggled.connect(self.open_settings)
+        lay.addWidget(self.line)
+        #: "Live preview" while the settings are closed; it takes the free room as well
+        self.hold = QWidget(parent)
+        hold = QVBoxLayout(self.hold)
+        hold.setContentsMargins(0, 0, 0, 0)
+        hold.setSpacing(0)
+        hold.addStretch(1)
+        self.hold.hide()
+        self._scrolled_to: list = []
         self._soon = QTimer(self)
         self._soon.setSingleShot(True)
         self._soon.timeout.connect(self._show_it)
@@ -60,6 +73,7 @@ class ReadingBox(QWidget):
         if self.live or (getattr(t, "_table_window", None) is not None and not getattr(t, "_table_quiet", False)):
             return                          # (the i1iO table's own panel says it all, in the options' place)
         self.live = True
+        self.settings_open = False
         self._goes.stop()
         self.want, self.last = R.Want("measuring"), None
         self._continued = t._patches_read_now()
@@ -116,6 +130,7 @@ class ReadingBox(QWidget):
         now = self.now()
         if now is not None:
             self.card.say(now, self.last_reading())
+        self.line.set_text(self._tab._settings_in_words())
 
     def now(self) -> "R.Now | None":
         """What stands above; None: nothing new to say (the measurement has ended, no window is open)."""
@@ -182,30 +197,54 @@ class ReadingBox(QWidget):
         self._tab._settings.set(LARGE_KEY, self.large)
         self._place(self.shown)
 
+    def open_settings(self, on: bool) -> None:
+        """The line: the settings in place, below the box in one line; or closed again."""
+        self.settings_open = bool(on)
+        self._place(self.shown)
+
     def takes_the_column(self) -> bool:
-        return self.shown and self.large
+        return self.shown and self.large and not self.settings_open
 
     def fit(self, column: int) -> None:
-        low = column < LOW_COLUMN
-        if low != self.card.low or self.takes_the_column() != self.card.large:
-            self.card.fit(low, self.takes_the_column())
+        want = (column < LOW_COLUMN, self.takes_the_column(), self.shown and self.settings_open)
+        if want != (self.card.low, self.card.large, self.card.line):
+            self.card.fit(*want)
 
     def _place(self, on: bool) -> None:
         """What has no use while a measurement runs makes room, and comes back after it."""
         t = self._tab
-        self.shown = on
-        large = on and self.large
+        came, self.shown = on and not self.shown, on
+        if came:
+            self._scrolled_to = [(s, s.verticalScrollBar().value()) for s in (t._g_scroll, t._m_scroll)]
+        large = self.takes_the_column()
+        options = not on or self.settings_open
         log_box = t._log.parentWidget()
         had = t.window().focusWidget()
         # whatever is hidden here must not hand its keyboard on: the space bar would press the next button
         if had is not None and any(w is had or w.isAncestorOf(had) for w in (
-                (t._stack, log_box) if large else ()) + ((t._mode_row_widget, t._file_grp) if on else ())):
+                (log_box,) if large else ()) + (() if options else (t._stack,)) + (
+                (t._mode_row_widget, t._file_grp) if on else ())):
             t._left_panel.setFocus()
         self.setVisible(on)
         t._sync_mode_row_visibility()
         t._file_grp.setVisible(not on)
-        t._stack.setVisible(not large)
+        t._stack.setVisible(options)
+        self.line.setVisible(on and not large)
+        self.line.set_open(self.settings_open)
+        if on:
+            self.line.set_text(t._settings_in_words())
+        else:
+            self.hold.hide()
+            t._started_with = None
         log_box.setVisible(not large)
         self.fit(t._left_panel.height())
         t._left_panel.layout().setStretchFactor(self, 1 if large else 0)
+        t._live_preview_home(None if on else "options")
         t._share_the_column()
+        if not on and self._scrolled_to:
+            QTimer.singleShot(0, self._scroll_back)     # once the options have their height again
+
+    def _scroll_back(self) -> None:
+        for scroll, value in self._scrolled_to:
+            scroll.verticalScrollBar().setValue(value)
+        self._scrolled_to = []

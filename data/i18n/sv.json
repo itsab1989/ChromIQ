@@ -12084,5 +12084,13 @@
  "Reading {n} of this chart": "Läsning {n} av detta diagram",
  "The log below shows what the reading program says.": "Loggen nedan visar vad läsprogrammet säger.",
  "Larger, to read from a distance": "Större, för att läsa på avstånd",
- "Smaller": "Mindre"
+ "Smaller": "Mindre",
+ "Guided": "Guidat",
+ "Manual": "Manuellt",
+ "settings": "inställningar",
+ "patch by patch": "fält för fält",
+ "both directions": "båda riktningarna",
+ "wrong strip check on": "kontroll av fel remsa på",
+ "Show the settings of this measurement": "Visa inställningarna för den här mätningen",
+ "Hide the settings of this measurement": "Dölj inställningarna för den här mätningen"
 }

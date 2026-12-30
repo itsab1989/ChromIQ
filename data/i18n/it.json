@@ -12084,5 +12084,13 @@
  "Reading {n} of this chart": "Lettura {n} di questo grafico",
  "The log below shows what the reading program says.": "Il registro qui sotto mostra ciò che dice il programma di lettura.",
  "Larger, to read from a distance": "Più grande, per leggere da lontano",
- "Smaller": "Più piccolo"
+ "Smaller": "Più piccolo",
+ "Guided": "Guidato",
+ "Manual": "Manuale",
+ "settings": "impostazioni",
+ "patch by patch": "tassello per tassello",
+ "both directions": "in entrambe le direzioni",
+ "wrong strip check on": "controllo striscia sbagliata attivo",
+ "Show the settings of this measurement": "Mostra le impostazioni di questa misurazione",
+ "Hide the settings of this measurement": "Nascondi le impostazioni di questa misurazione"
 }

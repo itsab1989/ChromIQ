@@ -12084,5 +12084,13 @@
  "Reading {n} of this chart": "このチャートの {n} 回目の読み取り",
  "The log below shows what the reading program says.": "読み取りプログラムのメッセージは下のログに表示されます。",
  "Larger, to read from a distance": "離れて読めるように大きくする",
- "Smaller": "小さくする"
+ "Smaller": "小さくする",
+ "Guided": "ガイド",
+ "Manual": "手動",
+ "settings": "設定",
+ "patch by patch": "パッチごと",
+ "both directions": "両方向",
+ "wrong strip check on": "ストリップ違いの確認オン",
+ "Show the settings of this measurement": "この測定の設定を表示",
+ "Hide the settings of this measurement": "この測定の設定を隠す"
 }

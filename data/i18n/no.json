@@ -12084,5 +12084,13 @@
  "Reading {n} of this chart": "Lesing {n} av dette kartet",
  "The log below shows what the reading program says.": "Loggen nedenfor viser hva leseprogrammet sier.",
  "Larger, to read from a distance": "Større, for å lese på avstand",
- "Smaller": "Mindre"
+ "Smaller": "Mindre",
+ "Guided": "Veiledet",
+ "Manual": "Manuell",
+ "settings": "innstillinger",
+ "patch by patch": "felt for felt",
+ "both directions": "begge retninger",
+ "wrong strip check on": "kontroll av feil stripe på",
+ "Show the settings of this measurement": "Vis innstillingene for denne målingen",
+ "Hide the settings of this measurement": "Skjul innstillingene for denne målingen"
 }

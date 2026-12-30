@@ -19,6 +19,8 @@ from workflow.reading_now import PERSON, Last, Now
 LEFT, RIGHT = 22, 18
 #: Below this height of the left side the box is the smaller one (a window of 1093 x 600).
 LOW_COLUMN = 560
+#: The height of its one line, while the settings are open below it.
+ONE_LINE = 46
 
 #: letter, height of the upper and of the lower part, headline and details of the last reading, words above the letter,
 #: a title without a letter, the gap below the words above the letter, the first line beside it, swatch, round
@@ -88,7 +90,7 @@ class ReadingCard(QWidget):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self.now, self.last = Now(), Last()
-        self.low = self.large = False
+        self.low = self.large = self.line = False
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.icon = SizeButton(self)
         self.icon.clicked.connect(self._icon_clicked)
@@ -97,15 +99,17 @@ class ReadingCard(QWidget):
     def _icon_clicked(self) -> None:
         self.size_wanted.emit(not self.large)
 
-    def fit(self, low: bool, large: bool) -> None:
-        """*low*: the column is low. *large*: as high as there is room."""
+    def fit(self, low: bool, large: bool, line: bool = False) -> None:
+        """*low*: the column is low. *large*: as high as there is room. *line*: one line, what to do now."""
         s = SMALL if low else NORMAL
-        self.low, self.large = low, large
+        self.low, self.large, self.line = low, large and not line, line
+        large = self.large
         if large:
             self.setMinimumHeight(s.top + s.low)
             self.setMaximumHeight(16777215)
         else:
-            self.setFixedHeight(s.top + s.low)
+            self.setFixedHeight(ONE_LINE if line else s.top + s.low)
+        self.icon.setVisible(not line)
         self.setSizePolicy(QSizePolicy.Policy.Preferred,
                            QSizePolicy.Policy.Expanding if large else QSizePolicy.Policy.Fixed)
         if self.icon.large != large:
@@ -143,6 +147,10 @@ class ReadingCard(QWidget):
             p.restore()
         p.setPen(QPen(QColor(by_mode("#cfcac4", "#3a3a3a", "#9a9a9a")), 1))
         p.drawPath(path)
+        if self.line:
+            self._one_line(p)
+            p.end()
+            return
         s = self.sizes()
         if self.now.label:
             self._now(p, s)
@@ -161,6 +169,15 @@ class ReadingCard(QWidget):
         p.setFont(font)
         p.drawText(QPointF(x, middle + fm.capHeight() / 2), text)
         return x + fm.horizontalAdvance(text)
+
+    def _one_line(self, p) -> None:
+        n, room = self.now, self.width() - LEFT - RIGHT
+        p.setPen(self.ink)
+        head = f"{n.kicker} {n.label}".strip() if n.label else n.title
+        x = self._text(p, LEFT, self.height() / 2, head, _f(17, True), room) + 12
+        if n.lines and self.width() - RIGHT - x > 40:
+            p.setPen(self.dim)
+            self._text(p, x, self.height() / 2, n.lines[0], _f(13), self.width() - RIGHT - x)
 
     def _title(self, p, s) -> None:
         """No letter: a pause, an open window. The title stands on up to three lines."""

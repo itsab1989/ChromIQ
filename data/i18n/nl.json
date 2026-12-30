@@ -12084,5 +12084,13 @@
  "Reading {n} of this chart": "Meting {n} van deze kaart",
  "The log below shows what the reading program says.": "Het logboek hieronder toont wat het leesprogramma meldt.",
  "Larger, to read from a distance": "Groter, om van een afstand te lezen",
- "Smaller": "Kleiner"
+ "Smaller": "Kleiner",
+ "Guided": "Begeleid",
+ "Manual": "Handmatig",
+ "settings": "instellingen",
+ "patch by patch": "veld voor veld",
+ "both directions": "beide richtingen",
+ "wrong strip check on": "controle op verkeerde strook aan",
+ "Show the settings of this measurement": "Instellingen van deze meting tonen",
+ "Hide the settings of this measurement": "Instellingen van deze meting verbergen"
 }

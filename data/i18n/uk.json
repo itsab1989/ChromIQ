@@ -13154,5 +13154,13 @@
  "Reading {n} of this chart": "Зчитування {n} цієї діаграми",
  "The log below shows what the reading program says.": "Повідомлення програми зчитування показано в журналі нижче.",
  "Larger, to read from a distance": "Більше, щоб читати здалеку",
- "Smaller": "Менше"
+ "Smaller": "Менше",
+ "Guided": "Покроковий",
+ "Manual": "Ручний",
+ "settings": "налаштування",
+ "patch by patch": "патч за патчем",
+ "both directions": "в обох напрямках",
+ "wrong strip check on": "перевірку на хибну смугу ввімкнено",
+ "Show the settings of this measurement": "Показати налаштування цього вимірювання",
+ "Hide the settings of this measurement": "Сховати налаштування цього вимірювання"
 }

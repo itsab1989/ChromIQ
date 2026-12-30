@@ -180,6 +180,7 @@ def test_nothing_of_it_takes_the_keyboard(tab, qtbot):
     tab.measurement_active.emit(True)
     box = tab._reading_box
     assert box.card.focusPolicy() == Qt.FocusPolicy.NoFocus == box.card.icon.focusPolicy()
+    assert box.line.focusPolicy() == Qt.FocusPolicy.NoFocus == box.line.arrow.focusPolicy()
 
 
 def test_a_screen_reader_gets_all_of_it_in_one_text(tab, qtbot):
@@ -199,6 +200,47 @@ def test_the_tables_rows_reach_the_box(tab, qtbot):
     assert now.label == "D" and now.lines[0] == "patch D2"
     tab._say_row({"event": "row_end", "status": "failed"}, "table")
     assert _card(tab, qtbot).last.headline == "Row D: could not be read"
+
+
+@pytest.mark.parametrize("mode", ["guided", "manual"])
+def test_the_line_opens_the_locked_settings_and_all_comes_back(tab, qtbot, mode):
+    tab._stack.setCurrentIndex(0 if mode == "guided" else 1)
+    qtbot.wait(20)
+    view = tab._g_view_wrap if mode == "guided" else tab._m_live_view
+    scroll = tab._g_scroll if mode == "guided" else tab._m_scroll
+    scroll.verticalScrollBar().setValue(25)
+    was = scroll.verticalScrollBar().value()
+    box = tab._reading_box
+    tab.measurement_active.emit(True)
+    qtbot.wait(20)
+    assert box.line.isVisible() and not tab._stack.isVisible() and view.isVisible()
+    box.line.arrow.click()
+    qtbot.wait(20)
+    assert tab._stack.isVisible() and box.card.line and box.card.height() < 60 and view.isVisibleTo(tab)
+    box.line.arrow.click()
+    qtbot.wait(20)
+    assert not tab._stack.isVisible() and not box.card.line
+    box.line.arrow.click()                                  # it ends with the settings open
+    tab.measurement_active.emit(False)
+    qtbot.waitUntil(lambda: not box.isVisible(), timeout=2000)
+    qtbot.wait(50)
+    assert tab._stack.isVisible() and tab._mode_row_widget.isVisible() and not box.hold.isVisible()
+    assert view.isVisible() and box.hold.layout().indexOf(view) < 0
+    assert scroll.verticalScrollBar().value() == was
+    tab.measurement_active.emit(True)
+    assert not box.settings_open, "a new measurement begins with the settings closed"
+
+
+def test_the_line_names_only_what_this_measurement_was_started_with(tab, qtbot):
+    from workflow.measure_manager import MeasureParams
+    p = tab._started_with = MeasureParams(ti1_path=Path("x.ti1"), force_bidir=True, engine_helper=Path("h"))
+    assert tab._settings_in_words() == "Guided · both directions · wrong strip check on"
+    p.engine_dual_args = ["--dual"]
+    assert "M0, M1, M2" in tab._settings_in_words()
+    p.engine_dual_args, p.patch_by_patch = None, True
+    assert tab._settings_in_words() == "Guided · patch by patch"
+    tab._started_with = None                                # a table, an i1iSis, a reader nobody knows
+    assert tab._settings_in_words() == "Guided · settings"
 
 
 # ---- the look ---------------------------------------------------------------------------------

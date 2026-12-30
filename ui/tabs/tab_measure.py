@@ -3833,6 +3833,72 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if box is not None:
             box.again()
 
+    def _settings_in_words(self) -> str:
+        """The line below the box: what this measurement was really started
+        with. A table or an i1iSis reads by itself, and the settings here do
+        not steer it: only the module is named."""
+        guided, p = self._current_mode() == "guided", getattr(self, "_started_with", None)
+        if (p is None or getattr(self, "_table_window", None) is not None
+                or getattr(self, "_isis_drive", None) is not None):
+            return reading_now.settings_words(guided)
+        from workflow.measurement_condition import condition_for_filter, default_condition
+        code = getattr(self, "_session_filter", None)
+        if p.engine_dual_args:
+            cond = "M0, M1, M2"
+        elif code:
+            cond = condition_for_filter(code)
+        else:
+            cond = default_condition(getattr(self, "_reported_instrument", "") or "",
+                                     getattr(self._manager, "engine_filter", None))
+        return reading_now.settings_words(
+            guided, cond or "", patch=bool(p.patch_by_patch or p.external_values),
+            both=self._effective_bidirectional(p),
+            wrong_strip=bool(p.wrong_strip_check and p.engine_helper))
+
+    def _live_preview_home(self, home: "str | None") -> None:
+        """Where the "Live preview" of the module on show stands: "box"
+        (below the settings line), "options" (scrolling with them), or None:
+        left to `_share_the_column`."""
+        guided = self._current_mode() == "guided"
+        view = self._g_view_wrap if guided else self._m_live_view
+        hold = self._reading_box.hold.layout()
+        if home == "box" and hold.indexOf(view) < 0:
+            around = self._m_column.contentsMargins()
+            hold.setContentsMargins(*((0, 0, 0, 0) if guided else (around.left(), 0, around.right(), 0)))
+            hold.insertWidget(0, view)
+        elif home == "options" and hold.indexOf(view) >= 0 or (
+                home == "scrolled" and (self._g_scrolled if guided else self._m_scrolled).indexOf(view) < 0):
+            (self._g_scrolled if guided else self._m_scrolled).addWidget(view)
+
+    def _share_the_column_with_the_box(self, box, pane, log) -> None:
+        """While a measurement runs: the box, the settings line, and below it
+        "Live preview" where the log keeps five lines beside it. Open, the
+        settings have the room, and "Live preview" scrolls with them, outside
+        the part a read locks."""
+        guided = self._current_mode() == "guided"
+        if not guided:                          # "Presets" scrolls with the options
+            home = self._m_options.layout()
+            if home.indexOf(self._m_presets_view) < 0:
+                home.insertWidget(0, self._m_presets_view)
+        need = pane.layout().minimumSize().height() - log_can_give(log)
+        if box.settings_open:
+            self._live_preview_home("scrolled")
+            box.hold.hide()
+            (self._g_scroll if guided else self._m_scroll).set_least(
+                pane.height() - (need - self._stack.minimumSizeHint().height()))
+        else:
+            view = self._g_view_wrap if guided else self._m_live_view
+            hold = box.hold
+            if not hold.isHidden():
+                need -= hold.minimumSizeHint().height()
+            fits = (pane.height() - need - 3 * log.fontMetrics().lineSpacing()
+                    >= view.sizeHint().height())
+            self._live_preview_home("box" if fits else "scrolled")
+            hold.show()                         # empty, it still takes the free room
+        if getattr(self, "_table_room_before", None) is None:
+            from ui.widgets import log_gives_way
+            log_gives_way(log)
+
     def _what_starts_a_reading(self, patch: bool) -> str:
         """The words for the hand, "" where nothing is known of it."""
         from ui.ti2_loader import instrument_family
@@ -4162,6 +4228,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._stack.addWidget(self._import_panel)
         count_only_the_page_on_show(self._stack)
         lc_layout.addWidget(self._stack, stretch=1)
+        lc_layout.addWidget(self._reading_box.hold, stretch=1)
 
 
         # Keep-calm block — guided mode only, sits directly above buttons
@@ -12368,6 +12435,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # The box is there before the reader is: its first window belongs to it.
         self._box_last_strip = ""
         self._box_expected = None
+        self._started_with = params
         self._reading_box.begin()
         self._say_now(reading_now.Want("ready"))
         self._manager.start(
@@ -21675,6 +21743,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if box.shown:
             banner_shown(calm, False)       # the box says what to do now
         if box.takes_the_column():
+            box.hold.hide()
+            return
+        if box.shown:
+            self._share_the_column_with_the_box(box, pane, log)
             return
 
         def live_scrolls(view, column, scrolled, scroll, have) -> None:

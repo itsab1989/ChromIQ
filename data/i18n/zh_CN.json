@@ -12084,5 +12084,13 @@
  "Reading {n} of this chart": "此色卡的第 {n} 次读取",
  "The log below shows what the reading program says.": "下方日志显示读取程序的信息。",
  "Larger, to read from a distance": "放大，便于远处查看",
- "Smaller": "缩小"
+ "Smaller": "缩小",
+ "Guided": "引导",
+ "Manual": "手动",
+ "settings": "设置",
+ "patch by patch": "逐个色块",
+ "both directions": "双向",
+ "wrong strip check on": "色条错误检查已开启",
+ "Show the settings of this measurement": "显示本次测量的设置",
+ "Hide the settings of this measurement": "隐藏本次测量的设置"
 }

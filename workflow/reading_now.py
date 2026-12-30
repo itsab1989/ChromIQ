@@ -113,6 +113,14 @@ def say_want(w: Want, start: str = "", progress: "tuple[int, int] | None" = None
     return Now(NOBODY, title=tr("Getting ready"), lines=[])
 
 
+def settings_words(guided: bool, conditions: str = "", patch: bool = False, both: bool = False,
+                   wrong_strip: bool = False) -> str:
+    """The settings of the running measurement in one line; only what is known and what steers it is named."""
+    said = [conditions, tr("patch by patch") if patch else "", tr("both directions") if both and not patch else "",
+            tr("wrong strip check on") if wrong_strip and not patch else ""]
+    return " · ".join([tr("Guided") if guided else tr("Manual"), *([x for x in said if x] or [tr("settings")])])
+
+
 def read_so_far(done: int, total: int) -> str:
     return tr("{done} of {total} patches read").format(done=done, total=total)
 
