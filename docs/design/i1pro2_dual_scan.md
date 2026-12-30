@@ -1049,7 +1049,7 @@ says about the UV pass's window.
   reading before the UV pass, the UV trigger and its end (`lamp_off_ms`, `uv_dark_ms`,
   `uv_trigger_ms`, `uv_done_ms`, after the lamp pass's readings). No speed in mm/s: the ruler's mm
   scale is not measured for the i1Pro 2.
-  * Accepted strip: the Measure log and the reading-speed line under the chart say both passes'
+  * Accepted strip: the Measure log and the box on the left (4.3.141) say both passes'
     seconds of reading and the emptiest patch's readings against the 3 needed (M-DUAL-PASS-PACE,
     since 4.3.129 as section 27 says, until then green from 5; M-DUAL-PASS-PACE-CLOSE, amber, at 3 or 4); the time under the strip is the
     second pass's seconds of reading, the same number.

@@ -13198,7 +13198,7 @@ alone.
 
 ### M-DUAL-PASS-PACE · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-11-21
 
-*New 2026-11-21, reworded 2026-12-30 (4.3.139): after each hand dual strip whose two passes were accepted, in the Measure log and as the reading-speed line under the chart. Both passes are judged by “Minimum readings per patch”, each by its own time, as every other strip is. {lamp_s} / {uv_s} each pass's seconds of reading, {lamp_n} / {uv_n} the readings per patch this makes, {need} the minimum set in Preferences. Green when both passes reach the minimum, also just; else M-DUAL-PASS-PACE-QUICK-1, -2 or -BOTH. (M-DUAL-PASS-PACE-CLOSE, amber, was withdrawn on 2026-12-30: “close to the limit” is for normal strips only.) The count of clean readings on the emptiest patch is no longer shown, only logged. See i1pro2_dual_scan.md section 33.*
+*New 2026-11-21, reworded 2026-12-30 (4.3.139): after each hand dual strip whose two passes were accepted, in the Measure log and, shortened, in the box on the left of the Measure tab (4.3.141). Both passes are judged by “Minimum readings per patch”, each by its own time, as every other strip is. {lamp_s} / {uv_s} each pass's seconds of reading, {lamp_n} / {uv_n} the readings per patch this makes, {need} the minimum set in Preferences. Green when both passes reach the minimum, also just; else M-DUAL-PASS-PACE-QUICK-1, -2 or -BOTH. (M-DUAL-PASS-PACE-CLOSE, amber, was withdrawn on 2026-12-30: “close to the limit” is for normal strips only.) The count of clean readings on the emptiest patch is no longer shown, only logged. See i1pro2_dual_scan.md section 33.*
 
 > **Strip {strip}: good reading speed in both passes**
 >
@@ -13262,7 +13262,7 @@ alone.
 
 ### M-DUAL-PASS-TOO-FAST-LINE · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-11-21
 
-*New 2026-11-21, reworded 2026-12-30 (4.3.139: no counts): the reading-speed line under the chart (red) after such a refusal; the whole text is in the window and the log.*
+*New 2026-11-21, reworded 2026-12-30 (4.3.139: no counts): the box on the left of the Measure tab (4.3.141; before, a red line under the chart) after such a refusal; the whole text is in the window and the log.*
 
 > **The second pass (UV light) was too fast**
 >
@@ -20882,3 +20882,25 @@ written here.
   lift the instrument during a swipe, say that a kept strip can then be
   wrong, and ask for the ruler diagnostics file, where every decision is
   recorded.
+
+## The Measure tab while a measurement runs (4.3.141)
+
+⏳ **Awaiting confirmation.** **Confirmed by:** *nobody yet.* (Basti chose the layout from pictures on 2026-12-30.)
+
+* **The box.** From START until the measurement has ended and its last window is closed, a box stands at the top left:
+  above what is wanted now (the strip, patch or row, its page, the pass of a dual scan), below how the last reading
+  went. It is the same for every instrument and every run type. A coloured edge, and the words, say that it is the
+  person's turn. An instrument ChromIQ knows nothing about says "Measuring" and how many patches are read, never the
+  name of an old strip. A window that is open, a pause made with the instrument's button and the pause after a page
+  (M-PAGE-PAUSE) go before the strip, in this order. The i1iO table's panel stays as it is; there is no box in it.
+* **Its size.** The icon at its top right makes it as large as the column allows, to read it from a distance, and small
+  again. ChromIQ keeps the choice.
+* **The settings.** Guided, Manual, Import and the files are not shown while the box is there. One line below it names
+  what the measurement was started with and opens the settings, locked as before. Everything comes back when the box goes.
+* **It takes no keyboard focus**, so Return, the space bar and Esc keep their meaning.
+* **The bars** of the reading times stand directly under the chart, the page buttons below them with the note about the
+  automatic save. In a dual scan the bars' title always names the pass they show, also when each strip has one bar.
+  Whether a strip was too fast is said in the box.
+* **The line above the preview** is the same on every tab: the name of the chart, the page or the progress, and the
+  legend (expected and measured) on the right. The legend no longer lies on the chart.
+* **Warnings** keep their windows, their lines under the chart and in the log.

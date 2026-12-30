@@ -490,7 +490,7 @@ FD-9 data.*
   the printed top-left corner, Chart layout information); and anything whose
   meaning is a direction on screen: the expected half of a split patch is
   the top-left triangle on screen at every angle, as the legend says, and
-  the legend chip stays upright, placed under the lowest patch as shown.
+  the legend stays upright, in the line above the preview (4.3.141).
 * **90° and 270°** lay the sheet out sideways and fit it to the preview as
   a landscape page.
 

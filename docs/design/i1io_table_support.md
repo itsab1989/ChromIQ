@@ -616,10 +616,8 @@ and an unknown one gets "ChromIQ could not do this step. The diagnostics file of
 measurement has the details." The report after a row that could not be read says so. Stop,
 Report a problem and the switch-off line appear when the USB is opened, not on the pages
 before. At a row's end the ring goes, so the row's dot shows; the next patch is ringed when the
-arm goes there. The legend chip of the preview never covers what an i1iO chart prints around
-its patches (row letters, column numbers, marks, the wordmark and name line, the text column):
-it takes a free band of the paper, smaller when it must, or is not drawn; every other chart's
-chip is placed as before. App-level in-use markers are removed one month after they were
+arm goes there. The legend stands in the line above the preview, never on the chart (4.3.141).
+App-level in-use markers are removed one month after they were
 answered. The question's text gets the room the rest of the panel leaves, never less than three
 lines and never under the answers; in a panel too low for six lines the true-state box moves
 into the scrolling area under the text; the visible part of a long text ends on a whole line,
