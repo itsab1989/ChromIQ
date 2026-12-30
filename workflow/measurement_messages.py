@@ -17462,9 +17462,8 @@ M_DUAL_PASS_PACE_QUICK_2 = _m(
 M_DUAL_PASS_PACE_QUICK_BOTH = _m(
     "M-DUAL-PASS-PACE-QUICK-BOTH",
     "Strip {strip}: good, but both passes were quick",
-    "About {lamp_n} readings per patch in pass 1 (lamp) and {uv_n} in pass 2 "
-    "(UV light), your minimum is {need}. Next time, take at least "
-    "{secs} seconds for each pass.",
+    "About {lamp_n} and {uv_n} readings per patch, your minimum is {need}. "
+    "Next time, take at least {secs} seconds for each pass.",
     approved=False)
 
 #: The same where no reading speed is judged ("Minimum readings per patch" is

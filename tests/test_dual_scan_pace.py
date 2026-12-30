@@ -91,7 +91,7 @@ def test_an_accepted_strip_with_a_quick_pass_is_good_first_and_amber(lamp, uv, f
     said = P.accepted(_ev(lamp_s=lamp, uv_s=uv), "B", _tracker())
     assert (said.kind, said.first, said.quick) == (P.CLOSE, first, True)
     assert said.title == f"Strip B: good, but {which} quick"
-    assert "your minimum is 20" in said.body and "From 1.2 seconds on" in said.body
+    assert "your minimum is 20" in said.body and "take at least 1.2 seconds" in said.body
     n = _tracker().strip_timed(lamp if first else uv, 12).est_samples
     assert str(n) in said.body and n < 20
     assert said.seconds == (lamp if first else uv)
