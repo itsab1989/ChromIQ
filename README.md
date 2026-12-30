@@ -523,6 +523,8 @@ measurements in them are simulated.</sub>
   profiles with up to four inks; for more, see [Betas](#betas).
 - **Scanners and cameras** can be profiled too, see the
   [guides](#guides-and-faq).
+- **Black and white prints (beta)**: get more accurate greys from your printer's own
+  black and white mode. [More below](#black-and-white-prints-beta)
 - **Fourteen languages, complete**: English plus German, Spanish, French,
   Italian, Dutch, Portuguese, Swedish, Norwegian, Polish, Russian, Ukrainian,
   Japanese and Chinese.
@@ -637,6 +639,7 @@ off, ChromIQ works as if it were not there. Some need a restart.
 | **Barbieri Spectro 100xy** | Charts with the numbers for Barbieri's software, and import of the result. [Guide](docs/barbieri_spectro100xy.md) | **Not yet** |
 | **Film recorder pages** | Charts with an exact number of pixels. [Guide](docs/film_recorder_pages.md) | **Not yet** |
 | **Camera profiles** | Frames and light checks for photographed charts, ICC and DCP profiles. [Guide](docs/guides/camera-profiles.md) | **Partly.** Our own examples are simulated |
+| **Black and white mode** | Corrects your pictures for the printer's own black and white mode. [More below](#black-and-white-prints-beta) | **Partly.** The method: yes, on one printer (Epson ET-8550) with one paper |
 | **ChromIQ profile engine** | Another way to build the profile. [More below](#experimental-the-chromiq-profile-engine-beta) | **Experimental.** Please treat it as a trial |
 
 There are a few smaller ones too, for example for the i1Pro 2's lights and for
@@ -681,6 +684,48 @@ and reports are welcome in
 [issue 129](https://github.com/itsab1989/ChromIQ/issues/129). Our warm thanks to
 [crismi2](https://github.com/crismi2), whose recordings and patient tests made
 this possible, and to [printdata001](https://github.com/printdata001).
+
+### Black and white prints (beta)
+
+Many photo printers have their own black and white mode. Epson calls it
+"Advanced B&W Photo", Canon "Black and White Photo Print". It prints greys with
+hardly any colour tint, but some tones can come out too dark or too light. ChromIQ
+measures by how much, and saves copies of your pictures that make up for it. You
+need one of the [measuring instruments](#what-you-need) for this.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/10-black-and-white-dark.png">
+    <img src="docs/readme/10-black-and-white-light.png" alt="The window Prepare black and white pictures: a colour picture, the same picture in black and white, and the corrected copy side by side; on the left the print settings to use" width="760">
+  </picture>
+  <br>
+  <sub>Your picture, the same in black and white, and the corrected copy.</sub>
+</p>
+
+1. Switch on the black and white mode in **Preferences → Beta** and restart
+   ChromIQ.
+2. In **Create Chart**, click **MANUAL**. The preset list has a group "Black and
+   white mode". Choose the chart for your instrument and paper size, and
+   ChromIQ creates it: one page of small grey patches.
+3. **Print Chart** opens the folder with the finished page. Print it from your
+   picture program at 100 % size, in the printer's black and white mode, and let
+   the printer manage the colours. Write the settings you used on the sheet.
+4. Let the print dry, at least an hour, then measure it in the **Measure** tab.
+5. In **Build Profile**, copy your settings from the sheet and start the build.
+   ChromIQ works out the correction and tells you how far the greys were off.
+6. **Tools → Prepare black and white pictures** saves a corrected copy of each
+   picture. Colour pictures are turned into black and white first. Your own files
+   are never changed.
+7. Print the copies on the same paper, with the same printer settings as the
+   chart. Choose no profile in the print window: the correction is already in the
+   copies.
+
+You need one chart for each paper and each set of printer settings. After that you
+can come back for new pictures at any time.
+
+**What has been tried:** the method, with real prints on one printer and one paper,
+an Epson ET-8550. The finished tool itself is new. Other Epson printers and all
+Canon printers are untested, so your results are very welcome, good or bad.
 
 ### Experimental: the ChromIQ profile engine (beta)
 
