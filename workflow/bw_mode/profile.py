@@ -106,6 +106,12 @@ def icc_bytes(r: Greys, c: Correction, name: str, when: datetime) -> bytes:
             (b"wtpt", _xyz(r.white)), (b"bkpt", _xyz(r.mid[0])),
             (b"kTRC", curve), (b"A2B0", a2b), (b"A2B1", a2b), (b"A2B2", a2b),
             (b"B2A0", own), (b"B2A1", plain), (b"B2A2", own)]
+    return _file(b"GRAY", tags, when)
+
+
+def _file(space: bytes, tags, when: datetime) -> bytes:
+    """A version 2 output profile for *space*, connected through Lab, with
+    these *tags*; the same contents are stored once."""
     at: dict = {}
     body = table = b""
     off = 128 + 4 + 12 * len(tags)
@@ -117,7 +123,7 @@ def icc_bytes(r: Greys, c: Correction, name: str, when: datetime) -> bytes:
             off += len(padded)
         table += sig + struct.pack(">II", *at[data])
     head = (struct.pack(">I", off) + b"\0" * 4 + bytes([2, 0x20, 0, 0])
-            + b"prtrGRAYLab "
+            + b"prtr" + space + b"Lab "
             + struct.pack(">6H", when.year, when.month, when.day, when.hour,
                           when.minute, when.second)
             + b"acsp" + b"\0" * 28 + struct.pack(">3i", 63190, 65536, 54061)
