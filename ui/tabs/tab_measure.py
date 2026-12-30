@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -60,6 +60,7 @@ from core.resource_path import resource_path
 from core.strip_utils import letter_to_idx, parse_passes_per_page
 from ui.cr30_calibration import Cr30CalibrationMixin
 from ui import option_help
+from ui.reading_box import ReadingBox
 from ui.fade_scroll import (OPTIONS_LEAST, OPTIONS_VIEW, OptionsScroll,
                             RoomWatch, YieldingGroup, banner_shown,
                             count_only_the_page_on_show, scrolled_column)
@@ -200,6 +201,7 @@ def make_scanner_target_row(parent, checked: bool, *, accent: str = "#56d6a5",
     hint.setStyleSheet(f"color: {hint_color}; font-size: 12px;")
     outer.addWidget(hint)
     return row, cb
+from workflow import reading_now
 from workflow.average_runner import AverageParams, AverageRunner
 from workflow.measure_manager import MeasureManager, MeasureParams
 from workflow.ti3_analysis import mark_verification_ti3
@@ -3799,14 +3801,137 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         """
         if not hasattr(self, "_mode_row_widget"):
             return
-        if getattr(self, "_table_holds_the_mode_row", False):
-            # the i1iO table's panel has its room in a low window (quiet round, part 3)
+        if getattr(self, "_table_holds_the_mode_row", False) or getattr(
+                getattr(self, "_reading_box", None), "shown", False):
+            # the i1iO table's panel has its room in a low window (quiet
+            # round, part 3); while a measurement runs, the box has it
             self._mode_row_widget.setVisible(False)
             return
         row = self._mode_row_widget
         self._mode_row_widget.setVisible(
             self._guided_btn.isVisibleTo(row)
             or self._import_btn.isVisibleTo(row))
+
+    # ---- the box: what to read now, how the last reading went ----------
+    #
+    # EVERY ROUTE THAT READS SAYS IT HERE, in one line each, and the words for
+    # all instruments are in `workflow/reading_now.py`. A route that says
+    # nothing is "Measuring" (docs/adding_an_instrument.md, 12b).
+    def _say_now(self, want) -> None:
+        box = getattr(self, "_reading_box", None)
+        if box is not None:
+            box.say_now(want)
+
+    def _say_last(self, last) -> None:
+        box = getattr(self, "_reading_box", None)
+        if box is not None:
+            box.say_last(last)
+
+    def _box_again(self) -> None:
+        """A pause began or ended, a window was opened: the box looks again."""
+        box = getattr(self, "_reading_box", None)
+        if box is not None:
+            box.again()
+
+    def _what_starts_a_reading(self, patch: bool) -> str:
+        """The words for the hand, "" where nothing is known of it."""
+        from ui.ti2_loader import instrument_family
+        if getattr(self, "_cr30_bridge", None) is not None:
+            return reading_now.starts_it("cr30", patch,
+                                         TabMeasure._cr30_space_takes_it(self))
+        return reading_now.starts_it(
+            instrument_family(getattr(self, "_detected_instrument", None)), patch)
+
+    def _reader_reports_readings(self) -> bool:
+        """ChromIQ's own reader says how each reading went; ArgyllCMS's
+        chartread says it only in its log."""
+        return bool(getattr(self._manager, "engine_active", False))
+
+    def _patches_read_now(self) -> "tuple[int, int] | None":
+        """(patches with a reading, patches of the chart), or None."""
+        try:
+            from workflow.measurement_state import expected_patches
+            total = int(self._expected_total(self._progress_files()[1],
+                                             expected_patches) or 0)
+            return (int(self._progress_measured(total)), total) if total else None
+        except Exception:      # noqa: BLE001 - a count, never a blocker
+            return None
+
+    def _number_of_this_reading(self) -> int:
+        """2 for the second reading of a chart that is averaged, and so on."""
+        if not getattr(self, "_averaging_active", False) or self._ti1_path is None:
+            return 1
+        try:
+            return len(Run.for_dir(self._ti1_path.parent).reads()) + 1
+        except OSError:
+            return 1
+
+    def _say_strip_wanted(self, strip_id: str, passes: int = 0,
+                          again: "bool | None" = None) -> None:
+        """The strip the reader waits for. *again*: it has a reading already
+        (asked of the read map where it is not said)."""
+        name = TabMeasure._strip_name(self, strip_id) or str(strip_id)
+        read = getattr(self, "_engine_read", {}).get(str(strip_id), False)
+        if getattr(self._manager, "_completion_shown", False) \
+                and str(strip_id) == getattr(self, "_box_last_strip", ""):
+            # every strip is read: the reader offers the last one once more,
+            # which is not a request to read it
+            self._say_now(reading_now.Want("all_read", how="strips"))
+            return
+        page = self._locate_strip(name)[0] + 1
+        self._say_now(reading_now.Want(
+            "strip", name, page, len(self._tiff_pages), passes,
+            bool(read) if again is None else again))
+
+    def _expected_rgb(self, loc: str) -> tuple:
+        """The colour patch *loc* should have, as the preview draws it."""
+        chart = self._chart_file_for(self._ti1_path)
+        cached = getattr(self, "_box_expected", None)
+        if cached is None or cached[0] != chart:
+            cached = self._box_expected = (chart, TabMeasure._table_chart_expected(chart))
+        exyz = cached[1].get(loc)
+        if not exyz:
+            return ()
+        ev = self._with_expected([{"loc": loc, "exyz": list(exyz)}])[0]
+        return tuple(_xyz_d50_to_srgb8(ev.get("exyz") or exyz))
+
+    def _say_patch_wanted(self, loc: str, page: int = -1) -> None:
+        if page < 0:
+            page = self._locate_patch(loc)[0]
+        try:
+            colour = self._expected_rgb(loc)
+        except Exception:      # noqa: BLE001 - only the colour is missing then
+            log.debug("no expected colour for %s", loc, exc_info=True)
+            colour = ()
+        self._say_now(reading_now.Want(
+            "patch", loc, page + 1, len(self._tiff_pages),
+            again=loc in (getattr(self, "_progress_locs", None) or ()),
+            colour=colour))
+
+    def _say_row(self, ev: dict, who: str) -> None:
+        """A row an instrument reads by itself (i1iO table, i1iSis)."""
+        kind, want = ev.get("event"), None
+        now = getattr(getattr(self, "_reading_box", None), "want", None)
+        if kind == "row_start":
+            locs = [str(x) for x in ev.get("locs") or []]
+            name = ""
+            if who == "table" and locs:     # (one strip of the chart, or the row's number)
+                strips = {self._strip_of(x) for x in locs}
+                name = strips.pop() if len(strips) == 1 else ""
+            want = reading_now.Want("row", name or str(ev.get("row") or ""),
+                                    int(ev.get("page") or 1),
+                                    len(self._tiff_pages), who=who)
+        elif now is None or now.kind != "row":
+            return
+        elif kind in ("patch_next", "patch_read"):
+            want = replace(now, at=str(ev.get("loc", "")))
+        elif kind == "row_end":
+            self._say_last(reading_now.row_read(
+                now.name, str(ev.get("status") or "read") != "failed"))
+        elif kind == "end":
+            want = reading_now.Want("ready")
+        if want is not None:
+            self._say_now(want)
 
     # ------------------------------------------------------------------
     def set_appearance(self, mode: str) -> None:
@@ -4014,6 +4139,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if fd9_enabled():
             self._init_fd9_panel(fo_layout)
         lc_layout.addWidget(file_outer)
+
+        # What to read now and how the last reading went, while a measurement
+        # runs (ui/reading_box.py); it stands where the chart file stood.
+        self._reading_box = ReadingBox(self, left_container)
+        lc_layout.addWidget(self._reading_box)
+        self.measurement_active.connect(self._reading_box.session)
 
         # Stacked panels
         self._stack = QStackedWidget(left_container)
@@ -8486,6 +8617,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if b is not None:
                 b.setEnabled(False)
         self.measurement_active.emit(True)
+        self._say_now(reading_now.Want("ready"))
         # the table moves the instrument: no "draw the instrument down this
         # strip" arrow on the highlighted row (the CR30's own switch, #159)
         self._table_no_swipe_before = bool(getattr(self._preview, "_no_swipe", False))
@@ -8909,6 +9041,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         once = getattr(self, "_chart_labels_once", None)    # a stand-in tab has none
         with (once() if once is not None else contextlib.nullcontext()):
             TabMeasure._on_table_progress_event(self, ev)
+            if getattr(self, "_reading_box", None) is not None:
+                self._say_row(ev, "table")
 
     def _on_table_progress_event(self, ev: dict) -> None:
         kind = ev.get("event")
@@ -9613,6 +9747,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 b.setEnabled(False)
         self._stop_btn.setEnabled(True)
         self.measurement_active.emit(True)
+        self._say_now(reading_now.Want("ready"))
         self._log.appendPlainText(tr(
             "Measuring with the i1iSis (beta, a first try): ChromIQ drives the "
             "i1iSis itself. It starts up first: for some seconds the head "
@@ -9647,6 +9782,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             elif kind == "row_end":
                 self._table_highlight_row(page, row, [],
                                           status=str(ev.get("status") or "read"))
+            self._say_row(ev, "isis")
         except Exception:      # noqa: BLE001 - the preview never stops a page
             log.debug("i1iSis progress not shown on the preview", exc_info=True)
 
@@ -10367,6 +10503,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 self._pace_last = letter
                 self._refresh_pace_panel(TabMeasure._with_both_passes(
                     self, letter, " · ".join(x for x in dual_line if x)), _P.TOO_FAST)
+                TabMeasure._say_last(self, reading_now.Last(
+                    "fast", dual_line[0], dual_line[1]))
                 return
             if kind == "too_fast":
                 headline = tr("Too fast: that is probably why the strip failed")
@@ -10387,6 +10525,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._pace_last = letter
             self._refresh_pace_panel(
                 TabMeasure._with_both_passes(self, letter, headline), speed)
+            TabMeasure._say_last(self, reading_now.strip_read(
+                letter, {"too_fast": "failed_fast", "too_slow": "failed_slow"
+                         }.get(kind, "failed")))
 
             note = failure_advice(reason, tracker.config, _mean)
             if pace is not None and pace.mean_seconds > 0:
@@ -12224,6 +12365,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                                            params)
             self._manager.set_guided_strips(strips)
 
+        # The box is there before the reader is: its first window belongs to it.
+        self._box_last_strip = ""
+        self._box_expected = None
+        self._reading_box.begin()
+        self._say_now(reading_now.Want("ready"))
         self._manager.start(
             params,
             on_line=self._on_log_line,
@@ -12576,6 +12722,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         the measurement — see _close_measurement_windows.
         """
         self._live_measure_windows.append(dlg)
+        TabMeasure._box_again(self)
         try:
             return dlg.exec()
         finally:
@@ -16360,10 +16507,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._log.appendPlainText(f"[{title}]\n{body}")
         self._log.ensureCursorVisible()
 
-    def _dual_prompt(self, title: str, body: str) -> None:
+    def _dual_prompt(self, title: str, body: str, want=None) -> None:
         """The pass prompt, as a variant of the tab's strip prompt line: the
-        headline there, the whole sentence on hover and in the log."""
+        headline there, the whole sentence on hover and in the log. *want*:
+        what the box says; without it, the headline."""
         self._dual_status(title, body)
+        TabMeasure._say_now(self, want or reading_now.Want("told", title))
 
     def _dual_pass_one(self, strip_id: str) -> None:
         """At strip_ready: "Strip A, pass 1 of 2 (lamp)" in the status line."""
@@ -16391,7 +16540,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             from workflow.measure_manager import shown_reason
             title, body = M.M_DUAL_PASS_ONE_AGAIN.render(
                 strip=name, reason=shown_reason(again[1] or "misread"))
-            self._dual_prompt(title, body)
+            self._dual_status(title, body)
+            TabMeasure._say_dual_strip(self, strip_id, 1, True)
             self._log.appendPlainText(f"[{title}]\n{body}")
             return
         if getattr(getattr(self, "_manager", None), "_completion_shown", False):
@@ -16417,7 +16567,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         else:
             msg = M.M_DUAL_PASS_ONE_NO_CAL
         title, body = msg.render(strip=name)
-        self._dual_prompt(title, body)
+        if msg is M.M_DUAL_PASS_ONE:
+            self._dual_status(title, body)
+            TabMeasure._say_dual_strip(self, strip_id, 1)
+        else:
+            self._dual_prompt(title, body)
         self._dual_pass_one_shown = title
         self._log.appendPlainText(f"[{title}]\n{body}")
         if msg is M.M_DUAL_PASS_ONE and getattr(self, "_dual_tip_due", False):
@@ -16426,6 +16580,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if tip:
                 self._log.appendPlainText(tip)
             self._log.ensureCursorVisible()
+
+    def _say_dual_strip(self, strip_id: str, passes: int,
+                        again: "bool | None" = None) -> None:
+        if getattr(self, "_reading_box", None) is not None:
+            self._say_strip_wanted(strip_id, passes, again)
 
     def _drop_dual_pass_one_prompt(self) -> None:
         """Take the "pass 1 of 2" line off the status line once every strip
@@ -16475,7 +16634,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if not lamp_ok and ev.get("red_at_once"):
             msg = M.M_DUAL_PASS_ONE_REFUSED_RED     # 4.3.130, opt-in
         title, body = msg.render(strip=name)
-        self._dual_prompt(title, body)
+        self._dual_prompt(title, body, reading_now.pass_one_refused(name)
+                          if not lamp_ok else None)
+        if lamp_ok:
+            TabMeasure._say_dual_strip(self, str(ev.get("strip") or ""), 2)
         self._log.appendPlainText(f"[{title}]\n{body}")
         self._log.ensureCursorVisible()
         # 4.3.52 (pharmacist, thread 17593): a first pass that did not read is
@@ -16544,7 +16706,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         except (TypeError, ValueError):
             seconds = 60
         title, body = M.M_DUAL_PRESS_TO_END.render(strip=name, seconds=seconds)
-        self._dual_prompt(title, body)
+        self._dual_prompt(title, body, reading_now.press_to_end(name))
         self._log.appendPlainText(f"[{title}]\n{body}")
         self._log.ensureCursorVisible()
 
@@ -17510,6 +17672,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # It belongs to the measurement, so the ending closes it too
         # (Knut, beta.139).
         self._live_measure_windows.append(dlg)
+        TabMeasure._box_again(self)
 
         def _gone(_result, d=dlg):
             self._forget_measure_window(d)
@@ -17572,6 +17735,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if now != getattr(self, "_cr30_space_hint", False):
             self._cr30_space_hint = now
             TabMeasure._refresh_calm_subtext(self)
+            TabMeasure._box_again(self)
 
     def _on_cr30_readings_discarded(self, n: int) -> None:
         """The instrument took readings while no patch was armed.
@@ -17897,6 +18061,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # user how to measure a chart nothing was reading. Found on Windows,
         # reproduced on macOS.
         self._live_measure_windows.append(dlg)
+        TabMeasure._box_again(self)
         dlg.finished.connect(lambda _r, d=dlg: self._forget_measure_window(d))
         dlg.show()
         self._cr30_how_dlg = dlg          # keep it referenced, or it is collected
@@ -17997,6 +18162,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             QApplication.instance().installEventFilter(self)
 
     def _on_spot_ready(self, patch_id: str) -> None:
+        self._say_patch_wanted(str(patch_id))
         # Spot mode isn't ChromIQ's default workflow; a status-bar hint is
         # enough — the keyboard event filter still passes f/b/n/d/Enter/Esc
         # through to chartread so the user can drive it manually.
@@ -18905,7 +19071,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._page_pause_reread_btn.setToolTip(t["reread_tip"])
         self._page_pause = {"plan": plan, "button": bool(button),
                             "shown": _time.monotonic(),
-                            "reread": t["reread_strip"]}
+                            "reread": t["reread_strip"], "title": t["title"]}
+        TabMeasure._box_again(self)
         # Nothing is armed while the reader holds: no "read this next" arrow
         # on the page under review (Basti's screenshot, 2026-10-23).
         self._preview.set_scan_arrows_held(True)
@@ -18992,6 +19159,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._page_pause = None
         if not arrows_wait_for_the_reader:
             self._preview.set_scan_arrows_held(False)
+        else:
+            TabMeasure._say_now(self, reading_now.Want("ready"))
+        TabMeasure._box_again(self)
 
     def _end_page_pause(self) -> None:
         """The session is over (or starting): no pause, no memory of one."""
@@ -19123,6 +19293,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 return
             if action == "pause":
                 self._gesture_paused = {"where": where, "label": label}
+                TabMeasure._box_again(self)
                 key = (M._GESTURE_PAUSED_PATCH if where == "patch"
                        else M._GESTURE_PAUSED_STRIP)
                 text = tr(key).format(press=who, label=label)
@@ -19153,6 +19324,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     self._gesture_continue()
                 elif action in BG.ACTION_COMMAND:
                     self._gesture_paused = None
+                    TabMeasure._box_again(self)
                     self._manager.note_gesture_move(n, action, unit)
                     self._manager.send_gesture_move(action)
                 return
@@ -19203,6 +19375,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if not getattr(self, "_gesture_paused", None):
             return
         self._gesture_paused = None
+        TabMeasure._box_again(self)
         self._manager.send_gesture_move("resume")
         self._flash_status(tr(M._GESTURE_GOING_ON), 4000)
 
@@ -19232,6 +19405,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         over, whatever ended it (a click on the preview, Stop)."""
         if getattr(self, "_gesture_paused", None):
             self._gesture_paused = None
+            TabMeasure._box_again(self)
             self._hide_status_flash()
 
     def _on_calibration_wanted_again(self, reported: str) -> None:
@@ -21496,6 +21670,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return                              # the tab is still being built
         page = self._stack.currentIndex()
         pane = self._stack.parentWidget()
+        box = self._reading_box
+        box.fit(pane.height())
+        if box.shown:
+            banner_shown(calm, False)       # the box says what to do now
+        if box.takes_the_column():
+            return
 
         def live_scrolls(view, column, scrolled, scroll, have) -> None:
             """"Live preview" stands below the options while they keep two
@@ -21532,7 +21712,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             others -= calm.minimumSizeHint().height()
         have = pane.height() - others
         if page == 0 and not calm.isHidden():
-            banner_shown(calm, have - calm.sizeHint().height()
+            banner_shown(calm, not box.shown and have - calm.sizeHint().height()
                          - tall(getattr(self, "_g_view_wrap", None))
                          >= OPTIONS_VIEW)
             banner = (0 if calm.maximumHeight() == 0
@@ -25308,6 +25488,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     def _on_stripe_changed(self, strip_id: str) -> None:
         self._log.appendPlainText(f"[→ strip {strip_id}]")
         self._log.ensureCursorVisible()
+        self._say_strip_wanted(strip_id)
         self._dual_pass_one(strip_id)
         # The strip's own LABEL, which may be a number (#182 5965589190):
         # keeping only its letters dropped every numbered strip on the floor.
@@ -25772,6 +25953,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self, key, config.strip_target_seconds(pace.patches), kind)
         self._refresh_pace_panel(TabMeasure._with_both_passes(
             self, key, f"{verdict} · {measured}. {limit}"), kind)
+        TabMeasure._say_last(self, reading_now.strip_read(
+            key, kind, TabMeasure._with_both_passes(
+                self, key, f"{measured}. {limit}")))
 
     def _completion_summary(self) -> str:
         """The reading-time summary and, under it, the suspected misreads
@@ -26667,6 +26851,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         """
         # This strip is over: a beep still on its way belongs to it (#202).
         self._scan_awaiting_ready = False
+        strip = str((ev or {}).get("strip", ""))
+        if strip:                           # (its speed, below, says more)
+            self._box_last_strip = strip
+            TabMeasure._say_last(self, reading_now.strip_read(strip, "read"))
         if not self._settings.get("pace_hint_enabled", True) or \
                 not TabMeasure._session_reads_strips_by_hand(self):
             # No pace judgement wanted, or no hand that has a pace, so the
@@ -26753,6 +26941,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if said.pace else None, said.kind)
         self._pace_last = strip
         self._refresh_pace_panel(f"{said.title} · {said.body}", said.kind)
+        TabMeasure._say_last(self, reading_now.Last(
+            said.kind, said.title, said.body))
         self._strip_verdict(ev, too_fast=False)
 
     # ---- measurement progress (#153, Knut) --------------------------------
@@ -27083,6 +27273,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             preview.set_measurement_progress(
                 progress_percent(self._progress_measured(total), total),
                 tracking=True)
+            TabMeasure._box_again(self)      # an instrument without words of its own
         except Exception:      # noqa: BLE001
             log.debug("could not refresh the progress bar", exc_info=True)
 
@@ -28173,8 +28364,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # that cannot land.
         if bridge is not None and not bridge.armed_for(loc):
             self._preview.highlight_patch(-1, None)
+            self._say_now(reading_now.Want("ready"))
             return
         page, box = self._locate_patch(loc)
+        if ev.get("all_done"):
+            self._say_now(reading_now.Want("all_read"))
+        else:
+            self._say_patch_wanted(loc, max(0, page))
         if page < 0:
             self._preview.highlight_patch(-1, None)
             return
@@ -28193,6 +28389,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             bridge.on_patch_measured(ev)
         loc = str(ev.get("loc", ""))
         page, box = self._locate_patch(loc)
+        by_hand = getattr(self, "_table_window", None) is None
+        if by_hand:
+            self._say_last(reading_now.patch_read(loc, False))
         if page < 0 or box is None:
             if not any(self._patch_boxes):
                 if not self._patch_geom_warned:
@@ -28253,6 +28452,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             live=True, same_aims=bool(ev.get("same_aims")),
             condition=str(ev.get("compared_in") or ""))
         self._last_patch_flag = (loc, flag)
+        if by_hand:
+            from workflow.patch_flags import is_yellow
+            self._say_last(reading_now.patch_read(
+                loc, bool(flag) and not is_yellow(flag), exp_rgb, meas_rgb))
         if extra.get("same_aims"):
             import time as _time
             self._same_aims_at = _time.time()
@@ -28285,6 +28488,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     def _on_chart_reading(self) -> None:
         """XY/chart mode (engine opt-in): an autonomous whole-chart read began."""
         self._session_whole_chart = True
+        self._say_now(reading_now.Want("measuring"))
         self._log.appendPlainText(
             tr("[Engine] Reading the whole chart — this may take a moment…"))
 

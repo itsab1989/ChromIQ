@@ -1,0 +1,248 @@
+"""The box on the left of the Measure tab says for EVERY instrument what is wanted now, and never names an old strip.
+
+A new instrument needs no change here: the list comes from `scripts/instrument_parity.py`, and a route of its own is
+found by the source check at the end. Guide: docs/adding_an_instrument.md, section 12b.
+"""
+from __future__ import annotations
+
+import ast
+import os
+import re
+from pathlib import Path
+
+import pytest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from PyQt6.QtWidgets import QDialog  # noqa: E402
+
+from core.i18n import set_language  # noqa: E402
+from ui.ti2_loader import instrument_family  # noqa: E402
+from workflow import reading_now as R  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+@pytest.fixture
+def tab(qtbot):
+    from core.argyll_runner import ArgyllRunner
+    from core.settings import AppSettings
+    from ui.tabs.tab_measure import TabMeasure
+    settings = AppSettings()
+    settings.set("measure_card_large", False)
+    t = TabMeasure(ArgyllRunner(settings), settings)
+    qtbot.addWidget(t)
+    t.resize(1280, 800)
+    t.show()
+    qtbot.waitExposed(t)
+    yield t
+    settings.set("measure_card_large", False)
+
+
+def _card(tab, qtbot):
+    qtbot.wait(20)
+    return tab._reading_box.card
+
+
+def _instruments() -> list:
+    from data.patch_db import INSTRUMENT_LABELS
+    return sorted({*INSTRUMENT_LABELS, *INSTRUMENT_LABELS.values(), "", "An instrument nobody knows"})
+
+
+# ---- the words --------------------------------------------------------------------------------
+@pytest.mark.parametrize("patch", [False, True])
+@pytest.mark.parametrize("name", _instruments())
+def test_every_known_instrument_has_a_request_that_is_true_of_it(name, patch):
+    how = R.starts_it(instrument_family(name), patch)
+    now = R.say_want(R.Want("patch" if patch else "strip", "F", 1, 2), how)
+    assert now.actor == R.PERSON and now.label == "F" and now.kicker
+    assert "page 1 of 2" in " ".join(now.lines)
+    if not patch:
+        assert "space" not in how and "Return" not in how, "a strip never starts from the keyboard"
+    if instrument_family(name) is None:
+        assert how == "", "no words are better than wrong ones"
+
+
+def test_a_cr30_takes_the_space_bar_only_when_its_white_tile_is_known():
+    assert "space bar" in R.starts_it("cr30", True, True)
+    assert "space bar" not in R.starts_it("cr30", True, False)
+
+
+def test_a_dual_scan_names_the_pass_and_its_light():
+    one = R.say_want(R.Want("strip", "F", passes=1), "Hold the button and slide")
+    two = R.say_want(R.Want("strip", "F", passes=2), "Hold the button and slide")
+    assert one.lines == ["pass 1 of 2", "lamp · Hold the button and slide"]
+    assert two.lines == ["pass 2 of 2", "UV light · Hold the button and slide"] and two.passes == 2
+
+
+def test_an_instrument_that_says_nothing_is_measuring_with_a_count():
+    now = R.say_want(R.Want("measuring"), "", (120, 484))
+    assert (now.actor, now.title, now.lines) == (R.MACHINE, "Measuring", ["120 of 484 patches read"])
+
+
+def test_a_row_read_by_the_instrument_is_no_request():
+    for who, word in (("table", "The table"), ("isis", "The i1iSis")):
+        now = R.say_want(R.Want("row", "D", 1, 1, at="D7", who=who))
+        assert now.actor == R.MACHINE and word in now.kicker and now.lines == ["patch D7"]
+
+
+def test_before_the_first_reading():
+    assert R.nothing_yet("strip").headline == "No strip read yet"
+    assert "240 of 484" in R.nothing_yet("strip", (240, 484)).headline
+    assert R.nothing_yet("patch", None, 2).headline == "Reading 2 of this chart · No patch read yet"
+
+
+# ---- in the tab -------------------------------------------------------------------------------
+def test_it_comes_with_the_measurement_and_goes_after_it(tab, qtbot):
+    box = tab._reading_box
+    assert not box.isVisible() and tab._file_grp.isVisible() and tab._mode_row_widget.isVisible()
+    tab.measurement_active.emit(True)
+    assert box.isVisible() and not tab._file_grp.isVisible() and not tab._mode_row_widget.isVisible()
+    assert _card(tab, qtbot).now.title == "Measuring"       # a route that says nothing
+    tab.measurement_active.emit(False)
+    qtbot.waitUntil(lambda: not box.isVisible(), timeout=2000)
+    assert tab._file_grp.isVisible() and tab._mode_row_widget.isVisible() and tab._stack.isVisible()
+
+
+def test_a_new_measurement_never_shows_the_last_ones_strip(tab, qtbot):
+    tab.measurement_active.emit(True)
+    tab._say_now(R.Want("strip", "F"))
+    tab._say_last(R.strip_read("E", "ok"))
+    assert _card(tab, qtbot).now.label == "F"
+    tab.measurement_active.emit(False)
+    tab.measurement_active.emit(True)
+    card = _card(tab, qtbot)
+    assert card.now.label == "" and "E" not in card.last.headline
+
+
+def test_an_open_window_is_named_and_the_strip_comes_back(tab, qtbot):
+    tab.measurement_active.emit(True)
+    tab._say_now(R.Want("strip", "F"))
+    dlg = QDialog(tab)
+    dlg.setWindowTitle("Calibration Required")
+    dlg.open()
+    qtbot.waitUntil(lambda: tab._reading_box.card.now.title == "Calibration Required", timeout=2000)
+    assert tab._reading_box.card.now.lines == ["The window is waiting for you"]
+    dlg.setWindowTitle("Calibration Complete")              # the same window goes on
+    qtbot.waitUntil(lambda: tab._reading_box.card.now.title == "Calibration Complete", timeout=2000)
+    dlg.accept()
+    qtbot.waitUntil(lambda: tab._reading_box.card.now.label == "F", timeout=2000)
+
+
+def test_the_last_window_after_the_end_keeps_the_box(tab, qtbot):
+    tab.measurement_active.emit(True)
+    dlg = QDialog(tab)
+    dlg.setWindowTitle("All Strips Read")
+    tab.measurement_active.emit(False)
+    dlg.open()
+    qtbot.wait(500)
+    assert tab._reading_box.isVisible() and tab._reading_box.card.now.title == "All Strips Read"
+    dlg.accept()
+    qtbot.waitUntil(lambda: not tab._reading_box.isVisible(), timeout=2000)
+
+
+def test_the_pauses_go_before_the_strip(tab, qtbot):
+    tab.measurement_active.emit(True)
+    tab._say_now(R.Want("strip", "F"))
+    tab._gesture_paused = {"where": "strip", "label": "F"}
+    tab._box_again()
+    assert _card(tab, qtbot).now.title == "Paused at strip F"
+    tab._gesture_paused = None
+    tab._page_pause = {"title": "Page 1 of 2 is done"}
+    tab._box_again()
+    assert _card(tab, qtbot).now.title == "Page 1 of 2 is done"
+    tab._page_pause = None
+    tab._box_again()
+    assert _card(tab, qtbot).now.label == "F"
+
+
+def test_larger_takes_the_column_and_is_remembered(tab, qtbot):
+    box = tab._reading_box
+    tab.measurement_active.emit(True)
+    small = _card(tab, qtbot).height()
+    tab._log.setFocus()
+    box.card.icon.click()
+    assert _card(tab, qtbot).height() > 1.5 * small
+    assert not tab._stack.isVisible() and not tab._log.isVisible() and tab._stop_btn.isVisible()
+    assert tab.window().focusWidget() in (None, tab._left_panel), "the space bar would press the next button"
+    assert tab._settings.get("measure_card_large", False) is True
+    tab.measurement_active.emit(False)
+    qtbot.waitUntil(lambda: not box.isVisible(), timeout=2000)
+    assert tab._stack.isVisible() and tab._log.isVisible()
+    tab.measurement_active.emit(True)
+    assert _card(tab, qtbot).large
+    box.card.icon.click()
+    assert _card(tab, qtbot).height() == small and tab._log.isVisible()
+
+
+def test_nothing_of_it_takes_the_keyboard(tab, qtbot):
+    from PyQt6.QtCore import Qt
+    tab.measurement_active.emit(True)
+    box = tab._reading_box
+    assert box.card.focusPolicy() == Qt.FocusPolicy.NoFocus == box.card.icon.focusPolicy()
+
+
+def test_a_screen_reader_gets_all_of_it_in_one_text(tab, qtbot):
+    tab.measurement_active.emit(True)
+    tab._say_now(R.Want("strip", "F", passes=2))
+    tab._say_last(R.strip_read("E", "fast", "3.1 s"))
+    said = _card(tab, qtbot).accessibleName()
+    for words in ("Read strip F", "pass 2 of 2", "UV light", "Strip E: too fast", "3.1 s"):
+        assert words in said
+
+
+def test_the_tables_rows_reach_the_box(tab, qtbot):
+    tab.measurement_active.emit(True)
+    tab._say_row({"event": "row_start", "page": 1, "row": 4, "locs": ["D1", "D2"]}, "table")
+    tab._say_row({"event": "patch_next", "loc": "D2"}, "table")
+    now = _card(tab, qtbot).now
+    assert now.label == "D" and now.lines[0] == "patch D2"
+    tab._say_row({"event": "row_end", "status": "failed"}, "table")
+    assert _card(tab, qtbot).last.headline == "Row D: could not be read"
+
+
+# ---- the look ---------------------------------------------------------------------------------
+LANGS = ["en"] + sorted(p.stem for p in (ROOT / "data" / "i18n").glob("*.json"))
+
+
+@pytest.mark.parametrize("lang", LANGS)
+def test_no_text_is_cut_in_any_language(qapp, lang):
+    from ui import reading_card as C
+    set_language(lang)
+    try:
+        width = 580 - 32                    # the left side is 580 wide, less its margins
+        for sizes, high in ((C.NORMAL, 1), (C.SMALL, 1), (C.large_sizes(420), 2)):
+            for now in (R.paused_by_button("strip", "AB"), R.window_open("A"), R.say_want(R.press_to_end("AB")),
+                        R.say_want(R.pass_one_refused("AB")), R.say_want(R.Want("all_read", how="strips")),
+                        R.say_want(R.Want("measuring"), "", (1234, 2345))):
+                f, rows = C.title_rows(now.title, sizes.title, width - 70, 2 if sizes is C.SMALL else 3)
+                assert "…" not in "".join(rows), (now.title, sizes)
+                for line in now.lines[:1]:
+                    font = C.fitted(line, C._f(sizes.kick), width - 40)
+                    assert C.QFontMetrics(font).horizontalAdvance(line) <= width - 40, line
+            for last in [R.strip_read("AB", v) for v in ("read", "ok", "close", "fast", "failed", "failed_fast",
+                                                         "failed_slow")] + [
+                    R.patch_read("AB12", True, (1, 2, 3), (1, 2, 3)), R.row_read("AB", False)]:
+                room = width - 40 - sizes.head - 13 - (max(40, sizes.swatch) + 14 if last.expected else 0)
+                font = C.fitted(last.headline, C._f(sizes.head, True), room)
+                assert C.QFontMetrics(font).horizontalAdvance(last.headline) <= room, last.headline
+    finally:
+        set_language("en")
+
+
+# ---- a route of its own is found --------------------------------------------------------------
+def test_who_starts_a_measurement_says_what_it_wants():
+    """Whoever emits `measurement_active(True)` says something, or is on this list with its reason."""
+    silent = {"fd9_measurement.py": "its driver reads whole pages: the box says Measuring and counts the patches"}
+    found = 0
+    for path in sorted((ROOT / "ui").rglob("*.py")):
+        text = path.read_text(encoding="utf-8")
+        if "measurement_active.emit(True)" not in text or path.name in silent:
+            continue
+        for f in ast.walk(ast.parse(text)):
+            if isinstance(f, ast.FunctionDef):
+                src = ast.get_source_segment(text, f) or ""
+                if "measurement_active.emit(True)" in src:
+                    found += 1
+                    assert re.search(r"\b_say_now\(", src), (path.name, f.name)
+    assert found >= 3
