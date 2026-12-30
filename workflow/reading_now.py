@@ -156,7 +156,7 @@ class PagePause:
 
 
 def page_pause(pause: "PagePause | None") -> Now:
-    """The same for a screen reader, and for the box in one line. None: a pause that has its own note (the FD-9)."""
+    """The same for a screen reader, and for the box in one line. None: a pause that has its own note."""
     if pause is None:
         return Now(PERSON, title=tr("Paused"))
     return Now(PERSON, title=pause.title, lines=[pause.text, " ".join([pause.head, *pause.full])])

@@ -149,7 +149,7 @@ you are changing, read it, and copy its pattern. Their names say the round they 
 
 <!-- BEGIN GENERATED: python scripts/make_tools_index.py -->
 
-Every file in `scripts/` (584 in all), by topic. TOOL: reusable, kept working. example: a one-off check kept as a worked pattern; it may need adapting, and one marked "maintainer's paths" will not run unchanged on another machine. "needs" is read from the source by a heuristic. Read a script before you run it, and set CHROMIQ_SETTINGS_FILE first (scripts/README.md).
+Every file in `scripts/` (583 in all), by topic. TOOL: reusable, kept working. example: a one-off check kept as a worked pattern; it may need adapting, and one marked "maintainer's paths" will not run unchanged on another machine. "needs" is read from the source by a heuristic. Read a script before you run it, and set CHROMIQ_SETTINGS_FILE first (scripts/README.md).
 
 ### Driven instruments and recordings (16)
 
@@ -251,7 +251,7 @@ Every file in `scripts/` (584 in all), by topic. TOOL: reusable, kept working. e
 | `scripts/drive_calibration_run_type.py` | example | Drive the REAL app through the #137 calibration Run type and check each step. | ArgyllCMS |
 | `scripts/mockup_calibration_run_type.py` | example | Mockups for the "Calibration as a Run type" design draft (#130). | ArgyllCMS |
 
-### Reports and verification (69)
+### Reports and verification (68)
 
 | file | kind | what it does | needs |
 |---|---|---|---|
