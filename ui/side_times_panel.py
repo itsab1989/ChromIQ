@@ -135,7 +135,7 @@ class SideTimesPanel(StripTimesPanel):
 
     def _left(self, fm, lines, wide: float) -> float:
         """All words start where the bars start; what is too long for that starts further left and is not cut."""
-        return max(4.0, min(float(self.FROM), 4 + wide - max(map(fm.horizontalAdvance, lines))))
+        return max(4.0, min(float(self.FROM), 4 + wide - max(map(fm.horizontalAdvance, lines), default=0.0)))
 
     def _places(self, fm, first: float, last: float):
         """Where the words fit, best place first: above the bars or, in a small window, below them; and in a dual
