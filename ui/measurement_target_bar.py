@@ -1347,13 +1347,19 @@ class _RunComboBox(_AnnouncingComboBox, SameSizeComboBox):
         view.setItemDelegate(self._desc_delegate)
 
     def changeEvent(self, event) -> None:      # noqa: N802 (Qt override)
+        from PyQt6 import sip
         from PyQt6.QtCore import QEvent
         restyle = event.type() == QEvent.Type.StyleChange
-        if restyle and self._desc_delegate is not None \
-                and self._desc_delegate.base is not None:
+        desc = self._desc_delegate
+        if restyle and desc is not None and desc.base is not None \
+                and not sip.isdeleted(desc.base) \
+                and self.view().itemDelegate() is desc:
             # Hand Qt its own delegate back, so it can pick the right stock
-            # one for the new style, then wrap whatever it chose.
-            self.view().setItemDelegate(self._desc_delegate.base)
+            # one for the new style, then wrap whatever it chose. Only while
+            # ours is in the list: the popup is a window of its own, and when
+            # something deletes it, its stock delegate goes with it and Qt
+            # makes a new list with a new one (4.3.138).
+            self.view().setItemDelegate(desc.base)
         super().changeEvent(event)
         if restyle and self._desc_delegate is not None:
             self._wrap_stock_delegate()

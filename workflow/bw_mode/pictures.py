@@ -476,7 +476,9 @@ def name_part(text, longest: int) -> str:
     t = unicodedata.normalize("NFC", str(text or ""))
     t = "".join("-" if c in '/\\:*?"<>|._' or c.isspace()
                 or unicodedata.category(c)[0] == "C" else c for c in t)
-    t = re.sub("-{2,}", "-", t).encode()[:longest].decode(errors="ignore")
+    t = re.sub("-{2,}", "-", t)[:longest]
+    while len(t.encode("utf-8")) > longest:      # never half a character
+        t = t[:-1]
     return t.strip("-")
 
 
