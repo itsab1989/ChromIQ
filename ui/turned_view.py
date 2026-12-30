@@ -93,5 +93,7 @@ class TurnedView(QObject):
 
 def install(tab) -> TurnedView:
     """The turned view of the Measure tab."""
+    from ui.side_times_panel import BarsBeside
     view = TurnedView(tab._preview, tab._settings)
+    view.bars = BarsBeside(tab, view)
     return view

@@ -80,6 +80,8 @@ class StripTimesPanel(QWidget):
 
     #: the pointer is in another strip's column (its place on the page, -1: none)
     strip_pointed = pyqtSignal(int)
+    #: other bars, or another one in full colour (ui/side_times_panel.py shows the same)
+    shown_changed = pyqtSignal()
 
     #: the panel's height, always the same
     HEIGHT = 58
@@ -148,6 +150,7 @@ class StripTimesPanel(QWidget):
         self.setMinimumHeight(self.sizeHint().height())
         self.updateGeometry()
         self.update()
+        self.shown_changed.emit()
 
     def clear(self) -> None:
         self.set_bars([])
@@ -160,6 +163,7 @@ class StripTimesPanel(QWidget):
         if lit != self._lit:
             self._lit = lit
             self.update()
+            self.shown_changed.emit()
 
     def strip_at(self, x: float) -> int:
         """The strip whose column *x* (this panel's own) is in, or -1."""

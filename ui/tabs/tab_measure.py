@@ -26501,6 +26501,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         """The bars' area takes room while it shows some, and while they are to
         come: from START on the chart keeps its place."""
         area = getattr(self, "_pace_area", None)
+        view = getattr(self, "_turned_view", None)
+        if area is not None and view is not None and view.bars.take_over():
+            area.setVisible(False)      # they stand beside the turned chart
+            return
         if area is not None:
             # (isHidden() is the frame's own state, valid while the area is hidden)
             area.setVisible(not self._pace_group.isHidden()

@@ -2182,6 +2182,8 @@ class TiffPreview(QWidget):
     pages_shown = pyqtSignal(int)
     #: a notice that may be hidden (`set_notice(quiet=True)`) came or went
     quiet_notice_changed = pyqtSignal()
+    #: the page stands on screen again: another size, place, page or turn
+    page_painted = pyqtSignal()
     # #126: user clicked a strip in the preview (page index, local stripe
     # index on that page). Only emitted while set_stripe_click_enabled(True).
     stripe_clicked = pyqtSignal(int, int)
@@ -3426,6 +3428,28 @@ class TiffPreview(QWidget):
         self._rotation_rule = rule
         self.refresh_view_rotation()
 
+    #: Room at the right of the picture area that a turned page leaves free.
+    _side_room = 0
+
+    def set_side_room(self, px: int) -> bool:
+        """Leave *px* free beside the page; for something that belongs to its strips (the reading times beside a
+        turned chart). True when that changed, and the page was painted again."""
+        if px == self._side_room:
+            return False
+        self._side_room = px
+        self._img_label.setContentsMargins(0, 0, px, 0)
+        if self._pixmap is not None:
+            self._repaint_label()
+        return True
+
+    def turned_page_rect(self) -> "QRectF | None":
+        """Where a page turned by a quarter stands, in this widget; None for any other view."""
+        if self._rot_frame is None or self._view_rotation not in (90, 270):
+            return None
+        _rot, cw, ch, x, y, _vx, _vy = self._rot_frame
+        o = self._img_label.pos()
+        return QRectF(o.x() + x, o.y() + y, ch, cw)
+
     def rotation_rule(self):
         """The host's rule now installed, or None."""
         return self._rotation_rule
@@ -3475,6 +3499,7 @@ class TiffPreview(QWidget):
     def _virtual_label_size(self) -> QSize:
         """The size of the label the UNTURNED canvas is laid out for."""
         size = self._img_label.size()
+        size.setWidth(size.width() - self._side_room)
         if self._view_rotation in (90, 270):
             return QSize(size.height(), size.width())
         return QSize(size)
@@ -5973,6 +5998,7 @@ class TiffPreview(QWidget):
             # and, once turned, centred in the real one.
             _rw, _rh = (_ch, _cw) if rot in (90, 270) else (_cw, _ch)
             real = self._img_label.size()
+            real.setWidth(real.width() - self._side_room)
             self._rot_frame = (rot, _cw, _ch,
                                (real.width() - _rw) / 2,
                                (real.height() - _rh) / 2,
@@ -6046,6 +6072,7 @@ class TiffPreview(QWidget):
         if rot:
             canvas = self._turn_canvas(canvas, dpr)
         self._img_label.setPixmap(canvas)
+        self.page_painted.emit()
         # The coordinate cross-hair lives in its own overlay (drawn on mouse
         # move, not baked into the canvas) — keep it covering the label (#29).
         if self._cursor_overlay is not None and self._coord_readout:
