@@ -11,7 +11,6 @@ from core.measure_pace import PaceConfig, PaceTracker
 from tests.test_4435_nothing_is_cut_in_the_smallest_window import (  # noqa: F401
     _settle, buttons_as_in_the_app, language, window)
 from tests.test_4435_the_right_side_comes_to_rest import _measuring
-from ui.preview_details_fold import verdict_text_ink
 from ui.strip_times_panel import VERDICT_INK, Bar, StripTimesPanel
 
 
@@ -59,39 +58,33 @@ def test_bar_line_and_verdict_agree_at_every_speed(m, hz, least, patches):
         assert (r.height() < half) == pace.too_fast, i
         assert m._pace_verdict_kind == ("fast" if pace.too_fast else
                                         "close" if pace.marginal else "ok")
-        assert verdict_text_ink(m._pace_verdict_kind) in m._pace_verdict_lbl.styleSheet()
         assert ("(too fast)" in m._pace_group.toolTip()) == pace.too_fast
 
 
 def test_the_colours_follow_the_appearance_while_the_window_is_open(m):
-    """Light darkens the green, amber and magenta of the TEXT only; the badge has
-    the plain accents; Neutral has no hue, and bold for what needs doing."""
+    """The badge has the plain accents; Neutral has no hue."""
     from tests.test_neutral_states_and_configs import _in_appearance
     from ui import neutral_styles as N
-    win, line, fold = m.window(), m._pace_verdict_lbl, m._details_fold
+    win, fold = m.window(), m._details_fold
     was = m._mode
     off = PaceConfig(min_samples=20, sample_hz=100.0, min_patch_seconds=0.0)
     m._show_strip_pace("S1", PaceTracker(off).strip_timed(6.0, 22), off)
     try:
-        for kind, light in (("ok", "#449e7b"), ("close", "#af7e26"),
-                            ("fast", "#dd3f66")):
+        for kind in ("ok", "close", "fast"):
             m._refresh_pace_panel("Words · x", kind)
             fold.set_collapsed(True)
             for mode in ("light", "neutral", "dark", "light", "dark", "neutral"):
                 _in_appearance(mode)
                 win.apply_theme(mode)
-                sheet, badge = line.styleSheet(), fold.badge.styleSheet()
+                badge = fold.badge.styleSheet()
                 tip = m._pace_group.toolTip()
                 hues = [w in tip for w in ("Green", "Amber", "Magenta", "green")]
                 assert hues == [mode != "neutral"] * 4 and "hollow" in tip, mode
                 assert ("Darker bars" in tip) == (mode == "neutral")
                 if mode == "neutral":
-                    assert not any(c in sheet + badge for c in VERDICT_INK.values())
+                    assert not any(c in badge for c in VERDICT_INK.values())
                     assert N.NM_TEXT_MAIN in badge
-                    assert ("700" in sheet) == (kind != "ok")
                     continue
-                want = light if mode == "light" else VERDICT_INK[kind]
-                assert f"color: {want};" in sheet and "700" not in sheet, (kind, mode)
                 assert f"background: {VERDICT_INK[kind]};" in badge, (kind, mode)
     finally:
         _in_appearance(was)

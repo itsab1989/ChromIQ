@@ -1,5 +1,5 @@
 """4.3.135 (Basti, 2026-12-29): the Measure tab's round button hides the strip
-reading times, the reading-speed verdict and the auto-save note, as Create
+reading times and the auto-save note (the verdict stands in the box on the left), as Create
 Chart's hides its two boxes. It has one place, the preview's lower right
 corner, and a click never reaches the instrument."""
 from __future__ import annotations
@@ -80,9 +80,10 @@ def test_only_the_harmless_goes_and_nothing_lies_on_the_chart(
             m._dual_ended_text = m._dual_model_notice = ""
             put()
             _settle(1)
-            assert m._pace_group.isHidden() and m._pace_verdict_lbl.isHidden()
+            assert m._pace_group.isHidden()
             if name != "nothing":
                 assert note.isHidden() == (name in HARMLESS), name
+            assert "\n" not in m._preview._page_label.text(), name
             _in_the_corner(m, name)
             assert m._preview._next_btn.isVisible()
             found += [f"{name} / {vname}: {x}" for x in _wrong(m)]
@@ -96,7 +97,7 @@ def test_open_costs_no_pixel_and_unfolding_brings_everything_back(
     m._set_autosave_banner(240)
     _settle(1)
     parts = (m._preview._img_label, m._preview._nav, m._preview._notice_lbl,
-             m._pace_group, m._pace_verdict_lbl)
+             m._pace_group, m._preview._page_label)
 
     def places():
         return [(w.isVisible(), w.mapTo(win, QPoint(0, 0)), w.size()) for w in parts]
@@ -128,13 +129,10 @@ def test_the_badge_says_how_the_last_strip_went(
         assert fold.badge.isVisible(), name
         assert (fold.badge.text(), ground in fold.badge.styleSheet()) == (glyph, True), name
         assert fold.badge.toolTip() == m._pace_verdict != ""
-        from ui.preview_details_fold import verdict_text_ink
-        assert verdict_text_ink(m._pace_verdict_kind) in \
-            m._pace_verdict_lbl.styleSheet(), "the line's colour"
     assert "ms per patch" in (v["good"]() or fold.badge.toolTip())
     _click(fold.badge)
     assert not fold.is_collapsed() and not fold.badge.isVisible()
-    assert m._pace_verdict_lbl.isVisible()
+    assert m._pace_group.isVisible()
     # a new measurement starts from nothing, also after turning the page
     _click(fold.button)
     m._clear_pace_readout()
@@ -302,7 +300,7 @@ def test_the_same_in_every_run_type(window, monkeypatch, tmp_path, kind):  # noq
     assert m._pace_group.isHidden() and fold.badge.isVisible()
     _in_the_corner(m, kind)
     _click(fold.badge)
-    assert m._pace_verdict_lbl.isVisible()
+    assert m._pace_group.isVisible()
 
 
 @pytest.mark.parametrize("folded", [False, True])
@@ -339,13 +337,12 @@ def test_a_button_only_with_something_to_hide(
         assert fold.button.toolTip() == (
             measure_fold_tooltip() if pace else note_fold_tooltip()), where
         assert fold.button.accessibleName() == (
-            "Hide or show the strip reading times and the reading speed"
+            "Hide or show the strip reading times"
             if pace else "Hide or show the auto-save note"), where
         shown = pace and read and not folded
         assert (not m._pace_group.isHidden()) == shown, where
-        assert (not m._pace_verdict_lbl.isHidden()) == shown, where
-        assert note_lbl.isHidden() == (
-            note == "none" or (note == "auto-save" and folded)), where
+        assert note_lbl.isHidden() == (note != "warning"), where
+        assert ("Auto-save on" in p._page_label.text()) == (note == "auto-save" and not folded), where
         assert fold.is_collapsed() == folded, where
         assert bool(s.get("measure_details_collapsed")) == folded, where
         if fold.button.isVisible():
@@ -357,7 +354,7 @@ def test_a_button_only_with_something_to_hide(
     p.set_notice(None)
     assert not fold.button.isVisible()
     m._set_autosave_banner(241)
-    assert fold.button.isVisible() and note_lbl.isHidden() == folded
+    assert fold.button.isVisible() and ("241" in p._page_label.text()) == (not folded)
     m._on_autosave_failed("/x", "/y", "21")
     assert not fold.button.isVisible() and note_lbl.isVisible()
 

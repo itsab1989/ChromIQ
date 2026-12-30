@@ -6,11 +6,11 @@ His requirements, one test each:
   not a hard drawn box;
 * the frame's **title** names the strip length, and sits above the times so a
   reading can be drawn in any column without colliding with it;
-* **2-3 mm of air above** the frame, so the PREV/NEXT buttons are not crammed
-  against it, and the same **below**, before the warning line;
-* the frame's **left and right edges line up with PREV and NEXT**;
-* and the **warning line is visible** — the one thing he has now reported three
-  times.
+* the frame's **left and right edges** are the page row's.
+
+Since 2026-12-30 (the owner) the frame stands directly under the chart, the page
+row below it, and the verdict in the box on the left
+(`tests/test_every_instrument_says_what_is_wanted_now.py`).
 
 Geometry is asserted on a real laid-out tab, because every one of these faults
 passed a test that only looked at the widgets in isolation.
@@ -56,9 +56,6 @@ def _fill(tab, patches=15):
     tab._pace_group.setTitle(
         f"Strip reading times ({patches} patches per strip)")
     tab._pace_group.setVisible(True)
-    tab._pace_verdict_lbl.setText(
-        "Too fast — read more slowly · 140 ms per patch (aim for 460 ms or more)")
-    tab._pace_verdict_lbl.setVisible(True)
     QApplication.processEvents()
     tab.layout().activate()
     QApplication.processEvents()
@@ -88,38 +85,14 @@ def test_the_title_is_singular_for_a_one_patch_strip(tab):
     assert tab._pace_group.title() == "Strip reading times (1 patch per strip)"
 
 
-def test_the_warning_is_a_label_that_cannot_be_squeezed_away(tab):
-    _fill(tab)
-    lbl = tab._pace_verdict_lbl
-    assert lbl.isVisible()
-    assert lbl.height() >= lbl.heightForWidth(lbl.width()), \
-        "the warning is clipped — this is the fault Knut reported three times"
-
-
-def test_the_warning_survives_a_short_window(tab):
-    """He resized and it vanished. The label keeps its height regardless."""
-    _fill(tab)
-    tab.resize(1500, 620)
-    QApplication.processEvents()
-    tab.layout().activate()
-    QApplication.processEvents()
-
-    lbl = tab._pace_verdict_lbl
-    assert lbl.isVisible() and lbl.height() > 0
-    assert lbl.height() >= lbl.heightForWidth(lbl.width())
-    tab.resize(1500, 900)
-    QApplication.processEvents()
-
-
 def test_nothing_is_shown_before_a_strip_is_read(tab):
     tab._clear_pace_readout()
     QApplication.processEvents()
     assert not tab._pace_group.isVisible()
-    assert not tab._pace_verdict_lbl.isVisible()
 
 
 def test_the_gaps_and_the_alignment_are_the_ones_asked_for(tab, tmp_path):
-    """The frame lines up with PREV and NEXT and keeps its air above and below.
+    """Chart, bars, page row, each right under the other, on the same edges.
 
     Needs the preview's page controls on screen, which is what the two pages
     below are for.
@@ -145,7 +118,7 @@ def test_the_gaps_and_the_alignment_are_the_ones_asked_for(tab, tmp_path):
     px, py, pw, ph = geo(tab._preview._prev_btn)
     nx, _ny, nw, _nh = geo(tab._preview._next_btn)
     gx, gy, gw, gh = geo(tab._pace_group)
-    lx, ly, lw, _lh = geo(tab._pace_verdict_lbl)
+    _ix, iy, _iw, ih = geo(tab._preview._img_label)
 
     # THE PAGE ROW'S OWN INSET, NOT THE BUTTONS (2026-11-14). The frame
     # lined up with PREV and NEXT while they stood at the two ends of the
@@ -157,7 +130,5 @@ def test_the_gaps_and_the_alignment_are_the_ones_asked_for(tab, tmp_path):
     assert gx == vx + m.left(), f"frame starts at {gx}, row inset {vx + m.left()}"
     assert gx + gw == vx + vw - m.right(), "frame ends off the row's inset"
     assert gx < px and nx + nw < gx + gw, "the buttons sit inside the frame"
-    assert lx == gx and lx + lw == gx + gw, "the warning shares those edges"
-    # 2-3 mm — call it 8-16 px at ordinary screen densities.
-    assert 8 <= gy - (py + ph) <= 16, f"{gy - (py+ph)}px above the frame"
-    assert 8 <= ly - (gy + gh) <= 16, f"{ly - (gy+gh)}px below the frame"
+    assert gy == iy + ih, "the bars stand right under their strips"
+    assert 4 <= py - (gy + gh) <= 16, f"{py - (gy + gh)}px between the bars and the page row"

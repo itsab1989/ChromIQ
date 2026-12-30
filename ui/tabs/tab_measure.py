@@ -30983,7 +30983,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         _dual = getattr(self, "_dual_notice_shown", None)
         if callable(_dual) and _dual():
             return
-        now = self._patches_read_now()
+        now = TabMeasure._patches_read_now(self)
         most = "8" * max(3, len(str(now[1] if now else 0)))
         self._preview.widest_row_notes = (
             tr("Auto-save on: {count} patches saved").format(count=most),

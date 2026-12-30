@@ -151,7 +151,7 @@ def test_the_bars_stay_when_the_measurement_goes_on_patch_by_patch(
     stay = spot and resume
     assert set(m._pace_times) == ({"S1", "S2"} if stay else set())
     assert (not m._pace_group.isHidden()) == stay
-    assert not m._pace_verdict and m._pace_verdict_lbl.isHidden()
+    assert not m._pace_verdict
     if stay:
         assert [b.index for b, _r, _h in m._pace_panel.drawing().bars] == [1, 2]
         _session(m, "X-Rite i1 Pro 2", spot=True)
@@ -197,24 +197,26 @@ def test_a_dual_strips_bar_is_its_second_pass_and_the_hint_has_both(m):  # noqa:
     b, _r = _bar(m, "S0")
     assert (b.seconds, b.first, b.failed) == (4.3, False, False)
     assert m._pace_panel.drawing().ones == []
-    assert m._pace_title == ("Strip reading times, pass 2 (UV light), "
-                               "22 patches per strip")
+    assert m._pace_titles[0] == ("Strip reading times, pass 2 (UV light), "
+                                 "22 patches per strip")
     assert "readings per patch, 4.3 seconds" in m._pace_verdict
     assert "a bar shows the time of the second pass" in m._pace_group.toolTip()
     assert _tip(m) == ["Strip S0, pass 1: 3.4 s, pass 2: 4.3 s"]
 
 
-def test_the_heading_names_no_pass_while_a_bar_shows_the_first(m):  # noqa: F811
-    """review S2: "pass 2 (UV light)" stood above a bar of pass 1"""
+def test_the_heading_always_says_which_pass_the_bars_show(m):  # noqa: F811
+    """review S2: "pass 2 (UV light)" alone stood above a bar of pass 1; then it named none, and a tester did not
+    notice which pass he saw (the owner, 30 December 2026). So it explains the small 1 as well."""
     _dual(m)
     _passes(m, "S0", lamp_s=5.3, uv_s=6.3)
     m._report_strip_pace({"strip": "S0", "patches": [1] * 22})
-    assert "pass 2 (UV light)" in m._pace_title
+    assert all("ass 2 (UV light)" in t and "1 =" not in t for t in m._pace_titles)
     _passes(m, "S1", lamp_s=2.0, uv_s=6.3)
     m._report_strip_pace({"strip": "S1", "patches": [1] * 22})
     assert _bar(m, "S1")[0].first and _bar(m, "S1")[0].kind == "close"
-    assert m._pace_title == "Strip reading times (22 patches per strip)"
-    assert m._pace_title_short == "Strip reading times"
+    assert len(m._pace_titles) == 3 and all(
+        "ass 2 (UV light)" in t and t.endswith(" · 1 = pass 1 (lamp)") for t in m._pace_titles)
+    assert "UV light" in m._pace_group.title() and "lamp" in m._pace_group.title()
     assert m._pace_verdict.startswith("Strip S1: good, but pass 1 (lamp) was quick")
 
 
@@ -228,7 +230,7 @@ def test_a_refused_first_pass_has_the_bar_and_a_one(m):  # noqa: F811
     assert i == 1 and one.left() > r.center().x() + 2.5, "beside the ✕"
     assert _tip(m) == ["Strip S1, pass 1: 2.5 s ✕, pass 2: not read"]
     assert m._pace_verdict.startswith(_tip(m)[0] + " · Too fast"), m._pace_verdict
-    assert "pass 2" not in m._pace_group.title()
+    assert m._pace_group.title() == "Strip reading times, pass 1 (lamp)"
 
 
 @pytest.mark.parametrize("why, text", [("uv_pass_too_fast", True),

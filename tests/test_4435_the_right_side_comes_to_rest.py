@@ -86,7 +86,7 @@ def _put(m, case):
 def _state(m):
     p, t = m._preview, m._pace_panel
     return (p._img_label.height(), p._notice_lbl.height(),
-            t.height(), m._pace_verdict_lbl.height(), m._pace_verdict_lbl.shown_text())
+            t.height(), p._nav.height(), p._page_label.text())
 
 
 @pytest.mark.parametrize("folded", [False, True])
