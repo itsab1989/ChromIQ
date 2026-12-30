@@ -92,9 +92,14 @@ def link_at_end(start: "dict | None", ti3: "Path | str",
             return None
         link = {"created": str(start["created"]), "ti3": Path(ti3).name,
                 "patches": int(start["patches"]), "total": int(start["total"])}
-        before = _links_before(Path(ti3), link["created"])
-        if before:
-            link["before"] = before
+        earlier = _report_of(Path(ti3), link["created"], link["patches"])
+        if earlier is not None:
+            # (its file name then: a project renamed since has another)
+            link["ti3"] = str(earlier.get("ti3") or link["ti3"])
+            before = [{k: v for k, v in x.items() if k != "before"}
+                      for x in _all_links(earlier)]
+            if before:
+                link["before"] = before
         return link
     except Exception:      # noqa: BLE001
         log.debug("could not say what this measurement continues",
@@ -102,22 +107,26 @@ def link_at_end(start: "dict | None", ti3: "Path | str",
         return None
 
 
-def _links_before(ti3: Path, created: str) -> "list[dict]":
-    """What the state of *created* continued itself, from its own report."""
+def _report_of(ti3: Path, created: str, patches: int) -> "dict | None":
+    """The saved report of the state of *created*, one that says what it
+    continued itself before one that does not. A folder holds one measurement
+    at a time, so the date and the number of patches name it, whatever the
+    file was called then."""
     from workflow.measurement_report import list_reports
+    found = None
     for p in reversed(list_reports(ti3.parent)):
         try:
             report = json.loads(p.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        if not isinstance(report, dict) or report.get("ti3") != ti3.name \
-                or str(report.get("created") or "") != created:
+        if not isinstance(report, dict) \
+                or str(report.get("created") or "") != created \
+                or report.get("patches") != patches:
             continue
-        links = _all_links(report)
-        if links:
-            return [{k: v for k, v in x.items() if k != "before"}
-                    for x in links]
-    return []
+        if continues(report) is not None:
+            return report
+        found = found or report
+    return found
 
 
 def _all_links(report: dict) -> "list[dict]":
@@ -156,5 +165,7 @@ def earlier_states(reports: "list[dict]") -> "dict[tuple, dict]":
         if not origin:
             continue
         for link in _all_links(r):
-            out[(origin, link["created"], str(r.get("ti3") or ""))] = link
+            # by the name of either report: a project can be renamed
+            for name in {str(r.get("ti3") or ""), str(link.get("ti3") or "")}:
+                out[(origin, link["created"], name)] = link
     return out

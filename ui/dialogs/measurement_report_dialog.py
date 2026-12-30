@@ -3140,6 +3140,18 @@ def _other_condition_sentence(r: "dict | None") -> str:
             profile=condition_name(str(rec.get("profile") or "M0")),
             own=condition_name(str(rec.get("condition") or "M0")))
 
+def _is_the_file_there_now(r: dict) -> bool:
+    """Whether a measurement in the folder of report *r* is the one it is
+    about, by the date that names a measurement (`created_stamp_for`)."""
+    from workflow.measurement_report import created_stamp_for
+    created = str(r.get("created") or "")
+    try:
+        return any(created_stamp_for(p) == created
+                   for p in Path(str(r.get("_origin_dir") or "")).glob("*.ti3"))
+    except OSError:
+        return True         # cannot be asked: shown
+
+
 class MeasurementReportDialog(QDialog):
     def __init__(self, settings, parent=None, initial_ti3=None) -> None:
         super().__init__(parent)
@@ -4546,7 +4558,9 @@ class MeasurementReportDialog(QDialog):
             link = earlier.get((str(r.get("_origin_dir") or ""),
                                 str(r.get("created") or ""),
                                 str(r.get("ti3") or "")))
-            if link is not None:
+            # NEVER THE MEASUREMENT THAT IS IN THE FOLDER NOW: the stopped
+            # file can have been put back by hand after a wrong sheet
+            if link is not None and not _is_the_file_there_now(r):
                 r[EARLIER_STATE_KEY] = link
             if self._run_key(r) in links:
                 r[CONTINUES_ROW_KEY] = links[self._run_key(r)]

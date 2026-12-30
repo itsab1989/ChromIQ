@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 
 import pytest
 
@@ -164,6 +165,44 @@ def test_deleting_an_unfinished_report_brings_no_other_back(place, qapp, gone):
     try:
         assert _patches(dlg._history) == [8]
         assert any("unfinished, 2 of 8" in x for x in _entries(dlg))
+    finally:
+        dlg.close()
+
+
+def test_the_measurement_in_the_folder_is_always_listed(place, qapp):
+    """Continued on a wrong sheet, and the stopped file put back by hand: it
+    is the run's measurement again, whatever a report says about it."""
+    s, tab, _chart, ti3 = place
+    _stop_and_continue(tab, ti3, counts=(3,))
+    kept = ti3.with_name("kept")
+    shutil.copy2(ti3, kept)
+    tab._note_what_this_read_continues(ti3)
+    _write(ti3, _PATCHES[:8], DAY + 100)
+    tab._maybe_save_measurement_report(ti3)
+    shutil.copy2(kept, ti3)
+    kept.unlink()
+    dlg = _window(s, ti3, qapp)
+    try:
+        assert _patches(dlg._history) == [3, 8]
+        assert not any("unfinished" in x for x in _entries(dlg))
+    finally:
+        dlg.close()
+
+
+def test_a_project_renamed_in_between_keeps_the_link(place, qapp):
+    s, tab, chart, ti3 = place
+    _stop_and_continue(tab, ti3, counts=(2, 3))
+    new = ti3.with_name("New" + ti3.name)
+    os.rename(ti3, new)
+    os.rename(chart, chart.with_name("New" + chart.name))
+    tab._ti1_path = chart.with_name("New" + chart.name).with_suffix(".ti1")
+    tab._note_what_this_read_continues(new)
+    _write(new, _PATCHES[:8], DAY + 300)
+    tab._maybe_save_measurement_report(new)
+    dlg = _window(s, new, qapp)
+    try:
+        assert _patches(dlg._history) == [8]
+        assert len([x for x in _entries(dlg) if "unfinished" in x]) == 2
     finally:
         dlg.close()
 

@@ -10419,6 +10419,9 @@ measurements, was counted as several, and "Select all" put the parts into the tr
 * **"Already generated"** goes on counting reports, and K14's sentence is unchanged.
 * **The record names every earlier state, not only the last one**, so deleting one unfinished
   report does not turn an older one into a measurement of its own.
+* **The measurement that is in the run's folder now is always listed**, whatever a report says about
+  it: a stopped file can have been put back by hand after a wrong sheet.
+* **A project renamed between the stop and the continuation** keeps the record.
 * **No record always means: show the row.** Reports saved before 4.3.139, a sheet measured again, a
   COMPLETE measurement some strips of which are read again, an import, a continued part whose
   automatic report was switched off or has been deleted. Nothing is guessed.
