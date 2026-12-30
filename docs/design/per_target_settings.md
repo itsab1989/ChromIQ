@@ -191,7 +191,9 @@ strip it belongs to:
 * Neutral has no hues: dark bars for the newest strip and for one that was
   too fast or failed, quiet ones for the rest, and the hint names no colours;
 * an ✕ under a bar, and nothing else, says that reading the strip failed. A
-  strip that was too fast but kept is a hollow bar where there is the width;
+  strip that was too fast but kept is a hollow bar, under the upright and
+  beside the turned chart (up to 4.3.140 it was filled where the bars were
+  narrower than 7 px; now only below 4 px, where an outline has no inside);
 * the newest strip's time stands above its bar, always; the others' too where
   all of them have room. The hint lists the time of every strip;
 * the panel always has the same height, so nothing in it can change the size

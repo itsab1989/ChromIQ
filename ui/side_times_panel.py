@@ -77,9 +77,7 @@ class SideTimesPanel(StripTimesPanel):
                 colour = self._ink(b, ground, dim, judged=judged)
                 rad = min(thick / 2, 2.0)
                 if hollow and judged:
-                    p.setPen(QPen(colour, 1.3))
-                    p.setBrush(_mix(ground, colour, .25))
-                    p.drawRoundedRect(bar.adjusted(.65, .65, -.65, -.65), rad, rad)
+                    self._draw_hollow(p, bar, colour, ground)
                 else:
                     p.setPen(Qt.PenStyle.NoPen)
                     p.setBrush(colour)

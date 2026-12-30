@@ -91,7 +91,7 @@ class StripTimesPanel(QWidget):
     NUMBERS = 8             #: the middle of the numbers above the bars
     CROSS = 52              #: the middle of a failed strip's ✕
     WIDEST = 12             #: a bar's greatest width
-    HOLLOW = 7              #: from this width a too-fast bar is hollow
+    HOLLOW = 4              #: narrower, an outline has nothing inside: only then is a too-fast bar filled
     AIR = 4                 #: the least room between two numbers
     #: from this share of the limit on it counts as met (the clock's error)
     MET = 1.0 - PaceConfig.too_fast_tolerance_percent / 100.0
@@ -360,6 +360,16 @@ class StripTimesPanel(QWidget):
                 ] + ([lit] if lit else [])
 
     # ---- painting ---------------------------------------------------------
+    @staticmethod
+    def _draw_hollow(p: QPainter, r: QRectF, colour: QColor, ground: QColor) -> None:
+        """An outline, the inside almost the ground: read too fast, but kept. The same in both views; finer in a
+        narrow bar, so that its inside can still be seen."""
+        pen = 1.3 if min(r.width(), r.height()) >= 7 else 1.0
+        radius = min(r.width() / 2, 2.0) if pen > 1 else 1.0
+        p.setPen(QPen(colour, pen))
+        p.setBrush(_mix(ground, colour, .25 if pen > 1 else .1))
+        p.drawRoundedRect(r.adjusted(pen / 2, pen / 2, -pen / 2, -pen / 2), radius, radius)
+
     def paintEvent(self, _ev) -> None:      # noqa: N802
         d = self.drawing()
         if d is None:
@@ -376,9 +386,7 @@ class StripTimesPanel(QWidget):
             colour = self._ink(b, ground, dim, judged=d.band is not None)
             radius = min(r.width() / 2, 2.0)
             if hollow and d.band is not None:
-                p.setPen(QPen(colour, 1.3))
-                p.setBrush(_mix(ground, colour, .25))
-                p.drawRoundedRect(r.adjusted(.65, .65, -.65, -.65), radius, radius)
+                self._draw_hollow(p, r, colour, ground)
                 p.setPen(Qt.PenStyle.NoPen)
             else:
                 p.setBrush(colour)

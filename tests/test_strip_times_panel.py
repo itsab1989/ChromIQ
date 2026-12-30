@@ -176,6 +176,33 @@ def test_a_decimal_comma_where_the_language_has_one(qapp, monkeypatch):
     assert p.drawing().numbers[0][2].startswith(decimal_text(7.7, 1))
 
 
+@pytest.mark.parametrize("pitch", [7, 9, 10, 11, 14, 30])
+def test_a_strip_read_too_fast_but_kept_is_hollow_in_both_views(qapp, pitch):
+    """Upright and beside the turned chart, from 50 strips in the smallest window to 7 wide ones. Filled means another
+    state; up to 4.3.140 a bar narrower than 7 px was filled."""
+    from ui.side_times_panel import SideTimesPanel
+    xs = [40 + pitch * i for i in range(3)]
+    marks = [B(0, 6, GOOD, 4), B(1, 2, FAST, 4), B(2, 6, GOOD, 4)]
+    up = _panel(xs, marks, newest=2)
+
+    class Beside(SideTimesPanel):
+        def _columns(self):
+            return [float(x) for x in xs], float(pitch)
+    side = Beside(None)
+    side.set_position_provider(lambda: xs)
+    side.resize(112, 160)
+    side.set_bars(marks)
+    side.newest = 2
+    for p, sideways in ((up, False), (side, True)):
+        _b, r, hollow = p.drawing().bars[1]
+        assert hollow, pitch
+        x, y = (side.FROM + r.height() / 2, xs[1]) if sideways else (r.center().x(), r.center().y())
+        im = p.grab().toImage()
+        k = im.width() / p.width()
+        inside = im.pixelColor(int(x * k), int(y * k))
+        assert inside.saturation() < 120, (pitch, sideways, inside.name())
+
+
 def test_the_colours_are_the_apps_accents(qapp):
     from ui.styles import SPEC_AMBER, SPEC_GREEN, SPEC_MAGENTA
     assert VERDICT_INK == {"ok": SPEC_GREEN, "close": SPEC_AMBER,
@@ -191,7 +218,7 @@ def test_the_colours_are_the_apps_accents(qapp):
     assert at(p, 1) == SPEC_GREEN and at(p, 2) == SPEC_MAGENTA
     assert at(p, 0) not in (SPEC_GREEN, SPEC_MAGENTA), "an older one is paler"
     narrow = _panel([50, 58], [B(0, 2, FAST, 4), B(1, 6, GOOD, 4)], newest=1)
-    assert at(narrow, 0) == SPEC_MAGENTA, "narrow: filled"
+    assert at(narrow, 0) != SPEC_MAGENTA == at(narrow, 0, 1), "narrow: hollow as well"
     wide = _panel([50, 90], [B(0, 2, FAST, 4), B(1, 6, GOOD, 4)], newest=1)
     assert at(wide, 0) != SPEC_MAGENTA == at(wide, 0, 1), "wide: hollow"
     for how in (CLOSE, MISREAD):
