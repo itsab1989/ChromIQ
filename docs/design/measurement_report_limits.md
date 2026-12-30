@@ -10417,6 +10417,8 @@ measurements, was counted as several, and "Select all" put the parts into the tr
   the list, named the same, and ticked; the next report or "New report…" takes it out again. So does
   any other saved report that covers such a state.
 * **"Already generated"** goes on counting reports, and K14's sentence is unchanged.
+* **The record names every earlier state, not only the last one**, so deleting one unfinished
+  report does not turn an older one into a measurement of its own.
 * **No record always means: show the row.** Reports saved before 4.3.139, a sheet measured again, a
   COMPLETE measurement some strips of which are read again, an import, a continued part whose
   automatic report was switched off or has been deleted. Nothing is guessed.

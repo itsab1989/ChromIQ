@@ -7,7 +7,11 @@ Report. The report of the LATER state now records what it continues, under
 ``"continues"``::
 
     {"created": <the earlier report's stamp>, "ti3": <file name>,
-     "patches": <read at that time>, "total": <patches on the chart>}
+     "patches": <read at that time>, "total": <patches on the chart>,
+     "before": [<the same four of every state before that one>]}
+
+``"before"`` is there because the report in between can be deleted: the oldest
+state would then come back as a measurement of its own.
 
 ONLY WHAT IS KNOWN IS RECORDED. The link is made from what the measuring
 session itself saw: the file it was started on (:func:`state_at_start`) and
@@ -18,6 +22,7 @@ both states stay, before and after.
 """
 from __future__ import annotations
 
+import json
 import logging
 from pathlib import Path
 
@@ -85,12 +90,45 @@ def link_at_end(start: "dict | None", ti3: "Path | str",
                                           for a, b in zip(xyz, now[name])))
         if 2 * kept < len(before):
             return None
-        return {"created": str(start["created"]), "ti3": Path(ti3).name,
+        link = {"created": str(start["created"]), "ti3": Path(ti3).name,
                 "patches": int(start["patches"]), "total": int(start["total"])}
+        before = _links_before(Path(ti3), link["created"])
+        if before:
+            link["before"] = before
+        return link
     except Exception:      # noqa: BLE001
         log.debug("could not say what this measurement continues",
                   exc_info=True)
         return None
+
+
+def _links_before(ti3: Path, created: str) -> "list[dict]":
+    """What the state of *created* continued itself, from its own report."""
+    from workflow.measurement_report import list_reports
+    for p in reversed(list_reports(ti3.parent)):
+        try:
+            report = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(report, dict) or report.get("ti3") != ti3.name \
+                or str(report.get("created") or "") != created:
+            continue
+        links = _all_links(report)
+        if links:
+            return [{k: v for k, v in x.items() if k != "before"}
+                    for x in links]
+    return []
+
+
+def _all_links(report: dict) -> "list[dict]":
+    """The state *report* continues, and every one before that."""
+    link = continues(report)
+    if link is None:
+        return []
+    before = link.get("before")
+    return [link] + [
+        x for x in (before if isinstance(before, list) else [])
+        if continues({CONTINUES_KEY: x, "created": link["created"]})]
 
 
 def continues(report: "dict | None") -> "dict | None":
@@ -114,9 +152,9 @@ def earlier_states(reports: "list[dict]") -> "dict[tuple, dict]":
     run's report never speaks about another run's measurement."""
     out: "dict[tuple, dict]" = {}
     for r in reports:
-        link = continues(r)
         origin = str(r.get("_origin_dir") or "")
-        if link is None or not origin:
+        if not origin:
             continue
-        out[(origin, link["created"], str(r.get("ti3") or ""))] = link
+        for link in _all_links(r):
+            out[(origin, link["created"], str(r.get("ti3") or ""))] = link
     return out

@@ -149,6 +149,25 @@ def test_a_report_made_again_keeps_the_link(place, qapp, monkeypatch):
         dlg.close()
 
 
+@pytest.mark.parametrize("gone", [[2], [1, 2]])
+def test_deleting_an_unfinished_report_brings_no_other_back(place, qapp, gone):
+    """The report in between was the only one that named the first part, so
+    deleting it made the first part a measurement of its own."""
+    s, tab, _chart, ti3 = place
+    _stop_and_continue(tab, ti3, counts=(2, 3, 5, 8))
+    files = _reports(ti3)
+    last = json.loads(files[-1].read_text(encoding="utf-8"))
+    assert [x["patches"] for x in last["continues"]["before"]] == [3, 2]
+    for i in gone:
+        files[i].unlink()
+    dlg = _window(s, ti3, qapp)
+    try:
+        assert _patches(dlg._history) == [8]
+        assert any("unfinished, 2 of 8" in x for x in _entries(dlg))
+    finally:
+        dlg.close()
+
+
 def test_without_a_link_every_row_is_shown(place, qapp):
     """Reports of an older ChromIQ, or a sheet measured again."""
     s, tab, _chart, ti3 = place
