@@ -43,7 +43,7 @@ AREA = {"layout_mode": "area_first"}
 
 @pytest.mark.parametrize("label,h_px,kw,calm", [
     ("Guided, 9.5 mm", 112, dict(guided=True), True),
-    ("Guided, 8.1 mm", 96, dict(guided=True), True),
+    ("Guided, 8.9 mm", 105, dict(guided=True), True),
     ("Guided, 8.0 mm: the tester's misread size", 94, dict(guided=True),
      False),
     ("Manual area-first, nothing set, 9.0 mm", 106, dict(recipe=AREA), True),

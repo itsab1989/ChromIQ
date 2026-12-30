@@ -199,9 +199,23 @@ def test_a_dual_strips_bar_is_its_second_pass_and_the_hint_has_both(m):  # noqa:
     assert m._pace_panel.drawing().ones == []
     assert m._pace_title == ("Strip reading times, pass 2 (UV light), "
                                "22 patches per strip")
-    assert "Pass 1 (lamp): 3.4 seconds, pass 2 (UV light): 4.3" in m._pace_verdict
+    assert "readings per patch, 4.3 seconds" in m._pace_verdict
     assert "a bar shows the time of the second pass" in m._pace_group.toolTip()
     assert _tip(m) == ["Strip S0, pass 1: 3.4 s, pass 2: 4.3 s"]
+
+
+def test_the_heading_names_no_pass_while_a_bar_shows_the_first(m):  # noqa: F811
+    """review S2: "pass 2 (UV light)" stood above a bar of pass 1"""
+    _dual(m)
+    _passes(m, "S0", lamp_s=5.3, uv_s=6.3)
+    m._report_strip_pace({"strip": "S0", "patches": [1] * 22})
+    assert "pass 2 (UV light)" in m._pace_title
+    _passes(m, "S1", lamp_s=2.0, uv_s=6.3)
+    m._report_strip_pace({"strip": "S1", "patches": [1] * 22})
+    assert _bar(m, "S1")[0].first and _bar(m, "S1")[0].kind == "close"
+    assert m._pace_title == "Strip reading times (22 patches per strip)"
+    assert m._pace_title_short == "Strip reading times"
+    assert m._pace_verdict.startswith("Strip S1: good, but pass 1 (lamp) was quick")
 
 
 def test_a_refused_first_pass_has_the_bar_and_a_one(m):  # noqa: F811
@@ -214,7 +228,7 @@ def test_a_refused_first_pass_has_the_bar_and_a_one(m):  # noqa: F811
     assert i == 1 and one.left() > r.center().x() + 2.5, "beside the ✕"
     assert _tip(m) == ["Strip S1, pass 1: 2.5 s ✕, pass 2: not read"]
     assert m._pace_verdict.startswith(_tip(m)[0] + " · Too fast"), m._pace_verdict
-    assert "pass 2 (UV light)" in m._pace_group.title()
+    assert "pass 2" not in m._pace_group.title()
 
 
 @pytest.mark.parametrize("why, text", [("uv_pass_too_fast", True),
@@ -228,7 +242,7 @@ def test_a_refused_second_pass_keeps_its_own_seconds(m, why, text):  # noqa: F81
     _fail(m, "S2", 9.0, "Misread")
     b, _r = _bar(m, "S2")
     assert (b.seconds, b.failed, b.first) == (1.6, True, False)
-    assert b.limit == pytest.approx(1.6 * 3 / 2)
+    assert b.limit == pytest.approx(4.4), "the line of every other strip (4.3.139)"
     assert _tip(m) == ["Strip S2, pass 1: 3.2 s, pass 2: 1.6 s ✕"]
     assert m._pace_verdict.startswith(_tip(m)[0] + " · ")
 
@@ -354,7 +368,7 @@ def _shown(m, strip):
 @pytest.mark.parametrize("lamp, uv, one, two", [
     (4.14, 4.14, "4.2", "4.2"), (6.0001, 6.0001, "6.1", "6.1"),
     (3.41, 5.29, "3.5", "5.3"), (3.4, 4.3, "3.4", "4.3")])
-@pytest.mark.parametrize("fewest", [5, 3])          # with room, and close to the limit
+@pytest.mark.parametrize("fewest", [5, 3])          # its clean readings decide nothing here
 def test_an_accepted_pair_has_one_number_everywhere(m, lamp, uv, one, two, fewest):  # noqa: F811
     _dual(m)
     _passes(m, "S0", lamp_s=lamp, uv_s=uv, fewest=fewest)
@@ -362,7 +376,8 @@ def test_an_accepted_pair_has_one_number_everywhere(m, lamp, uv, one, two, fewes
     number, tip, line, summary = _shown(m, "S0")
     assert number == f"{two} s"
     assert tip == f"Strip S0, pass 1: {one} s, pass 2: {two} s"
-    assert f"Pass 1 (lamp): {one} seconds, pass 2 (UV light): {two} seconds" in line
+    assert f"readings per patch, {one} seconds. Pass 2" in line
+    assert f"readings per patch, {two} seconds. At least" in line
     assert f"Strip reading time: {two} s" in summary
 
 

@@ -120,7 +120,7 @@ def test_the_badge_says_how_the_last_strip_went(
     _click(fold.button)
     assert not fold.badge.isVisible(), "nothing before the first strip"
     looks = {"good": ("✓", SPEC_GREEN), "close": ("!", SPEC_AMBER),
-             "too fast": ("⚠", SPEC_MAGENTA), "both passes": ("!", SPEC_AMBER),
+             "too fast": ("⚠", SPEC_MAGENTA), "both passes": ("✓", SPEC_GREEN),
              "second pass too fast": ("⚠", SPEC_MAGENTA)}
     for name, (glyph, ground) in looks.items():
         v[name]()

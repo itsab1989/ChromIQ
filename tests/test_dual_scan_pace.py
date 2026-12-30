@@ -1,14 +1,13 @@
 """The pace of a hand dual strip (after 4.3.54, 2026-11-21; docs/design/i1pro2_dual_scan.md
-section 17; texts §M-PROPOSED M-DUAL-PASS-PACE, -PACE-CLOSE, -TOO-FAST).
+section 17; texts §M-PROPOSED M-DUAL-PASS-PACE, -PACE-QUICK-1, -2, -BOTH, -TOO-FAST).
 
 Pinned here:
 * the helper's dual_pass_result carries the pace block (C source) and the simulated helper sends
   the same fields;
-* accepted strip: the Measure log and the reading-speed line say both passes' seconds and the
-  emptiest patch's readings against the 3 needed (green; amber when one reading fewer would have
-  had the pass refused, 4.3.129);
-* a "too fast" refusal: Strip Read Failed says how many readings, how many are needed, and about
-  how long the pass should take; the reading-speed line says it in red;
+* accepted strip: both passes are judged by "Minimum readings per patch", as every other strip
+  (4.3.139, section 33); the Measure log and the reading-speed line name the pass;
+* a "too fast" refusal (the count of clean readings per patch): Strip Read Failed says about how
+  long the pass should take and no count; the reading-speed line says it in red;
 * the app log: one line per pass verdict with the pace numbers, the per-patch lists in full at
   DEBUG, no serial and no path;
 * without the pace block (an older helper, the table, a spot) every text is 4.3.54's;
@@ -59,38 +58,80 @@ def _old(ev):
 
 # ---------------------------------------------------------------- the texts
 
-def test_an_accepted_strip_with_room_is_green_and_says_both_passes():
-    title, body, colour = P.accepted_text(_ev(fewest=5), "B")
-    assert (title, body) == M.M_DUAL_PASS_PACE.render(
-        strip="B", fewest=5, need=3, lamp_s="3.7", uv_s="4.1")
-    assert colour == P.GOOD
-    assert "3.7 seconds" in body and "4.1 seconds." in body and "pass 2: 5 (3 are enough)" in body
-    assert body.startswith("Good pace, with room to spare.")
+def _tracker(minimum=20, rate=200.0):
+    """The i1Pro 2's default: 20 readings a patch at 200 a second, so 0.1 s a patch."""
+    from core.measure_pace import PaceConfig, PaceTracker
+    return PaceTracker(PaceConfig(sample_hz=rate, min_samples=minimum))
 
 
-@pytest.mark.parametrize("f,short", [(3, 1), (3, 3), (4, 12)])
-def test_an_accepted_strip_with_room_is_not_called_close(f, short):
-    """4.3.129: 2 readings are enough on up to three patches, so one reading fewer here is
-    no refusal"""
-    title, _body, colour = P.accepted_text(_ev(fewest=f, short=short), "B")
-    assert colour == P.GOOD and title == "Strip B: both passes read"
+def test_both_passes_in_good_time_are_green():
+    said = P.accepted(_ev(), "B", _tracker())              # 12 patches: 1.2 s is the limit
+    assert (said.title, said.body) == M.M_DUAL_PASS_PACE.render(
+        strip="B", lamp_n=61, uv_n=68, lamp_s="3.7", uv_s="4.1", need=20)
+    assert said.kind == P.GOOD and not said.quick and not said.first
+    assert said.pace.elapsed == 4.1, "the bar is the second pass"
 
 
-def test_an_older_event_without_the_two_readings_rule_still_reads():
-    ev = _ev(fewest=3, short=4)
-    del ev["few"], ev["max_few"]
-    assert P.accepted_text(ev, "B")[2] == P.CLOSE
-    ev["fewest_per_patch"], ev["uv_counts"] = 2, []
-    assert P.accepted_text(ev, "B") is None
+@pytest.mark.parametrize("lamp,uv", [(1.25, 4.1), (4.1, 1.25), (1.2, 1.25), (1.18, 1.18)])
+def test_a_pass_just_over_the_minimum_is_simply_good(lamp, uv):
+    """"close to the limit" is for normal strips only"""
+    said = P.accepted(_ev(lamp_s=lamp, uv_s=uv), "B", _tracker())
+    assert (said.kind, said.first, said.quick) == (P.GOOD, False, False)
+    assert said.title == "Strip B: good reading speed in both passes"
+    # 1.18 s is the minimum within the clock's error: never "about 19 of 20"
+    assert "about 19" not in said.body and "At least 20 readings" in said.body
+    assert said.seconds == uv and said.passes == P.Passes(False, lamp)
 
 
-@pytest.mark.parametrize("f,short", [(2, 1), (2, 3), (3, 4)])
-def test_an_accepted_strip_near_the_limit_is_amber(f, short):
-    title, body, colour = P.accepted_text(_ev(fewest=f, short=short), "B")
-    assert title == M.M_DUAL_PASS_PACE_CLOSE.render(
-        strip="B", fewest=f, need=3, lamp_s="3.7", uv_s="4.1")[0]
-    assert colour == P.CLOSE and f"emptiest patch got {f} clean readings" in body
-    assert "leaves room" not in body
+@pytest.mark.parametrize("lamp,uv,first,which", [
+    (0.9, 4.1, True, "pass 1 (lamp) was"), (4.0, 0.9, False, "pass 2 (UV light) was"),
+    (0.9, 0.8, False, "both passes were"), (0.8, 0.9, True, "both passes were"),
+    (1.25, 0.9, False, "pass 2 (UV light) was")])
+def test_an_accepted_strip_with_a_quick_pass_is_good_first_and_amber(lamp, uv, first, which):
+    said = P.accepted(_ev(lamp_s=lamp, uv_s=uv), "B", _tracker())
+    assert (said.kind, said.first, said.quick) == (P.CLOSE, first, True)
+    assert said.title == f"Strip B: good, but {which} quick"
+    assert "your minimum is 20" in said.body and "take at least 1.2 seconds" in said.body
+    n = _tracker().strip_timed(lamp if first else uv, 12).est_samples
+    assert str(n) in said.body and n < 20
+    assert said.seconds == (lamp if first else uv)
+
+
+def test_no_accepted_strip_is_ever_red():
+    """review M1: 57 of 482 strips of testers would have had a window at the default"""
+    for lamp in np.arange(0.1, 3.0, 0.1):
+        for uv in np.arange(0.1, 3.0, 0.1):
+            said = P.accepted(_ev(lamp_s=float(lamp), uv_s=float(uv)), "B", _tracker())
+            assert said.kind in (P.GOOD, P.CLOSE)
+
+
+@pytest.mark.parametrize("seconds", [1.11, 1.15, 1.17])
+def test_a_quick_pass_never_reads_as_the_time_that_meets_the_minimum(seconds):
+    said = P.accepted(_ev(lamp_s=seconds, uv_s=seconds), "B", _tracker())
+    assert said.quick and said.seconds == said.passes.other == 1.1
+
+
+@pytest.mark.parametrize("seconds", [1.0, 1.17, 1.18, 1.2, 1.3, 1.32, 1.33, 2.0])
+def test_the_limit_of_a_pass_is_the_limit_of_a_single_strip(seconds):
+    single = _tracker().strip_timed(seconds, 12)
+    said = P.accepted(_ev(lamp_s=9.0, uv_s=seconds), "B", _tracker())
+    assert (said.quick, said.kind == P.CLOSE) == (single.too_fast, single.too_fast)
+
+
+@pytest.mark.parametrize("fewest", [2, 3, 5, 12])
+def test_the_count_of_clean_readings_decides_and_says_nothing(fewest):
+    """it stays the net that refuses a pass; on an accepted strip it is only logged"""
+    a = P.accepted(_ev(fewest=fewest, short=3), "B", _tracker())
+    assert a.kind == P.GOOD and "clean" not in a.body and "emptiest" not in a.body
+
+
+@pytest.mark.parametrize("tracker", [None, "off", "rate"])
+def test_nothing_is_judged_without_a_minimum(tracker):
+    t = {"off": _tracker(0, 0.0), "rate": _tracker(20, 0.0), None: None}[tracker]
+    said = P.accepted(_ev(lamp_s=0.4, uv_s=0.4), "B", t)
+    assert (said.title, said.body) == M.M_DUAL_PASS_PACE_PLAIN.render(
+        strip="B", lamp_s="0.4", uv_s="0.4")
+    assert said.kind == P.GOOD and said.pace is None
 
 
 def test_too_fast_names_a_time_with_room_above_the_limit():
@@ -98,17 +139,16 @@ def test_too_fast_names_a_time_with_room_above_the_limit():
     assert P.too_fast_case(ev) == "time"
     title, body = P.too_fast_text(ev)
     assert title == "The second pass (UV light) was too fast"
-    assert "some patches got only 2 readings" in body and "at least 3" in body
-    assert "accepts 2 on up to three patches" in body
+    assert "too few readings fell on one or more patches" in body
+    assert "at least 3" not in body and "accepts 2" not in body
     # 3.8 x (3 + 0.5) / 2 = 6.65 -> 7.0: half a reading above the limit (review m1)
     assert "lasted 3.8 seconds of reading" in body and "a little longer than 7.0 seconds" in body
     assert "both passes" in body                                          # section 0 (a)
 
 
-def test_too_fast_with_one_reading_is_said_in_the_singular():
+def test_too_fast_with_one_reading_names_its_time():
     _t, body = P.too_fast_text(_ev(ok=False, fewest=1, uv_s=2.0, why="uv_pass_too_fast",
                                    median=4))
-    assert "one patch got only 1 reading." in body and "1 readings" not in body
     assert "7.0 seconds" in body                                          # 2.0 x 3.5 = 7.0
 
 
@@ -118,17 +158,35 @@ def test_a_pass_slow_enough_as_a_whole_is_told_to_move_evenly():
     assert P.too_fast_case(ev) == "uneven"
     title, body = P.too_fast_text(ev)
     assert title == "Some patches got too few readings in the second pass (UV light)"
-    assert "Half of the patches got 7 readings or more" in body and "evenly" in body
+    assert "The pass as a whole was not too fast" in body and "evenly" in body
     # the reviewer's m2: it cannot tell a quick hand from a narrower patch, and says so
-    assert "a quicker moment there, or narrower patches" in body and "sped up" not in body
+    assert "moved faster for a moment, or the patches are narrower" in body and "sped up" not in body
     # the line under the chart carries the same headline, not "was too fast"
     assert P.too_fast_line(ev)[0] == title
     assert "seconds" not in body
     one = _ev(ok=False, fewest=1, uv_s=5.0, why="uv_pass_too_fast", median=7)
-    title, body = P.too_fast_text(one)
-    assert title == P.too_fast_line(one)[0] == (
-        "One patch got too few readings in the second pass (UV light)")
-    assert "this one patch got fewer readings" in body
+    assert P.too_fast_text(one) == (title, body) and P.too_fast_line(one)[0] == title
+
+
+@pytest.mark.parametrize("minimum", [20, 40])
+@pytest.mark.parametrize("n", [12, 15, 22, 30])
+def test_a_refused_pass_is_never_told_a_time_that_is_then_called_quick(n, minimum):
+    """review S1: 22 patches in 1.0 s named 2.0 s, and 2.05 s was then "too fast"."""
+    t = _tracker(minimum)
+    for uv_s in np.arange(0.3, 12.0, 0.1):
+        for f, med in ((1, 3), (2, 4), (2, 8)):
+            ev = P.with_least(_ev(ok=False, fewest=f, uv_s=float(uv_s), n=n, median=med,
+                                  why="uv_pass_too_fast"), t)
+            case, limit = P.too_fast_case(ev), n * minimum / 200
+            if case == "time":
+                named = P.advised_seconds(ev)
+                assert not t.strip_timed(named, n).too_fast and named >= limit
+                assert f"{named:.1f} seconds" in P.too_fast_text(ev)[1]
+            elif case == "uneven":
+                assert uv_s >= limit - 1e-6
+    # nothing is judged with the minimum on Off: the count alone names the time
+    off = _ev(ok=False, fewest=2, uv_s=1.0, why="uv_pass_too_fast", median=4)
+    assert P.with_least(off, _tracker(0, 0.0)) == off
 
 
 @pytest.mark.parametrize("uv_s,fewest", [(6.6, 1), (13.0, 2), (19.0, 2)])
@@ -158,7 +216,7 @@ def test_the_target_is_rounded_up_to_half_a_second():
 def test_the_line_under_the_chart_is_short():
     """review m2: the numbers only, not the whole window text"""
     t, b = P.too_fast_line(_ev(ok=False, fewest=2, uv_s=3.8, why="uv_pass_too_fast"))
-    assert b == "Some patches got only 2 readings (3 needed) in 3.8 seconds of reading."
+    assert b == "Too few readings on one or more patches. The pass took 3.8 seconds."
 
 
 def test_a_pass_that_did_not_line_up_has_its_own_text():
@@ -169,7 +227,7 @@ def test_a_pass_that_did_not_line_up_has_its_own_text():
 
 
 def test_without_the_pace_block_nothing_new_is_said():
-    assert P.accepted_text(_old(_ev()), "B") is None
+    assert P.accepted(_old(_ev()), "B", _tracker()) is None
     assert P.too_fast_text(_old(_ev(ok=False, fewest=2, why="uv_pass_too_fast"))) is None
     # a refusal of another kind keeps its own sentence even with the block
     assert P.too_fast_text(_ev(ok=False, fewest=4, why="uv_pass_misaligned")) is None
@@ -179,7 +237,7 @@ def test_without_the_pace_block_nothing_new_is_said():
 def test_the_decimal_mark_is_the_languages(monkeypatch):
     import core.i18n as i18n
     monkeypatch.setattr(i18n, "uses_decimal_comma", lambda lang=None: True)
-    _t, body, _c = P.accepted_text(_ev(fewest=5), "B")
+    body = P.accepted(_ev(), "B", _tracker()).body
     assert "3,7" in body and "4,1" in body
 
 
@@ -231,14 +289,15 @@ def _tab(tmp_path):
 
 def test_the_tab_logs_the_pace_of_an_accepted_strip(qapp, tmp_path):
     T, fake, logged = _tab(tmp_path)
-    T._on_dual_pass_result(fake, _ev(fewest=3, strip="B", short=4))
-    title, body = M.M_DUAL_PASS_PACE_CLOSE.render(
-        strip="B", fewest=3, need=3, lamp_s="3.7", uv_s="4.1")
-    assert f"[{title}]\n{body}" in logged
-    assert fake._dual_pace_line[0] == "B" and fake._dual_pace_line[2] == P.CLOSE
+    calls = _pace_fake(fake)
+    fake._pace_tracker = _tracker
+    T._on_dual_pass_result(fake, _ev(strip="B", uv_s=0.9))
+    said = fake._dual_pace_line[1]
+    assert fake._dual_pace_line[0] == "B" and said.kind == P.CLOSE
+    assert f"[{said.title}]\n{said.body}" in logged and not calls["panel"]
 
 
-def _pace_fake(fake, too_fast=True):
+def _pace_fake(fake, too_fast=True, answered=True):
     """the parts of the tab _report_strip_pace / _report_failed_strip_pace use; the #131
     tracker set to call this strip TOO FAST (the review's M2 case: a UV pass under about
     100 ms per patch, as at i1Profiler's own normal pace)"""
@@ -248,7 +307,7 @@ def _pace_fake(fake, too_fast=True):
     pace = SimpleNamespace(patches=12, mean_seconds=0.06, elapsed=0.7, too_fast=too_fast,
                            marginal=False, est_samples=12)
     tracker = SimpleNamespace(strip_timed=lambda secs, n: pace,
-                              config=SimpleNamespace(min_samples=20, sample_hz=200.0))
+                              config=_tracker().config)
     fake._settings = {"pace_hint_enabled": True}
     fake._pace_tracker = lambda: tracker
     fake._scan_started_at = time.monotonic() - 0.7
@@ -259,24 +318,54 @@ def _pace_fake(fake, too_fast=True):
     fake._current_strip_letter = "B"
     fake._refresh_pace_panel = lambda text, colour="": calls["panel"].append((text, colour))
     fake._prompt_too_fast_strip = lambda *a: calls["prompt"].append(a)
-    fake._strip_verdict = lambda ev, too_fast=False: calls["verdict"].append(too_fast) or True
+    fake._strip_verdict = lambda ev, too_fast=False: calls["verdict"].append(too_fast) or answered
     fake._show_strip_pace = lambda *a: calls["show"].append(a)
+    from ui.tabs.tab_measure import TabMeasure
+    fake._show_dual_pace = TabMeasure._show_dual_pace.__get__(fake)
     return calls
 
 
 def test_one_verdict_per_dual_strip_the_dual_one(qapp, tmp_path):
-    """review M2: the #131 check (ArgyllCMS's lamp-pass rule, timed from the SECOND pass's
-    beep) says "Too fast" while the readings per patch leave room: the dual verdict owns the
-    strip; no #131 line, no #131 prompt, the time under the strip the pass's seconds of reading"""
+    """The clock runs from the SECOND pass's beep only; the strip is judged by the seconds the
+    engine gives for each pass, which are also the time under the strip"""
     T, fake, logged = _tab(tmp_path)
-    T._on_dual_pass_result(fake, _ev(fewest=6, strip="B", uv_s=2.4))
     calls = _pace_fake(fake, too_fast=True)
+    fake._pace_tracker = _tracker
+    T._on_dual_pass_result(fake, _ev(fewest=6, strip="B", uv_s=2.4))
     T._report_strip_pace(fake, {"event": "strip_read", "strip": "B", "patches": [1] * 12})
     assert calls["panel"] and calls["panel"][-1][1] == P.GOOD
-    assert "Strip B: both passes read" in calls["panel"][-1][0]
+    assert "Strip B: good reading speed in both passes" in calls["panel"][-1][0]
     assert not calls["prompt"] and not calls["show"] and calls["verdict"] == [False]
     assert fake._pace_times["B"] == (2.4, True)
     assert not [x for x in logged if "Too fast" in x]
+
+
+@pytest.mark.parametrize("lamp,uv,first", [(0.9, 4.1, True), (4.1, 0.9, False)])
+def test_a_quick_pass_of_a_good_strip_has_no_window_and_no_warning_sound(
+        qapp, tmp_path, lamp, uv, first):
+    """review M1: amber line and bar, and the cue of a good strip"""
+    T, fake, logged = _tab(tmp_path)
+    calls = _pace_fake(fake, answered=False)
+    fake._pace_tracker = _tracker
+    fake._dual_started = fake._dual_second_due = True
+    T._on_dual_pass_result(fake, _ev(strip="B", lamp_s=lamp, uv_s=uv))
+    T._report_strip_pace(fake, {"event": "strip_read", "strip": "B", "patches": [1] * 12})
+    assert calls["panel"][-1][1] == P.CLOSE
+    assert calls["panel"][-1][0].startswith("Strip B: good, but pass ")
+    assert fake._pace_times["B"] == (0.9, True) and calls["verdict"] == [False]
+    assert fake._pace_facts["B"] == (pytest.approx(1.2), P.CLOSE)
+    assert fake._pace_passes["B"] == P.Passes(first, 4.1)
+    assert not calls["prompt"] and not calls["show"]
+
+
+def test_the_refusal_kept_for_the_window_knows_the_minimum(qapp, tmp_path):
+    T, fake, logged = _tab(tmp_path)
+    _pace_fake(fake)
+    fake._pace_tracker = _tracker
+    T._on_dual_pass_result(fake, _ev(ok=False, fewest=2, median=4, uv_s=0.7, strip="B",
+                                     why="uv_pass_too_fast", n=22))
+    assert fake._dual_failed_ev["least_s"] == pytest.approx(2.2)
+    assert "a little longer than 2.5 seconds" in T._dual_failure_html(fake)
 
 
 def test_a_single_scan_strip_keeps_the_131_verdict(qapp, tmp_path):
@@ -296,8 +385,8 @@ def test_a_refused_strip_gets_the_short_line_and_one_time(qapp, tmp_path):
     T._report_failed_strip_pace(fake, "Misread")
     text, colour = calls["panel"][-1]
     assert colour == P.TOO_FAST
-    assert text == ("Strip B, pass 1: 3.7 s, pass 2: 3.8 s ✕ · The second pass (UV light) was too fast · Some patches got only 2 readings "
-                    "(3 needed) in 3.8 seconds of reading.")
+    assert text == ("Strip B, pass 1: 3.7 s, pass 2: 3.8 s ✕ · The second pass (UV light) was too fast · Too few readings on one or "
+                    "more patches. The pass took 3.8 seconds.")
     assert fake._pace_times["B"] == (3.8, False)
 
 
@@ -322,7 +411,7 @@ def test_the_failure_window_says_by_how_much(qapp, tmp_path):
     html = T._dual_failure_html(fake)
     _t, tf = P.too_fast_text(ev)
     title, _b = M.M_DUAL_PASS_FAILED.render(strip="B", reason=tf)
-    assert "a little longer than 7.0 seconds" in html and "only 2 readings" in html
+    assert "a little longer than 7.0 seconds" in html and "too few readings" in html
     assert "The second pass of strip B failed" in html
 
 
@@ -379,7 +468,7 @@ def test_the_simulation_sends_the_pace(tmp_path, monkeypatch):
         (False, "uv_pass_too_fast", 2), (True, "", 2)]
     for r in res:
         assert _c_pace_fields() <= set(r)
-    assert P.too_fast_text(res[0]) is not None and P.accepted_text(res[1], "A")[2] == P.CLOSE
+    assert P.too_fast_text(res[0]) is not None and P.accepted(res[1], "A") is not None
 
 
 # ---------------------------------------------------------------- the ruler line

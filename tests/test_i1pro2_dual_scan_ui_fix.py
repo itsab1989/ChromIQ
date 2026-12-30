@@ -69,7 +69,7 @@ def _fake(tmp_path, strips=("A", "B"), **kw):
         _hide_status_flash=lambda: flashes.append("hide"),
         _flash_status=lambda t, ms=0: flashes.append(t),
         _set_autosave_banner=lambda *a: notices.append("autosave"),
-        **kw)
+        _pace_tracker=lambda: None, **kw)
     fake._dual_strip_labels = lambda: TabMeasure._dual_strip_labels(fake)
     fake._dual_status = lambda t, d="": None
     fake._dual_prompt = lambda t, b: fake.__dict__.setdefault(

@@ -40,6 +40,7 @@ def _fake(tmp_path, strips=("A", "B")):
         _settings=settings, _ti1_path=run_dir / "P.ti1",
         _log=SimpleNamespace(appendPlainText=logged.append,
                              ensureCursorVisible=lambda: None),
+        _pace_tracker=lambda: None,
         _manager=SimpleNamespace(_session_strips=[{"strip": s} for s in strips]),
         _preview=SimpleNamespace(set_notice=lambda *a, **k: None),
         _strip_name=lambda s: s,
