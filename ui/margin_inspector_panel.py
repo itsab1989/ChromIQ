@@ -127,6 +127,13 @@ class MarginInspectorPanel(QGroupBox):
         v.setSpacing(6)
         v.setContentsMargins(12, 8, 12, 10)
 
+        # Only while the preview shows the page turned (ui/edge_names.py)
+        self._turned_note = QLabel(
+            tr("Left, right, top and bottom mean the page when it is not turned."), self)
+        self._turned_note.setWordWrap(True)
+        self._turned_note.setVisible(False)
+        v.addWidget(self._turned_note)
+
         self._placeholder = QLabel(
             tr("Generate a preview to measure its margins."), self)
         self._placeholder.setWordWrap(True)
@@ -242,6 +249,10 @@ class MarginInspectorPanel(QGroupBox):
             # rotations have to be told apart. Appended rather than written into
             # the paragraph above for the reason `hex_two_heights_note` gives:
             # that string is long, shipped and translated twelve times.
+            + "\n\n" + tr("**If the preview shows the chart turned:** Left, Right, "
+                          "Top and Bottom still mean the page when it is not "
+                          "turned. In the preview, each edge of the page then "
+                          "carries its name.")
             + "\n\n" + guided_minimums_note()
             + "\n\n" + hex_patch_width_row_note(), self)
         grid.addWidget(self._panel_tip, 0, 4,
@@ -394,7 +405,10 @@ class MarginInspectorPanel(QGroupBox):
                "Use it to check any distance, for example where a patch or a "
                "margin ends.\n\n"
                "**If unsure:** leave it off.\n\n"
-               "**Default:** off."), self), 2, 1, _align)
+               "**Default:** off.")
+            + "\n\n" + tr("If the preview shows the chart turned, the distances "
+                          "still count from the upper left corner of the page "
+                          "when it is not turned."), self), 2, 1, _align)
 
         # (The ruler helper markers moved to Create Chart -> Manual -> Expert
         # Options -> "Ruler helper markers" in #158. They are printed on the
@@ -415,6 +429,10 @@ class MarginInspectorPanel(QGroupBox):
     # ------------------------------------------------------------------
     # Public API
     # ------------------------------------------------------------------
+    def set_page_turned(self, turned: bool) -> None:
+        """The preview shows the page lying on its side: say which left is meant."""
+        self._turned_note.setVisible(turned)
+
     def set_appearance(self, mode: str) -> None:
         """Take the new appearance AND REPAINT WHAT IS ALREADY ON SCREEN.
 

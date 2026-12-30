@@ -349,7 +349,7 @@ def wrong_strip_check_help() -> str:
         "than the one it asked for, it stops and asks whether you want to "
         "read it again or keep it.\n\n"
         "This catches the most common slip of all: the instrument was one "
-        "strip too far to the left or right. Without the question, the "
+        "strip too far to one side. Without the question, the "
         "colours would be saved under the wrong strip, and your profile "
         "would learn wrong colours from them.\n\n"
         "ChromIQ asks only when another strip fits clearly better, so a "
@@ -10684,7 +10684,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             quiet.setToolTip(tr(
                 "Keeps the reading-speed window out of your way while you finish "
                 "this chart. The slow-down sound still plays, and the reading times "
-                "under the chart and the verdict in the box on the left still update, "
+                "beside the chart and the verdict in the box on the left still update, "
                 "so you can see the pace without being interrupted. It comes back for your next "
                 "measurement."))
             layout.addWidget(quiet)
@@ -10721,7 +10721,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 self._log.appendPlainText(
                     "\n" + tr("The reading-speed window will stay out of the way "
                               "for the rest of this measurement. The slow-down "
-                              "sound and the times under the chart still appear."))
+                              "sound and the times beside the chart still appear."))
                 self._log.ensureCursorVisible()
             QApplication.instance().installEventFilter(self)
 
@@ -26157,20 +26157,20 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         from ui.theme import APPEARANCE_NEUTRAL, active_mode
         parts = [tr(
             "One bar for each strip you have read in this session, "
-            "under the strip it belongs to.")]
+            "beside the strip it belongs to.")]
         if dual:
             parts.append(tr(
                 "Dual scan: a bar shows the time of the second pass (UV light). "
-                "A small 1 under a bar means that it shows the first pass "
+                "A small 1 beside a bar means that it shows the first pass "
                 "(lamp) instead: the first pass was quick, or it "
                 "failed, only M0 was kept for this strip, or the "
                 "dual scan had already ended when it was read. If a pass was "
-                "quicker than your minimum, its bar stays below the line; if "
+                "quicker than your minimum, its bar does not reach the line; if "
                 "the strip was accepted, it is good all the same."))
         if any(b.limit for b in bars):
             parts.append(tr(
                 "The thin line marks the shortest good time for each strip. "
-                "The longer you took compared with that time, the taller the "
+                "The longer you took compared with that time, the longer the "
                 "bar. A bar that reaches the line took long enough."))
             # Neutral has no hues: the shapes say it there
             parts.append((tr(
@@ -26192,9 +26192,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             parts.append(tr(
                 "There is no line here, because ChromIQ has no shortest "
                 "good time to compare the bars with. The longer you took, "
-                "the taller the bar."))
+                "the longer the bar."))
         parts[-1] += "\n" + tr(
-            "An ✕ under a bar: reading this strip failed. Read it again, and the "
+            "An ✕ beside a bar: reading this strip failed. Read it again, and the "
             "new bar takes the place of this one.")
         parts.append(tr(
             "While you are refining an existing measurement this is also "

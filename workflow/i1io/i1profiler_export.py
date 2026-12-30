@@ -210,10 +210,10 @@ def refusal_of_chart(ti2: Path) -> str:
     except Exception:  # noqa: BLE001 - the recipe then
         log.debug("i1iO side file not read for the grid", exc_info=True)
     try:
-        from workflow.i1profiler_turned import _read_layout
+        from workflow.i1profiler_turned import read_layout
         from workflow.layout_engine.presets import LayoutRecipe
         from .chart import i1profiler_grid_refusal
-        _lay, recipe = _read_layout(Path(ti2))
+        _lay, recipe = read_layout(Path(ti2))
         if recipe:
             kw = LayoutRecipe.from_stored(recipe).build_kwargs()
             kw.setdefault("instrument", "IO2")

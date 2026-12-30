@@ -1,7 +1,7 @@
 """The strip reading times beside a turned chart (`ui.turned_view`): one lying bar per strip, at the strip's height.
 
 Under a turned chart the bars could not stand at their strips: the strips are rows then. They take their room beside
-the page, inside the preview's picture area (`TiffPreview.set_side_room`), so the page keeps the whole height. What a
+the page, inside the preview's picture area (`TiffPreview.set_room`), so the page keeps the whole height. What a
 bar means, its colours, its length and its words are `ui.strip_times_panel`'s.
 """
 from __future__ import annotations
@@ -11,6 +11,9 @@ from PyQt6.QtGui import QColor, QFontMetricsF, QPainter, QPen
 
 from core.i18n import tr
 from ui.strip_times_panel import StripTimesPanel, _mix
+
+
+GAP = 10                    #: between a turned sheet and the preview's edges
 
 
 class SideTimesPanel(StripTimesPanel):
@@ -136,6 +139,7 @@ class BarsBeside(QObject):
         self.side.strip_pointed.connect(tab._highlight_strip_and_bar)
         tab._pace_panel.shown_changed.connect(self.follow)
         self._preview.page_painted.connect(self.follow)
+        self._preview.pages_shown.connect(self.follow)          # (also: no page any more)
         view.changed.connect(self._turned)
 
     def take_over(self) -> bool:
@@ -156,7 +160,8 @@ class BarsBeside(QObject):
     def follow(self) -> None:
         """The room beside the page, and the panel in it."""
         p, side, want = self._preview, self.side, self._wanted()
-        if p.set_side_room(side.WIDE if want else 0):
+        room = (GAP, GAP, side.WIDE if want else GAP, GAP) if self._view.is_turned() else (0, 0, 0, 0)
+        if p.set_room(*room):
             return                                          # it painted again, and that came back here
         page = p.turned_page_rect() if want else None
         side.setVisible(page is not None)
@@ -169,6 +174,7 @@ class BarsBeside(QObject):
         side._bars, side.newest, side._lit = bars._bars, bars.newest, bars._lit
         titles = getattr(self._tab, "_pace_titles", None) or [""]
         side.title = titles[-1].replace(" · ", "\n") if bars._bars else ""     # (the shortest form)
+        side.setToolTip(self._tab._pace_group.toolTip())
         side.raise_()
         p._place_corner_extras()        # the round buttons stay above it
         side.update()

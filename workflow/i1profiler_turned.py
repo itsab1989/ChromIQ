@@ -275,7 +275,7 @@ def _read_ti2(ti2: Path) -> ChartFacts:
     return facts
 
 
-def _read_layout(ti2: Path) -> "tuple[dict, dict]":
+def read_layout(ti2: Path) -> "tuple[dict, dict]":
     """``(layout, recipe)`` from the chart's ``.channels.json`` (where Create
     Chart folds the engine's geometry) or its ``.strips.json``."""
     for name in (f"{ti2.stem}.channels.json", f"{ti2.stem}.strips.json"):
@@ -452,7 +452,7 @@ def plan_for(ti2: "str | Path", turn: "str | None" = None) -> TurnedPlan:
     ti2 = Path(ti2)
     plan = TurnedPlan()
     facts = _read_ti2(ti2)
-    layout, recipe = _read_layout(ti2)
+    layout, recipe = read_layout(ti2)
     plan.turn = turn if turn in (CLOCKWISE, ANTICLOCKWISE) else turn_for(recipe)
     plan.clip_border = bool(recipe.get("clip_border", True))
     rep = facts.color_rep.upper()

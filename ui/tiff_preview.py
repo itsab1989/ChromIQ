@@ -3432,18 +3432,20 @@ class TiffPreview(QWidget):
         self._rotation_rule = rule
         self.refresh_view_rotation()
 
-    #: Room at the right of the picture area that a turned page leaves free.
-    _side_room = 0
+    #: Room (left, top, right, bottom) that a turned page leaves free in the picture area.
+    _room = (0, 0, 0, 0)
 
-    def set_side_room(self, px: int) -> bool:
-        """Leave *px* free beside the page; for something that belongs to its strips (the reading times beside a
-        turned chart). True when that changed, and the page was painted again."""
-        if px == self._side_room:
+    def set_room(self, left: int = 0, top: int = 0, right: int = 0, bottom: int = 0) -> bool:
+        """Leave that much free around the page; for something that belongs to a turned page (the reading times at its
+        strips, the names of its edges). True when the page was painted again for it."""
+        room = (left, top, right, bottom)
+        if room == self._room:
             return False
-        self._side_room = px
-        self._img_label.setContentsMargins(0, 0, px, 0)
-        if self._pixmap is not None:
-            self._repaint_label()
+        self._room = room
+        self._img_label.setContentsMargins(*room)
+        if self._pixmap is None:
+            return False
+        self._repaint_label()
         return True
 
     def turned_page_rect(self) -> "QRectF | None":
@@ -3502,8 +3504,7 @@ class TiffPreview(QWidget):
 
     def _virtual_label_size(self) -> QSize:
         """The size of the label the UNTURNED canvas is laid out for."""
-        size = self._img_label.size()
-        size.setWidth(size.width() - self._side_room)
+        size = self._img_label.size().shrunkBy(self._img_label.contentsMargins())
         if self._view_rotation in (90, 270):
             return QSize(size.height(), size.width())
         return QSize(size)
@@ -6001,11 +6002,10 @@ class TiffPreview(QWidget):
             # The canvas (cw x ch, unturned) sits centred in the virtual label
             # and, once turned, centred in the real one.
             _rw, _rh = (_ch, _cw) if rot in (90, 270) else (_cw, _ch)
-            real = self._img_label.size()
-            real.setWidth(real.width() - self._side_room)
+            real = self._img_label.contentsRect()
             self._rot_frame = (rot, _cw, _ch,
-                               (real.width() - _rw) / 2,
-                               (real.height() - _rh) / 2,
+                               real.x() + (real.width() - _rw) / 2,
+                               real.y() + (real.height() - _rh) / 2,
                                (label_size.width() - _cw) / 2,
                                (label_size.height() - _ch) / 2)
         else:

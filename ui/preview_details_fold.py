@@ -105,8 +105,8 @@ def note_fold_tooltip() -> str:
 
 def measure_fold_tooltip() -> str:
     return tr(
-        "Hide or show what stands under the chart preview: the strip reading "
-        "times and the note that auto-save is on.\n\n"
+        "Hide or show the strip reading times and the note that auto-save is "
+        "on.\n\n"
         "Hidden, the chart gets their room. Warnings and everything you need "
         "to act on still appear. Once you have read a strip, a small badge "
         "beside this button tells you how the last one went: a green tick "

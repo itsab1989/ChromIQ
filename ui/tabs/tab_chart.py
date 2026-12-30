@@ -7676,6 +7676,8 @@ class TabChart(QWidget):
                 "preview_details_collapsed", False)))
         self._preview.add_corner_extras(self._preview_fold.button,
                                         self._preview_fold.badge)
+        from ui import turned_view
+        self._turned_view = turned_view.install_on_create_chart(self)
         right_layout.addWidget(self._info_scroll)
         self._info_scroll.setVisible(not self._preview_fold.is_collapsed())
         self._preview_fold.toggled.connect(self._on_preview_details_toggled)

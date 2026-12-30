@@ -1,0 +1,191 @@
+"""The chart shown turned on Measure and Create Chart, its strips lying across (ui/turned_view.py): which charts, which
+way, the remembered choices, the bars at their strips, the keys, the names of the edges. Upright stays the default."""
+from __future__ import annotations
+
+import json
+
+import pytest
+from PyQt6.QtCore import QPointF, Qt
+from PyQt6.QtTest import QTest
+
+from tests.test_4435_a_note_never_lies_on_the_chart import _measuring
+from tests.test_4435_nothing_is_cut_in_the_smallest_window import (  # noqa: F401
+    _settle, buttons_as_in_the_app, language, window)
+from ui import side_times_panel as S
+from ui import turned_view as V
+
+
+CHOICES = [f"{tab}_{page}" for tab in (V.MEASURE, V.CREATE) for page in ("portrait", "landscape")]
+
+
+@pytest.fixture(autouse=True)
+def _upright_again():
+    from core.settings import AppSettings
+    keys = {**{k: False for k in CHOICES}, "measure_details_collapsed": False, "pace_hint_enabled": True,
+            "chartread_engine": "chromiq"}
+    for k, v in keys.items():
+        AppSettings().set(k, v)
+    yield
+    for k, v in keys.items():
+        AppSettings().set(k, v)
+
+
+def _chart(folder, instrument, recipe=None):
+    (folder / "c.ti2").write_text(
+        f'CTI2\n\nTARGET_INSTRUMENT "{instrument}"\nBEGIN_DATA_FORMAT\nEND_DATA_FORMAT\n')
+    if recipe is not None:
+        (folder / "c.channels.json").write_text(json.dumps(
+            {"layout": {"patches": [{"loc": "A1"}], "strips": [{"page": 0}], "recipe": recipe}}))
+    page = folder / "c.tif"
+    page.write_bytes(b"")
+    return [page]
+
+
+@pytest.mark.parametrize("instrument, angle", [
+    ("GretagMacbeth i1 Pro", 90), ("X-Rite ColorMunki", 90), ("CR30", 0), ("GretagMacbeth SpectroScan", 0), ("", 0)])
+def test_only_strips_read_by_hand_are_laid_across(tmp_path, instrument, angle):
+    assert V.turn_of(_chart(tmp_path, instrument)) == angle
+
+
+@pytest.mark.parametrize("recipe, angle", [
+    ({"clip_border": True, "clip_side": "left"}, 90), ({"clip_border": True, "clip_side": "right"}, 270),
+    ({"clip_border": False, "clip_side": "right"}, 90)])
+def test_the_clip_border_goes_to_the_top(tmp_path, recipe, angle):
+    assert V.turn_of(_chart(tmp_path, "GretagMacbeth i1 Pro", recipe)) == angle
+
+
+def test_no_chart_and_a_broken_one_are_never_turned(tmp_path):
+    assert V.turn_of([]) == 0 and V.turn_of([tmp_path / "missing.tif"]) == 0
+
+
+def test_the_default_is_todays_view():
+    from core.settings import DEFAULTS
+    assert [DEFAULTS[k] for k in CHOICES] == [False] * 4
+
+
+def test_the_button_turns_it_and_the_bars_stand_at_their_strips(window, monkeypatch, tmp_path):  # noqa: F811
+    monkeypatch.setattr(V, "turn_of", lambda paths: 90 if paths else 0)
+    win = window("en")
+    win.resize(1280, 800)
+    m = _measuring(win, monkeypatch, tmp_path)
+    m._preview.refresh_view_rotation()
+    m._preview._place_corner_extras()
+    _settle(2)
+    view, p = m._turned_view, m._preview
+    assert p.view_rotation() == 0 and not view.bars.side.isVisible() and p._room == (0, 0, 0, 0)
+    assert view.key(Qt.Key.Key_Down) is None
+    assert view.button.isVisible()
+    focus = win.focusWidget()
+    QTest.mouseClick(view.button, Qt.MouseButton.LeftButton)
+    _settle(2)
+    assert p.view_rotation() == 90 and [k for k in CHOICES if m._settings.get(k)] == ["measure_chart_turned_portrait"]
+    assert win.focusWidget() is focus
+    assert m._pace_area.isHidden() and view.bars.side.isVisible()
+    assert view.bars.side._bars == m._pace_panel._bars and m._pace_panel._bars
+    assert (view.key(Qt.Key.Key_Down), view.key(Qt.Key.Key_Up)) == ("f", "b")
+    side, area = view.bars.side, p._img_label
+    ys, _pitch = side._columns()
+    for y, r in zip(ys, p._stripe_rects):
+        at = p._image_px_at(QPointF((area.width() - p._room[2]) / 2, y + side.y() - area.y()))
+        assert at is not None and abs(at[0] - r.center().x()) * p._paint_geom[0] < 1
+    page = p.turned_page_rect()
+    assert page.right() <= side.x() and page.left() >= area.x() + S.GAP - 1
+    assert side.toolTip() and side.toolTip() == m._pace_group.toolTip()
+    QTest.mouseClick(view.button, Qt.MouseButton.LeftButton)
+    _settle(2)
+    assert p.view_rotation() == 0 and p._room == (0, 0, 0, 0) and not side.isVisible() and not m._pace_area.isHidden()
+
+
+def test_a_chart_turned_the_other_way_has_its_first_strip_at_the_bottom():
+    v = V.TurnedView.__new__(V.TurnedView)
+    v._turn, v.is_turned = 270, lambda: True
+    assert (V.TurnedView.key(v, Qt.Key.Key_Up), V.TurnedView.key(v, Qt.Key.Key_Down)) == ("f", "b")
+    assert V.TurnedView.key(v, Qt.Key.Key_Left) is None
+
+
+def _page(folder, size):
+    from PIL import Image
+    folder.mkdir()
+    page = folder / "chart_01.tif"
+    im = Image.new("RGB", size, "white")
+    im.paste((200, 30, 30), (4, 6, 20, 30))
+    im.save(page, dpi=(72, 72))
+    return [page]
+
+
+def _sheet(preview):
+    return preview._img_label.pixmap().toImage()
+
+
+@pytest.fixture
+def create(window, monkeypatch, tmp_path):  # noqa: F811
+    """The Create Chart tab with a portrait page, upright; and the pages in both formats."""
+    monkeypatch.setattr(V, "turn_of", lambda paths: 90 if paths else 0)
+    win = window("en")
+    win.resize(1280, 800)
+    t = win._tabs.widget(0)
+    win._tabs.setCurrentWidget(t)
+    t.pages = {"portrait": _page(tmp_path / "p", (210, 297)), "landscape": _page(tmp_path / "l", (297, 210))}
+    t._preview.load_tiff(t.pages["portrait"])
+    _settle(2)
+    return t
+
+
+def test_each_format_and_each_tab_remembers_its_own_choice(create):
+    t, p = create, create._preview
+    QTest.mouseClick(t._turned_view.button, Qt.MouseButton.LeftButton)
+    _settle(2)
+    assert p.view_rotation() == 90
+    p.load_tiff(t.pages["landscape"])
+    _settle(2)
+    assert p.view_rotation() == 0 and t._turned_view.setting == "create_chart_turned_landscape"
+    p.load_tiff(t.pages["portrait"])
+    _settle(2)
+    assert p.view_rotation() == 90
+    assert [k for k in CHOICES if t._settings.get(k)] == ["create_chart_turned_portrait"]
+
+
+def test_create_chart_names_the_edges_while_it_is_turned(create):
+    from ui.edge_names import ROOM
+    t, p, view = create, create._preview, create._turned_view
+    note = t._margin_panel._turned_note
+    before = _sheet(p)
+    assert view.button.isVisible() and note.isHidden() and view.names.isHidden() and p._room == (0, 0, 0, 0)
+    QTest.mouseClick(view.button, Qt.MouseButton.LeftButton)
+    _settle(2)
+    assert not note.isHidden() and view.names.isVisible()
+    page, area = p.turned_page_rect(), p._img_label.geometry()
+    assert page.left() >= area.x() + ROOM - 1 and page.top() >= area.y() + ROOM - 1
+    # the pointer still counts from the corner that is upper left on the upright page: now at the upper right
+    x, y = p._coord_mm_at(page.topRight() - QPointF(area.topLeft()))
+    w, h = (v * 25.4 / 72 for v in (210, 297))
+    assert abs(x) < w * .15 and abs(y) < h * .15          # (the preview's white border)
+    p.clear()
+    _settle(2)
+    assert note.isHidden() and view.names.isHidden() and not view.button.isVisible()
+    p.load_tiff(t.pages["portrait"])
+    _settle(2)
+    QTest.mouseClick(view.button, Qt.MouseButton.LeftButton)
+    _settle(2)
+    assert note.isHidden() and view.names.isHidden() and _sheet(p) == before
+
+
+def test_the_names_go_with_the_page():
+    from ui.edge_names import edge_names
+    assert edge_names(90) == ("Bottom", "Left", "Top", "Right")         # the screen's left, top, right, bottom
+    assert edge_names(270) == ("Top", "Right", "Bottom", "Left")
+
+
+def test_upright_is_the_same_picture_pixel_for_pixel(create):
+    p = create._preview
+    with_it = _sheet(p)
+    p.set_rotation_rule(None)
+    _settle(2)
+    assert _sheet(p) == with_it and p.view_rotation() == 0
+
+
+def test_print_chart_has_no_button(create):
+    from ui.turn_button import TurnButton
+    tabs = create.window()._tabs
+    assert not tabs.widget(1).findChildren(TurnButton)
+    assert len(create.findChildren(TurnButton)) == len(tabs.widget(2).findChildren(TurnButton)) == 1

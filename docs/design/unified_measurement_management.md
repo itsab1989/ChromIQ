@@ -20898,7 +20898,8 @@ written here.
 * **The settings.** Guided, Manual, Import and the files are not shown while the box is there. One line below it names
   what the measurement was started with and opens the settings, locked as before. Everything comes back when the box goes.
 * **It takes no keyboard focus**, so Return, the space bar and Esc keep their meaning.
-* **The bars** of the reading times stand directly under the chart, the page buttons below them with the note about the
+* **The bars** of the reading times stand directly under the chart (beside it while it is shown turned, see
+  `chart_load_and_generate_paths.md`), the page buttons below them with the note about the
   automatic save. In a dual scan the bars' title always names the pass they show, also when each strip has one bar.
   Whether a strip was too fast is said in the box.
 * **The line above the preview** is the same on every tab: the name of the chart, the page or the progress, and the

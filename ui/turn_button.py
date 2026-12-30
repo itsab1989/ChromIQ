@@ -1,38 +1,40 @@
-"""The round button that turns the chart on the Measure tab (`ui.turned_view`), left of the fold's in the corner."""
+"""The round button that turns the chart on Measure and Create Chart (`ui.turned_view`), left of the fold's in the corner."""
 from __future__ import annotations
 
 from PyQt6.QtCore import QPointF, QRectF, Qt
-from PyQt6.QtGui import QColor, QPainter, QPen
+from PyQt6.QtGui import QColor, QPainter, QPainterPath, QPen
 
 from core.i18n import tr
 from ui.preview_details_fold import PILL, RING, CornerFoldButton
 
 
-def draw_symbol(p: QPainter, c: QPointF, ink: QColor, ground: QColor, kind: str = "A") -> None:
-    """An upright sheet and a lying one, overlapping; no curved arrow (the owner, 2026-12-30).
-    A: the lying sheet filled. B, the one in use: the lying sheet with two strip lines (A and C look like an open padlock
-    at the real size). C: both in outline."""
-    pen = QPen(ink, 1.4, join=Qt.PenJoinStyle.RoundJoin)
-    up = QRectF(c.x() - 5.4, c.y() - 6.0, 6.8, 9.6)
-    flat = QRectF(c.x() - 3.2, c.y() - 1.0, 9.0, 6.2)
-    p.setPen(pen)
+def draw_symbol(p: QPainter, c: QPointF, ink: QColor) -> None:
+    """An upright sheet and in front of it a lying one with two strip lines (the owner's choice; no curved arrow). The
+    outline of the sheet behind has its three corners and ends straight, with the same gap above and beside the front
+    one."""
+    x, y = c.x() + .15, c.y() + .4
+    up = QRectF(x - 6.1, y - 6.0, 6.8, 9.6)
+    flat = QRectF(x - 3.2, y - 1.0, 9.0, 6.2)
+    half, gap, r = .7, .8, .8
+    behind = QPainterPath(QPointF(flat.left() - half - gap, up.bottom()))
+    behind.lineTo(up.left() + r, up.bottom())
+    behind.quadTo(up.bottomLeft(), QPointF(up.left(), up.bottom() - r))
+    behind.lineTo(up.left(), up.top() + r)
+    behind.quadTo(up.topLeft(), QPointF(up.left() + r, up.top()))
+    behind.lineTo(up.right() - r, up.top())
+    behind.quadTo(up.topRight(), QPointF(up.right(), up.top() + r))
+    behind.lineTo(up.right(), flat.top() - half - gap)
     p.setBrush(Qt.BrushStyle.NoBrush)
-    p.drawRoundedRect(up, .8, .8)
-    # a gap, so that the front sheet stands clear of the other (up and to the left only: the ring stays whole)
-    p.fillRect(flat.adjusted(-2.0, -2.0, 0, 0), ground)
-    p.setPen(pen)
-    p.setBrush(ink if kind == "A" else ground)
-    p.drawRoundedRect(flat, .8, .8)
-    if kind == "B":
-        p.setPen(QPen(ink, 1.1))
-        for dy in (2.1, 4.1):
-            p.drawLine(QPointF(flat.left() + 1.8, flat.top() + dy), QPointF(flat.right() - 1.8, flat.top() + dy))
+    p.setPen(QPen(ink, 2 * half, cap=Qt.PenCapStyle.FlatCap, join=Qt.PenJoinStyle.RoundJoin))
+    p.drawPath(behind)
+    p.drawRoundedRect(flat, r, r)
+    p.setPen(QPen(ink, 1.1))
+    for dy in (2.1, 4.1):
+        p.drawLine(QPointF(flat.left() + 1.8, flat.top() + dy), QPointF(flat.right() - 1.8, flat.top() + dy))
 
 
 class TurnButton(CornerFoldButton):
     """An upright and a lying sheet. *view*: the `TurnedView` it turns; None for a picture of the button alone."""
-
-    kind = "B"
 
     def __init__(self, view, parent) -> None:
         super().__init__(None, parent)
@@ -40,9 +42,10 @@ class TurnButton(CornerFoldButton):
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)     # (while measuring the keyboard belongs to the instrument)
         self.setAccessibleName(tr("Turn the chart"))
         self.setToolTip(tr(
-            "Turn the chart: show it with its strips lying across, as the sheet lies in front of you on the ruler "
-            "board, or upright, as it is printed.\n\nOnly the picture turns. The file, the print and the measurement "
-            "stay as they are, and you can turn it at any time, also while you measure."))
+            "Turn the chart by a quarter turn, and back.\n\nTurned, its strips lie across, as the sheet lies in front of "
+            "you on the ruler board.\n\nOnly the picture turns. The file, the print and the measurement stay as they "
+            "are, and you can turn it at any time, also while you measure.\n\nChromIQ remembers your choice, "
+            "separately for pages in portrait and in landscape format."))
         if view is not None:
             self.clicked.connect(view.toggle)
             view.preview.corner_placed.connect(self.place)
@@ -71,5 +74,5 @@ class TurnButton(CornerFoldButton):
         p.setPen(QPen(edge, 1.0))
         p.setBrush(ground)
         p.drawEllipse(r.adjusted(.5, .5, -.5, -.5))
-        draw_symbol(p, r.center(), ink, ground, self.kind)
+        draw_symbol(p, r.center(), ink)
         p.end()

@@ -151,6 +151,21 @@ for notes stays grey. Neutral has no hues and says it with the glyph.
 
 Tests: `tests/test_4435_measure_fold.py`, `tests/test_preview_details_fold.py`.
 
+#### ⏳ Awaiting confirmation: the chart shown turned is a view choice (2026-12-30)
+
+**Confirmed by:** *nobody yet.*
+
+A second round button in the corner of the preview, on Measure and on Create
+Chart, shows the chart turned by a quarter turn, and back. The choice is kept
+in the app's settings, four values, all off by default (upright, as before):
+`measure_chart_turned_portrait`, `measure_chart_turned_landscape`,
+`create_chart_turned_portrait`, `create_chart_turned_landscape`. The page's
+format decides which one applies. Like the round button that hides the
+details, it is never part of a target, a preset or Save as Defaults. What the
+turned view shows: `chart_load_and_generate_paths.md`.
+
+Tests: `tests/test_the_turned_view_of_a_chart.py`.
+
 #### ⏳ Awaiting confirmation: the strip reading times are bars (2026-12-29, 4.3.135)
 
 **Confirmed by:** *nobody yet.*

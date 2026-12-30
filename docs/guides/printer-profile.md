@@ -234,6 +234,11 @@ ChromIQ can tell you so and offers to read it again.
   <br><sub>In the middle of a measurement. The triangle marks the next strip, and the progress is shown above the chart.</sub>
 </p>
 
+> [!TIP]
+> **Would you rather see the chart as it lies in front of you?** Click the small round button
+> with the two sheets, in the corner of the preview. The strips then lie across, as on the
+> ruler board. Only the picture turns, and ChromIQ remembers your choice.
+
 ### When a strip fails
 
 This happens to everybody, and nothing is lost.

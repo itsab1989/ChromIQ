@@ -833,9 +833,13 @@ DEFAULTS: dict[str, Any] = {
     # strip reading times, the reading-speed verdict and the auto-save note.
     # A view choice of the window too, the same for every module and run type.
     "measure_details_collapsed": False,
-    # The Measure tab shows the chart turned, its strips lying across
-    # (ui/turned_view.py). A view choice of the window as well.
-    "measure_chart_turned":      False,
+    # The chart is shown turned, its strips lying across (ui/turned_view.py):
+    # for each tab, and separately for portrait and landscape pages. View
+    # choices of the window as well.
+    "measure_chart_turned_portrait":  False,
+    "measure_chart_turned_landscape": False,
+    "create_chart_turned_portrait":   False,
+    "create_chart_turned_landscape":  False,
     "margin_guides_show":        False,   # dotted threshold guide lines on preview
     "margin_measured_guides_show": False,  # long dotted lines at the measured margins
     "margin_coords_show":         False,   # cross-hair + paper-mm/inch readout on pointer (#29)

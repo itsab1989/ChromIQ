@@ -282,7 +282,7 @@ you read it (**"Strip A: calibrate now, or M1 and M2 end"**).
 
 ### Each strip twice: pass 1 with the lamp, pass 2 with the UV light
 
-Put the instrument on the ruler at the strip the preview marks (the green arrows above and below
+Put the instrument on the ruler at the strip the preview marks (the green arrows at both ends of
 the strip). The line under the log tells you which pass is due.
 
 **Pass 1 of 2 (lamp).** Start on the white paper before the first patch. Hold the instrument's
@@ -331,13 +331,14 @@ cannot line up with the first, or one that brought back almost no light, is **re
 
 ### The bars under the chart
 
-While you read, ChromIQ draws one bar for each strip, right below it:
+While you read, ChromIQ draws one bar for each strip, right below it. If you show the chart turned
+(the small round button with the two sheets, in the corner of the preview), the bars stand beside it:
 
 * The bar shows how long the **second pass (UV light)** took. The title over the bars says so.
 * The thin line marks the shortest good time. **A bar that reaches the line took long enough.** The
-  longer you took, the taller the bar.
-* A small **×** under a bar: this strip was refused and has no reading yet.
-* A small **1** under a bar: the bar shows the first pass (lamp) instead, because the first pass
+  longer you took, the longer the bar.
+* A small **×** beside a bar: this strip was refused and has no reading yet.
+* A small **1** beside a bar: the bar shows the first pass (lamp) instead, because the first pass
   failed, only M0 was kept for this strip, or the dual scan had already ended.
 * The line below the bars names the time of both passes of the strip you read last.
 
