@@ -279,7 +279,7 @@ def conditions_note() -> "Optional[tuple[str, str]]":
             "An i1Pro 3 measures in the condition chosen under "
             "“{filter}”, or in M0 while that row is off. With “{keep}” "
             "set to “{always}” in {where}, it keeps all three, M0, M1 and M2, "
-            "from every scan.").format(
+            "from one scan.").format(
                 filter=_ui("Spectral filter type (-F)"),
                 keep=_ui("Save M0, M1 and M2: X-Rite i1Pro 3"),
                 always=_ui("Always"),
