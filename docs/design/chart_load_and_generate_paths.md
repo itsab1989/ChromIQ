@@ -756,5 +756,8 @@ pixel for pixel. (Once, by hand: 204 charts, every paper Guided offers.)
   name ("Top" at the edge that is at the top of the printed page), and one line
   in "Measured from Preview" says so. The pointer's distances count from the
   upper left corner of the page when it is not turned.
+* While it is turned, a little space stays free around the page (10 px on
+  Measure, 17 px with the names of the edges on Create Chart). The usual view
+  stands exactly where it stood without the turned view.
 
 Tests: `tests/test_the_turned_view_of_a_chart.py`.

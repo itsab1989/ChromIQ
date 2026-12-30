@@ -1,4 +1,4 @@
-"""The round button that turns the chart on Measure and Create Chart (`ui.turned_view`), left of the fold's in the corner."""
+"""The round button that turns the chart on Measure and Create Chart (`ui.turned_view`), beside the fold's in the corner."""
 from __future__ import annotations
 
 from PyQt6.QtCore import QPointF, QRectF, Qt
@@ -52,17 +52,24 @@ class TurnButton(CornerFoldButton):
             self.place()
 
     def place(self) -> None:
-        """Left of the fold's button, or in its place while that one is away; the fold's badge steps aside."""
+        """Beside the fold's button, or in the corner while that one is away. On Measure the fold comes with the
+        measurement, so this one keeps the corner and the fold stands left of it: neither jumps. On Create Chart the
+        fold is always there and has the corner, and its badge steps aside."""
         p = self._view.preview
         ex = getattr(p, "_corner_extras", None)
         self.setVisible(bool(ex) and self._view.available())
         if not ex or not self._view.available():
             return
         fold, badge = ex
+        x, step = fold.x(), self.width() - 2
         there = fold.isVisibleTo(p)
         self.set_colours(*fold._colours)
-        self.move(fold.x() - (self.width() - 2 if there else 0), fold.y())
-        badge.move(max(0, self.x() - badge.width() - 4), badge.y())
+        if self._view.keeps_the_corner:
+            self.move(x, fold.y())
+            fold.move(x - step, fold.y())
+        else:
+            self.move(x - (step if there else 0), fold.y())
+            badge.move(max(0, self.x() - badge.width() - 4), badge.y())
         for w in (fold, self, badge):
             w.raise_()
 

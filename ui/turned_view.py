@@ -4,7 +4,7 @@ Only the picture turns (`TiffPreview.set_view_rotation`): the files, the print a
 stay as they are. Upright is the default; a round button turns it (`ui.turn_button`). The choice is remembered in the
 app's settings, for each of the two tabs and separately for pages in portrait and in landscape format (a portrait page
 grows when it is turned, a landscape page mostly shrinks). It is a view choice of the window like
-`measure_details_collapsed`, never part of a target or a preset. Print Chart stays upright.
+`measure_strip_times_hidden`, never part of a target or a preset. Print Chart stays upright.
 
 LEFT, RIGHT, TOP AND BOTTOM always mean the upright page, as it is printed: the margins, the warnings, the pointer's
 distances. On Create Chart, where they matter, the edges of a turned page carry their names (`ui.edge_names`) and
@@ -74,6 +74,7 @@ class TurnedView(QObject):
     """The turned view of one preview. *settings* holds the person's choice, under *name* (`MEASURE`, `CREATE`)."""
 
     changed = pyqtSignal()          #: the person turned the view
+    keeps_the_corner = False        #: its button has the corner, the fold's stands beside it
 
     def __init__(self, preview, settings, name: str = MEASURE) -> None:
         super().__init__(preview)
@@ -125,6 +126,7 @@ def install(tab) -> TurnedView:
     from ui.side_times_panel import BarsBeside
     from ui.turn_button import TurnButton
     view = TurnedView(tab._preview, tab._settings)
+    view.keeps_the_corner = True
     view.bars = BarsBeside(tab, view)
     view.button = TurnButton(view, view.preview)
     return view

@@ -30,7 +30,7 @@ class _Unrest(QObject):
 @pytest.fixture(autouse=True)
 def _defaults():
     from core.settings import AppSettings
-    keys = {"measure_details_collapsed": False, "pace_hint_enabled": True}
+    keys = {"measure_strip_times_hidden": False, "pace_hint_enabled": True}
     for k, v in keys.items():
         AppSettings().set(k, v)
     yield

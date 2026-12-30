@@ -94,36 +94,46 @@ def test_the_tab_asks_the_rule_for_strips_read_and_refused(m, name, spot, whole)
     want = name in HAND and not spot and not whole
     fold = m._details_fold
     fold.set_collapsed(True)
-    assert fold.button.isVisible() == want, "a button without anything to hide"
+    assert not fold.button.isVisible(), "a button without anything to hide"
     _read(m, "S1")
     assert m.heard == [False], "the strip still sounds as read"
     assert set(m._pace_times) == ({"S1"} if want else set())
     _fail(m, "S2")
     assert set(m._pace_times) == ({"S1", "S2"} if want else set())
     assert m._scan_started_at is None
-    assert bool(m._pace_verdict) == want == fold.badge.isVisible()
-    # the auto-save note alone still has its button, which then says so
+    assert bool(m._pace_verdict) == want
     m._set_autosave_banner(44)
-    assert fold.button.isVisible()
-    assert ("strip reading times" in fold.button.accessibleName()) == want
+    assert fold.button.isVisible() == want, "it hides the times and nothing else"
     fold.set_collapsed(False)
     m._refresh_pace_panel(m._pace_verdict, getattr(m, "_pace_verdict_kind", ""))
     assert (not m._pace_group.isHidden()) == want
     assert not fold.badge.isVisible()
 
 
-def test_the_button_follows_the_patch_by_patch_box_before_start(m, monkeypatch):  # noqa: F811
-    m._session_live = False
+@pytest.mark.parametrize("name", ["X-Rite i1 Pro 2", "CR30"])
+@pytest.mark.parametrize("spot", [False, True])
+def test_from_start_on_the_bars_have_their_room_and_the_button_is_there(m, monkeypatch, name, spot):  # noqa: F811
+    """The chart does not move when the first strip is read, and the button never stands there without a purpose."""
+    from unittest.mock import MagicMock
     m._preview.set_notice(None)
-    for spot in (True, False):
-        for cb in (m._pbp_cb, m._m_pbp_cb):
-            cb.setChecked(spot)
+    fold, chart = m._details_fold, m._preview._img_label
+    assert not fold.button.isVisible(), "before START there is nothing to hide"
+    monkeypatch.setattr(type(m._manager), "engine_active", True, raising=False)
+    _session(m, name, spot=spot)
+    m._started_with = MagicMock(patch_by_patch=spot, external_values=False, engine_dual_args=[])
+    m._reading_box.begin()
+    m._sync_pace_area_visible()
+    _settle(2)
+    want = name != "CR30" and not spot
+    assert fold.button.isVisible() == want == (not m._pace_area.isHidden())
+    was = chart.size()
+    _read(m, "S1")
+    _settle(2)
+    assert chart.size() == was and fold.button.isVisible() == want
+    if want:
+        fold.toggle()
         _settle(2)
-        assert m._details_fold.button.isVisible() == (not spot)
-    # and the chart's own instrument
-    m._chart_named_instrument = "GretagMacbeth SpectroScan"
-    m._on_details_pages_shown(1)
-    assert not m._details_fold.button.isVisible()
+        assert chart.height() > was.height() + 60 and fold.button.isVisible()
 
 
 @pytest.mark.parametrize("spot, resume", [(True, True), (True, False), (False, True)])
@@ -159,7 +169,7 @@ def test_the_bars_stay_when_the_measurement_goes_on_patch_by_patch(
         assert m._pace_times["S1"][0] == pytest.approx(6.0, abs=.2)
         m._details_fold.set_collapsed(True)
         m.refresh_details_fold()
-        assert m._details_fold.button.isVisible() and not m._details_fold.badge.isVisible()
+        assert m._details_fold.button.isVisible()
     # the closing window sums up only what this session read
     m._measure_started_at = time.monotonic()
     assert m._measurement_summary() == ""

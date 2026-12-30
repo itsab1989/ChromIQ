@@ -17,7 +17,7 @@ from ui.strip_times_panel import VERDICT_INK, Bar, StripTimesPanel
 @pytest.fixture(autouse=True)
 def _defaults():
     from core.settings import AppSettings
-    keys = {"measure_details_collapsed": False, "pace_hint_enabled": True,
+    keys = {"measure_strip_times_hidden": False, "pace_hint_enabled": True,
             "chartread_engine": "chromiq"}
     for k, v in keys.items():
         AppSettings().set(k, v)
@@ -62,30 +62,22 @@ def test_bar_line_and_verdict_agree_at_every_speed(m, hz, least, patches):
 
 
 def test_the_colours_follow_the_appearance_while_the_window_is_open(m):
-    """The badge has the plain accents; Neutral has no hue."""
+    """Neutral has no hue. (The verdict stands in the box, no badge beside the button.)"""
     from tests.test_neutral_states_and_configs import _in_appearance
-    from ui import neutral_styles as N
-    win, fold = m.window(), m._details_fold
+    win = m.window()
     was = m._mode
     off = PaceConfig(min_samples=20, sample_hz=100.0, min_patch_seconds=0.0)
     m._show_strip_pace("S1", PaceTracker(off).strip_timed(6.0, 22), off)
     try:
         for kind in ("ok", "close", "fast"):
             m._refresh_pace_panel("Words · x", kind)
-            fold.set_collapsed(True)
             for mode in ("light", "neutral", "dark", "light", "dark", "neutral"):
                 _in_appearance(mode)
                 win.apply_theme(mode)
-                badge = fold.badge.styleSheet()
                 tip = m._pace_group.toolTip()
                 hues = [w in tip for w in ("Green", "Amber", "Magenta", "green")]
                 assert hues == [mode != "neutral"] * 4 and "hollow" in tip, mode
                 assert ("Darker bars" in tip) == (mode == "neutral")
-                if mode == "neutral":
-                    assert not any(c in badge for c in VERDICT_INK.values())
-                    assert N.NM_TEXT_MAIN in badge
-                    continue
-                assert f"background: {VERDICT_INK[kind]};" in badge, (kind, mode)
     finally:
         _in_appearance(was)
         win.apply_theme(was)

@@ -21,7 +21,7 @@ CHOICES = [f"{tab}_{page}" for tab in (V.MEASURE, V.CREATE) for page in ("portra
 @pytest.fixture(autouse=True)
 def _upright_again():
     from core.settings import AppSettings
-    keys = {**{k: False for k in CHOICES}, "measure_details_collapsed": False, "pace_hint_enabled": True,
+    keys = {**{k: False for k in CHOICES}, "measure_strip_times_hidden": False, "pace_hint_enabled": True,
             "chartread_engine": "chromiq"}
     for k, v in keys.items():
         AppSettings().set(k, v)

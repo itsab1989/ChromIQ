@@ -2180,8 +2180,6 @@ class TiffPreview(QWidget):
     #: The number of pages the page line now describes (0: no chart), after
     #: every load, clear and page turn.
     pages_shown = pyqtSignal(int)
-    #: a notice that may be hidden (`set_notice(quiet=True)`) came or went
-    quiet_notice_changed = pyqtSignal()
     #: the round button of `add_corner_extras` has its place or its colours anew
     corner_placed = pyqtSignal()
     #: the page stands on screen again: another size, place, page or turn
@@ -3057,7 +3055,7 @@ class TiffPreview(QWidget):
         """The page's number and the note in the row: one line, or two where
         there are page buttons or one line has no room."""
         page, width = self._page_text
-        note = "" if getattr(self, "_hide_quiet", False) else self._row_note
+        note = self._row_note
         lab = self._page_label
         two = False
         if note:
@@ -3094,27 +3092,11 @@ class TiffPreview(QWidget):
         self.set_notice_brief(
             self._notice_lbl.height_for(self.width(), brief=False) > room)
 
-    def hide_quiet_notices(self, on: bool) -> None:
-        """Measure's fold: a notice that only reassures (`set_notice` with
-        *quiet*) is not shown. Every other notice is."""
-        self._hide_quiet = bool(on)
-        self._show_notice()
-
-    def has_quiet_notice(self) -> bool:
-        """There is one, shown or hidden by `hide_quiet_notices`."""
-        return bool(self._row_note) or bool(self._notice_lbl.text()) and bool(
-            getattr(self, "_notice_quiet", False))
-
     def _show_notice(self) -> None:
-        quiet = self.has_quiet_notice()
-        want = bool(self._notice_lbl.text()) and not (
-            quiet and getattr(self, "_hide_quiet", False))
+        want = bool(self._notice_lbl.text())
         self._notice_lbl.setVisible(want)
         if self._row_has_note:
             self._fit_nav_to_width()
-        if quiet != getattr(self, "_had_quiet", False):
-            self._had_quiet = quiet
-            self.quiet_notice_changed.emit()
         if want:
             self._fit_notice()
 
@@ -3131,8 +3113,9 @@ class TiffPreview(QWidget):
         *short*: what one line says where the whole text would lie on the
         chart (4.3.135); without it, the text's first sentence.
 
-        *quiet*: nothing to act on and nothing that changes the result, so
-        the person may hide it (`hide_quiet_notices`). A warning never is."""
+        *quiet*: nothing to act on and nothing that changes the result: it
+        stands in the row of the page number, where there is one. A warning
+        never does."""
         self._notice_warn = bool(text) and warn
         self._notice_quiet = bool(quiet) and not warn
         self._style_notice()
@@ -3441,8 +3424,13 @@ class TiffPreview(QWidget):
         room = (left, top, right, bottom)
         if room == self._room:
             return False
+        if not any(self._room):         # the frame's own line, which comes back with the usual view
+            self._frame_line = self._img_label.contentsMargins()
         self._room = room
-        self._img_label.setContentsMargins(*room)
+        if any(room):
+            self._img_label.setContentsMargins(*room)
+        else:
+            self._img_label.setContentsMargins(self._frame_line)
         if self._pixmap is None:
             return False
         self._repaint_label()

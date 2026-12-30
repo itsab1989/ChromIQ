@@ -223,7 +223,7 @@ def test_the_tab_joins_them_only_while_bars_are_shown():
     import inspect
     from ui.tabs.tab_measure import TabMeasure
     src = inspect.getsource(TabMeasure._refresh_pace_panel)
-    assert "set_strip_link(" in src and "_details_hidden(self))" in src
+    assert "set_strip_link(" in src and "_times_hidden(self))" in src
 
 
 def test_one_slot_highlights_both_and_does_nothing_else():

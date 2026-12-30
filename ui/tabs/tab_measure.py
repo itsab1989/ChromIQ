@@ -4570,20 +4570,21 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # that strip or None, too fast although accepted). Noted where the
         # verdict is given, so a bar never judges by a rule of its own.
         self._pace_facts: dict = {}
-        # ONE ROUND BUTTON HIDES WHAT IS NOT ESSENTIAL HERE, as on Create
-        # Chart (Basti, 2026-12-29). Open it costs nothing; the warnings and
-        # every instruction stay in view either way (`set_notice(quiet=...)`).
-        from ui.preview_details_fold import PreviewDetailsFold
+        # ONE ROUND BUTTON HIDES THE STRIP READING TIMES, and nothing else (the
+        # owner, 2026-12-30): the box, the settings, the log, the auto-save
+        # note and every warning stay in view.
+        from ui.preview_details_fold import (PreviewDetailsFold,
+                                             measure_fold_tooltip)
         self._details_fold = PreviewDetailsFold(
             self, collapsed=bool(self._settings.get(
-                "measure_details_collapsed", False)),
+                "measure_strip_times_hidden", False)),
+            tooltip=measure_fold_tooltip(),
+            name=tr("Hide or show the strip reading times"),
             takes_keyboard=False)
         self._preview.add_corner_extras(self._details_fold.button,
                                         self._details_fold.badge)
-        self._preview.hide_quiet_notices(self._details_fold.is_collapsed())
         self._details_fold.toggled.connect(self._on_details_toggled)
         self._preview.pages_shown.connect(self._on_details_pages_shown)
-        self._preview.quiet_notice_changed.connect(self.refresh_details_fold)
         from ui import turned_view
         self._turned_view = turned_view.install(self)
         self.refresh_details_fold()
@@ -12439,6 +12440,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             on_line=self._on_log_line,
             on_finish=self._on_measure_done,
         )
+        self._sync_pace_area_visible()      # (now it is known which reader reads)
         if params.external_values:
             # ChromIQ supplies the readings itself: stand up the bridge that
             # answers the helper's spot prompts (#159 B.3-B.7), then say how to
@@ -25908,15 +25910,6 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             patch_by_patch=bool(getattr(self, "_spot_session", False)),
             whole_chart=bool(getattr(self, "_session_whole_chart", False)))
 
-    def _has_strip_times_to_come(self) -> bool:
-        """The same, for the round button: before START as the tab is set."""
-        if getattr(self, "_session_live", False):
-            return TabMeasure._session_reads_strips_by_hand(self)
-        from workflow.hand_strips import reads_strips_by_hand
-        return reads_strips_by_hand(
-            getattr(self, "_chart_named_instrument", None),
-            patch_by_patch=self._is_pbp_checked())
-
     def _patches_per_strip(self) -> int:
         """How many patches the reader reads in every strip: its own figure,
         said when the measurement starts, else that of the last strip read."""
@@ -26267,15 +26260,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 # every time, also those whose number has no room
                 + ("\n\n" + ("\n" if dual else ", ").join(
                     t for _i, t in sorted(said)) if said else ""))
-            group.setVisible(bool(columns) and not TabMeasure._details_hidden(self))
+            group.setVisible(bool(columns) and not TabMeasure._times_hidden(self))
         panel.set_bars(columns)
         # without bars on screen there is nothing to belong to
         self._preview.set_strip_link(
-            bool(columns) and not TabMeasure._details_hidden(self))
+            bool(columns) and not TabMeasure._times_hidden(self))
 
         self._sync_pace_area_visible()
         self._fit_right_column()
-        TabMeasure.refresh_details_fold(self)
 
     @staticmethod
     def _times_titles(n: int, first: list) -> list:
@@ -26340,14 +26332,18 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             strip=strip, one=one, two=two)
 
     # ---- the fold (Basti, 2026-12-29) -----------------------------------
-    def _details_hidden(self) -> bool:
-        """The strip times and the verdict are not shown: folded away, or
-        switched off in Preferences (also in the middle of a measurement, so
-        that nothing is left behind the button that then may go)."""
+    def _times_hidden(self) -> bool:
+        """The strip times are not shown: folded away, or switched off in
+        Preferences (also in the middle of a measurement)."""
         fold = getattr(self, "_details_fold", None)
         return fold is not None and (
             fold.is_collapsed()
             or not self._settings.get("pace_hint_enabled", True))
+
+    def _has_times_to_hide(self) -> bool:
+        """Bars stand on this page, or have their room while strips are read."""
+        return bool(self._settings.get("pace_hint_enabled", True)) and (
+            bool(self._pace_panel._bars) or TabMeasure._times_are_to_come(self))
 
     def refresh_details_preference(self) -> None:
         """The strip times and their line again, as they are: Preferences
@@ -26357,17 +26353,16 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             getattr(self, "_pace_verdict_kind", ""))
 
     def _on_details_toggled(self, hidden: bool) -> None:
-        """The person hid or showed the strip times, the verdict and the
-        auto-save note. A view choice of the window: remembered in the app's
-        settings, never in a target or a preset. Nothing is sent to the
-        reader, and the keyboard stays where it is."""
-        self._settings.set("measure_details_collapsed", bool(hidden))
-        # one repaint for all of it: the times, the verdict and the note
-        # leave in the same step as the chart grows
+        """The person hid or showed the strip times. A view choice of the
+        window: remembered in the app's settings, never in a target or a
+        preset. Nothing is sent to the reader, and the keyboard stays where it
+        is."""
+        self._settings.set("measure_strip_times_hidden", bool(hidden))
+        # one repaint for all of it: the times leave in the same step as
+        # the chart grows
         right = self._right_column
         right.setUpdatesEnabled(False)
         try:
-            self._preview.hide_quiet_notices(hidden)
             self._refresh_pace_panel(
                 getattr(self, "_pace_verdict", ""),
                 getattr(self, "_pace_verdict_kind", ""))
@@ -26380,30 +26375,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self.refresh_details_fold()      # another chart, another instrument
 
     def refresh_details_fold(self) -> None:
-        """The button while it has something to hide, and its badge: how the
-        last strip was read. With the reading speed switched off in
-        Preferences, and in Import, that is only what is really there: a
-        button without effect is never shown (Basti, 2026-12-29)."""
+        """The button while it has something to hide (the owner, 2026-12-29:
+        never a button without effect). While strips are read by hand it is
+        there from START on, because the bars have their room from then."""
         fold = getattr(self, "_details_fold", None)
-        if fold is None:
-            return
-        pace = bool(self._settings.get("pace_hint_enabled", True))
-        speed = pace and (
-            (self._stack.currentIndex() != 2 and self._has_strip_times_to_come())
-            or bool(self._pace_times or getattr(self, "_pace_verdict", "")))
-        fold.set_available(speed or self._preview.has_quiet_notice())
-        # what it hides is what it says it hides
-        from ui.preview_details_fold import (measure_fold_tooltip,
-                                             note_fold_tooltip)
-        if speed:
-            fold.set_words(measure_fold_tooltip(), tr(
-                "Hide or show the strip reading times"))
-        else:
-            fold.set_words(note_fold_tooltip(),
-                           tr("Hide or show the auto-save note"))
-        kind = getattr(self, "_pace_verdict_kind", "")
-        words = getattr(self, "_pace_verdict", "") if pace and kind else ""
-        fold.set_verdict(kind if words else "none", 0, words)
+        if fold is not None:
+            fold.set_available(TabMeasure._has_times_to_hide(self))
 
     def _fit_times_title(self) -> None:
         """The longest form of the frame's title that is not cut: a frame's
@@ -26497,11 +26474,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if group is not None:
             group.setVisible(False)
         self._sync_pace_area_visible()
-        TabMeasure.refresh_details_fold(self)
 
     def _sync_pace_area_visible(self) -> None:
         """The bars' area takes room while it shows some, and while they are to
         come: from START on the chart keeps its place."""
+        TabMeasure.refresh_details_fold(self)      # its button comes and goes with them
         area = getattr(self, "_pace_area", None)
         view = getattr(self, "_turned_view", None)
         if area is not None and view is not None and view.bars.take_over():
@@ -26513,8 +26490,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                             or TabMeasure._bars_have_their_room(self))
 
     def _bars_have_their_room(self) -> bool:
+        """Bars are to come, and the person has not folded them away."""
+        return (TabMeasure._times_are_to_come(self)
+                and not TabMeasure._times_hidden(self))
+
+    def _times_are_to_come(self) -> bool:
         """Strips are read by hand now, with ChromIQ's own reader, which times
-        them, and the person has not folded the bars away."""
+        them."""
         box, p = getattr(self, "_reading_box", None), getattr(self, "_started_with", None)
         return bool(
             box is not None and box.shown and p is not None
@@ -26522,7 +26504,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             and getattr(self, "_table_window", None) is None
             and getattr(self, "_isis_drive", None) is None
             and TabMeasure._reader_reports_readings(self)
-            and not TabMeasure._details_hidden(self))
+            and TabMeasure._session_reads_strips_by_hand(self))
 
     def _play_measurement_finished_once(self) -> None:
         """Sound "measurement finished" the moment the chart is read.

@@ -116,16 +116,26 @@ class SideTimesPanel(StripTimesPanel):
         if self.title:
             p.setFont(self._font())
             p.setPen(ink)
-            wide = self.width() - 4
-            for _try in (0, 1):
-                need = fm.boundingRect(QRectF(0, 0, wide, 200), int(Qt.TextFlag.TextWordWrap), self.title)
-                y = max(0.0, first - 4 - need.height())
-                if y > 34:
-                    break
-                wide = self.width() - 38                # beside the round button at the top right
-            if need.height() <= first - 2:              # (else the min line alone says what the bars are)
-                p.drawText(QRectF(4, y, wide, need.height() + 2), int(Qt.TextFlag.TextWordWrap), self.title)
+            last = max(ys) + pitch / 2 + 3 if ys else 0.0
+            for words, r in self._places(fm, first, last):
+                p.drawText(r, int(Qt.TextFlag.TextWordWrap), words)
+                break
         p.end()
+
+    def _places(self, fm, first: float, last: float):
+        """Where the title fits, best place first: above the bars or, in a language with long words, below them; and
+        in a dual scan at least which pass it is, without the note on the small 1 (the tooltip has it). The round buttons
+        stand at the top and the bottom right."""
+        flags = int(Qt.TextFlag.TextWordWrap)
+        for words in dict.fromkeys((self.title, self.title.split("\n")[0])):
+            for wide, top in ((self.width() - 8, 34.0), (self.width() - 40, 0.0)):
+                need = fm.boundingRect(QRectF(0, 0, wide, 400), flags, words)
+                y = first - 4 - need.height()
+                if y >= top and need.width() <= wide:
+                    yield words, QRectF(4, y, wide, need.height() + 2)
+            need = fm.boundingRect(QRectF(0, 0, self.width() - 8, 400), flags, words)
+            if last + 6 + need.height() <= self.height() - 34 and need.width() <= self.width() - 8:
+                yield words, QRectF(4, last + 6, self.width() - 8, need.height() + 2)
 
 
 class BarsBeside(QObject):
@@ -154,12 +164,12 @@ class BarsBeside(QObject):
 
     def _wanted(self) -> bool:
         t = self._tab
-        return (self._view.is_turned() and not t._details_hidden()
-                and (bool(t._pace_panel._bars) or t._bars_have_their_room()))
+        return self._view.is_turned() and not t._times_hidden() and t._has_times_to_hide()
 
     def follow(self) -> None:
         """The room beside the page, and the panel in it."""
         p, side, want = self._preview, self.side, self._wanted()
+        self._tab._details_fold.set_sideways(self._view.is_turned())
         room = (GAP, GAP, side.WIDE if want else GAP, GAP) if self._view.is_turned() else (0, 0, 0, 0)
         if p.set_room(*room):
             return                                          # it painted again, and that came back here

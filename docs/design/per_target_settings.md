@@ -122,32 +122,36 @@ setting is asked, so nobody who measures with another instrument gets the key.*
 
 **Confirmed by:** *nobody yet.*
 
-The round button in the lower right corner of the preview hides what stands
-under it: on Create Chart "Measured from Preview" and "Chart layout
-information" (`preview_details_collapsed`, since 4.3.36), on Measure the strip
-reading times, the reading-speed verdict and the auto-save note
-(`measure_details_collapsed`). Both are a view choice of the window: open by
-default, remembered in the app's settings, the same for every module and run
-type, never part of a target, a preset or Save as Defaults.
+On Create Chart the round button in the lower right corner of the preview
+hides "Measured from Preview" and "Chart layout information"
+(`preview_details_collapsed`, since 4.3.36). On Measure it hides the strip
+reading times and nothing else (`measure_strip_times_hidden`, the owner,
+2026-12-30). Both are a view choice of the window: open by default, remembered
+in the app's settings, the same for every module and run type, never part of a
+target, a preset or Save as Defaults.
 
 On Measure:
 
-* the page buttons, every warning and every instruction stay in view, folded
-  or not; only the auto-save note is hidden with the rest;
-* folded, a badge beside the button says how the last strip was read: a green
-  tick, an amber "!" (close to the limit, or a strip that failed for another
-  reason than speed) or a magenta warning sign (too fast), with the verdict as
-  its tooltip; none before the first strip, or with the pace hint off;
+* the box on the left, the settings line, "Live preview", the log, the page
+  row with the auto-save note and every warning stay in view either way;
+* one choice for the upright and the turned chart. The chevron points where the
+  times go: down and up while they stand under the chart, right and left while
+  they stand beside the turned one;
+* the button is there while it has something to hide: from START on where
+  strips are read by hand (the bars have their room from then, so the chart
+  does not move with the first strip), and as long as bars stand on the page.
+  Never before START, patch by patch, for the instruments without bars, in
+  Import without bars, or with the reading speed switched off in Preferences;
+* the button that turns the chart keeps the corner and this one stands left of
+  it, so neither moves sideways during a measurement;
+* no badge: the verdict on the last strip stands in the box;
 * a click sends nothing to the instrument and leaves the keyboard where it is;
-* the button is there while it has something to hide: with the reading speed
-  switched on in Preferences always, except in Import; switched off, only while
-  the auto-save note is there. The strip times and the verdict go as soon as
-  the preference is switched off, also during a measurement, and come back with
-  it. The stored choice survives both.
+* up to 4.3.140 the button also hid the verdict and the auto-save note
+  (`measure_details_collapsed`). That value is no longer read, so nothing stays
+  hidden from then.
 
-The badge has the app's accents in both tabs: green (Create Chart: "Margins:
-OK"), amber, magenta (Create Chart: the number of warnings); the grey badge
-for notes stays grey. Neutral has no hues and says it with the glyph.
+Create Chart's badge has the app's accents: green ("Margins: OK") and magenta
+(the number of warnings); the grey badge for notes stays grey. Neutral has no hues and says it with the glyph.
 
 Tests: `tests/test_4435_measure_fold.py`, `tests/test_preview_details_fold.py`.
 
@@ -195,8 +199,8 @@ strip it belongs to:
 * only strips read by hand have bars (`workflow/hand_strips.py`, the one place
   that decides). Never the i1iO table, the SpectroScan, the i1iSis, the
   Barbieri, the CR30 or the FD-9, nor patch by patch. When a measurement goes
-  on patch by patch, the bars of its strips stay. Where there is neither a bar
-  nor an auto-save note to hide, there is no round button;
+  on patch by patch, the bars of its strips stay. Where there is no bar to
+  hide, there is no round button;
 * the dual scan: `i1pro2_dual_scan.md` 31.10.
 * a strip and its bar highlight each other (4.3.138). Pointer over a strip in
   the chart, or anywhere in a bar's column: that bar is in full colour with its

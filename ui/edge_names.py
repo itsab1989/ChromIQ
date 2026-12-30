@@ -4,13 +4,15 @@ and bottom of the settings, the numbers and the warnings can be found on the pic
 and nothing is drawn."""
 from __future__ import annotations
 
+from unicodedata import east_asian_width
+
 from PyQt6.QtCore import QObject, QPointF, QRectF, Qt
 from PyQt6.QtGui import QFont, QFontMetricsF, QPainter
 from PyQt6.QtWidgets import QWidget
 
 from core.i18n import tr
 
-ROOM = 20                   #: free on every side of the page, for its name
+ROOM = 17                   #: free on every side of the page, for its name
 
 
 def edge_names(turn: int) -> "tuple[str, str, str, str]":
@@ -20,10 +22,10 @@ def edge_names(turn: int) -> "tuple[str, str, str, str]":
 
 
 class EdgeNames(QWidget):
-    """Lies over the preview's picture area and lets every click and movement through."""
+    """Lies in the preview's picture area, below the pointer's readout, and lets every click and movement through."""
 
     def __init__(self, view, panel) -> None:
-        super().__init__(view.preview)
+        super().__init__(view.preview._img_label)
         self._view, self._panel = view, panel
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
         self.hide()
@@ -37,16 +39,15 @@ class EdgeNames(QWidget):
         self._panel.set_page_turned(turned)
         self.setVisible(turned)
         if turned:
-            self.setGeometry(p._img_label.geometry())
-            self.raise_()
-            p._place_corner_extras()        # the round buttons stay above it
+            self.setGeometry(p._img_label.rect())
+            self.lower()
             self.update()
 
     def paintEvent(self, _ev) -> None:      # noqa: N802
         page = self._view.preview.turned_page_rect()
         if page is None:
             return
-        page.translate(-QPointF(self.pos()))
+        page.translate(-QPointF(self._view.preview._img_label.pos()))
         p = QPainter(self)
         f = QFont(self.font())
         f.setPixelSize(11)
@@ -60,7 +61,12 @@ class EdgeNames(QWidget):
                                    (bottom, c.x(), page.bottom() + 3 + high / 2, 0)):
             p.save()
             p.translate(x, y)
-            p.rotate(angle)
-            p.drawText(QRectF(-150, -high / 2, 300, high), Qt.AlignmentFlag.AlignCenter, words)
+            if angle and words and all(east_asian_width(ch) == "W" for ch in words):
+                box = QRectF(-20, -150, 40, 300)        # Japanese and Chinese stand upright, one sign below the other
+                words = "\n".join(words)
+            else:
+                p.rotate(angle)
+                box = QRectF(-150, -high, 300, 2 * high)
+            p.drawText(box, Qt.AlignmentFlag.AlignCenter, words)
             p.restore()
         p.end()

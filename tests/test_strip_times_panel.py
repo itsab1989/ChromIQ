@@ -44,11 +44,11 @@ def _panel(xs, bars, *, width=700, newest=None):
 
 def test_it_stays_out_of_the_way_until_there_is_something_to_say(qapp):
     panel = StripTimesPanel()
-    assert panel.isHidden() and panel.sizeHint().height() == 0
+    assert panel.isHidden() and panel.sizeHint().height() == panel.HEIGHT      # (its room is the tab's to give)
     panel.set_bars([B(0, 5.1)])
     assert not panel.isHidden() and panel.sizeHint().height() == panel.HEIGHT
     panel.clear()
-    assert panel.isHidden() and panel.sizeHint().height() == 0
+    assert panel.isHidden() and panel.sizeHint().height() == panel.HEIGHT      # (its room is the tab's to give)
     assert panel.drawing() is None
 
 
