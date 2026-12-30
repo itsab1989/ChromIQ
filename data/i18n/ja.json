@@ -11985,5 +11985,14 @@
  "The profile you used last is no longer there. Choose the profile for your paper above.": "前回使ったプロファイルはもうありません。上で、お使いの用紙のプロファイルを選んでください。",
  "The profile you used last was made from an earlier measurement. Open its project and click Build Profile again, or choose another profile above.": "前回使ったプロファイルは以前の測定から作られたものです。そのプロジェクトを開いて、もう一度「プロファイル作成」をクリックするか、上で別のプロファイルを選んでください。",
  "With the correction, your prints should come closer. ChromIQ cannot say how close, because this chart holds most greys only once.": "補正すると、プリントは本来の階調に近づくはずです。どのくらい近づくかは、ChromIQ にはわかりません。このチャートでは、ほとんどのグレーが1回ずつしかないためです。",
- "unfinished, {n} of {total} patches": "未完了、{total} 個のパッチのうち {n} 個"
+ "unfinished, {n} of {total} patches": "未完了、{total} 個のパッチのうち {n} 個",
+ "Keep my patch set": "自分のパッチセットを使う",
+ "Make new patches in a new run": "新しい実行で新しいパッチを作成",
+ "Make new patches with this profile": "このプロファイルで新しいパッチを作成",
+ "Make new patches, or keep your patch set?": "新しいパッチを作成しますか、それとも自分のパッチセットを使いますか？",
+ "This chart is laid out from the patch set you chose. The pre-conditioning profile is not used for it, so “Pre-conditioning profile (refinement)” is no longer ticked.": "このチャートは、選択したパッチセットからレイアウトされます。プレコンディショニングプロファイルは使用しないため、「プレコンディショニングプロファイル（改良）」のチェックを外しました。",
+ "Your patch set itself is not changed.": "あなたのパッチセット自体は変更されません。",
+ "Your patch set belongs to {run}. New patches made there take its place. In a new run they leave {run} as it is.": "あなたのパッチセットは「{run}」のものです。そこで新しいパッチを作成すると、パッチセットは置き換えられます。新しい実行で作成すれば、「{run}」はそのまま残ります。",
+ "They go into a new run, and {run} stays as it is. They cannot be made in {run}, because the profile belongs to it and a new chart there would move the profile away.": "新しいパッチは新しい実行に作成され、「{run}」はそのまま残ります。プロファイルが「{run}」のもので、そこで新しいチャートを作るとプロファイルが移動されてしまうため、「{run}」の中には作成できません。",
+ "You ticked “Pre-conditioning profile (refinement)”, and this chart also has a patch set of its own, with {n} patches. Only one of the two can be used: the profile helps ChromIQ to choose new patches, and your patch set already says which patches are printed.\n\nMake new patches: ChromIQ chooses new patches with the help of “{profile}”, as many as fit on the pages you asked for. {where}\n\nKeep my patch set: the same patches are laid out again. The profile is not used, and ChromIQ takes the tick away. The patches may be shuffled into a new order, so print the new chart before you measure.\n\nDo not generate: nothing is changed.": "「プレコンディショニングプロファイル（改良）」にチェックが入っていますが、このチャートには{n}個のパッチからなる独自のパッチセットもあります。使えるのはどちらか一方だけです。プロファイルはChromIQが新しいパッチを選ぶのに役立ち、パッチセットは印刷するパッチをすでに決めています。\n\n新しいパッチを作成: ChromIQが「{profile}」を使って、指定したページに収まる数の新しいパッチを選びます。{where}\n\n自分のパッチセットを使う: 同じパッチをもう一度レイアウトします。プロファイルは使用せず、ChromIQがチェックを外します。パッチの順序が新しくシャッフルされることがあるため、測定する前に新しいチャートを印刷してください。\n\n生成しない: 何も変更されません。"
 }

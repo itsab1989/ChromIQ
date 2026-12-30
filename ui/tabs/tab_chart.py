@@ -21550,6 +21550,8 @@ class TabChart(QWidget):
             params.compose_sheets = not preview
             self._last_target_name = base_name
             self._log.clear()
+            if not preview:
+                self._the_set_is_used_not_the_precond_profile()
             # VALUES OUTSIDE 0..100 IN A .ti1 PRESET (4.3.26, review r1 L5):
             # the same window as Load patch set, not only the log line. It
             # does not block, so Generate goes on beside it; not for the live
@@ -23168,17 +23170,31 @@ class TabChart(QWidget):
             n=n, cap=cap,
             set_pages=count_phrase(set_pages, tr("1 page"), tr("{n} pages")),
             asked=count_phrase(asked, tr("1 page"), tr("{n} pages")))
+        ans = self._ask_about_the_bound_set(title, body, [
+            ("new", count_phrase(asked, tr("Make a new patch set for 1 page"),
+                                 tr("Make a new patch set for {n} pages"))),
+            ("keep", tr("Keep my patches and lay them out again"))])
+        log.info("Create Chart: the run's own patch set (%d patches) takes "
+                 "%d page(s) here, %d asked in Guided: %s", n, set_pages,
+                 asked, {"new": "a new patch set is made",
+                         "keep": "the same patches are laid out again",
+                         "cancel": "nothing is generated"}[ans])
+        return ans
+
+    def _ask_about_the_bound_set(self, title: str, body: str,
+                                 answers: "list[tuple[str, str]]") -> str:
+        """The window Generate asks in when a patch set is bound: *answers*
+        as ``(answer, button)`` in the order the text explains them, then
+        "Do not generate", which is the default and Escape. The answer, or
+        "cancel"."""
         box = QMessageBox(self)
         set_question_icon(box)
         box.setWindowTitle(title)
         box.setText(f"<b>{title}</b>")
         box.setInformativeText(body)
-        new_btn = box.addButton(
-            count_phrase(asked, tr("Make a new patch set for 1 page"),
-                         tr("Make a new patch set for {n} pages")),
-            QMessageBox.ButtonRole.AcceptRole)
-        keep_btn = box.addButton(tr("Keep my patches and lay them out again"),
-                                 QMessageBox.ButtonRole.ActionRole)
+        buttons = [box.addButton(text, QMessageBox.ButtonRole.ActionRole if i
+                                 else QMessageBox.ButtonRole.AcceptRole)
+                   for i, (_ans, text) in enumerate(answers)]
         stop_btn = box.addButton(tr("Do not generate"),
                                  QMessageBox.ButtonRole.RejectRole)
         box.setDefaultButton(stop_btn)
@@ -23190,18 +23206,114 @@ class TabChart(QWidget):
         # overlapping (round-2 review of 4.3.39: es, pt, nl overlapped at
         # full width, 11 of 14 languages on a 1280 laptop); read in the
         # order the text explains them, the way out last
-        arrange_message_box_buttons(box, [new_btn, keep_btn, stop_btn],
-                                    stop_btn)
+        arrange_message_box_buttons(box, buttons + [stop_btn], stop_btn)
         box.exec()
         clicked = box.clickedButton()
-        ans = ("new" if clicked is new_btn
-               else "keep" if clicked is keep_btn else "cancel")
-        log.info("Create Chart: the run's own patch set (%d patches) takes "
-                 "%d page(s) here, %d asked in Guided: %s", n, set_pages,
-                 asked, {"new": "a new patch set is made",
-                         "keep": "the same patches are laid out again",
-                         "cancel": "nothing is generated"}[ans])
+        return next((ans for (ans, _t), b in zip(answers, buttons)
+                     if b is clicked), "cancel")
+
+    def _precond_or_the_set_answer(self) -> "str | None":
+        """The pre-conditioning box was ticked by hand while a patch set is
+        bound: which of the two does Generate use? "new", "new run", "keep" or
+        "cancel"; None when there is nothing to ask.
+
+        The set won without a word: the run was laid out again with the same
+        patches and the tick was ignored (4.3.138). Guided only: in Manual a
+        bound set locks targen's options, -c among them. The button of the
+        result windows has already answered (`_refinement_armed`), and a
+        verification or calibration chart is never refined. Asked before any
+        other question and before anything is moved (M-GUIDED-SET-PRECOND)."""
+        if (self._current_mode() != "guided" or self._preset_ti1_path is None
+                or not self._preset_ti1_path.is_file()
+                or not self._guided_precond_check.isChecked()
+                or self._refinement_armed() or self._calibration_selected()
+                or self._is_verification_target()):
+            return None
+        profile = self._guided_precond_path.text().strip()
+        if not profile:
+            return None
+        if not Path(profile).is_file():
+            # said as for any missing file; the set stays bound
+            return "cancel" if self._refuse_missing_build_files(
+                targen=True) else None
+        from core.file_manager import same_entry
+        from workflow import measurement_messages as M
+        run_id = self._target_ctl.target.profile_run \
+            if getattr(self, "_target_ctl", None) is not None else ""
+        proj = self._target_ctl.project_or_none() if run_id else None
+        held = moved = False
+        if proj is not None and proj.has_run(run_id):
+            here = Path(proj.run(run_id).dir).resolve()
+            held = here in Path(self._preset_ti1_path).resolve().parents
+            moved = any(same_entry(profile, p)
+                        for p in self._files_the_build_moves(None, True))
+        run = tr("Run {n}").format(n=str(run_id).removeprefix("run"))
+        new = tr("Make new patches with this profile")
+        in_new = tr("Make new patches in a new run")
+        if moved:
+            where = tr(M.M_GUIDED_SET_PRECOND_PROFILE_HERE).format(run=run)
+            answers = [("new run", in_new)]
+        elif held:
+            where = tr(M.M_GUIDED_SET_PRECOND_SET_HERE).format(run=run)
+            answers = [("new", new), ("new run", in_new)]
+        else:
+            where = tr(M.M_GUIDED_SET_PRECOND_SET_SAFE)
+            answers = [("new", new)]
+        title, body = M.M_GUIDED_SET_PRECOND.render(
+            n=self._pending_patch_set_total() or "?",
+            profile=Path(profile).name, where=where)
+        ans = self._ask_about_the_bound_set(
+            title, body, answers + [("keep", tr("Keep my patch set"))])
+        log.info("Create Chart: a patch set and a pre-conditioning profile "
+                 "are both chosen: %s", ans)
         return ans
+
+    def _new_run_for_the_hand_ticked_profile(self) -> None:
+        """"Make new patches in a new run": what the button of the result
+        windows does, with the profile chosen by hand. A profile that is not
+        of a run of this project, or whose run cannot seed a new one, is used
+        as any chosen profile is."""
+        profile = self._guided_precond_path.text().strip()
+        proj = self._file_mgr.project()
+        folder = Path(profile).resolve().parent
+        own = any(Path(r.dir).resolve() == folder for r in proj.all_runs())
+        self.apply_preconditioning(profile)
+        if not own or self._refinement_seed_problem(proj) is not None:
+            self._preconditioning_from_dialog = False
+            self._precond_parent_run_id = None
+        self._cancel_patch_set_question()
+        if self._preset_ti1_path is not None:
+            self._drop_preset_bindings("new patches with a chosen profile")
+        self._refinement_let_go_of_a_set = True
+
+    def _the_set_is_used_not_the_precond_profile(self) -> None:
+        """A profiling chart is laid out from a given patch set: a ticked
+        pre-conditioning box is not used for it, so it is unticked, and one
+        log line says so. Left ticked it promised a refinement that Generate
+        did not make (4.3.138). The set chosen last is the later word."""
+        if (not self._guided_precond_check.isChecked()
+                or self._calibration_selected()
+                or self._is_verification_target()):
+            return
+        profile = self._guided_precond_path.text().strip()
+        self._guided_precond_check.setChecked(False)
+        pw = self._manual_targen_c_pw
+        if profile and pw is not None \
+                and str(pw.get_raw_value() or "").strip() == profile:
+            # Its mirror in Manual would tick the box again on a mode switch.
+            # The locked targen panel must still read as untouched.
+            before = self._targen_signature()
+            self._shared_set("manual", "precond", "")
+            after = self._targen_signature()
+            for name in ("_preset_ti1_targen_sig", "_tc918_targen_sig",
+                         "_knut_targen_sig", "_prebuilt_targen_sig",
+                         "_applied_targen_sig"):
+                if getattr(self, name, None) == before:
+                    setattr(self, name, after)
+        self._log.appendPlainText(tr(
+            "This chart is laid out from the patch set you chose. The "
+            "pre-conditioning profile is not used for it, so “Pre-conditioning "
+            "profile (refinement)” is no longer ticked."))
 
     def _patchset_missing_message(self, path) -> None:
         """M-PATCHSET-MISSING — the loaded patch set is no longer on disk.
@@ -23379,6 +23491,15 @@ class TabChart(QWidget):
                 if not self._ask_for_a_project_name():
                     return
 
+            # A PRE-CONDITIONING PROFILE CHOSEN BY HAND BESIDE A PATCH SET:
+            # only one of them can be used, so the person says which, once
+            # (`_precond_or_the_set_answer`), before anything else is asked.
+            _precond_ans = self._precond_or_the_set_answer()
+            if _precond_ans == "cancel":
+                return
+            if _precond_ans == "new run":
+                self._new_run_for_the_hand_ticked_profile()
+
             # §S4.7 FIRST — the typed name may point at a project that already
             # exists, in which case that window carries §4's answer too. Placed
             # AFTER the from-profile-gamut branch above, which asks for itself
@@ -23534,7 +23655,9 @@ class TabChart(QWidget):
                     # patches anyway so the user gets the layout and number of
                     # pages he selected"). A bound set is the person's own, so
                     # it is never replaced without asking (#147).
-                    _ans = self._guided_bound_set_pages_answer()
+                    # …unless that was answered with the profile question.
+                    _ans = (_precond_ans if _precond_ans in ("new", "keep")
+                            else self._guided_bound_set_pages_answer())
                     if _ans == "cancel":
                         return
                     if _ans != "new":
@@ -23544,10 +23667,11 @@ class TabChart(QWidget):
                 if _new_set:
                     log.info("Create Chart: the run's own patch set (%s) is "
                              "not laid out: the person asked for a new patch "
-                             "set for the pages chosen in Guided",
+                             "set",
                              self._preset_ti1_path.name)
                     self._preset_ti1_path = None
                     self._preset_ti1_targen_sig = None
+                    self._refinement_let_go_of_a_set = _precond_ans == "new"
                     self._update_preset_locks()
                     # and the big number says what is now being made
                     self._update_patch_count()
@@ -23751,8 +23875,8 @@ class TabChart(QWidget):
                 return
 
             self._log.clear()
-            if self._refinement_armed() and getattr(
-                    self, "_refinement_let_go_of_a_set", False):
+            if (self._refinement_armed() or _precond_ans in ("new", "new run")
+                    ) and getattr(self, "_refinement_let_go_of_a_set", False):
                 self._say_new_patches_for_the_refinement()
             self._refinement_let_go_of_a_set = False
             self._preview.clear()
@@ -24315,6 +24439,9 @@ class TabChart(QWidget):
             self._preset_ti1_path = None
             self._abandon_ti1_load()
             return
+        # a set loaded after a pre-conditioning profile was chosen is the
+        # later word (every way out of the load is above this line)
+        self._the_set_is_used_not_the_precond_profile()
         params = self._collect_params()
         params.patch_set_given = True       # a loaded patch set (B8-1363)
         # WHAT EVERY OTHER BUILD SETS AND THIS ONE FORGOT (4.3.138). The first sheet of a
@@ -29823,6 +29950,10 @@ class TabChart(QWidget):
         # "Moab_Satin" — see `chart_stem_from_pages`, which asks the disk.
         from core.file_manager import chart_stem_from_pages
         stem = chart_stem_from_pages(tiffs) if tiffs else "chart"
+        # The pre-conditioning box says what the NEXT Generate does: with a
+        # given patch set in use (a preset's, too) it would do nothing.
+        if tiffs and self._ti1_preset_active():
+            self._the_set_is_used_not_the_precond_profile()
 
         # #130: when the user chose Run type = Verification, move the just-
         # generated chart into the run's verifications/ folder as its shared

@@ -69,7 +69,7 @@ def language():
     i18n.set_language(before)
 
 
-def _ask(qapp, tab, monkeypatch, screen, action):
+def _ask(qapp, tab, monkeypatch, screen, action, question=None):
     import ui.widgets as Wd
     if SCREENS[screen] is not None:
         monkeypatch.setattr(Wd, "long_buttons_work_area",
@@ -94,7 +94,7 @@ def _ask(qapp, tab, monkeypatch, screen, action):
         box.hide()
         return 0
     monkeypatch.setattr(QMessageBox, "exec", fake_exec)
-    answer = tab._guided_bound_set_pages_answer()
+    answer = (question or tab._guided_bound_set_pages_answer)()
     return answer, seen
 
 
@@ -114,10 +114,36 @@ def test_no_overlap_no_cut_and_inside_the_work_area(qapp, tab, language,
                                                     monkeypatch, code,
                                                     screen):
     language(code)
-    answer, m = _ask(qapp, tab, monkeypatch, screen, _escape)
+    _fits(_ask(qapp, tab, monkeypatch, screen, _escape), 3, code, screen)
+
+
+@pytest.mark.parametrize("screen", sorted(SCREENS))
+@pytest.mark.parametrize("code", LANGS)
+def test_the_profile_question_fits_too(qapp, tab, language, monkeypatch, code,
+                                       screen):
+    """M-GUIDED-SET-PRECOND (4.3.139): the same window with four answers."""
+    language(code)
+    from core.i18n import tr
+    from workflow import measurement_messages as M
+
+    def question():
+        title, body = M.M_GUIDED_SET_PRECOND.render(
+            n=484, profile="A quite long profile name for a paper.icc",
+            where=tr(M.M_GUIDED_SET_PRECOND_SET_HERE).format(
+                run=tr("Run {n}").format(n=12)))
+        return tab._ask_about_the_bound_set(title, body, [
+            ("new", tr("Make new patches with this profile")),
+            ("new run", tr("Make new patches in a new run")),
+            ("keep", tr("Keep my patch set"))])
+    _fits(_ask(qapp, tab, monkeypatch, screen, _escape, question), 4, code,
+          screen)
+
+
+def _fits(asked, buttons, code, screen):
+    answer, m = asked
     assert answer == "cancel", (code, screen)
     rects = m["rects"]
-    assert len(rects) == 3, (code, screen, [t for t, _r in rects])
+    assert len(rects) == buttons, (code, screen, [t for t, _r in rects])
     for i, (ta, ra) in enumerate(rects):
         for tb, rb in rects[i + 1:]:
             assert not ra.intersects(rb), (code, screen, ta, ra, tb, rb)
