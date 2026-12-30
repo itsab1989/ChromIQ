@@ -43,6 +43,7 @@ from ui import neutral_styles as N
 from ui import gamut_panel as GP
 from ui import patch_cube_panel as PCP
 from ui import scan_grid_marquee as SGM
+from ui import preview_line as PL
 from ui import tiff_preview as TP
 from ui.dialogs import softproof_dialog as SPD
 
@@ -170,8 +171,7 @@ def test_the_tooltip_block_is_a_grey_card():
 # ======================================================================
 
 INK_ON_GROUND = [
-    ("preview caption",    lambda: (TP._PREVIEW_NEUTRAL["caption"], N.NM_BG_WINDOW)),
-    ("preview filename",   lambda: (TP._PREVIEW_NEUTRAL["filename"], N.NM_BG_WINDOW)),
+    ("line above the preview", lambda: ("#%02x%02x%02x" % PL.INK[NEUTRAL], N.NM_BG_WINDOW)),
     ("preview page",       lambda: (TP._PREVIEW_NEUTRAL["page"], N.NM_BG_WINDOW)),
     ("empty-state line",   lambda: (TP._PREVIEW_NEUTRAL["img_text"], N.NM_BG_PANEL)),
     ("ink readout",        lambda: (TP._PREVIEW_NEUTRAL["readout"], N.NM_BG_PANEL)),
@@ -179,8 +179,6 @@ INK_ON_GROUND = [
                                     TP._PREVIEW_NEUTRAL["banner_bg"])),
     ("file tip",           lambda: (TP._PREVIEW_NEUTRAL["tip_text"],
                                     TP._PREVIEW_NEUTRAL["tip_bg"])),
-    ("gamut header",       lambda: (GP._PALETTE_NEUTRAL["hdr"], N.NM_BG_WINDOW)),
-    ("gamut profile line", lambda: (GP._PALETTE_NEUTRAL["profile"], N.NM_BG_PANEL)),
     ("gamut placeholder",  lambda: (GP._PALETTE_NEUTRAL["placeholder"], N.NM_BG_PANEL)),
     ("proof placeholder",  lambda: (SPD._PALETTE_NEUTRAL["placeholder"], N.NM_BG_PANEL)),
     ("proof toggle label", lambda: (SPD._PALETTE_NEUTRAL["toggle_fg"],
@@ -393,7 +391,7 @@ def test_light_and_dark_preview_values_are_the_ones_they_shipped():
     4.3.135, `ui.status_colours`) and the #808080 ink readout.
     """
     assert TP._PREVIEW_LIGHT == {
-        "caption": "#7a7570", "filename": "#7a7570", "page": "#7a7570",
+        "page": "#7a7570",
         "img_bg": "#efebe6", "img_border": "#d0ccc6", "img_text": "#a8a4a0",
         "readout": "#808080",
         "banner_bg": "#ffb42d", "banner_border": "#ffb42d", "banner_text": "#1a1000",
@@ -402,7 +400,7 @@ def test_light_and_dark_preview_values_are_the_ones_they_shipped():
         "tip_swatch_border": "#b8b3ad",
     }
     assert TP._PREVIEW_DARK == {
-        "caption": "#808080", "filename": "#b8b8b8", "page": "#909090",
+        "page": "#909090",
         "img_bg": "#111111", "img_border": "#333", "img_text": "#606060",
         "readout": "#808080",
         "banner_bg": "#ffb42d", "banner_border": "#ffb42d", "banner_text": "#1a1000",

@@ -4391,7 +4391,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             getattr(self, "_pace_verdict", ""),
             getattr(self, "_pace_verdict_kind", "")))
         self._preview.patch_clicked.connect(self._on_preview_patch_clicked)
-        self._preview.set_caption(tr("CHART PREVIEW"))
+        self._preview.set_caption(tr("Chart preview"))
         rl.addWidget(self._preview, stretch=1)
 
         # #131 (Knut, 2026-07-26): reading pace, right under the chart where the

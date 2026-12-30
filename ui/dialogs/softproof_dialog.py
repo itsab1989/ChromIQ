@@ -652,7 +652,7 @@ class SoftproofDialog(QDialog):
 
         self._preview = TiffPreview(self._stack)
         self._preview.set_appearance(self._mode)
-        self._preview.set_caption(self._caption_with_hint(tr("APPROXIMATE SOFT-PROOF")))
+        self._preview.set_caption(self._caption_with_hint(tr("Approximate soft-proof")))
         self._preview.set_navigation_visible(False)   # always one image at a time
         self._preview.set_interactive(True)            # wheel-zoom + drag-pan (#65)
         self._stack.addWidget(self._preview)
@@ -921,7 +921,7 @@ class SoftproofDialog(QDialog):
         """Display the picked image as-is (no proof) and switch to the preview."""
         if self._image_path is None:
             return
-        self._preview.set_caption(self._caption_with_hint(tr("ORIGINAL IMAGE")))
+        self._preview.set_caption(self._caption_with_hint(tr("Original image")))
         self._preview.set_frame_color(None)
         self._preview.load_tiff([self._image_path], preserve_view=not reset_view)
         self._show_view(0)
@@ -1115,11 +1115,11 @@ class SoftproofDialog(QDialog):
             # Show the crisp full-resolution original, not the 2400-px copy the
             # proof was computed from (which looks soft next to the proof).
             path = self._image_path or Path(self._result.original_path)
-            self._preview.set_caption(self._caption_with_hint(tr("ORIGINAL IMAGE")))
+            self._preview.set_caption(self._caption_with_hint(tr("Original image")))
         else:
             path = (self._result.highlight_path if self._highlight_cb.isChecked()
                     else self._result.proof_path)
-            self._preview.set_caption(self._caption_with_hint(tr("APPROXIMATE SOFT-PROOF")))
+            self._preview.set_caption(self._caption_with_hint(tr("Approximate soft-proof")))
         # Tint the margin to the simulated paper white — but only while the
         # (paper-white) soft-proof is shown; the original image keeps plain white.
         pw = self._result.paper_white_rgb if show_proof else None

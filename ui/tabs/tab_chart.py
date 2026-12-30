@@ -7561,7 +7561,7 @@ class TabChart(QWidget):
         # the indicator's icon carries this tab's own accent (Basti)
         from ui.styles import SPEC_MAGENTA as _chip_accent
         self._preview.set_chip_accent(_chip_accent)
-        self._preview.set_caption(tr("CHART PREVIEW"))
+        self._preview.set_caption(tr("Chart preview"))
         # FD-9 (Beta): an FD-9 chart may be shown turned (Preferences > Beta,
         # display only). No rule at all while FD-9 support is off, so every
         # chart is shown exactly as before.

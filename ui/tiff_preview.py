@@ -26,7 +26,8 @@ from PyQt6.QtWidgets import (
 from workflow.layout_engine import hexagon
 from core.i18n import tr
 from core.logger import get_logger
-from ui import neutral_styles, styles
+from ui import neutral_styles, preview_line, styles
+from ui.preview_line import PreviewLine
 from ui.status_colours import BAR_GROUND, BAR_INK
 from ui.styles import SPEC_GREEN, SPEC_MAGENTA
 from core.i18n import decimal_text
@@ -90,7 +91,7 @@ _TOOLTIP_QSS = _TOOLTIP_QSS_DARK
 # step down in value. Dark's #111111 hole in a light-grey page is the thing
 # being fixed.
 _PREVIEW_LIGHT = {
-    "caption":  "#7a7570", "filename": "#7a7570", "page": "#7a7570",
+    "page": "#7a7570",
     "img_bg":   "#efebe6", "img_border": "#d0ccc6", "img_text": "#a8a4a0",
     # #808080 in BOTH shipped appearances, not the light theme's #7a7570: the
     # ink readout was styled once in __init__ and never re-themed, so this is
@@ -102,7 +103,7 @@ _PREVIEW_LIGHT = {
     "tip_swatch_border": "#b8b3ad",
 }
 _PREVIEW_DARK = {
-    "caption":  "#808080", "filename": "#b8b8b8", "page": "#909090",
+    "page": "#909090",
     "img_bg":   "#111111", "img_border": "#333", "img_text": "#606060",
     "readout":  "#808080",
     "banner_bg": BAR_GROUND, "banner_border": BAR_GROUND, "banner_text": BAR_INK,
@@ -111,8 +112,6 @@ _PREVIEW_DARK = {
     "tip_swatch_border": "#5a5a5a",
 }
 _PREVIEW_NEUTRAL = {
-    "caption":  neutral_styles.NM_TEXT_DIM,
-    "filename": neutral_styles.NM_TEXT_MAIN,
     "page":     neutral_styles.NM_TEXT_DIM,
     # The well, the owner's value — see the note above.
     "img_bg":     neutral_styles.NM_BG_PANEL,
@@ -1937,24 +1936,22 @@ class _PatchInfoTile(QWidget):
 # Widget
 # ---------------------------------------------------------------------------
 
-class _ProgressHeader(QWidget):
-    """The strip above the preview, doubling as a measurement progress bar.
+class _ProgressHeader(PreviewLine):
+    """The line above the preview, doubling as a measurement progress bar.
 
     Knut asked for the header to be *"repurposed for dual use"* (#153): the
-    caption and file name it already carries stay exactly where they are, and a
-    coloured fill grows across it from the left as patches are measured, with
-    ``Progress: 42.5%`` pinned to the left edge.
+    caption and file name it already carries stay, and a coloured fill grows
+    across it from the left as patches are measured, with the percentage pinned
+    to the left edge, above the word "Progress" (the same two lines as the name
+    over "Chart preview", Basti 2026-12-30).
 
-    Both the fill and the label are painted rather than added as widgets, so the
-    header keeps its existing height and the caption stays centred where it has
-    always been — a progress readout must not push the preview down the screen.
+    The fill and the percentage are painted rather than added as widgets: a
+    progress readout must not push the preview down the screen.
 
     The fill is the Measure tab's own accent from the shared palette, not a
     colour copied in here, so the bar always matches the coloured step header
-    beside it. It is drawn at reduced opacity for one reason: the caption and
-    file name sit ON the fill, and ChromIQ runs in light and dark mode. A tint
-    reads unmistakably as the accent in both, while a solid block turns the grey
-    caption to mush in one of them.
+    beside it. It is drawn at reduced opacity because the texts sit ON the
+    fill, and ChromIQ runs in light and dark mode.
     """
 
     #: How much of the fill's colour lands on the header. Enough to read as the
@@ -1965,7 +1962,6 @@ class _ProgressHeader(QWidget):
         super().__init__(parent)
         self._fraction: "float | None" = None
         self._accent = QColor(SPEC_GREEN)
-        self.middle: tuple = ()     # the caption and the file name (labels)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, False)
 
     def set_progress(self, percent: "float | None") -> None:
@@ -1974,12 +1970,13 @@ class _ProgressHeader(QWidget):
         ``None`` is not the same as 0. It means ChromIQ has nothing it can
         honestly say about this measurement — no file, or one it would refuse to
         resume — and Knut's rule is that the bar disappears while the label
-        stays, reading ``Progress: 0.0%``.
+        stays, reading 0.0%.
         """
         frac = None if percent is None else max(0.0, min(100.0, float(percent)))
         if frac == self._fraction:
             return
         self._fraction = frac
+        self._name_for_the_reader()
         self.update()
 
     def progress(self) -> "float | None":
@@ -2023,51 +2020,46 @@ class _ProgressHeader(QWidget):
             fill.setAlpha(self.FILL_ALPHA)
             w = int(round(self.width() * self._fraction / 100.0))
             if w > 0:
-                p.fillRect(0, 0, w, self.height(), fill)
+                p.fillRect(0, 0, w, self.line_height(), fill)
         if self._show_label():
-            p.setFont(self._label_font())
-            p.setPen(self.palette().color(self.foregroundRole()))
-            p.drawText(QRect(8, 0, self.width() - 16, self.height()),
-                       int(Qt.AlignmentFlag.AlignLeft
-                           | Qt.AlignmentFlag.AlignVCenter),
-                       self.label_text())
+            number, word = self.label_lines()
+            p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
+            for text, px, baseline, alpha in (
+                    (number, preview_line.MAIN, preview_line.FIRST, 255),
+                    (word, preview_line.SUB, preview_line.SECOND,
+                     preview_line.SOFT)):
+                p.setFont(preview_line.line_font(px, number=True))
+                p.setPen(QColor(*preview_line.INK.get(
+                    self._mode, preview_line.INK["dark"]), alpha))
+                p.drawText(preview_line.EDGE, baseline, text)
         p.end()
 
-    #: The least free room between the progress and the text in the middle.
-    LABEL_GAP = 12
-
     @staticmethod
-    def _label_font() -> QFont:
-        f = QFont("Menlo")
-        f.setPointSize(10)
-        return f
+    def _lines(percent: float) -> "tuple[str, str]":
+        number = decimal_text(percent, 1)
+        # the sign as the language writes it ("42,5 %")
+        sign = tr("Progress: {pct}%").format(pct=number).partition(number)[2]
+        return number + sign, tr("Progress")
 
-    def _label_end(self, words: bool) -> int:
-        """Where the label ends at its longest, "100.0%": asked of that one, so
-        it does not change its form while the number grows."""
-        text = f"{decimal_text(100.0, 1)}%"
-        if words:
-            text = tr("Progress: {pct}%").format(pct=decimal_text(100.0, 1))
-        return 8 + QFontMetrics(self._label_font()).horizontalAdvance(text)
+    def label_lines(self) -> "tuple[str, str]":
+        """The two lines on the left: the percentage, and the word under it."""
+        return self._lines(self._fraction or 0.0)
 
     def label_text(self) -> str:
-        """The words and the number, or the number alone where the words would
-        come closer than LABEL_GAP to the caption or the file name (a narrow
-        window; 4.3.135: "Progress: 100.0%" touched "CHART PREVIEW")."""
-        pct = decimal_text(0.0 if self._fraction is None else self._fraction, 1)
-        middle = max((w.fontMetrics().horizontalAdvance(w.text())
-                      for w in self.middle if w.text() and not w.isHidden()),
-                     default=0)
-        if (self._label_end(True) + self.LABEL_GAP
-                > (self.width() - middle) / 2):
-            return f"{pct}%"
-        return tr("Progress: {pct}%").format(pct=pct)
+        """The same in one sentence, for the screen reader."""
+        return tr("Progress: {pct}%").format(
+            pct=decimal_text(self._fraction or 0.0, 1))
 
-    def room_in_the_middle(self) -> int:
-        """How wide a text in the middle may be beside the number."""
-        side = (self._label_end(False) + self.LABEL_GAP
-                if self._show_label() else 8)
-        return self.width() - 2 * side
+    def _name_for_the_reader(self) -> None:
+        self.setAccessibleName(self.label_text() if self._show_label() else "")
+
+    def left_room(self) -> int:
+        """Asked of "100.0%", so nothing moves while the number grows."""
+        if not self._show_label():
+            return 0
+        number, word = self._lines(100.0)
+        return max(preview_line.text_width(number, preview_line.MAIN, True),
+                   preview_line.text_width(word, preview_line.SUB, True))
 
     # The label shows whenever progress is being tracked at all, including at
     # 0.0% — it is how the user knows the feature is on and simply has nothing
@@ -2076,7 +2068,11 @@ class _ProgressHeader(QWidget):
         return getattr(self, "_label_on", False)
 
     def set_label_visible(self, on: bool) -> None:
+        if bool(on) == self._show_label():
+            return
         self._label_on = bool(on)
+        self._name_for_the_reader()
+        self.place()
         self.update()
 
 
@@ -2403,14 +2399,11 @@ class TiffPreview(QWidget):
     def _apply_mode_styles(self) -> None:
         pal = _PREVIEW_BY_MODE.get(self._mode, _PREVIEW_DARK)
         tooltip        = _TOOLTIP_QSS_BY_MODE.get(self._mode, _TOOLTIP_QSS_DARK)
-        caption_color  = pal["caption"]
-        filename_color = pal["filename"]
         page_color     = pal["page"]
         img_bg         = pal["img_bg"]
         img_border     = pal["img_border"]
         img_text       = pal["img_text"]
-        self._caption_look = (caption_color, filename_color, tooltip)
-        self._style_caption()
+        self._header.set_look(self._mode, tooltip)
         self._img_label.setStyleSheet(
             f"QLabel {{ background: {img_bg};"
             f" border: 1px solid {img_border};"
@@ -2513,38 +2506,16 @@ class TiffPreview(QWidget):
         control suggests (#73)."""
         return len(self._pages)
 
-    def _style_caption(self) -> None:
-        """The colours of the caption and the file name, and the air around them.
-
-        With a file name under it the two lines share the air: 3 px above, 1 px
-        between, 4 px under the name, so the tails of g, p and y do not touch the
-        edge of the bar. The bar is as high as it was with 4 px around the caption
-        and none under the name. Alone, the caption keeps its 4 px on every side,
-        and a name without a caption keeps none, so no bar changes its height.
-        """
-        colour, name_colour, tooltip = getattr(
-            self, "_caption_look", ("#808080", "#b8b8b8", _TOOLTIP_QSS))
-        both = bool(self._filename_lbl.text() and self._caption_lbl.text())
-        air = "3px 4px 1px 4px" if both else "4px"
-        below = "4px" if both else "0"
-        self._caption_lbl.setStyleSheet(
-            f"QLabel {{ color: {colour}; background: transparent; padding: {air};"
-            " font-family: Menlo; font-size: 9px; font-weight: 300; }"
-            + tooltip
-        )
-        self._filename_lbl.setStyleSheet(
-            f"QLabel {{ color: {name_colour}; background: transparent; padding: 0 8px {below} 8px;"
-            " font-family: Menlo; font-size: 11px; }"
-            + tooltip
-        )
-
     def set_caption(self, text: str) -> None:
-        """Set the small ALL-CAPS caption above the preview (e.g. 'PRINT PREVIEW')."""
-        had = bool(self._caption_lbl.text())
-        self._caption_lbl.setText(text)
-        self._caption_lbl.setVisible(bool(text))
-        if had != bool(text):
-            self._style_caption()
+        """What kind of preview this is, on the second line (e.g. 'Print
+        preview'). With a caption the line above the picture and the gap under
+        it are always there, so the picture starts at one height, whether a
+        chart is open or not."""
+        self._header.set_caption(text)
+        self._show_header_gap()
+
+    def _show_header_gap(self) -> None:
+        self._header_image_gap.setVisible(self._header.line_height() > 0)
 
     def set_scan_grid(self, rows, completed=(), active=None) -> None:
         """Acquisition cells in image pixels; separate from colorimetric flags."""
@@ -3174,7 +3145,7 @@ class TiffPreview(QWidget):
         """Drive the progress bar in the header (#153).
 
         *percent* 0-100 draws the fill; ``None`` draws no fill while the label
-        still reads ``Progress: 0.0%``. *tracking* False removes the label as
+        still reads 0.0%. *tracking* False removes the label as
         well, for when the user has switched the feature off entirely — then the
         header looks exactly as it always did.
         """
@@ -3183,7 +3154,6 @@ class TiffPreview(QWidget):
             return
         hdr.set_label_visible(tracking)
         hdr.set_progress(percent if tracking else None)
-        self._fit_file_name()
 
     def measurement_progress(self) -> "float | None":
         """What the bar is showing, for tests and for the Measure tab."""
@@ -3857,18 +3827,6 @@ class TiffPreview(QWidget):
         self._zoom = new_zoom
         self._repaint_label()
 
-    def _fit_file_name(self) -> None:
-        """A long name loses its middle in a narrow preview: centred, it lost
-        both its ends and ran under the progress (4.3.135)."""
-        full = getattr(self, "_file_stem", "")
-        if not full or not self._filename_lbl.text() or not self.isVisible():
-            return
-        room = max(40, self._header.room_in_the_middle())
-        shown = self._filename_lbl.fontMetrics().elidedText(
-            full, Qt.TextElideMode.ElideMiddle, room)
-        if shown != self._filename_lbl.text():
-            self._filename_lbl.setText(shown)
-
     def set_banner(self, text: str | None) -> None:
         """Show an advisory banner above the image, or hide it (text=None/empty)."""
         if text:
@@ -3886,10 +3844,8 @@ class TiffPreview(QWidget):
         wherever they happen to point at.
         """
         if not paths:
-            self._filename_lbl.clear()
-            self._filename_lbl.setVisible(False)
-            self._style_caption()
-            self._header_image_gap.setVisible(False)
+            self._header.set_name("")
+            self._show_header_gap()
             self._file_tooltip = ""
             for w in (self._caption_lbl, self._filename_lbl, self._img_label):
                 w.setToolTip("")
@@ -3899,8 +3855,7 @@ class TiffPreview(QWidget):
         from core.file_manager import beside_the_chart
         # (a printed sheet of pieces is named as its chart)
         stem = re.sub(r"_(\d{1,3})$", "", beside_the_chart(first).stem)
-        self._file_stem = self._elide_middle(stem, 60)
-        self._filename_lbl.setText(self._file_stem)
+        self._header.set_name(stem)
         try:
             folder = first.resolve().parent
         except Exception:
@@ -3912,10 +3867,7 @@ class TiffPreview(QWidget):
         # its arrow cursor so it doesn't suggest the dark area itself is clickable.
         self._caption_lbl.setCursor(Qt.CursorShape.WhatsThisCursor)
         self._filename_lbl.setCursor(Qt.CursorShape.WhatsThisCursor)
-        self._filename_lbl.setVisible(True)
-        self._style_caption()
-        self._fit_file_name()
-        self._header_image_gap.setVisible(True)
+        self._show_header_gap()
 
     def eventFilter(self, obj, ev):  # noqa: N802
         """Show the chart-file tooltip in a tip label of OUR OWN.
@@ -4037,15 +3989,6 @@ class TiffPreview(QWidget):
         if on != self._suppress_file_tooltip:
             self._suppress_file_tooltip = on
             self._apply_file_tooltip()
-
-    @staticmethod
-    def _elide_middle(text: str, max_len: int) -> str:
-        if len(text) <= max_len:
-            return text
-        keep = max_len - 1
-        head = keep // 2
-        tail = keep - head
-        return f"{text[:head]}…{text[-tail:]}"
 
     def highlight_stripe(self, stripe_index: int) -> None:
         """Highlight a strip (0-based) in the current preview page.
@@ -5093,36 +5036,14 @@ class TiffPreview(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
 
-        # Header: caption (set by parent tab) + active filename (auto-updated).
-        # Spacers below are explicit so the header→image gap only appears when
-        # a filename is showing — caption alone hugs the image like the
-        # pre-load layout did.
+        # The line above the picture: progress, name, legend (ui.preview_line).
         header = _ProgressHeader(self)
         self._header = header
+        self._caption_lbl, self._filename_lbl = header.caption, header.name
+        header.set_look(self._mode, _TOOLTIP_QSS)
         hl = QVBoxLayout(header)
         hl.setContentsMargins(0, 0, 0, 0)
         hl.setSpacing(0)
-
-        self._caption_lbl = QLabel("", header)
-        self._caption_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._caption_lbl.setStyleSheet(
-            "QLabel { color: #808080; background: transparent; padding: 4px;"
-            " font-family: Menlo; font-size: 9px; font-weight: 300; }"
-            + _TOOLTIP_QSS
-        )
-        self._caption_lbl.setVisible(False)
-        hl.addWidget(self._caption_lbl)
-
-        self._filename_lbl = QLabel("", header)
-        self._filename_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._filename_lbl.setStyleSheet(
-            "QLabel { color: #b8b8b8; background: transparent; padding: 0 8px 0 8px;"
-            " font-family: Menlo; font-size: 11px; }"
-            + _TOOLTIP_QSS
-        )
-        self._filename_lbl.setVisible(False)
-        hl.addWidget(self._filename_lbl)
-        header.middle = (self._caption_lbl, self._filename_lbl)
 
         # Advisory banner — shown only when something noteworthy needs to be
         # communicated about the preview.
@@ -5141,7 +5062,7 @@ class TiffPreview(QWidget):
 
         layout.addWidget(header)
 
-        # Gap between header and image — only shown when a filename is present
+        # Gap between header and image, shown with the line above it
         self._header_image_gap = QWidget(self)
         self._header_image_gap.setFixedHeight(self.GAP)
         self._header_image_gap.setVisible(False)
@@ -8785,14 +8706,11 @@ class TiffPreview(QWidget):
         self._place_print_chip()
         self._place_render_badge()
         self._fit_nav_to_width()
-        self._header.resize(self.width(), self._header.height())
-        self._fit_file_name()
 
     def showEvent(self, event) -> None:  # type: ignore[override]
         super().showEvent(event)
         # the buttons get their real width when they are first shown (4.3.135)
         self._fit_nav_to_width()
-        self._fit_file_name()
         if getattr(self, "_print_view_stale", False):
             self._print_view_stale = False
             QTimer.singleShot(0, self._update_display)

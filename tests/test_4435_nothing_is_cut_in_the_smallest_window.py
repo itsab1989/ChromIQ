@@ -227,33 +227,30 @@ def test_everything_is_whole_in_the_smallest_window(window, tmp_path, lang):
 
 @pytest.mark.parametrize("lang", EVERY)
 def test_the_progress_keeps_clear_of_the_caption(qtbot, language, tmp_path, lang):
-    """"Progress: 100.0%" ended 2 px before "CHART PREVIEW"."""
+    """"Progress: 100.0%" ended 2 px before "CHART PREVIEW" (4.3.135). Since the line above the preview is one for all
+    tabs the number stands over its word, and name and caption keep GAP from both."""
+    from ui import preview_line as PL
     from ui.tiff_preview import TiffPreview
     language(lang)
     v = TiffPreview()
     qtbot.addWidget(v)
-    v.set_caption(tr("CHART PREVIEW"))
+    v.set_caption(tr("Chart preview"))
     v.load_tiff(_pages(tmp_path, 2, "A-project-with-quite-a-long-name-of-its-own"))
     v.show()
-    head, forms = v._header, set()
+    head = v._header
     for pct in (0.0, 9.9, 100.0):
         v.set_measurement_progress(pct)
         for w in (316, 420, 700, 1100, 316):
             v.resize(w, 500)
             _settle(1)
-            high = head.height()
-            end = 8 + QFontMetrics(head._label_font()).horizontalAdvance(
-                head.label_text())
+            end = PL.EDGE + max(PL.text_width(t, px, True) for t, px in
+                                zip(head.label_lines(), (PL.MAIN, PL.SUB)))
             for lbl in (v._caption_lbl, v._filename_lbl):
-                text = lbl.fontMetrics().horizontalAdvance(lbl.text())
-                assert (w - text) / 2 - end >= 10, (pct, w, lbl.text())
-            forms.add((w, not head.label_text()[0].isdigit()))
-    # one form for each width, whatever the number is, and the words with room
-    assert len(forms) == 4 and (1100, True) in forms and (316, False) in forms
-    # the bar is as high as it is without the progress
+                assert lbl.x() - end >= 10, (pct, w, lbl.text())
+            assert head.height() == PL.HIGH
     v.set_measurement_progress(None, tracking=False)
     _settle(1)
-    assert head.height() == high
+    assert head.height() == PL.HIGH
     assert v._filename_lbl.text() != ""
 
 
