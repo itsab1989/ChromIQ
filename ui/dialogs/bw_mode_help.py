@@ -27,7 +27,8 @@ def beta_help() -> str:
            "printer and paper: you print a chart of 51 greys, measure it, and "
            "build a black and white profile from it. With that profile, "
            "ChromIQ prepares copies of your pictures that make up for the "
-           "difference."),
+           "difference. Or you install the profile for your picture program. "
+           "Use one way or the other, never both."),
         tr("**Where you find it:** in Create Chart, click “Manual”. The list of "
            "presets there has a group “Black and white mode”, with a chart for "
            "each of the usual instruments, for A4 and Letter paper. Pick one, "
@@ -60,22 +61,23 @@ def not_a_colour_profile() -> str:
     """Build Profile, the (i) of the black and white box."""
     return tr("**What it is not:** a colour profile. It is for black and white "
               "pictures only, and there are two ways to use it. The corrected "
-              "copies of your pictures work with every printer. The installed "
-              "profile saves you the copies, but it works only where the "
-              "printer driver still offers its black and white mode while your "
-              "picture program manages the colours. Use one way or the other, "
+              "copies do not depend on what the printer driver allows while a "
+              "program manages the colours. The installed profile does: it "
+              "saves you the copies, but it works only where the driver still "
+              "offers its black and white mode then. Use one way or the other, "
               "never both.")
 
 
 def the_other_way() -> str:
     """The window after the build: all a person needs there."""
-    return tr("<b>Or without copies:</b> install the profile and choose it in "
-              "your picture program, with “Relative colorimetric” and “Black "
-              "point compensation”, or with “Perceptual”. This works only if "
+    return tr("<b>Or without copies:</b> install the profile, let your picture "
+              "program manage the colours and choose the profile there, with "
+              "“Relative colorimetric” and “Black point compensation”, or with "
+              "“Perceptual”. This works only if "
               "your printer's black and white mode can still be chosen then. "
               "Use either the installed profile or the copies, never both: the "
-              "picture would be corrected twice. The copies always work, and "
-              "for them you choose no profile.")
+              "picture would be corrected twice. The copies do not depend on "
+              "that and need no profile.")
 
 
 def choose_no_profile() -> str:
@@ -117,15 +119,18 @@ def install_help() -> str:
         tr("**What we know so far:** on Windows it was possible with an Epson "
            "SC-P800. On a Mac with an Epson ET-8550 it was not: the black and "
            "white mode was locked. On a Mac with a Canon PRO-300 the mode "
-           "stayed on, but nothing was printed. No print made this way has "
+           "stayed on; we have not made a print yet. No print made this way has "
            "been measured yet. The corrected copies are the safe way."),
         tr("**How to find it:** its name begins with “{name}”. Then come the "
-           "project, the paper and the tone.").format(name=NAME),
+           "project, the run (from the second one on), the paper, the quality, "
+           "the tone and the colour tone. In a long name, “…” stands for "
+           "letters that were left out.").format(name=NAME),
         tr("**The settings:** let the program manage the colours and choose "
            "this profile, “Relative colorimetric” and “Black point "
-           "compensation”. The print then gets the same greys as from a "
-           "corrected copy. Without black point compensation the shadows turn "
-           "solid black. “Perceptual” is right as well. Use the paper and the "
+           "compensation”. By calculation, the print then gets the same "
+           "greys as from a corrected copy. Without black point compensation "
+           "the shadows turn solid black. If your program has no “Black point "
+           "compensation”, choose “Perceptual” instead. Use the paper and the "
            "printer settings of the chart."),
         tr("**Either the profile or the corrected copies, never both:** a "
            "corrected copy that is printed with this profile is corrected "
@@ -135,5 +140,8 @@ def install_help() -> str:
            "by how light each colour is. For pictures in colour, use a colour "
            "profile."),
         tr("**After you build the profile again:** install it again as well "
-           "and click “Replace”. Until then your programs use the old one."),
+           "and click “Replace”. Until then your programs use the old one. If "
+           "you changed the paper, the quality, the tone or the colour tone, "
+           "the profile gets a new name: then nothing is replaced, and the old "
+           "one stays installed beside it until you delete it."),
     ))

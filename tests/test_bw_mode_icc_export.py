@@ -195,12 +195,44 @@ def test_a_long_name_keeps_its_beginning_and_the_tone(tmp_path):
                            paper="Hahnemühle Photo Rag Baryta 315 g").parent)
     name = export.installed_name(bw)
     assert name.startswith(export.NAME + " - Exhibition") and len(name) <= 80
-    assert name.endswith(" - Dark") and "Hahnemühle" in name
+    assert name.endswith(" - Dark") and "Hahnem" in name
     from workflow.profile_builder import sanitise_install_stem
     assert sanitise_install_stem(name) == name      # name inside = file name
     assert export.name_inside("Mine") == "Black and white only - Mine"
     assert export.name_inside("black and white only 2") == (
         "black and white only 2")
+
+
+def _name(run="run1", project="Paper", **settings) -> str:
+    from pathlib import Path
+    from types import SimpleNamespace
+    name = export.installed_name(SimpleNamespace(
+        path=Path("/x") / project / "runs" / run / "greyscale.icc",
+        settings=settings, record={}))
+    from workflow.profile_builder import sanitise_install_stem
+    assert len(name) <= 80 and name.startswith(export.NAME)
+    assert len(sanitise_install_stem(name + ".icc").encode()) < 250
+    return name
+
+
+def test_two_profiles_of_a_project_never_share_a_name():
+    paper = "Hahnemühle Photo Rag Baryta 315 g "
+    names = [_name(run, paper=paper + end, quality=q, tone="Dark",
+                   colour_tone="Neutral")
+             for run in ("run1", "run2", "run12")
+             for end in ("glossy", "satin") for q in ("Fine", "Finest")]
+    assert len(set(names)) == len(names)
+    # nothing but the run differs, and the run is never shortened
+    assert _name() == "Black and white only - Paper"
+    assert _name("run2") == "Black and white only - Paper - Run 2"
+    full = dict.fromkeys(("paper", "quality", "tone", "colour_tone"), "Ä" * 60)
+    assert " - Run 12 - " in _name("run12", "L" * 200, **full)
+
+
+def test_odd_input_leaves_no_trace_in_the_name():
+    assert _name(paper="-----", tone=" - " * 20, colour_tone="...") == _name()
+    assert _name(paper="a\x00b\x07c\nd") == "Black and white only - Paper - a b c d"
+    assert _name(paper="…" * 90 + "x")                      # it ends
 
 
 @pytest.fixture
@@ -233,6 +265,96 @@ def test_the_run_keeps_it_and_never_takes_it_for_its_profile(bw):
     run.reset_chart_artefacts()
     assert not kept.exists()
     assert list((run.dir / "old").rglob(kept.name)), "it was deleted"
+
+
+# ------------------------------------------------- a project "Greyscale"
+RGB = bytes(16) + b"RGB " + bytes(200)          # as far as ChromIQ looks
+
+
+def _project(root, name, black_and_white=True):
+    from core.file_manager import Project
+    from tests.test_bw_mode_correction import chart
+    from workflow.bw_mode.correction import Reading
+    p = Project.create(root / name, name)
+    r = p.current_run()
+    r.ensure_dir()
+    ti2, ti3 = chart(r.dir, repeats=3)
+    ti2.rename(r.chart_ti2)
+    ti3.rename(r.measurement_ti3)
+    if black_and_white:
+        profile.make(Reading.of_files(r.measurement_ti3, r.chart_ti2), r.dir,
+                     measurement=r.measurement_ti3, settings={}, project=name)
+    return p, r
+
+
+@pytest.mark.parametrize("name", ["Greyscale", "greyscale", "GREYSCALE"])
+def test_a_project_of_that_name_and_its_black_and_white_profile(
+        tmp_path, name):
+    from core import run_delete
+    from core.file_manager import Project, peek_project
+    from core.measurement_target import MeasurementTarget
+    p, r = _project(tmp_path, name)
+    assert r.has_greyscale and not r.built_profile_icc().exists()
+    assert not any(x.profile for x in peek_project(p.root).runs)
+    p.duplicate_run(r)          # a project's only run is not listed in detail
+    plan = run_delete.plan_for(p, MeasurementTarget(profile_run=r.id))
+    assert plan.bw_profile == "greyscale.icc" and not plan.has_profile
+    p.root.rename(tmp_path / "Paper")
+    p = Project.load(tmp_path / "Paper")
+    p.rename("Paper")
+    r = Project.load(tmp_path / "Paper").current_run()
+    assert profile.load(r.dir) and not profile.load(r.dir).stale
+    assert r.measurement_ti3.name == "Paper.ti3" and r.measurement_ti3.exists()
+    assert not r.built_profile_icc().exists()
+    # and back again
+    p.root.rename(tmp_path / name)
+    p = Project.load(tmp_path / name)
+    p.rename(name)
+    r = Project.load(tmp_path / name).current_run()
+    assert profile.load(r.dir) and not r.built_profile_icc().exists()
+    copy = p.duplicate_run(r)
+    copy = copy[0] if isinstance(copy, tuple) else copy
+    assert profile.load(copy.dir)
+    r.reset_chart_artefacts()                   # a new chart: kept in old/
+    assert not r.has_greyscale and not r.measurement_ti3.exists()
+    assert list((r.dir / "old").rglob("greyscale.icc"))
+    assert list((r.dir / "old").rglob("*.ti3"))
+
+
+@pytest.mark.parametrize("name", ["Greyscale", "greyscale"])
+def test_a_project_of_that_name_with_a_colour_profile(tmp_path, name):
+    from core import run_delete
+    from core.file_manager import Project, peek_project
+    from core.measurement_target import MeasurementTarget
+    from workflow.chart_integrity import _bw_profile_exists
+    p, r = _project(tmp_path, name, black_and_white=False)
+    (r.dir / f"{name}.icc").write_bytes(RGB)
+    assert r.built_profile_icc().read_bytes() == RGB and not r.has_greyscale
+    assert not _bw_profile_exists(r) and profile.load(r.dir) is None
+    assert all(x.profile for x in peek_project(p.root).runs)
+    p.duplicate_run(r)          # a project's only run is not listed in detail
+    plan = run_delete.plan_for(p, MeasurementTarget(profile_run=r.id))
+    assert plan.has_profile and not plan.bw_profile
+    p.root.rename(tmp_path / "Paper")
+    p = Project.load(tmp_path / "Paper")
+    p.rename("Paper")
+    r = Project.load(tmp_path / "Paper").current_run()
+    assert (r.dir / "Paper.icc").read_bytes() == RGB
+    r.reset_chart_artefacts()
+    assert list((r.dir / "old").rglob("Paper.icc"))
+
+
+def test_a_name_that_would_hide_the_black_and_white_profile_is_refused(
+        tmp_path):
+    from core.file_manager import Project, ProjectRenameRefused
+    p, r = _project(tmp_path, "Paper")
+    (r.dir / "Paper.icc").write_bytes(RGB)      # both in one run, by hand
+    p.root.rename(tmp_path / "greyscale")
+    p = Project.load(tmp_path / "greyscale")
+    with pytest.raises(ProjectRenameRefused):
+        p.rename("greyscale")
+    r = p.current_run()
+    assert profile.load(r.dir) and (r.dir / "Paper.icc").read_bytes() == RGB
 
 
 def test_nothing_half_written_stays_and_the_build_is_no_worse(
@@ -313,6 +435,22 @@ def test_it_installs_through_the_one_door(bw, click):
     assert other.name == "Paper.icc"
     assert _said_inside(other) == "Black and white only - Paper"
     assert "Black and white only - Paper" in click.said[-1][1]
+
+
+def test_a_project_that_may_only_be_read(bw, click, monkeypatch):
+    folder = bw.path.parent
+    kept, real = folder / "Black and white only.icc", export.write
+    kept.write_bytes(b"of an earlier build")
+
+    def write(bw, into=None):
+        if into is None:
+            raise PermissionError(13, "Permission denied", str(kept))
+        return real(bw, into)
+    monkeypatch.setattr(export, "write", write)
+    dest = bw_icc.install(None, folder)
+    assert dest.parent == click.folder and _said_inside(dest) == dest.stem
+    assert dest.read_bytes()[16:20] == b"RGB "
+    assert kept.read_bytes() == b"of an earlier build"
 
 
 def test_its_name_does_not_follow_the_setting_for_colour_profiles(
@@ -414,9 +552,41 @@ def test_stopped_before_the_first_copy_and_quitting_while_it_saves(
     qtbot.waitUntil(lambda: w._save is not None)
     done = []
     w.finished.connect(done.append)
-    w.stop_and_close()                              # ChromIQ is quitting
+    assert not w.quit_then
+    w.close()                 # as every way to quit ChromIQ closes a window
     qtbot.waitUntil(lambda: bool(done), timeout=30000)
-    assert not w.isVisible()
+    assert not w.isVisible() and w.quit_then
+
+
+def test_the_close_button_only_stops_and_the_quit_shortcut_quits(
+        window, root, tmp_path, monkeypatch):  # noqa: F811
+    from PyQt6.QtGui import QCloseEvent, QShortcut
+    from types import SimpleNamespace
+    w = window(start_with=make(root, "Paper", 3))
+    stopped = []
+    w._save = SimpleNamespace(stopped=SimpleNamespace(
+        set=lambda: stopped.append(1)))
+    e = QCloseEvent()
+    monkeypatch.setattr(QCloseEvent, "spontaneous", lambda _e: True)
+    w.closeEvent(e)
+    assert stopped == [1] and not e.isAccepted() and not w.quit_then
+    from ui.keyboard_help import BINDINGS
+    key = next(k for k in w.findChildren(QShortcut)
+               if k.key().toString() == BINDINGS["quit"])
+    key.activated.emit()
+    assert stopped == [1, 1] and w.quit_then
+    w._save = None
+
+
+def test_quit_in_the_mac_menu_and_the_dock_reaches_the_window(window, root):  # noqa: F811
+    """macOS answers it with nothing while a modal window is open that does
+    not allow it. Proved on screen; here: who allows it."""
+    from PyQt6.QtWidgets import QDialog
+    from core.macos_quit import let_quit_through, wants_quit
+    w = window(start_with=make(root, "Paper", 3))
+    over = QDialog(w)                                      # an (i)
+    assert wants_quit(w) and wants_quit(over) and not wants_quit(QDialog())
+    assert not let_quit_through(over)           # no Cocoa window here
 
 
 # ------------------------------------------------------ a small window

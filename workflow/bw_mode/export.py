@@ -28,6 +28,8 @@ from workflow.bw_mode.profile import (BWProfile, _encoded_lab, _file, _lut16,
 NAME = "Black and white only"
 #: The most letters of a name; lists get narrow well before that.
 LONGEST = 80
+#: Stands for the letters left out of a long one.
+MARK = "\u2026"
 
 
 def rgb_icc_bytes(r: Greys, c: Correction, name: str, when: datetime) -> bytes:
@@ -87,22 +89,44 @@ def _gamut(rel, black: float, many) -> bytes:
 
 
 # ------------------------------------------------------------ name and file
+def _shorter(text: str) -> str:
+    """One letter less, out of the middle: two papers may differ only in
+    their last word."""
+    start, end = text.split(MARK, 1) if MARK in text else (
+        text[:len(text) // 2], text[len(text) // 2:])
+    if len(start) > len(end):
+        start = start[:-1]
+    else:
+        end = end[1:]
+    return start.rstrip() + MARK + end.lstrip()
+
+
 def installed_name(bw: BWProfile) -> str:
     """What every list shows, and the installed file's name: "Black and white
-    only - ET-8550 - Rag Smooth 310 - Dark - Neutral". In English, like every
-    name ChromIQ gives a file. Lists show the beginning, sort by it and cut
-    the end or the middle, so what must not be missed stands first; a long one
-    loses letters of its longest part, so the tone stays. No date: a new build
-    has the same name and replaces the old one, as with colour profiles."""
-    run = bw.path.parent
-    project = (run.parent.parent.name if run.parent.name == "runs"
+    only - ET-8550 - Run 2 - Rag Smooth 310 - Fine - Dark - Neutral". In
+    English, like every name ChromIQ gives a file. Lists show the beginning,
+    sort by it and cut the end or the middle, so what must not be missed
+    stands first. From the project's second run on the run is named, in full
+    at any length: two runs never share a name. A long name loses letters
+    from the middle of its longest part. No date: a new build with the same
+    texts has the same name and replaces the old one, as with colour
+    profiles."""
+    folder = bw.path.parent
+    in_project = folder.parent.name == "runs"
+    project = (folder.parent.parent.name if in_project
                else Path(str(bw.record.get("measurement") or "")).stem)
-    parts = [project] + [str(bw.settings.get(k) or "")
-                         for k in ("paper", "tone", "colour_tone")]
-    parts = [t for x in parts if (t := " ".join(x.split()))]
+    n = folder.name.removeprefix("run") if in_project else ""
+    run = f"Run {n}" if n.isdecimal() and int(n) > 1 else ""
+    # control characters go here, not only in the file's name
+    parts = [" ".join("".join(c if c.isprintable() else " " for c in str(t))
+                      .split())
+             for t in (project, run, *(bw.settings.get(k) or "" for k in (
+                 "paper", "quality", "tone", "colour_tone")))]
+    parts = [t for t in parts if any(c.isalnum() for c in t)]
     while len(" - ".join((NAME, *parts))) > LONGEST:
-        i = max(range(len(parts)), key=lambda n: len(parts[n]))
-        parts[i] = parts[i][:-1].rstrip(" -,")
+        i = max((n for n, t in enumerate(parts) if t != run),
+                key=lambda n: len(parts[n]))
+        parts[i] = _shorter(parts[i])
     return " - ".join((NAME, *parts))
 
 
@@ -113,10 +137,10 @@ def name_inside(stem: str) -> str:
         f"{NAME} - {stem}")
 
 
-def write(bw: BWProfile) -> Path:
-    """The profile for picture programs beside its ``greyscale.icc``, made
-    from the same readings; complete or not at all."""
-    target = bw.path.with_name(GREYSCALE_PRINT_ICC)
+def write(bw: BWProfile, folder: "Path | None" = None) -> Path:
+    """The profile for picture programs beside its ``greyscale.icc`` (or in
+    *folder*), made from the same readings; complete or not at all."""
+    target = (folder or bw.path.parent) / GREYSCALE_PRINT_ICC
     try:
         when = datetime.fromisoformat(str(bw.record.get("made")))
     except ValueError:

@@ -691,7 +691,9 @@ def bw_mode_note() -> "Optional[tuple[str, str]]":
                "opens says how far the greys were off.\n"
                "5. {tool}: save corrected copies of your pictures and print "
                "those, on the same paper and with the same settings as the "
-               "chart. You can come back to this step at any time, without a "
+               "chart. Or install the profile for your picture program "
+               "(“Install Profile” on the Build Profile tab). Use one way or "
+               "the other, never both. You can come back to this step at any time, without a "
                "new chart.").format(
                 switch=_ui("Pictures in the printer's own black and white "
                            "mode (beta)"),

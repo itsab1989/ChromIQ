@@ -153,10 +153,11 @@ tones, with black fitted to the darkest black of the ink and paper.
 
 * A second way to print, for people whose driver keeps its black and white mode
   while the picture program manages the colours: the program prints the original
-  picture through an installed profile. The corrected copies always work; the
-  profile only there. Either the one or the other, never both: said in the window
-  after the build, in the window after installing, in the (i) and in the help of
-  "Prepare black and white pictures".
+  picture through an installed profile. The corrected copies do not depend on what
+  the driver allows then; the profile does. Either the one or the other, never
+  both: said in the window after the build, in the window after installing, in
+  the (i), in the help of "Prepare black and white pictures", in the overview of
+  the Betas and in Preferences > Beta.
 * The button stands in the window after the build, between the other two and
   without an (i), like the window for colour profiles, and in the black and white
   box on Build Profile with its (i), there while the profile is valid. It is never pressed by
@@ -164,15 +165,27 @@ tones, with black fitted to the darkest black of the ink and paper.
   (`ui.install_profile`, `workflow.profile_builder`), with the question about a
   profile of the same name.
 * The file is `Black and white only.icc` in the run (`Run.greyscale_print_icc`),
-  written at the build, and again at every installation. It is another one than
+  written at the build, and again at every installation (into a temporary folder
+  when the run's may not be written). It is another one than
   `greyscale.icc`, which stays inside ChromIQ. No run has it as its colour profile,
   and no project can have its name, because project names have no spaces.
-* Its name inside and as an installed file: "Black and white only", project,
-  paper, tone, colour tone; at most 80 letters, the longest part cut. Under another
+* A project may be called "Greyscale". Its colour profile then has the name of
+  `greyscale.icc`, in the same or in another case. What is in the file decides
+  which of the two it is (`core.file_manager.is_greyscale_icc`): the black and
+  white one is a grey profile. It is never the run's colour profile, and it and
+  `greyscale.json` keep their names when the project is renamed. A new project
+  name that would put a colour profile in its place is refused.
+* Its name inside and as an installed file: "Black and white only", project, run
+  (from the second one on), paper, quality, tone, colour tone; at most 80 letters.
+  Letters are left out in the middle of the longest part ("\u2026"), never of the
+  run. So two runs never share a name, and neither do two papers that differ only
+  at the end. A part without a letter or a number is left out. Under another
   file name, "Black and white only" is put before it inside. "Name the installed
   copy after the description" has no influence. No date: after a new build the
   usual question comes, and "Replace" puts the new one in place of the old one, as
-  with colour profiles. Until then programs use the old one; the (i) says so.
+  with colour profiles. Until then programs use the old one. With another paper,
+  quality, tone or colour tone the name is new, and the old one stays installed.
+  The (i) says both.
 * Class RGB, ICC version 2, red, green and blue always equal. With relative
   colorimetric and black point compensation, or perceptual, it sends the greys of
   the corrected copy: at most 1.0 L* off for any tone and 0.2 on average
@@ -185,6 +198,19 @@ tones, with black fitted to the darkest black of the ink and paper.
   changes by it.
 * Calculated, not printed. Which drivers allow it is known for three printers
   only, and the (i) names them.
+
+### Quitting while copies are saved (4.3.139)
+
+* \u2318Q, Quit in the app menu and Quit in the Dock work while "Prepare black and
+  white pictures" is open, also with an (i) over it: the copy that is being
+  written is dropped, the finished ones stay, the windows close and ChromIQ ends.
+  macOS does nothing at all on Quit while a modal window is open that does not
+  allow it; this window does (`core.macos_quit`). Driven on screen, 2026-12-30.
+* The main window's own close button is switched off by the system meanwhile, as
+  behind every modal window. The window's own close button stops the saving and
+  leaves the window open, as Cancel does.
+* On Windows and Linux Ctrl+Q does the same, but not while an (i) is open. Not
+  driven there.
 
 ### The words
 

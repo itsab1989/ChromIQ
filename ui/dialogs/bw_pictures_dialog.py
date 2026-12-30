@@ -23,7 +23,7 @@ from pathlib import Path
 
 import numpy as np
 from PyQt6.QtCore import QEvent, QRectF, QSize, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QColor, QImage, QPainter
+from PyQt6.QtGui import QColor, QImage, QKeySequence, QPainter, QShortcut
 from PyQt6.QtWidgets import (QBoxLayout, QButtonGroup, QHBoxLayout, QLabel, QLineEdit,
                              QListWidget, QListWidgetItem, QPushButton,
                              QSizePolicy, QStackedWidget, QVBoxLayout, QWidget)
@@ -40,6 +40,7 @@ from ui.dialogs.tools_dialogs import (_initial_dir, _remember_dir,
                                       _ToolDialogBase, neutral_controls_qss)
 from ui.fade_scroll import FadeScrollArea
 from ui.file_drop import FileDropTarget, with_drop_hint
+from ui.keyboard_help import BINDINGS
 from ui.styles import SPEC_AMBER
 from ui.theme import accent_for, note_ink, resolve_mode
 from ui.tooltip_button import InfoDialog, TooltipButton
@@ -364,6 +365,10 @@ class BwPicturesDialog(_ToolDialogBase):
         "Saves a corrected copy of each picture for your printer's black and "
         "white mode. Your own pictures are never changed. You print the "
         "copies in the program you normally use.")
+    #: Quit works while this window is open (`core.macos_quit`): copies that
+    #: are being saved end tidily.
+    QUIT_FROM_MENU = True
+
     HELP = tr(
         "Every printer makes some greys a little too dark or too light in its "
         "black and white mode. Your black and white profile says how much. "
@@ -390,8 +395,8 @@ class BwPicturesDialog(_ToolDialogBase):
         "**Another way, without copies:** “Install Profile” on the Build "
         "Profile tab lets your picture program make the correction itself "
         "while it prints. This works only where the printer driver still "
-        "offers its black and white mode then. The copies always work. Use one "
-        "way or the other, never both: the picture would be corrected "
+        "offers its black and white mode then; the corrected copies do not "
+        "depend on that. Use one way or the other, never both: the picture would be corrected "
         "twice.\n\n"
         "Each copy has the size and the resolution of your picture, and the "
         "sRGB colour space inside. You choose its file type at the bottom of "
@@ -405,7 +410,7 @@ class BwPicturesDialog(_ToolDialogBase):
         self._answers: "queue.SimpleQueue" = queue.SimpleQueue()
         self._look: "_Job | None" = None          # reads one for the screen
         self._save: "_Job | None" = None
-        self._close_then = False                  # `stop_and_close`
+        self.quit_then = False                    # `closeEvent`
         self._weigh: "_Job | None" = None         # how large the copy will be
         self._seen: dict = {}      # path -> (images, notes, sample) or refused
         self._scan: "_Job | None" = None          # looks for the profiles
@@ -425,6 +430,9 @@ class BwPicturesDialog(_ToolDialogBase):
         self._look_for_profiles()
         self._on_profile()
         self._refresh()
+        # The app's own quit shortcut stands down behind a modal window.
+        key = QShortcut(QKeySequence(BINDINGS["quit"]), self)
+        key.activated.connect(self._quit)
 
     # ------------------------------------------------------------ looks
     def _own_qss(self, mode: str) -> str:
@@ -1355,16 +1363,10 @@ class BwPicturesDialog(_ToolDialogBase):
         self._finish(bool(self._saved) and not self._failed and not stopped)
         self._tell(" ".join(said))
         self._show_folder()
-        if self._close_then:
+        if self.quit_then:
             self.reject()
             return
         self._on_picture()
-
-    def stop_and_close(self) -> None:
-        """ChromIQ is quitting while copies are saved: end the one that is
-        being written, then close, instead of staying open as Cancel does."""
-        self._close_then = True
-        self.reject()
 
     def reject(self) -> None:      # Close, Cancel, Escape and the red button
         if self._save is not None:
@@ -1381,9 +1383,22 @@ class BwPicturesDialog(_ToolDialogBase):
         self._place.show_pictures([None] * 3)
         super().reject()
 
+    def _quit(self) -> None:
+        """Quit ChromIQ (`MainWindow._open_bw_pictures` goes on with it)."""
+        log.info("quitting; copies are being saved: %s", self._save is not None)
+        self.quit_then = True
+        self.reject()
+
     def closeEvent(self, event) -> None:      # noqa: N802 (Qt override)
         if self._save is not None:
-            self.reject()
+            # The window's own close button (spontaneous) only stops, as
+            # Cancel does. Every way to quit ChromIQ closes the windows
+            # itself: then the copy that is being written is ended, this
+            # window closes and the main window goes on quitting.
+            if event.spontaneous():
+                self.reject()
+            else:
+                self._quit()
             event.ignore()
             return
         super().closeEvent(event)

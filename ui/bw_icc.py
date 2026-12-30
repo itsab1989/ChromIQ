@@ -12,6 +12,7 @@ profile.
 """
 from __future__ import annotations
 
+import tempfile
 from pathlib import Path
 
 from PyQt6.QtWidgets import QHBoxLayout, QPushButton, QWidget
@@ -59,8 +60,13 @@ def install(parent: QWidget, folder: "Path | str", say=lambda line: None
               "measurement has changed. Open its project and click Build "
               "Profile again."))
         return None
+    spare = tempfile.TemporaryDirectory(prefix="chromiq-bw-")
     try:
-        icc = export.write(bw)
+        try:
+            icc = export.write(bw)
+        except OSError as exc:      # a project that may only be read
+            log.info("the profile is not kept in %s: %s", folder, exc)
+            icc = export.write(bw, Path(spare.name))
         name = sanitise_install_stem(export.installed_name(bw))
         planned = install_destination(icc, name)
         chosen = ask_install_path(parent, planned)
@@ -75,6 +81,8 @@ def install(parent: QWidget, folder: "Path | str", say=lambda line: None
         say(f"[ERROR] Install failed: {exc}")
         no(tr(M._BW_ICC_WHY_NOT_COPIED).format(error=exc))
         return None
+    finally:
+        spare.cleanup()
     say(f"[OK] Profile installed to {dest}")
     InfoDialog(*M.M_BW_ICC_INSTALLED.render(name=inside), parent,
                min_width=620).exec()

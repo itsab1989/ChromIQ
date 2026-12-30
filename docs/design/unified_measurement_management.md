@@ -17159,7 +17159,7 @@ New in 4.3.139, with the black and white mode Beta on only. A window, after the 
 >
 > 2. Open your original picture, not a corrected copy. A copy is corrected already, and with this profile it would be corrected twice.
 >
-> 3. In the print window of the program, let the program manage the colours and choose this profile, “Relative colorimetric” and “Black point compensation”. Without black point compensation the shadows turn solid black.
+> 3. In the print window of the program, let the program manage the colours and choose this profile, “Relative colorimetric” and “Black point compensation”. Without black point compensation the shadows turn solid black. If your program has no “Black point compensation”, choose “Perceptual” instead.
 >
 > 4. Now open the printer's own settings. Can you still choose the black and white mode, and does it stay on? Then print with the same paper and settings as the chart. If not, this way does not work with your printer: use the corrected copies.
 >
