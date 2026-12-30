@@ -160,3 +160,39 @@ def test_a_length_field_is_built_without_an_error(qtbot, capfd):
     assert box.text() == "25.40"
     assert box._len_unit != LEN_IN
     assert "AttributeError" not in capfd.readouterr().err
+
+
+@pytest.mark.parametrize("mode,ground", [("light", "#f7f4ef"), ("neutral", None),
+                                         ("dark", None)])
+def test_a_box_in_a_window_opened_in_light_is_cream(qtbot, monkeypatch, mode, ground):
+    """The same ground as after a switch back to Light; the others unchanged."""
+    from PyQt6.QtWidgets import QApplication, QGroupBox
+    from ui.widgets import GroupBoxSurfaceFilter
+    app = QApplication.instance()
+    monkeypatch.setattr(theme, "active_mode", lambda: mode)
+
+    def paint(with_filter):
+        dlg = QDialog()
+        qtbot.addWidget(dlg)
+        # a sheet of the window's own: it is what takes the ground away at polish
+        dlg.setStyleSheet("QDialog { background: #eeece8; }"
+                          "QGroupBox { border: 1px solid #808080; }")
+        box = QGroupBox("Group", dlg)
+        QVBoxLayout(dlg).addWidget(box)
+        dlg.resize(240, 160)
+        keep = GroupBoxSurfaceFilter(app) if with_filter else None
+        if keep is not None:
+            app.installEventFilter(keep)
+        try:
+            dlg.show()
+            qtbot.waitExposed(dlg)
+        finally:
+            if keep is not None:
+                app.removeEventFilter(keep)
+        im = dlg.grab().toImage()
+        at = box.geometry().center() * im.devicePixelRatio()
+        return im.pixelColor(at.toPoint() if hasattr(at, "toPoint") else at).name()
+    if ground:
+        assert paint(True) == ground
+    else:
+        assert paint(True) != "#f7f4ef"

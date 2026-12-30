@@ -4606,6 +4606,17 @@ class GroupBoxSurfaceFilter(QObject):
     def eventFilter(self, obj: QObject, event: QEvent) -> bool:
         if event.type() == QEvent.Type.Polish and isinstance(obj, QGroupBox):
             _apply_groupbox_surface(obj)
+        elif event.type() == QEvent.Type.Show and isinstance(obj, QGroupBox):
+            # THE STYLE SHEET HAS THE LAST WORD AT POLISH: it puts back the
+            # palette the box had, so in a window opened in Light the boxes
+            # stood on the window's grey, and on cream only after the look had
+            # been switched while it was open (4.3.138). Shown comes after
+            # that. Only where it was wrong: the main window's tabs keep the
+            # ground they always had, and Neutral and Dark theirs.
+            from PyQt6.QtWidgets import QDialog
+            from ui.theme import active_mode
+            if active_mode() == "light" and isinstance(obj.window(), QDialog):
+                _apply_groupbox_surface(obj)
         return False
 
 
