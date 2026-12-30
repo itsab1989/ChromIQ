@@ -21256,6 +21256,7 @@ class TabChart(QWidget):
         reaches the log and nothing is swallowed.
         """
         log.warning("the chart build could not be started", exc_info=True)
+        self._given_set_is_built = False
         self._generate_btn.setEnabled(True)
         self._layout_owned_by_build = False
         # A snapshot armed for this build is put back and its temporary folder
@@ -21574,8 +21575,6 @@ class TabChart(QWidget):
             params.compose_sheets = not preview
             self._last_target_name = base_name
             self._log.clear()
-            if not preview:
-                self._the_set_is_used_not_the_precond_profile()
             # VALUES OUTSIDE 0..100 IN A .ti1 PRESET (4.3.26, review r1 L5):
             # the same window as Load patch set, not only the log line. It
             # does not block, so Generate goes on beside it; not for the live
@@ -21592,6 +21591,7 @@ class TabChart(QWidget):
                     self._say_device_values_clamped(
                         _clamped, Path(ti1_path).name)
             self._preview.clear()
+            self._given_set_is_built = not preview
             self._creator.load_ti1_and_generate_preview(
                 ti1_path, params,
                 on_line=self._on_log_line,
@@ -24466,9 +24466,6 @@ class TabChart(QWidget):
             self._preset_ti1_path = None
             self._abandon_ti1_load()
             return
-        # a set loaded after a pre-conditioning profile was chosen is the
-        # later word (every way out of the load is above this line)
-        self._the_set_is_used_not_the_precond_profile()
         params = self._collect_params()
         params.patch_set_given = True       # a loaded patch set (B8-1363)
         # WHAT EVERY OTHER BUILD SETS AND THIS ONE FORGOT (4.3.138). The first sheet of a
@@ -24486,6 +24483,9 @@ class TabChart(QWidget):
         self._preview.clear()
         self._generate_btn.setEnabled(False)
         try:
+        # a set loaded after a pre-conditioning profile was chosen is the
+        # later word
+        self._given_set_is_built = True
             self._creator.load_ti1_and_generate_preview(
                 ti1, params,
                 on_line=self._on_log_line,
@@ -28697,10 +28697,10 @@ class TabChart(QWidget):
             from core.keep_files import let_go, put_back
             if aside.is_dir():
                 kept = put_back(aside, aside.parent)
-            # AN i1iSis CHART MEASURES THROUGH ITS .txf (a Beta): written
             else:       # the project was moved during the build
                 let_go(aside)
             # again if the chart that comes back has none
+            # AN i1iSis CHART MEASURES THROUGH ITS .txf (a Beta): written
             # (`workflow.isis.export`). Only for an i1iSis chart, while on.
             from core.file_manager import Run
             from workflow.isis.export import ensure_export
@@ -29090,15 +29090,15 @@ class TabChart(QWidget):
             run = self._file_mgr.project().current_run()
             archive_run_for_replace(
                 run, verification=self._is_verification_target())
-        except Exception:      # noqa: BLE001 — never block a build on this
         except LockedChartFile as exc:
             self._the_chart_build_could_not_start(exc)
             return False
             log.warning("Could not archive the run before a Replace build",
+        except Exception:      # noqa: BLE001 — never block a build on this
                         exc_info=True)
-
         return True
     def rebuild_verification_pages(self) -> bool:
+
         """Redraw the printable pages of the chart that was just restored, for
         **any of the three targets** — a profile run, a verification, or the
         calibration (#130, Knut).
@@ -29301,7 +29301,6 @@ class TabChart(QWidget):
                     and getattr(self, "_verify_profiling_backup_run",
                                 None) == run_dir:
                 return True
-            self._discard_profiling_backup()
             # The chart is filed into verifications/ after the build, where
             # nothing can be refused any more: its files are asked now.
             from core.file_manager import (LockedChartFile, Run,
@@ -29314,6 +29313,7 @@ class TabChart(QWidget):
                 self._the_chart_build_could_not_start(exc, quiet=quiet)
                 return False
             try:
+            self._discard_profiling_backup()
                 self._verify_profiling_backup = \
                     self._snapshot_profiling_chart()
             except OSError as exc:
@@ -29947,6 +29947,8 @@ class TabChart(QWidget):
 
     def _on_generate_finished(self, tiffs: list[Path]) -> None:
         # Disarm the slow-chart watchdog and dismiss its dialog if it's still
+        given_set, self._given_set_is_built = (
+            getattr(self, "_given_set_is_built", False), False)
         # open (targen finished/was swapped while the user was deciding).
         self._slow_watchdog.stop()
         if self._slow_dialog is not None:
@@ -29999,9 +30001,12 @@ class TabChart(QWidget):
         # "Moab_Satin" — see `chart_stem_from_pages`, which asks the disk.
         from core.file_manager import chart_stem_from_pages
         stem = chart_stem_from_pages(tiffs) if tiffs else "chart"
-        # The pre-conditioning box says what the NEXT Generate does: with a
-        # given patch set in use (a preset's, too) it would do nothing.
-        if tiffs and self._ti1_preset_active():
+        # A chart laid out from a given patch set: the profile was not used.
+        # Asked of THIS build, never of what is still bound: a built-in preset
+        # chosen in Manual stays bound in Guided, which does not use it (so
+        # its own chart does not untick the box either). And only now: a build
+        # that did not finish has changed nothing.
+        if tiffs and given_set and self._preset_ti1_path is not None:
             self._the_set_is_used_not_the_precond_profile()
 
         # #130: when the user chose Run type = Verification, move the just-

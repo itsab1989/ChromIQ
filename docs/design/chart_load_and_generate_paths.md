@@ -203,10 +203,10 @@ already locks targen's options.
 | Generate, box ticked by hand, a set bound | asked once (M-GUIDED-SET-PRECOND), before every other question and before anything is moved. The page question of the block above (M-GUIDED-SET-PAGES) is then not asked as well |
 | "Make new patches with this profile" | targen makes new patches with the profile in the selected run, as Generate does without a set. The window says when the set is replaced there. A measured run still asks its own question afterwards (§4) |
 | "Make new patches in a new run" | offered when the selected run holds the set or the profile. The way of the button in the block above, with this profile; the selected run stays as it is. When the run holds the profile it is the only way to new patches: a new chart there would move the profile |
-| "Keep my patch set" | the set is laid out, the box is unticked, one log line says so |
+| "Keep my patch set" | the set is laid out, on as many pages as it needs; once the chart is there, the box is unticked and one log line says so |
 | "Do not generate" (the default, Return, Escape) | nothing changes: tick, set and files stay |
-| A set is loaded after the box was ticked | the later word: once the load goes ahead, the box is unticked and one log line says so. A cancelled load changes nothing |
-| A chart has been built and a given set is in use | the box is not left ticked: the next Generate would not use it |
+| A set is loaded after the box was ticked | the later word: once its chart is there, the box is unticked and one log line says so. A cancelled load or a build that made no chart changes nothing |
+| A built-in preset was chosen in Manual, then Guided is used | Guided does not use that preset: nothing is asked, targen uses the profile, and the box stays ticked |
 | The profile file is missing | said as for every missing file; the set stays bound |
 | Run type Verification or Calibration | unchanged: nothing is asked and no set is let go of |
 | Generate fails or is stopped | the set is still in its run and comes back when that run is selected (#147) |

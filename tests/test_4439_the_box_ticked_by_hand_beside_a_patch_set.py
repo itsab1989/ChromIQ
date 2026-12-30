@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import pytest
 
+import ui.tabs.tab_chart as TC
 from tests.test_4436_a_rename_keeps_the_bars_chart import (  # noqa: F401
     PRJ, open_project)
 from tests.test_4436_a_rename_takes_the_settings_along import told  # noqa: F401
@@ -13,6 +14,11 @@ from tests.test_4436_generate_builds_what_is_on_screen import (  # noqa: F401
     LET_GO, bind, pressed)
 
 GONE = "is no longer ticked"
+
+
+class _Said:
+    def exec(self):
+        return 0
 
 
 def ready(pressed, *, run="run2", set_of="run2"):
@@ -79,10 +85,70 @@ def test_keep_lays_the_set_out_and_unticks(pressed, monkeypatch):
     assert how == "load_ti1_and_generate_preview" and len(asked) == 1
     assert not tc._guided_precond_check.isChecked()
     assert tc._log.toPlainText().count(GONE) == 1
+    # "nothing was changed" must be true while the build can still fail
+    assert tc._guided_precond_check.isChecked()
+    tc._on_generate_finished(sorted((pressed.root / "runs/run2").glob("*.tif")))
 
 
 def test_do_not_generate_changes_nothing(pressed, monkeypatch):
     tc, root = pressed.tc, pressed.root
+@pytest.mark.parametrize("end", ["refused", "no chart"])
+def test_a_build_that_made_nothing_leaves_the_tick(pressed, monkeypatch, end):
+    tc = pressed.tc
+    ready(pressed)
+    answer(monkeypatch, tc, "keep")
+    monkeypatch.setattr(TC, "InfoDialog", lambda *a, **k: _Said())
+    pressed(False, None)
+    if end == "refused":
+        tc._the_chart_build_could_not_start(OSError(1, "no"))
+    else:
+        tc._on_generate_finished([])
+    assert tc._guided_precond_check.isChecked()
+    assert GONE not in tc._log.toPlainText()
+    # …and a later build of another kind is not taken for that one
+    tc._on_generate_finished(sorted((pressed.root / "runs/run2").glob("*.tif")))
+    assert tc._guided_precond_check.isChecked()
+
+
+@pytest.mark.parametrize("which", ["knut", "tc918"])
+def test_a_built_in_preset_of_manual_does_not_untick_a_refinement(pressed,
+                                                                  which):
+    """Guided does not use the preset chosen in Manual: targen ran with -c,
+    and then the log said that it had not and the next build left it out."""
+    from PyQt6.QtWidgets import QApplication
+    from ui.tabs.tab_chart import KNUT_PRESETS
+    w, tc, root = pressed.w, pressed.tc, pressed.root
+    pressed.options(False)
+    w._target_ctl.set_profile_run("run2")
+    tc._user_switch_mode("manual")
+    QApplication.processEvents()
+    bind(pressed, False)
+    if which == "knut":
+        tc._knut_active = True
+        tc._knut_active_key = sorted(p.key for p in KNUT_PRESETS)[0]
+        tc._knut_targen_sig = tc._targen_signature()
+    else:
+        tc._tc918_active = True
+        tc._tc918_targen_sig = tc._targen_signature()
+    icc = next((root / "runs/run1").glob("*.icc"))
+    tc._user_switch_mode("guided")
+    QApplication.processEvents()
+    tc._guided_precond_check.setChecked(True)
+    tc._use_guided_precond(icc)
+    for _ in range(2):
+        _b, params, how = pressed(False, None)
+        assert how == "generate" and str(icc) in params.extra_targen_args
+        tc._on_generate_finished(
+            sorted((root / "runs/run2").glob("*.tif")))
+        assert tc._guided_precond_check.isChecked()
+        assert GONE not in tc._log.toPlainText()
+    # and the preset's own chart, made in Manual, does not untick it either:
+    # Guided would still make its next patches with the profile
+    tc._given_set_is_built = True
+    tc._on_generate_finished(sorted((root / "runs/run2").glob("*.tif")))
+    assert tc._guided_precond_check.isChecked()
+
+
     icc = ready(pressed)
     bound, before = tc._preset_ti1_path, files(root)
     answer(monkeypatch, tc, "cancel")
