@@ -3426,6 +3426,10 @@ class TiffPreview(QWidget):
         self._rotation_rule = rule
         self.refresh_view_rotation()
 
+    def rotation_rule(self):
+        """The host's rule now installed, or None."""
+        return self._rotation_rule
+
     def _rule_rotation(self, paths) -> int:
         rule = self._rotation_rule
         angle = 0

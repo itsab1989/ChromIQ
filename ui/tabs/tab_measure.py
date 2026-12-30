@@ -4584,6 +4584,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._details_fold.toggled.connect(self._on_details_toggled)
         self._preview.pages_shown.connect(self._on_details_pages_shown)
         self._preview.quiet_notice_changed.connect(self.refresh_details_fold)
+        from ui import turned_view
+        self._turned_view = turned_view.install(self)
         self.refresh_details_fold()
         # #153: patch locations measured so far, plus what the run's own
         # measurement file already held when this chart was opened.
