@@ -23,14 +23,13 @@ from ui.tooltip_button import InfoDialog, TooltipButton
 log = get_logger(__name__)
 
 
-def button_row(parent: QWidget, label: str, clicked
-               ) -> "tuple[QHBoxLayout, QPushButton]":
-    """The button and its (i), side by side."""
+def button_row(parent: QWidget, clicked) -> "tuple[QHBoxLayout, QPushButton]":
+    """The button of the box on Build Profile and its (i), side by side."""
     from ui.dialogs.bw_mode_help import install_help
+    label = tr("Install Profile")
     row = QHBoxLayout()
     row.setSpacing(8)
     b = QPushButton(label, parent)
-    b.setObjectName("bw_install")
     b.setAutoDefault(False)
     b.clicked.connect(clicked)
     row.addWidget(b)

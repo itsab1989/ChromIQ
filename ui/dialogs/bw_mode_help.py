@@ -68,12 +68,14 @@ def not_a_colour_profile() -> str:
 
 
 def the_other_way() -> str:
-    """The window after the build, above the install button."""
+    """The window after the build: all a person needs there."""
     return tr("<b>Or without copies:</b> install the profile and choose it in "
-              "your picture program. This works only if your printer's black "
-              "and white mode can still be chosen then. The copies always "
-              "work, and for them you choose no profile. Never use both: the "
-              "picture would be corrected twice.")
+              "your picture program, with “Relative colorimetric” and “Black "
+              "point compensation”, or with “Perceptual”. This works only if "
+              "your printer's black and white mode can still be chosen then. "
+              "Use either the installed profile or the copies, never both: the "
+              "picture would be corrected twice. The copies always work, and "
+              "for them you choose no profile.")
 
 
 def choose_no_profile() -> str:

@@ -19,7 +19,6 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import numpy as np
 import pytest
 from PIL import Image, ImageCms
-from PyQt6.QtWidgets import QPushButton
 
 from tests.test_bw_mode_picture_window import (app, make, picture,  # noqa: F401
                                                root, settings, window)
@@ -375,8 +374,19 @@ def test_the_window_after_the_build_has_it(bw, tab, monkeypatch):  # noqa: F811
     w = bw_profile.BuiltDialog(tab, bw)
     try:
         assert not asked                            # never by itself
-        w.findChild(QPushButton, "bw_install").click()
+        w.install_btn.click()
         assert asked == [bw.path.parent]
+        # Like the window for colour profiles: in the row, between the other
+        # two, and no (i).
+        from ui.tooltip_button import TooltipButton
+        assert not w.findChildren(TooltipButton)
+        row = w.layout().itemAt(w.layout().count() - 1).layout()
+        there = [row.itemAt(i).widget() for i in range(row.count())]
+        assert there[:3] == [w.pictures, w.install_btn, None]
+        assert there[3].text() == "Done" and len(there) == 4
+        for word in ("Relative colorimetric", "Black point compensation",
+                     "Perceptual", "never both"):
+            assert word in w.other_way.text()
     finally:
         w.deleteLater()
 

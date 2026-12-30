@@ -157,8 +157,9 @@ tones, with black fitted to the darkest black of the ink and paper.
   profile only there. Either the one or the other, never both: said in the window
   after the build, in the window after installing, in the (i) and in the help of
   "Prepare black and white pictures".
-* The button stands in the window after the build and in the black and white box
-  on Build Profile, there while the profile is valid. It is never pressed by
+* The button stands in the window after the build, between the other two and
+  without an (i), like the window for colour profiles, and in the black and white
+  box on Build Profile with its (i), there while the profile is valid. It is never pressed by
   ChromIQ. It goes through the same door as every Install button
   (`ui.install_profile`, `workflow.profile_builder`), with the question about a
   profile of the same name.

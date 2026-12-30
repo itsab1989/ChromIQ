@@ -144,8 +144,8 @@ class BwPage:
         # Beside the state, so the page needs hardly more height for it; its
         # own widget, so it goes as a whole without a valid profile.
         self.install_row = QWidget(box)
-        row, self.install_btn = bw_icc.button_row(
-            self.install_row, tr("Install Profile"), self._install)
+        row, self.install_btn = bw_icc.button_row(self.install_row,
+                                                  self._install)
         row.setContentsMargins(0, 0, 0, 0)
         self.install_row.setLayout(row)
         self.install_row.hide()
@@ -446,7 +446,7 @@ class BuiltDialog(QDialog):
         self.setMinimumWidth(740)
         v = QVBoxLayout(self)
         v.setContentsMargins(24, 20, 24, 20)
-        v.setSpacing(12)
+        v.setSpacing(14)
         head = QLabel(tr("<b>Your black and white profile is ready.</b>"), self)
         head.setStyleSheet("font-size: 14px;")
         v.addWidget(head)
@@ -498,25 +498,28 @@ class BuiltDialog(QDialog):
             line(tr("The settings of this chart: <b>{settings}</b>").format(
                 settings=escape(settings)))
         self.other_way = line(bw_mode_help.the_other_way())
-        other, self.install_btn = bw_icc.button_row(
-            self, tr("Install on this Mac") if is_macos()
-            else tr("Install Profile"), self._install)
-        v.addLayout(other)
-        v.addSpacing(4)
+        # The row is that of the window for colour profiles.
         row = QHBoxLayout()
+        row.setSpacing(8)
         self.pictures = QPushButton(
             tr("Prepare Black and White Pictures →"), self)
         self.pictures.setObjectName("primary")
         self.pictures.setVisible(
             tab.receivers(tab.bw_pictures_requested) > 0)
+        self.install_btn = QPushButton(
+            tr("Install on this Mac") if is_macos() else tr("Install Profile"),
+            self)
+        self.install_btn.setObjectName("primary")
         done = QPushButton(tr("Done"), self)
         done.setDefault(True)
         row.addWidget(self.pictures)
+        row.addWidget(self.install_btn)
         row.addStretch(1)
         row.addWidget(done)
         v.addLayout(row)
 
         self.pictures.clicked.connect(self._on_to_the_pictures)
+        self.install_btn.clicked.connect(self._install)
         done.clicked.connect(self.accept)
         tint_dialog_primary(self, _TAB_COLOR)
 
