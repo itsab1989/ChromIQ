@@ -381,8 +381,9 @@ def fit_the_dots(html_path: Path) -> None:
     colverify sizes them by the room and the number of patches (radius 3.6 at
     500 patches), never by the differences: with a good profile the red dot
     sat inside the green one and both hid the line. A sixth of the middle
-    line's length here, at least 0.7 so that they can be found, and never more
-    than colverify's own. Only the size: no place and no colour is touched."""
+    line's length here, never more than colverify's own, but at least 0.7 so
+    that they can be found: colverify's own are next to nothing when all patches
+    are grey. Only the size: no place and no colour is touched."""
     try:
         text = html_path.read_text(encoding="utf-8")
         dots = _DOT_RE.findall(text)            # green, red, green, red, ...
@@ -390,7 +391,7 @@ def fit_the_dots(html_path: Path) -> None:
         if not places or len(places) % 2:
             return
         middle = median(map(math.dist, places[::2], places[1::2]))
-        radius = min(float(dots[0][1]), max(0.7, middle / 6))
+        radius = max(0.7, min(float(dots[0][1]), middle / 6))
         html_path.write_text(
             re.sub(r"(<Sphere radius=')[^']+", rf"\g<1>{radius:.3f}", text),
             encoding="utf-8")
@@ -464,6 +465,8 @@ def colour_the_dots(html_path: Path, reference: str, measurement: str) -> None:
                                 f"<Material class='{name}' diffuseColor='{own}'")
             text = re.sub(rf"(<Material class='{name}' diffuseColor=')[^']+",
                           rf"\g<1>{x3d_colour(colour)}", text)
+            if f"<Material class='{name}'" not in text:
+                log.warning("3D difference map: no %s dots found to colour", name)
         html_path.write_text(text, encoding="utf-8")
     except OSError:
         log.warning("3D difference map: the dots keep colverify's colours", exc_info=True)

@@ -335,7 +335,7 @@ def test_colverify_zero_error_self_compare(tmp_path: Path):
 
 # --- the dots of the 3D difference map (4.3.143) --------------------------
 
-def _plot(tmp_path: Path, moved: float, n: int = 500) -> Path:
+def _plot(tmp_path: Path, moved: float, n: int = 500, grey: bool = False) -> Path:
     """The page of the real colverify: *n* patches, each measured *moved* off."""
     import subprocess
 
@@ -343,10 +343,12 @@ def _plot(tmp_path: Path, moved: float, n: int = 500) -> Path:
 
     def ti3(name, by):
         side = range(8)
-        rows = "\n".join(
-            f"{i + 1} {10 + 11 * a + by:.4f} {-70 + 20 * b:.4f} {-70 + 20 * c:.4f}"
-            for i, (a, b, c) in enumerate(
-                [(a, b, c) for a in side for b in side for c in side][:n]))
+        places = [(10 + 11 * a, -70 + 20 * b, -70 + 20 * c)
+                  for a in side for b in side for c in side][:n]
+        if grey:
+            places = [(5 + 90 * i / (n - 1), 0, 0) for i in range(n)]
+        rows = "\n".join(f"{i + 1} {L + by:.4f} {a:.4f} {b:.4f}"
+                         for i, (L, a, b) in enumerate(places))
         (tmp_path / name).write_text(
             'CTI3\n\nDESCRIPTOR "x"\nORIGINATOR "x"\nDEVICE_CLASS "OUTPUT"\n'
             'COLOR_REP "RGB_LAB"\n\nNUMBER_OF_FIELDS 4\nBEGIN_DATA_FORMAT\n'
@@ -381,6 +383,21 @@ def test_the_map_has_a_green_and_a_red_dot_and_they_leave_the_line_free(
     assert re.sub(size, "", after) == re.sub(size, "", before)
     assert after.count("diffuseColor='0.200000 1.000000 0.200000'") == 500
     assert after.count("diffuseColor='1.000000 0.200000 0.200000'") == 500
+
+
+@pytest.mark.parametrize("steps", [21, 128])
+def test_the_dots_of_a_grey_chart_can_be_found(tmp_path: Path, steps):
+    """ArgyllCMS sizes its dots by the room the patches fill, and greys fill
+    none: its own were a small part of a unit, and ours were held down to them."""
+    import re
+
+    from workflow.colverify_runner import fit_the_dots
+    page = _plot(tmp_path, 1.0, steps, grey=True)
+    size = r"<Sphere radius='([^']+)'"
+    assert float(re.search(size, page.read_text(encoding="utf-8")).group(1)) < 0.5
+    fit_the_dots(page)
+    sizes = re.findall(size, page.read_text(encoding="utf-8"))
+    assert len(sizes) == 2 * steps and set(map(float, sizes)) == {0.7}
 
 
 def test_a_page_without_dots_is_left_alone(tmp_path: Path):
