@@ -271,16 +271,19 @@ accept the old one a second time.
 - **Does any of your instruments work with that driver? Then please keep it.**
   There is nothing better to gain.
 - **Does none of them work with it?** You can remove it, and then use
-  **Install Driver** as above:
+  **Install Driver** as above (in the
+  [small driver program](usb_driver_for_windows_on_arm.md) the button is called
+  **Install driver**):
   1. Connect the instrument that has the old driver, if you still have it. Open
      Device Manager, find the instrument, right-click it, choose **Uninstall
      device**, tick **Attempt to remove the driver for this device** and click
      **Uninstall**.
-  2. Unplug the instrument, plug it in again and click **Check again** in ChromIQ.
-  3. If ChromIQ still says the same, the old package is in Windows without an
+  2. Unplug the instrument, plug it in again and click **Check again**, in
+     ChromIQ or in the small driver program.
+  3. If the window still says the same, the old package is in Windows without an
      instrument. Right-click the Start button, choose **Terminal (Admin)**, type
      `pnputil /enum-drivers` and press Enter. Look for an entry with the class
-     "libusb-win32 devices", or with the provider name that ChromIQ shows. Its
+     "libusb-win32 devices", or with the name that the window showed. Its
      "Published Name" looks like `oem7.inf`. Then type
      `pnputil /delete-driver oem7.inf`, with your own number. Please look twice at
      the number, because the other entries belong to other devices. If you are not
@@ -295,8 +298,9 @@ accept the old one a second time.
    protection off for it.
 3. [Open an issue](https://github.com/itsab1989/ChromIQ/issues) with the app log. It
    has a line that starts with `USB driver install:`, with ChromIQ's answer and the
-   error number of Windows. Windows' own log is
-   `C:\Windows\INF\setupapi.dev.log`.
+   error number of Windows. That is all we need at first. (Windows' own log can
+   contain serial numbers and other details of your computer, so please don't post
+   it publicly.)
 4. In the meantime you have the two ways below. Way 1 is the easier one.
 
 #### Way 1: measure on another computer

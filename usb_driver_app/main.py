@@ -88,7 +88,7 @@ def explain(name: str, look) -> str:
                 "please keep it. If not, the help page says how to remove it.")
     if end is E.OTHER_DRIVER:
         return (f"The {name} has another driver at the moment ({other}), for example the one of "
-                "its maker. This program does not replace it, because Windows on ARM may not "
+                "its maker's software. This program does not replace it, because Windows on ARM may not "
                 "accept it a second time once it is gone. The help page says how to remove it "
                 "yourself, if you are sure that you do not need it.")
     if end is E.NOT_RUNNING:
