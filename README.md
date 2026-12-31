@@ -1,8 +1,16 @@
 # assign_libusb0_driver.ps1
 
-**Only for Windows 11 on ARM.** ArgyllCMS talks to many colour instruments on Windows through a driver called libusb0. Windows on ARM refuses drivers that Microsoft has not signed. The project libusb-win32 offers a signed one, but Windows does not know that it fits your instrument. This script tells it so, for one connected instrument.
+> [!WARNING]
+> **This is an early test for people who know their way around Windows drivers. It is not a finished installer.**
+>
+> - It is only for **Windows 11 on ARM**. PCs with an Intel or AMD processor don't need it, and the script stops on them.
+> - **If your instrument already works, please keep its driver and don't use this script.** If you remove a working driver for this test, Windows on ARM may not let you install it again.
+> - It changes a driver in Windows and needs administrator rights. So far it has run in one virtual machine with one instrument, never on a real computer. We can't promise that it works on yours.
+> - Please don't try it on a computer you need for urgent work, or on one that belongs to a company or school.
+>
+> Not sure? Then please wait. We plan for ChromIQ to do this by itself in a later version, and until then you can measure on another computer.
 
-**For whom:** people with Windows 11 on ARM whose instrument has no driver yet. If your instrument already works, keep its driver. On a computer with an Intel or AMD processor, please use the usual driver of ArgyllCMS; the script stops there.
+**Only for Windows 11 on ARM.** ArgyllCMS talks to many colour instruments on Windows through a driver called libusb0. Windows on ARM refuses drivers that Microsoft has not signed. The project libusb-win32 offers a signed one, but Windows does not know that it fits your instrument. This script tells it so, for one connected instrument.
 
 **What it needs:**
 - [libusb-win32-bin-1.5.0.0.zip](https://github.com/mcuee/libusb-win32/releases/tag/release_1.5.0.0), unpacked beside the script
@@ -15,7 +23,7 @@ powershell -ExecutionPolicy Bypass -File .\assign_libusb0_driver.ps1 -Id 0765:60
 powershell -ExecutionPolicy Bypass -File .\assign_libusb0_driver.ps1 -Id 0765:6008 -Undo
 ```
 
-The first lists your instruments and changes nothing. The second assigns the driver; use the ID from your list. The third takes it away again.
+The first lists your instruments and changes nothing. The second assigns the driver; use the ID from your list. The third removes the driver that the script assigned.
 
 **If something goes wrong:**
 - If Windows or Smart App Control blocks something, stop there. Please switch no protection off.
