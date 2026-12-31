@@ -3381,8 +3381,6 @@ class TiffPreview(QWidget):
         origin = self._img_label.mapTo(self, QPoint(0, 0))
         x = origin.x() + self._img_label.width() - 10 - button.width() + 3
         y = origin.y() + self._img_label.height() - 10 - button.height() + 3
-        if self._view_rotation == 0:
-            y -= self._room[3]              # the reading times under the sheet stay free
         button.move(max(0, x), max(0, y))
         button.raise_()
         badge.adjustSize()

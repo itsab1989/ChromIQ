@@ -309,3 +309,55 @@ def test_print_chart_has_no_button(create):
     tabs = create.window()._tabs
     assert not tabs.widget(1).findChildren(TurnButton)
     assert len(create.findChildren(TurnButton)) == len(tabs.widget(2).findChildren(TurnButton)) == 1
+
+
+def test_the_round_buttons_keep_the_corner_and_nothing_lies_under_them(window, monkeypatch, tmp_path):  # noqa: F811
+    """The owner, 2026-12-31: always in the lower right corner, as far from it as the button at the top right, in both
+    views, with the times shown and hidden; the turn button outermost. The bars of the last strips stay in reach."""
+    from PyQt6.QtCore import QPoint
+    monkeypatch.setattr(V, "turn_of", lambda paths: 90 if paths else 0)
+    win = window("en")
+    m = _measuring(win, monkeypatch, tmp_path)
+    view, p, fold, chip = m._turned_view, m._preview, m._details_fold, m._preview._print_chip
+    p.refresh_view_rotation()
+    p._place_corner_extras()
+    area, places = p._img_label, set()
+    for size in ((900, 672), (1280, 800), (1800, 760)):
+        win.resize(*size)
+        for state in range(4):
+            _settle(2)
+            right, low = area.geometry().right(), area.geometry().bottom()
+            places.add((right - view.button.geometry().right(), low - view.button.geometry().bottom(),
+                        view.button.x() - fold.button.x(), low - fold.button.geometry().bottom()))
+            panel = next((w for w in (view.bars.side, view.bars.under) if w.isVisible()), None)
+            assert (panel is None) == fold.is_collapsed()
+            for at in (panel._columns()[0] if panel else ()):
+                for off in (view.bars.side.FROM + 4, 40, 54):
+                    q = panel.pos() + (QPoint(off, int(at)) if panel is view.bars.side else QPoint(int(at), off))
+                    assert p.childAt(q) is panel, (size, state, at, off)
+            QTest.mouseClick(fold.button if state % 2 == 0 else view.button, Qt.MouseButton.LeftButton)
+    assert places == {(7, 7, view.button.width() - 2, 7)}
+    if chip is not None and chip.isVisible():
+        assert (area.geometry().right() - chip.geometry().right(), chip.y() - area.y()) == (7, 7)
+
+
+def test_the_two_buttons_stand_in_the_same_order_on_create_chart(qapp):
+    """The turn button in the corner, the fold's left of it, its badge left of both; alone, the fold's has the corner."""
+    from types import SimpleNamespace
+    from ui.preview_details_fold import PreviewDetailsFold
+    from ui.tiff_preview import TiffPreview
+    from ui.turn_button import TurnButton
+    p = TiffPreview()
+    fold = PreviewDetailsFold(p, collapsed=True)
+    p.add_corner_extras(fold.button, fold.badge)
+    p.resize(600, 500)
+    p.show()
+    can = [True]
+    turn = TurnButton(SimpleNamespace(preview=p, available=lambda: can[0], toggle=lambda: None), p)
+    fold.set_verdict("ok")
+    _settle(1)
+    assert fold.badge.x() + fold.badge.width() < fold.button.x() < turn.x() and turn.y() == fold.button.y()
+    corner = turn.pos()
+    can[0] = False
+    p._place_corner_extras()
+    assert not turn.isVisible() and fold.button.pos() == corner

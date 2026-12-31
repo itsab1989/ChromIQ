@@ -7,6 +7,14 @@ from PyQt6.QtGui import QColor, QPainter, QPainterPath, QPen
 from core.i18n import tr
 from ui.preview_details_fold import PILL, RING, CornerFoldButton
 
+STEP = PILL + 2 * RING - 2              #: from one round button to the next
+
+
+def corner_room(two: bool) -> "tuple[int, int]":
+    """How far the round buttons (*two*: the turn button and the fold's) reach from the right and from the lower edge of
+    the picture area, with a little air: what nothing else may cover."""
+    return 10 + PILL + (STEP if two else 0) + 6, 10 + PILL
+
 
 def draw_symbol(p: QPainter, c: QPointF, ink: QColor) -> None:
     """An upright sheet and in front of it a lying one with two strip lines (the owner's choice; no curved arrow). The
@@ -52,24 +60,18 @@ class TurnButton(CornerFoldButton):
             self.place()
 
     def place(self) -> None:
-        """Beside the fold's button, or in the corner while that one is away. On Measure the fold comes with the
-        measurement, so this one keeps the corner and the fold stands left of it: neither jumps. On Create Chart the
-        fold is always there and has the corner, and its badge steps aside."""
+        """In the corner, on both tabs, with the fold's button left of it and that one's badge left of both. On Measure
+        the fold comes with the measurement: neither jumps then."""
         p = self._view.preview
         ex = getattr(p, "_corner_extras", None)
         self.setVisible(bool(ex) and self._view.available())
         if not ex or not self._view.available():
             return
         fold, badge = ex
-        x, step = fold.x(), self.width() - 2
-        there = fold.isVisibleTo(p)
         self.set_colours(*fold._colours)
-        if self._view.keeps_the_corner:
-            self.move(x, fold.y())
-            fold.move(x - step, fold.y())
-        else:
-            self.move(x - (step if there else 0), fold.y())
-            badge.move(max(0, self.x() - badge.width() - 4), badge.y())
+        self.move(fold.pos())
+        fold.move(self.x() - STEP, fold.y())
+        badge.move(max(0, fold.x() - badge.width() - 4), badge.y())
         for w in (fold, self, badge):
             w.raise_()
 

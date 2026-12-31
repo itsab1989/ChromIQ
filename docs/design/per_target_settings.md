@@ -142,8 +142,7 @@ On Measure:
   room from then, so the chart does not move with the first strip), and as long as bars stand on the page.
   Never before that, patch by patch, for the instruments without bars, in
   Import without bars, or with the reading speed switched off in Preferences;
-* the button that turns the chart keeps the corner and this one stands left of
-  it, so neither moves sideways during a measurement;
+* where the two round buttons stand: the confirmed section below;
 * no badge: the verdict on the last strip stands in the box;
 * a click sends nothing to the instrument and leaves the keyboard where it is;
 * up to 4.3.140 the button also hid the verdict and the auto-save note
@@ -197,6 +196,15 @@ bars show ("Pass 2 (UV light)") and what the small 1 means ("1 = pass 1
   2026-12-31): only the picture on screen, never the file or the print. The
   turned sheet on Create Chart keeps its larger room for the names of the
   edges; a picture to zoom into (soft proof) uses the whole area.
+
+* The round buttons stand in the lower right corner of the preview, as far
+  from both edges as the button at the top right from its own, on Measure and
+  on Create Chart, in both views, with the times shown, hidden or not there:
+  they never move. The button that turns the chart is the outer one, the one
+  that hides something stands left of it, a badge left of both (Sebastian,
+  2026-12-31). Nothing lies under them: on a wide sheet the bars stand above
+  them and the line of words beside them, for which the sheet gives up a
+  little of its height.
 
 #### ⏳ Awaiting confirmation: the strip reading times are bars (2026-12-29, 4.3.135)
 

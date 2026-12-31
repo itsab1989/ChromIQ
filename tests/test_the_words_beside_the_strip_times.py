@@ -88,11 +88,15 @@ def test_the_shortest_good_time_is_never_missing_under_a_sheet(qapp, monkeypatch
             if d.label is None:
                 line = p.title_line()
                 assert p._own_line() and p.words[0] in line and least in line
-                assert fm.horizontalAdvance(line) <= p.width() - 16, line
+                place = p.title_place()
+                assert place.left() >= 4 and place.right() <= p.width() - p.corner[0], line
+                assert place.bottom() <= p.height() and fm.horizontalAdvance(line) <= place.width(), line
             else:
                 r, text = d.label
                 assert not p._own_line() and text == least
-                assert r.left() > d.band.right() and r.right() <= p.width()
+                assert r.left() > d.band.right() and r.right() <= p.width() - p.corner[0]
+            if d.band.right() > p.width() - p.corner[0]:
+                assert p.CROSS + d.cross[0] <= p.height() - p.corner[1], "the last strips' bars stand above the round buttons"
 
 
 @pytest.mark.parametrize("language", LANGUAGES)

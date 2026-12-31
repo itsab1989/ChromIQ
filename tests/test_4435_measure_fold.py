@@ -47,12 +47,12 @@ def _click(w):
 
 
 def _in_the_corner(m, where=""):
-    """7 px from both edges of the chart's area (the strip times below the sheet are not part of it), the badge beside it,
-    as on Create Chart and as the round button at the top right."""
+    """7 px from both edges of the preview, whether the strip times stand in it or not, the badge beside it, as on Create
+    Chart and as the round button at the top right."""
     b, image = m._details_fold.button, m._preview._img_label.geometry()
     assert b.isVisible(), where
     g = b.geometry()
-    assert (image.right() - g.right(), image.bottom() - m._preview._room[3] - g.bottom()) == (7, 7), (
+    assert (image.right() - g.right(), image.bottom() - g.bottom()) == (7, 7), (
         where, g, image)
     badge = m._details_fold.badge
     if badge.isVisible():
