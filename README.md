@@ -4,16 +4,17 @@
 > **This is an early test for people who know their way around Windows drivers. It is not a finished installer.**
 >
 > - It is only for **Windows 11 on ARM**. PCs with an Intel or AMD processor don't need it, and the script stops on them.
-> - **If your instrument already works, please keep its driver and don't use this script.** If you remove a working driver for this test, Windows on ARM may not let you install it again.
+> - **If your instrument already works in any program, for example i1Profiler, please don't use this script and don't remove its driver.** Windows on ARM may not let you install that driver again.
 > - It changes a driver in Windows and needs administrator rights. So far it has run in one virtual machine with one instrument, never on a real computer. We can't promise that it works on yours.
 > - Please don't try it on a computer you need for urgent work, or on one that belongs to a company or school.
 >
-> Not sure? Then please wait. We plan for ChromIQ to do this by itself in a later version, and until then you can measure on another computer.
+> Not sure? Then please wait, and measure on another computer until then. If the tests go well, we would like to build this into ChromIQ.
 
 **Only for Windows 11 on ARM.** ArgyllCMS talks to many colour instruments on Windows through a driver called libusb0. Windows on ARM refuses drivers that Microsoft has not signed. The project libusb-win32 offers a signed one, but Windows does not know that it fits your instrument. This script tells it so, for one connected instrument.
 
 **What it needs:**
-- [libusb-win32-bin-1.5.0.0.zip](https://github.com/mcuee/libusb-win32/releases/tag/release_1.5.0.0), unpacked beside the script
+- the script: click its name above, then **Download raw file**
+- [libusb-win32-bin-1.5.0.0.zip](https://github.com/mcuee/libusb-win32/releases/tag/release_1.5.0.0), unpacked. Windows often puts the folder inside another one of the same name: move the inner folder `libusb-win32-bin-1.5.0.0`, the one with `bin` directly in it, beside the script
 - only this one instrument connected, no other measuring instrument
 - a PowerShell opened as administrator, in the folder of the script
 
