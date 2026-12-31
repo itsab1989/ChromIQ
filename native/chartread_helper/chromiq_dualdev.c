@@ -1098,13 +1098,22 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	/* 2026-12-31: the app said that pass 1 looks wrong and asked for one press in
 	 * place. That press ends the strip as after a refused first pass ("lamp": a
 	 * misread, the app sends Retry), whatever the few readings of it would be
-	 * called; above all it never ends M1 / M2. A second pass read all the same (the
-	 * person keeps the strip) is judged as always, and so is a read that failed. */
+	 * called. A second pass read all the same (the person keeps the strip) is judged
+	 * as always, and so is a read that failed.
+	 * M1 / M2 go on after it as long as the driver could read the press. A pass
+	 * shorter than the driver can take (12 readings and fewer on the fake USB layer)
+	 * makes it give the ruler up, and M1 / M2 then end at the next strip; the same
+	 * after a refused first pass. In every tester's log a real i1Pro 2 delivers its
+	 * readings in blocks of 20, and the shortest press came as one block. */
 	if (cq_dd_first_wrong && lamp_ok && why != NULL && *rv == inst_ok
 	 && (rv2 == inst_ok || (rv2 & inst_mask) == inst_misread)
 	 && cq_dd_press_in_place(it, &r, got_r, u.n)) {
 		cq_emit_raw("{\"event\":\"dual_pass_one_closed\",\"strip\":\"%s\",\"was\":\"%s\"}", sb, why);
 		why = "lamp";
+		/* nobody was asked to calibrate for this press: the next reading a new
+		 * calibration could mend is still refused once with "calibrate again" */
+		if (calibrate)
+			cq_dd.cal_asked = 0;
 		calibrate = 0;
 	}
 	{	/* after 4.3.54: the pace (readings, times, travel, per patch) */

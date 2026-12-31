@@ -28,6 +28,10 @@
  * 4.3.130 (the opt-in red at once): CQ_WIRE_UV_READINGS=<n>: the closing press
  * is a tap, its pass has n readings. CQ_WIRE_UV=timeout: the UV pass's read
  * times out and the ruler stream runs on.
+ * 2026-12-31: CQ_WIRE_UV_TAPS=<k>: only the first k UV passes are such taps.
+ * CQ_WIRE_UV_CLOCKS=<k>: the first k UV passes run with one integration clock more
+ * than the calibration (calibration_mismatch). CQ_WIRE_UV=gone: the cable is
+ * pulled when a strip's UV pass begins: from then on every transfer fails.
  * 4.3.131: every light program takes the time a real i1Pro 2 was recorded to
  * take, per 64-byte packet: 5.7 ms while the ruler stream runs (5.65 to 5.76 in
  * 21 recorded blues), 2.0 ms while it does not (1.95 to 1.99 in 24 writes), and
@@ -102,7 +106,11 @@ static int lamp_ok_left = 0;			/* CQ_WIRE_LAMP_OK: how many lamp passes are cut 
 static int short_at = 0;				/* CQ_WIRE_SHORT_AT: this press's dark read comes back short */
 static int uv_readings = 0;			/* CQ_WIRE_UV_READINGS */
 static int alike_bins = 0;			/* CQ_WIRE_ALIKE=n: the n raw bins at both ends read the same on every patch */
+static int uv_taps = 1 << 30;			/* CQ_WIRE_UV_TAPS */
+static int uv_clocks_off = 0;			/* CQ_WIRE_UV_CLOCKS */
 static int uv_timeout = 0;				/* CQ_WIRE_UV=timeout */
+static int uv_gone = 0;					/* CQ_WIRE_UV=gone */
+static volatile int gone = 0;			/* ...and it is out */
 static const char *red_fault = "";		/* CQ_WIRE_RED */
 static int open_us = 5700;				/* CQ_WIRE_OPEN_US: a 64-byte packet over the open stream */
 static int press_late = 0;				/* CQ_WIRE_PRESS_LATE */
@@ -160,6 +168,10 @@ static int fake_control(icoms *p, int requesttype, int request, int value,
 		fprintf(stderr, "in%d", rwsize);
 	fprintf(stderr, "\n");
 	fflush(stderr);
+	if (uv_gone && stream_open && (request & 0xff) == 0xD4 && rwsize >= 14 && rwbuf[12] == 0x02)
+		gone = 1;
+	if (gone)
+		return ICOM_USBW;
 	if (wedged && (request & 0xff) == 0xD6) {	/* a light request: no answer */
 		msec_sleep((int)(tout * 1000.0));
 		return ICOM_TO;
@@ -187,6 +199,11 @@ static int fake_control(icoms *p, int requesttype, int request, int value,
 			fprintf(stderr, "WIRE WEDGED\n");
 			fflush(stderr);
 		}
+		if ((fl & I1PRO2_MMF_SCAN) && (fl & 0xff00) == 0x0200 && uv_clocks_off > 0
+		 && the_m != NULL) {
+			uv_clocks_off--;
+			the_m->c_intclocks++;
+		}
 		if (fl & I1PRO2_MMF_SCAN) {
 			scanning = 1;
 			scan_total = scan_left = PASS_READINGS;
@@ -199,7 +216,7 @@ static int fake_control(icoms *p, int requesttype, int request, int value,
 				if (scan_total < 0)
 					scan_left = PASS_READINGS;
 			}
-			else if ((fl & 0xff00) == 0x0200 && uv_readings > 0)
+			else if ((fl & 0xff00) == 0x0200 && uv_readings > 0 && uv_taps-- > 0)
 				scan_total = scan_left = uv_readings;	/* a tap */
 			else if (ruler_moves)
 				scan_total = scan_left = pass_readings();
@@ -224,6 +241,10 @@ static int fake_write(icoms *p, usb_cancelt *c, int ep, unsigned char *wbuf,
 	hex(wbuf, wsize);
 	fprintf(stderr, "\n");
 	fflush(stderr);
+	if (gone) {
+		*bwritten = 0;
+		return ICOM_USBW;
+	}
 	if (wedged) {
 		msec_sleep((int)(tout * 1000.0));
 		*bwritten = 0;
@@ -304,6 +325,12 @@ static int fake_read(icoms *p, usb_cancelt *c, int ep, unsigned char *buf,
                      int bsize, int *bread, double tout) {
 	int i, n;
 	(void)p; (void)tout;
+	if (gone) {
+		started(c);
+		msec_sleep(5);
+		*bread = 0;
+		return cancelled ? ICOM_CANC : ICOM_USBR;
+	}
 	if ((ep & 0xff) == 0x85) {		/* the ruler stream: not printed */
 		/* a read waits until the stream runs (the reader starts before its
 		 * trigger), or until the close cancels it */
@@ -316,7 +343,7 @@ static int fake_read(icoms *p, usb_cancelt *c, int ep, unsigned char *buf,
 		if (ruler_moves) {		/* the movement; the way back once its pass is over */
 			long n = (long)pass_readings() * MOVE_CLOCKS;
 			long before = (n + MOVE_PAUSE) / bsize * bsize, all = 2 * n + MOVE_PAUSE - 5;
-			while (mpos >= before && !end_now && !cancelled)
+			while (mpos >= before && !end_now && !cancelled && !gone)
 				msec_sleep(5);
 			if (cancelled) {
 				*bread = 0;
@@ -670,6 +697,12 @@ int main(int argc, char *argv[]) {
 		small_k = 1.0e-7;
 	if (getenv("CQ_WIRE_UV") != NULL && strcmp(getenv("CQ_WIRE_UV"), "timeout") == 0)
 		uv_timeout = 1;
+	if (getenv("CQ_WIRE_UV") != NULL && strcmp(getenv("CQ_WIRE_UV"), "gone") == 0)
+		uv_gone = 1;
+	if (getenv("CQ_WIRE_UV_TAPS") != NULL)
+		uv_taps = atoi(getenv("CQ_WIRE_UV_TAPS"));
+	if (getenv("CQ_WIRE_UV_CLOCKS") != NULL)
+		uv_clocks_off = atoi(getenv("CQ_WIRE_UV_CLOCKS"));
 	if (getenv("CQ_WIRE_RED") != NULL)
 		red_fault = getenv("CQ_WIRE_RED");
 	if (getenv("CQ_WIRE_RULER") != NULL && lamp_patches > 0) {
