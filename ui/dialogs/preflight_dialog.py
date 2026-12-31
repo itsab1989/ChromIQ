@@ -90,7 +90,7 @@ class PreflightDialog(QDialog):
             warn.setWordWrap(True)
             # The look of Print Chart's own notices (`ui.status_colours`); a
             # Neutral warning gets its underline there.
-            warn.setStyleSheet(notice_qss())
+            styled_for_mode(warn, notice_qss)
             outer.addWidget(warn)
 
         self._dont_ask_cb = QCheckBox(tr("Don't ask again"), self)
