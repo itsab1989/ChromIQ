@@ -401,7 +401,7 @@ def _replay_reader(box: Path) -> None:
     """ArgyllCMS's reader as ChromIQ ships it, with a scripted instrument instead of a real one."""
     wrapper = box / "simulated-reader.sh"
     wrapper.write_text("#!/bin/sh\n"
-                       f'exec "{ROOT / "native" / "chromiq-chartread"}" --replay "$CHROMIQ_REPLAY" "$@"\n')
+                       f'exec "{ROOT / "native" / "chromiq-chartread"}" --replay "$CHROMIQ_REPLAY" "$@"\n', encoding="utf-8")
     wrapper.chmod(0o755)
     os.environ["CHROMIQ_CHARTREAD"] = str(wrapper)
     os.environ["CHROMIQ_REPLAY"] = str(box / "readings.txt")
@@ -425,7 +425,7 @@ def _measuring(d, ti2: Path, shoot, strips: int = 9):
     for name in names:
         text.append(f"STRIP {name}")
         text += [" ".join(f"{v:.4f}" for v in xyz) for _n, xyz in sorted(by_strip[name])]
-    Path(os.environ["CHROMIQ_REPLAY"]).write_text("\n".join(text) + "\n")
+    Path(os.environ["CHROMIQ_REPLAY"]).write_text("\n".join(text) + "\n", encoding="utf-8")
 
     mt = d.win._tab_measure
     manager = mt._manager
