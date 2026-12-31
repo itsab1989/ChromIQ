@@ -10,6 +10,7 @@ from __future__ import annotations
 import ctypes
 import sys
 import threading
+import time
 from pathlib import Path
 from typing import NamedTuple
 
@@ -223,6 +224,15 @@ class _Config(ctypes.Structure):                # TASKDIALOGCONFIG
 _RADIO = 1000
 
 
+def _set_icon(user32, hwnd) -> None:
+    """The program's own icon in the title bar and the taskbar, in the sizes this screen uses."""
+    load, dpi = user32.PrivateExtractIconsW, user32.GetDpiForWindow(ctypes.c_void_p(hwnd)) or 96
+    for which, size in ((0, 16), (1, 32)):                     # ICON_SMALL, ICON_BIG
+        icon, px = ctypes.c_void_p(), size * dpi // 96
+        if load(sys.executable, 0, px, px, ctypes.byref(icon), None, 1, 0) == 1:
+            user32.PostMessageW(hwnd, 0x80, which, icon.value)     # WM_SETICON
+
+
 def show(page: Page, chosen: int = 0, work=None) -> "tuple[int, int]":
     """Show one page. Returns the button and the chosen instrument. Choosing another instrument
     closes the window with button 0, so that it opens again with that instrument's words. With
@@ -238,6 +248,7 @@ def show(page: Page, chosen: int = 0, work=None) -> "tuple[int, int]":
     busy = [work is not None]
 
     def run(hwnd):
+        time.sleep(0.5)            # so that the window is painted before Windows' own covers it
         try:
             work()
         finally:
@@ -246,6 +257,8 @@ def show(page: Page, chosen: int = 0, work=None) -> "tuple[int, int]":
             user32.PostMessageW(hwnd, 0x400 + 102, CLOSE, 0)   # TDM_CLICK_BUTTON
 
     def on_event(hwnd, what, wparam, lparam, _data):
+        if what == 0:
+            _set_icon(user32, hwnd)
         if what == 0 and busy[0]:                              # TDN_CREATED
             user32.PostMessageW(hwnd, 0x400 + 107, 1, 0)       # TDM_SET_PROGRESS_BAR_MARQUEE
             user32.PostMessageW(hwnd, 0x400 + 111, CLOSE, 0)

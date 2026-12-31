@@ -128,3 +128,56 @@ def test_with_test_mode_on_and_an_old_package_the_window_is_the_old_one(monkeypa
     seen = {}
     text = _open(monkeypatch, dialog, _first(seen)).text_of(0)
     assert "Install Driver" in seen["buttons"] and "leave Secure Boot on" not in text
+
+
+def test_the_blue_window_is_announced_only_for_a_downloaded_copy(monkeypatch):
+    """Windows' SmartScreen window comes a second time before the permission window, when the
+    program file bears the mark of a download (seen in the virtual machine)."""
+    import ui.dialogs.settings_dialog as sd
+    assert "blue window" not in sd.usb_signed_install_text("Install Driver", "1.5.0.0")
+    monkeypatch.setattr(sd, "program_marked_as_downloaded", lambda: True)
+    text = sd.usb_signed_install_text("Install Driver", "1.5.0.0")
+    assert text.index("once for your permission") < text.index("Run anyway")
+
+
+@pytest.mark.parametrize("look", ["light", "dark", "neutral"])
+def test_the_waiting_box_shows_its_whole_text_in_every_language(monkeypatch, qapp_for_driving,
+                                                                look):
+    """It was a bare QProgressDialog: its text was cut off and its bar was not in our colours
+    (the owner saw it on screen, 31 December 2026)."""
+    import core.i18n as i18n
+    import ui.dialogs.settings_dialog as sd
+    from core.i18n import tr
+    from PyQt6.QtCore import QRect
+    from PyQt6.QtWidgets import QLabel, QProgressBar, QPushButton
+    from ui import theme
+    from ui.raw_read_box import RawReadBox
+    from ui.styles import SPEC_GREEN
+    monkeypatch.setattr(theme, "active_mode", lambda *a: look)
+    codes = ["en"] + [c for c, _ in i18n.available_languages() if c != "en"]
+    assert len(codes) == 14
+    try:
+        for code in codes:
+            i18n.set_language(code)
+            for arm in (True, False):
+                monkeypatch.setattr(inst, "signed_way_possible", lambda arm=arm: arm)
+                text = sd.usb_installing_text("ColorMunki Photo / Design")
+                box = RawReadBox(None, text, SPEC_GREEN, title=tr("Instrument drivers"),
+                                 stop=sd._label_stop_waiting())
+                box.show()
+                qapp_for_driving.processEvents()
+                label, bar = box.findChild(QLabel), box.findChild(QProgressBar)
+                stop = box.findChild(QPushButton)
+                assert label.text() == text
+                assert label.height() >= label.heightForWidth(label.width()), code
+                for w in (label, bar, stop):
+                    place = QRect(w.mapTo(box, w.rect().topLeft()), w.size())
+                    assert box.rect().contains(place), (code, type(w).__name__)
+                need = stop.fontMetrics().horizontalAdvance(stop.text())
+                assert stop.width() >= need, code
+                assert not stop.isDefault() and not stop.autoDefault()
+                assert theme.accent_for(SPEC_GREEN) in bar.styleSheet()
+                box.close()
+                box.deleteLater()
+    finally:
+        i18n.set_language("en")

@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 the ChromIQ authors. Part of ChromIQ (https://github.com/itsab1989/ChromIQ).
-"""The small "Reading the raw photo" window of the scanner / camera tool.
+"""The app's small waiting window: a text, a moving bar in the window's accent, and a way out.
+
+Made for "Reading the raw photo" of the scanner / camera tool; the driver windows of Preferences
+use it too, with their own title and button (`title`, `stop`), since 4.3.144.
 
 It was a bare QProgressDialog (#223 round 3), and Basti's picture of it
 (round 4) showed why that was not good enough: the bar in macOS's own blue
@@ -18,7 +21,7 @@ button stop the reading too. A long file name is shortened in the middle, so
 its start and its ending (the camera's raw format) stay visible.
 
 It keeps the three things the window and its tests use from QProgressDialog:
-`canceled`, `setLabelText` and `labelText`.
+`canceled`, `setLabelText` and `labelText`, and `wasCanceled`.
 """
 from __future__ import annotations
 
@@ -47,7 +50,8 @@ class RawReadBox(QDialog):
 
     canceled = pyqtSignal()
 
-    def __init__(self, parent, text: str, accent: str) -> None:
+    def __init__(self, parent, text: str, accent: str, *, title: str = "",
+                 stop: str = "") -> None:
         super().__init__(parent)
         # A real window with a title bar, not a macOS sheet: the title says
         # what is going on, and the window can be moved off the photo.
@@ -55,7 +59,7 @@ class RawReadBox(QDialog):
                             | Qt.WindowType.WindowTitleHint
                             | Qt.WindowType.CustomizeWindowHint
                             | Qt.WindowType.WindowCloseButtonHint)
-        self.setWindowTitle(tr("Reading the raw photo"))
+        self.setWindowTitle(title or tr("Reading the raw photo"))
         # APPLICATION-modal: macOS turns a window-modal dialog into a sheet,
         # which has no title bar (measured, round 4). Reading takes seconds,
         # and nothing else in ChromIQ should start meanwhile anyway.
@@ -86,7 +90,7 @@ class RawReadBox(QDialog):
         lay.addSpacing(4)
 
         box = QDialogButtonBox(self)
-        self._stop = QPushButton(tr("Stop"), self)
+        self._stop = QPushButton(stop or tr("Stop"), self)
         # An ordinary button: stopping is the way OUT, not the action the
         # window is for, so it is never the default (accent-filled) button.
         self._stop.setAutoDefault(False)
@@ -115,6 +119,9 @@ class RawReadBox(QDialog):
 
     def labelText(self) -> str:  # noqa: N802
         return self._label.text()
+
+    def wasCanceled(self) -> bool:  # noqa: N802
+        return self._sent
 
     # ---- stopping
     def _cancel(self) -> None:

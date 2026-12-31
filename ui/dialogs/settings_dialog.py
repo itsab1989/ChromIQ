@@ -158,6 +158,10 @@ def _label_stop_waiting() -> str:
 
 def usb_installing_text(name: str) -> str:
     """What the window says while the elevated installer is running."""
+    from core.usb_driver_installer import signed_way_possible
+    if signed_way_possible():             # Windows on ARM: a second or two, no restore point
+        return tr("Installing the driver for {name}. This usually takes a few seconds. Please "
+                  "leave the instrument connected.").format(name=name)
     return tr("Installing the driver for {name}. Windows makes a restore "
               "point before it touches a driver, and that is most of the "
               "wait.").format(name=name)
@@ -610,6 +614,14 @@ def usb_driver_way_back_text() -> str:
 # word for word. What is said here was measured with one i1Studio in a virtual machine
 # (31 December 2026), and the window says so.
 
+def program_marked_as_downloaded() -> bool:
+    """Whether Windows remembers that this program file came from the internet (the mark its
+    unpacked ZIP left). Then its blue SmartScreen window comes also before the permission window,
+    not only at ChromIQ's start (seen 31 December 2026)."""
+    return _sys.platform == "win32" and os.path.exists(
+        getattr(_sys, "executable", "") + ":Zone.Identifier")
+
+
 def usb_signed_install_text(button: str, version: str) -> str:
     """The paragraph above the install button. No certificate line: none is added."""
     return "<br><br>".join([
@@ -619,6 +631,10 @@ def usb_signed_install_text(button: str, version: str) -> str:
            "expected and is about ChromIQ's own program file, not about the driver. Click Yes "
            "to continue. It usually takes a few seconds. Please leave the instrument "
            "connected until ChromIQ says how it went.").format(button=button),
+        *([tr("Before that, a blue window may come first: <b>Windows protected your PC</b>. "
+              "Then click <b>More info</b> in it and after that <b>Run anyway</b>. Windows shows "
+              "it because this copy of ChromIQ was downloaded and is not signed.")]
+          if program_marked_as_downloaded() else []),
         tr("<b>This computer runs Windows on ARM, and you do not have to change anything for "
            "it.</b> The driver is libusb-win32 {version}, exactly as its makers publish it, "
            "and Microsoft has signed it. So Windows accepts it with its normal protection: "
@@ -10599,7 +10615,8 @@ class SettingsDialog(QDialog):
     def _serial_get_driver(self) -> None:
         """Download WCH's package, check it, install it, and prove it bound."""
         from datetime import datetime, timezone
-        from PyQt6.QtWidgets import QProgressDialog
+        from ui.raw_read_box import RawReadBox
+        from ui.styles import SPEC_GREEN
 
         arch = self._serial_machine_arch()
         if not arch:
@@ -10632,12 +10649,10 @@ class SettingsDialog(QDialog):
 
         before = self._serial_states()
 
-        progress = QProgressDialog(
-            tr("Downloading the driver package…"), tr("Cancel"), 0, 0, self)
-        progress.setWindowTitle(tr("Instrument drivers"))
-        progress.setMinimumDuration(0)
-        progress.setAutoClose(False)
-        progress.setValue(0)
+        progress = RawReadBox(self, tr("Downloading the driver package…"), SPEC_GREEN,
+                              title=tr("Instrument drivers"), stop=tr("Cancel"))
+        progress.canceled.connect(progress.hide)      # as before: the window goes, no more
+        progress.show()
         QApplication.processEvents()
 
         def _tick(received: int) -> None:
@@ -10800,30 +10815,28 @@ class SettingsDialog(QDialog):
         an elevated driver install and nothing here tries. It stops ChromIQ
         watching, and the window that follows says exactly that.
         """
-        from PyQt6.QtWidgets import QProgressDialog
         from core.usb_driver_installer import HALTS_A_MULTI_DEVICE_RUN
+        from ui.raw_read_box import RawReadBox
+        from ui.styles import SPEC_GREEN
 
-        progress: "QProgressDialog | None" = None
+        progress: "RawReadBox | None" = None
         attempts: list = []
 
         try:
             for device in targets:
                 def _still_watching(_secs: float,
-                                    _name: str = device.name) -> bool:
+                                    _text: str = usb_installing_text(device.name)) -> bool:
                     nonlocal progress
                     try:
                         if progress is None:
-                            progress = QProgressDialog(
-                                usb_installing_text(_name),
-                                _label_stop_waiting(), 0, 0, self)
-                            progress.setWindowTitle(tr("Instrument drivers"))
-                            progress.setWindowModality(
-                                Qt.WindowModality.ApplicationModal)
-                            progress.setAutoClose(False)
-                            progress.setAutoReset(False)
+                            # the app's own waiting window: the text whole, the bar green
+                            progress = RawReadBox(
+                                self, _text, SPEC_GREEN,
+                                title=tr("Instrument drivers"),
+                                stop=_label_stop_waiting())
                             progress.show()
-                        else:
-                            progress.setLabelText(usb_installing_text(_name))
+                        elif progress.labelText() != _text:
+                            progress.setLabelText(_text)
                         QApplication.processEvents()
                         return not progress.wasCanceled()
                     except RuntimeError:
@@ -10850,7 +10863,7 @@ class SettingsDialog(QDialog):
                     progress.close()
                 except RuntimeError:
                     # THE SAME DELETED OBJECT THE GUARD ABOVE EXISTS FOR. When
-                    # the parent window goes, this QProgressDialog goes with it,
+                    # the parent window goes, this window goes with it,
                     # and `close()` on the dead C++ object raises — out of a Qt
                     # slot, which PyQt6 answers with `qFatal()`. So the guard
                     # that stops us dying with a traceback after an elevated
