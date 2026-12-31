@@ -318,7 +318,16 @@ def test_a_calibration_never_starts_between_the_two_passes():
     # by its own event the calibration asked for during the wait is held
     main = (CR / "chromiq_chartread.c").read_text(encoding="utf-8")
     at = main.index("rv = it->read_strip(it, \"STRIP\"")
-    assert main.index("cq_dd_strip(it, nn, &rv", at) - at < 400, "nothing stands between them"
+    between = main[at:main.index("cq_dd_strip(it, nn, &rv", at)]
+    # since 2026-12-31 only the comparison of the first pass with the chart stands
+    # between them (cq_pass_one_check: no word to the instrument), and the replay's own
+    # second swipe
+    assert len(between) < 1100
+    assert between.count("it->") == 3, "read_strip, the chart's type, the replay's read_strip"
+    assert "if (cq_cond_replay && cq_replay_pass_one())" in between
+    check = main[main.index("static void cq_pass_one_check("):]
+    check = check[:check.index("\n}\n")]
+    assert "it->" not in check and "error(" not in check
 
 
 def test_a_new_measurement_starts_the_count_again(monkeypatch):

@@ -29,7 +29,8 @@ def test_the_helper_still_gates_only_those_warnings_on_minus_s():
     wrong strip only when --wrong-strip was not given."""
     src = HELPER.read_text(encoding="utf-8", errors="replace")
     uses = re.findall(r"if \(.*emit_warnings != 0", src)
-    assert len(uses) == 3, uses
+    # (2 since 2026-12-31: the wrong strip's stands in cq_seems_other_strip, next line)
+    assert len(uses) == 2, uses
     assert src.count("cq_wrong_strip >= 0 ? cq_wrong_strip : emit_warnings != 0") == 1
 
 

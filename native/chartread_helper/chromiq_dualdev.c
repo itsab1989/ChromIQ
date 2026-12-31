@@ -776,6 +776,21 @@ static int *cq_dd_aligned_counts(int npatch, const int (*cells)[2], int n1, cons
 	return c;
 }
 
+/* 2026-12-31: was the press after a first pass the app doubts ONE PRESS IN PLACE,
+ * not a second pass? Yes when its readings cannot be placed on the ruler, or when
+ * they cover less than half of the lamp pass's way: such a pass never gives M1 / M2
+ * for every patch, so nothing that could be kept is lost. */
+static int cq_dd_press_in_place(inst *it, const cq_ruler_rec *r, int got_r, int nuv) {
+	double *lp = NULL, *up = NULL;
+	int n1 = i1pro2_cq_dual_lamp_count(it), in_place = 1;
+	if (got_r && r->valid && r->clocks > 0 && n1 > 1 && nuv > 1
+	 && cq_dd_positions(r, n1, nuv, &lp, &up))
+		in_place = fabs(up[nuv - 1] - up[0]) < 0.5 * fabs(lp[n1 - 1] - lp[0]);
+	free(lp);
+	free(up);
+	return in_place;
+}
+
 /* (c) a hand strip, right after the lamp pass's read_strip. */
 static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, int sguide,
                         double pwid, double gwid, double twid) {
@@ -870,6 +885,7 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	 * the app asks for ONE press in place there, not a second pass, answers
 	 * the misread that follows with Retry itself, and asks for pass 1 again.
 	 * Nothing changes on the wire; only the blue is not sent then. */
+	cq_dd_first_wrong = 0;		/* the app may say so once it has this event */
 	cq_emit_raw("{\"event\":\"dual_pass\",\"strip\":\"%s\",\"pass\":\"uv\",\"of\":2,"
 	            "\"lamp_ok\":%s%s}", sb, lamp_ok ? "true" : "false",
 	            cq_red_wanted(lamp_ok) ? ",\"red_at_once\":true" : "");	/* 4.3.130: the app's text */
@@ -1078,6 +1094,18 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 		}
 		if (why == NULL)
 			why = cq_dd_compute(l.L, cutv, npatch, l.clamp);
+	}
+	/* 2026-12-31: the app said that pass 1 looks wrong and asked for one press in
+	 * place. That press ends the strip as after a refused first pass ("lamp": a
+	 * misread, the app sends Retry), whatever the few readings of it would be
+	 * called; above all it never ends M1 / M2. A second pass read all the same (the
+	 * person keeps the strip) is judged as always, and so is a read that failed. */
+	if (cq_dd_first_wrong && lamp_ok && why != NULL && *rv == inst_ok
+	 && (rv2 == inst_ok || (rv2 & inst_mask) == inst_misread)
+	 && cq_dd_press_in_place(it, &r, got_r, u.n)) {
+		cq_emit_raw("{\"event\":\"dual_pass_one_closed\",\"strip\":\"%s\",\"was\":\"%s\"}", sb, why);
+		why = "lamp";
+		calibrate = 0;
 	}
 	{	/* after 4.3.54: the pace (readings, times, travel, per patch) */
 		cq_dd_pace pc;

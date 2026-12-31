@@ -257,6 +257,14 @@ static void cq_handle_line(const char *line) {
 		return;
 	}
 
+	/* {"cmd":"dual_pass_one_wrong"} (2026-12-31): ChromIQ asks for pass 1 of this dual
+	 * strip again. Only noted: no blue "second pass due" light, and a press in place
+	 * closes the strip as after a refused first pass (chromiq_dualdev.c). Not a key. */
+	if (strcmp(cmd, "dual_pass_one_wrong") == 0) {
+		cq_dd_first_wrong = 1;
+		return;
+	}
+
 	if (strcmp(cmd, "swipe") == 0) {
 		/* Replay only: trigger reading the armed strip, with optional
 		 * overrides. Ignored (harmless) with a real instrument. */
@@ -268,6 +276,9 @@ static void cq_handle_line(const char *line) {
 			cq_swipe_fault[0] = '\0';
 		/* B1: "reason" is the driver's sentence a misread reports, e.g.
 		 * "Too many patches", so the GUI's per-error advice is testable. */
+		/* 2026-12-31: "pass":"one" reads the first pass only and waits for the next */
+		if (!cq_json_get(line, "pass", cq_swipe_pass, sizeof(cq_swipe_pass)))
+			cq_swipe_pass[0] = '\0';
 		if (!cq_json_get(line, "reason", cq_swipe_reason, sizeof(cq_swipe_reason)))
 			cq_swipe_reason[0] = '\0';
 		/* The ruler check (Beta): what the fake ruler shows for this swipe. */
@@ -617,6 +628,8 @@ volatile int cq_swipe_pending = 0;
 char cq_swipe_as[8]      = "";
 int  cq_swipe_reversed   = 0;
 char cq_swipe_fault[16]  = "";
+volatile int cq_dd_first_wrong = 0;	/* 2026-12-31: {"cmd":"dual_pass_one_wrong"} */
+char cq_swipe_pass[8] = "";
 volatile int cq_keep_m0_asked = 0;	/* 2026-12-28: {"cmd":"keep_m0"} */
 char cq_swipe_reason[96] = "";
 char cq_swipe_ruler[16]  = "";
