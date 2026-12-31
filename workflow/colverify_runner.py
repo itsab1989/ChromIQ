@@ -37,6 +37,7 @@ from datetime import datetime
 
 from core.cgats_date import created_stamp
 from pathlib import Path
+from statistics import median
 from typing import TYPE_CHECKING, Callable
 
 from core.logger import get_logger
@@ -359,7 +360,7 @@ def write_reference_with_ids(ref: ReferenceFile, measured: Path,
 
 
 def vrml_output_path(measured_ti3: Path) -> Path:
-    """Where ``colverify -w`` writes its 3D plot for a given measured file.
+    """Where ``colverify -W`` writes its 3D plot for a given measured file.
 
     colverify names the visualisation after the *measured* (second) file with its
     extension swapped for ``.x3d.html`` (colverify.c ~L446 strips the extension;
@@ -367,6 +368,108 @@ def vrml_output_path(measured_ti3: Path) -> Path:
     sibling ``x3dom.css`` / ``x3dom.js`` the HTML references relatively.
     """
     return measured_ti3.parent / f"{measured_ti3.stem}.x3d.html"
+
+
+_DOT_RE = re.compile(
+    r"<Transform translation='([^']+)'>(?:(?!</Transform>).)*?<Sphere radius='([^']+)'",
+    re.DOTALL)
+
+
+def fit_the_dots(html_path: Path) -> None:
+    """Make the dots of a ``colverify -W`` plot small enough to see the lines.
+
+    colverify sizes them by the room and the number of patches (radius 3.6 at
+    500 patches), never by the differences: with a good profile the red dot
+    sat inside the green one and both hid the line. A sixth of the middle
+    line's length here, never more than colverify's own, but at least 0.7 so
+    that they can be found: colverify's own are next to nothing when all patches
+    are grey. Only the size: no place and no colour is touched."""
+    try:
+        text = html_path.read_text(encoding="utf-8")
+        dots = _DOT_RE.findall(text)            # green, red, green, red, ...
+        places = [tuple(map(float, at.split())) for at, _r in dots]
+        if not places or len(places) % 2:
+            return
+        middle = median(map(math.dist, places[::2], places[1::2]))
+        radius = max(0.7, min(float(dots[0][1]), middle / 6))
+        html_path.write_text(
+            re.sub(r"(<Sphere radius=')[^']+", rf"\g<1>{radius:.3f}", text),
+            encoding="utf-8")
+    except (OSError, ValueError):
+        log.warning("3D difference map: the dots keep colverify's size", exc_info=True)
+
+
+#: x3dom's angle of view is that of the window's HEIGHT. In a window taller
+#: than wide it is opened so that the width shows as much as the height did.
+#: Neither the turning nor the zoom of the user is touched by it.
+_KEEP_IN_SIGHT = """<script>
+(function() {
+  function fit() {
+    var eye = document.querySelector("viewpoint");
+    if (!eye || !window.innerWidth || !window.innerHeight) return;
+    eye.setAttribute("fieldOfView", 2 * Math.atan(
+      Math.tan(Math.PI / 8) * Math.max(1, window.innerHeight / window.innerWidth)));
+  }
+  window.addEventListener("resize", fit);
+  document.addEventListener("DOMContentLoaded", fit);
+})();
+</script>
+"""
+
+
+def fit_the_view(html_path: Path) -> None:
+    """Let a ``colverify -W`` plot start as large as it can be without being
+    cut off, however it is turned.
+
+    colverify always looks from 340 away at the middle of Lab. Here the
+    smallest ball round all dots is worked out: it is the point the plot turns
+    about, and with a small margin it just fits into the window. Call it after
+    :func:`fit_the_dots`."""
+    try:
+        text = html_path.read_text(encoding="utf-8")
+        dots = _DOT_RE.findall(text)
+        if not dots:
+            return
+        places = [tuple(map(float, at.split())) for at, _r in dots]
+        middle = tuple((min(axis) + max(axis)) / 2 for axis in zip(*places))
+        for step in range(2, 150):      # ever shorter steps to the farthest dot
+            far = max(places, key=lambda at: math.dist(at, middle))
+            middle = tuple(m + (f - m) / step for m, f in zip(middle, far))
+        ball = max(math.dist(at, middle) for at in places) + float(dots[0][1])
+        x, y, z = middle
+        away = 1.04 * ball / math.sin(math.pi / 8)      # the angle of view: 45 degrees
+        text = re.sub(
+            r"<Viewpoint position='[^']*'>",
+            f"<Viewpoint position='{x:.3f} {y:.3f} {z + away:.3f}' "
+            f"centerOfRotation='{x:.3f} {y:.3f} {z:.3f}'>", text, count=1)
+        html_path.write_text(text.replace("</head>", _KEEP_IN_SIGHT + "</head>", 1),
+                             encoding="utf-8")
+    except (OSError, ValueError):
+        log.warning("3D difference map: the view keeps colverify's start", exc_info=True)
+
+
+def x3d_colour(colour: str) -> str:
+    """``#rrggbb`` as X3D writes it."""
+    return " ".join(f"{int(colour[i:i + 2], 16) / 255:.5f}" for i in (1, 3, 5))
+
+
+def colour_the_dots(html_path: Path, reference: str, measurement: str) -> None:
+    """Give the dots of a ``colverify -W`` plot these two colours instead of
+    ArgyllCMS's green and red. Each is given a name in the page as well, so
+    that the page on show can be recoloured, and this called again."""
+    try:
+        text = html_path.read_text(encoding="utf-8")
+        for name, own, colour in (("reference", "0.200000 1.000000 0.200000", reference),
+                                  ("measurement", "1.000000 0.200000 0.200000", measurement)):
+            text = text.replace(f"<Material diffuseColor='{own}'",
+                                f"<Material class='{name}' diffuseColor='{own}'")
+            text = re.sub(rf"(<Material class='{name}' diffuseColor=')[^']+",
+                          rf"\g<1>{x3d_colour(colour)}", text)
+            if f"<Material class='{name}'" not in text:
+                log.warning("3D difference map: no %s dots found to colour", name)
+        html_path.write_text(text, encoding="utf-8")
+    except OSError:
+        log.warning("3D difference map: the dots keep colverify's colours", exc_info=True)
 
 
 def chart_patch_count(path: Path) -> int:
@@ -501,7 +604,7 @@ class ColverifyParams:
     match_by_location: bool = False  # -l : pair by SAMPLE_LOC instead of SAMPLE_ID
     per_patch: bool = True        # -v 2 : print every patch's ΔE
     gamut_profile: Path | None = None  # -L : skip reference colours outside this profile's gamut
-    vrml: bool = False            # -w : also emit a 3D PCS vector visualisation (.x3d.html)
+    vrml: bool = False            # -W : also emit a 3D PCS vector visualisation (.x3d.html)
 
 
 @dataclass
@@ -725,12 +828,12 @@ class ColverifyRunner:
         if p.sort and p.gamut_profile is None:
             args.append("-s")      # with a profile: gamut_run_log sorts
         if p.vrml:
-            args.append("-w")
+            args.append("-W")      # lines with a dot at each end; -w: lines only
         if p.gamut_profile is not None:
             # colverify opens the profile directly, so an absolute path is fine
             # even though the measurement is named relative to cwd.
             args += ["-L", os.path.abspath(p.gamut_profile)]
-        # colverify runs in the MEASUREMENT's folder (run(): -w writes
+        # colverify runs in the MEASUREMENT's folder (run(): -W writes
         # <measured stem>.x3d.html there, where vrml_output_path looks), so
         # the measurement goes by name, and the reference by its path FROM
         # that folder. Until 4.3.30 the reference went by name too, and since

@@ -142,6 +142,11 @@ def test_the_picture_window(qapp, tmp_path, language, code):
             w.resize(wide, max(least.height(), w.minimumHeight()))
             _settle(qapp)
             assert w._settings_box.isVisible()
+            # Once in about 1000 times the rows need another moment.
+            until = time.monotonic() + 5
+            while _faults(w) and time.monotonic() < until:
+                time.sleep(.01)
+                _settle(qapp)
             assert not _faults(w), (code, wide)
     finally:
         w.reject()

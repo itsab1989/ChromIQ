@@ -627,4 +627,6 @@ def panel_border_qss(*, radius: int = 4, mode: "str | None" = None) -> str:
     """
     border = by_mode(light_styles.LM_BORDER, styles.BORDER,
                      neutral_styles.NM_BORDER, mode)
-    return f"QFrame {{ border: 1px solid {border}; border-radius: {radius}px; }}"
+    # The leading dot: a QFrame and nothing derived from it. A QLabel is a
+    # QFrame too, and every line of text in the section had a frame of its own.
+    return f".QFrame {{ border: 1px solid {border}; border-radius: {radius}px; }}"

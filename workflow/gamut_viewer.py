@@ -1,6 +1,7 @@
 """Runs iccgamut to compute gamut volume and generate an X3DOM 3D visualization."""
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import tempfile
@@ -79,6 +80,213 @@ _THEMED_JS = """\
   document.addEventListener('x3dom-initialized', function() { setTimeout(applyBackground, 50); });
 })();
 """
+
+
+#: ArgyllCMS's x3dom (1.6.3) knows nothing of ``devicePixelRatio``: on a Retina
+#: display it drew a quarter of the pixels there are, and every 3D view looked
+#: soft. Here the canvas gets one pixel for each of the display's, while x3dom
+#: goes on being told the size in CSS pixels: the mouse, the picking and the
+#: view are worked out as before, only what reaches the screen is drawn finer.
+#: No GPU draws a line wider than one pixel, so a line is drawn three times, a
+#: pixel apart, to stay as thick as it was.
+#: Only at a ratio of exactly 2, the one it was tried on. At any other, and where
+#: the graphics card does not give so large a picture, x3dom draws as it always did.
+_SHARP_JS = """\
+(function () {
+  var refused = false;
+  function ratio() { return !refused && window.devicePixelRatio === 2 ? 2 : 1; }
+  function sharpen(canvas) {
+    var own = {}, css = {width: 300, height: 150}, r = ratio(), known = null;
+    ['width', 'height'].forEach(function (side) {
+      own[side] = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, side);
+      Object.defineProperty(canvas, side, {
+        get: function () { return css[side]; },
+        set: function (v) {
+          css[side] = parseInt(v, 10) || 0;
+          fill(side);
+          if (known && !given(known)) plain();
+        }
+      });
+    });
+    function fill(side) { own[side].set.call(canvas, Math.round(css[side] * r)); }
+    function draw_at(n) { r = n; fill('width'); fill('height'); }
+    function plain() { refused = true; draw_at(1); }
+    draw_at(r);
+    function given(gl) {              // a card may give less than was asked for
+      return r === 1 || (!gl.isContextLost()
+                         && gl.drawingBufferWidth >= Math.round(css.width * r)
+                         && gl.drawingBufferHeight >= Math.round(css.height * r));
+    }
+    var put = canvas.setAttribute, get = canvas.getAttribute;
+    canvas.setAttribute = function (name, v) {
+      if (name in css) canvas[name] = v; else put.call(canvas, name, v);
+    };
+    canvas.getAttribute = function (name) {
+      return name in css ? String(css[name]) : get.call(canvas, name);
+    };
+    var open = canvas.getContext;
+    canvas.getContext = function () {
+      var gl = open.apply(canvas, arguments);
+      if (r !== 1 && !gl) {           // too large? or not to be had at all
+        draw_at(1);
+        gl = open.apply(canvas, arguments);
+        if (gl) refused = true; else draw_at(ratio());
+      } else if (r !== 1 && !given(gl)) plain();
+      if (gl && gl !== known) { known = gl; draw_finer(gl); }
+      return gl;
+    };
+    function draw_finer(gl) {
+      var area = [0, 0, css.width, css.height], buffer = null;
+      var viewport = gl.viewport, bind = gl.bindFramebuffer;
+      function aim(dx, dy) {          // x3dom's own buffers keep their size
+        var k = buffer ? 1 : r;
+        viewport.call(gl, Math.round(area[0] * k) + dx, Math.round(area[1] * k) + dy,
+                      Math.round(area[2] * k), Math.round(area[3] * k));
+      }
+      gl.viewport = function (x, y, w, h) { area = [x, y, w, h]; aim(0, 0); };
+      gl.bindFramebuffer = function (target, b) {
+        bind.call(gl, target, b);
+        buffer = b;
+        aim(0, 0);
+      };
+      ['drawArrays', 'drawElements'].forEach(function (name) {
+        var draw = gl[name];
+        gl[name] = function (mode) {
+          var line = mode === gl.LINES || mode === gl.LINE_STRIP || mode === gl.LINE_LOOP;
+          if (!line || buffer || r === 1) return draw.apply(gl, arguments);
+          draw.apply(gl, arguments);
+          aim(1, 0);
+          draw.apply(gl, arguments);
+          aim(0, 1);
+          draw.apply(gl, arguments);
+          aim(0, 0);
+        };
+      });
+    }
+    window.addEventListener('resize', function () {   // moved to another display
+      if (ratio() === r) return;
+      draw_at(ratio());
+      if (known && !given(known)) plain();
+      if (canvas.parent && canvas.parent.doc) canvas.parent.doc.needRender = true;
+    });
+    return canvas;
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    var proto = window.x3dom && x3dom.X3DCanvas && x3dom.X3DCanvas.prototype;
+    var make = proto && proto._createHTMLCanvas;
+    if (!make) return;                // another x3dom: as it draws by itself
+    proto._createHTMLCanvas = function () {
+      var create = document.createElement;
+      document.createElement = function (tag) {
+        var made = create.apply(document, arguments);
+        return tag === 'canvas' ? sharpen(made) : made;
+      };
+      try { return make.apply(this, arguments); }
+      finally { document.createElement = create; }
+    };
+  });
+})();
+"""
+
+
+#: Where a gamut's view starts. iccgamut looks from 340 away whatever the size of
+#: the gamut: a printer's fits, one like ProPhoto's was cut off (4.3.143). Only
+#: then the view starts, and RESET VIEW goes, as far back as it takes to show all
+#: of ``_chromiqReach``: [how far from the middle, how far to the front] of the
+#: outermost points of every gamut on show, across and up. A view the user has
+#: turned, moved or zoomed is left alone. ``_chromiqAway`` is for the panel, which
+#: keeps such a view when it changes to another page.
+_START_JS = """\
+(function () {
+  var OWN = 340, AIR = 0.96;
+  function away() {                   // from the camera to the middle of Lab
+    var reach = window._chromiqReach, w = window.innerWidth, h = window.innerHeight;
+    if (!reach || !w || !h) return OWN;
+    function need(room) {
+      var most = 0, t = Math.tan(Math.PI / 8) * room;
+      reach.across.forEach(function (p) { most = Math.max(most, p[1] + p[0] / (t * w / h)); });
+      reach.up.forEach(function (p) { most = Math.max(most, p[1] + p[0] / t); });
+      return most;
+    }
+    return need(1) <= OWN ? OWN : need(AIR);
+  }
+  function same(m) { return m.equals(x3dom.fields.SFMatrix4f.identity()); }
+  function scene() {
+    var x = document.querySelector('x3d'), eye = document.querySelector('viewpoint');
+    var doc = x && x.runtime && x.runtime.canvas && x.runtime.canvas.doc;
+    if (!eye || !eye._x3domNode || !doc || !doc._viewarea) return null;
+    return {doc: doc, area: doc._viewarea, eye: eye._x3domNode};
+  }
+  function untouched(s) {
+    return same(s.area._rotMat) && same(s.area._transMat)
+      && Math.abs(s.eye._viewMatrix._23 + s.eye._vf.position.z) < 0.01;
+  }
+  function go(s, z) {
+    if (s.eye._vf.position.z === z) return;
+    s.eye._vf.position.z = z;
+    s.eye.resetView();
+    s.doc.needRender = true;
+  }
+  window._chromiqAway = function (z) {
+    var s = scene();
+    if (z) go(s, z);
+    return s && !untouched(s) ? s.eye._vf.position.z : 0;
+  };
+  document.addEventListener('DOMContentLoaded', function () {
+    var eye = document.querySelector('viewpoint'), z = away();
+    if (eye && z !== OWN) eye.setAttribute('position', '0 0 ' + z);
+    var area = window.x3dom && x3dom.Viewarea && x3dom.Viewarea.prototype;
+    if (!area) return;
+    var reset = area.resetView;       // the button and x3dom's own key
+    area.resetView = function () {
+      var s = scene();
+      if (s) s.eye._vf.position.z = away();
+      return reset.apply(this, arguments);
+    };
+  });
+  window.addEventListener('resize', function () {
+    var s = scene();
+    if (s && untouched(s)) go(s, away());
+  });
+})();
+"""
+
+_SURFACE_RE = re.compile(r"<Coordinate\b[^>]*?\bpoint\s*=\s*'([^']*)'", re.IGNORECASE)
+_START_RE = re.compile(r"<script id='chromiq-start'>.*?</script>\n", re.DOTALL)
+
+
+def _outermost(points: "set[tuple[float, float]]") -> list[list[float]]:
+    """Those of (from the middle, to the front) that can decide the distance:
+    no other is as far out and as far in front."""
+    kept: list[list[float]] = []
+    for out, front in sorted(points, reverse=True):
+        if not kept or front > kept[-1][1]:
+            kept.append([out, front])
+    return kept
+
+
+def start_uncut(*pages: "Path | str | None") -> None:
+    """Let the gamuts on *pages* start uncut, all of them from the same place,
+    so that they keep one scale when the view changes from one to the other.
+    May be called again, with more pages."""
+    try:
+        texts = {Path(p): Path(p).read_text(encoding="utf-8") for p in pages if p}
+        across, up = set(), set()
+        for text in texts.values():
+            for found in _SURFACE_RE.findall(text):
+                at = [round(float(v), 2) for v in found.replace(",", " ").split()]
+                for x, y, z in zip(at[::3], at[1::3], at[2::3]):
+                    across.add((abs(x), z))
+                    up.add((abs(y), z))
+        reach = json.dumps({"across": _outermost(across), "up": _outermost(up)})
+        script = (f"<script id='chromiq-start'>\nwindow._chromiqReach = {reach};\n"
+                  f"{_START_JS}</script>\n")
+        for path, text in texts.items():
+            text = _START_RE.sub("", text)
+            path.write_text(text.replace("</head>", script + "</head>", 1),
+                            encoding="utf-8")
+    except (OSError, ValueError):
+        log.warning("3D gamut: the view keeps ArgyllCMS's start", exc_info=True)
 
 
 # ChromIQ accent palette — same six hue bands the JS used to define, ported
@@ -224,7 +432,7 @@ def _patch_html(html_path: Path, themed: bool = True, bg: str = "#111111") -> No
         # JS always runs — applyBackground needs to set the X3D scene
         # background in both themed and untinted modes. The colour remap
         # is themed-only and applies in Python below, before write.
-        inject = style + "<script>\n" + _THEMED_JS + "</script>\n"
+        inject = style + "<script>\n" + _THEMED_JS + _SHARP_JS + "</script>\n"
         text = text.replace("</head>", inject + "</head>", 1)
         text = text.replace("height: 70%;", "height: 100vh;", 1)
         text = text.replace("height='70%'", "height='100vh'", 1)
@@ -390,6 +598,7 @@ class GamutViewer(QObject):
                 if self._params.edges:
                     _add_edge_plot(html, icc_copy.parent / f"{stem}_e.x3d.html")
                 _patch_html(html, self._themed, self._bg)
+                start_uncut(html)
             log.info("iccgamut: volume=%.1f cc, html=%s, gam=%s", volume, html_path, gam_path)
             self.finished.emit(volume, html_path, gam_path)
         elif code != 0:

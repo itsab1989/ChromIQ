@@ -61,5 +61,5 @@ size_t icmUTF16toUTF8(void *pillegal, unsigned char *out, icmUTF16 *in) {
 
 	if (out != NULL)
 		out[n] = '\0';
-	return n;
+	return n + 1;       /* with the closing zero, as Argyll's own does */
 }

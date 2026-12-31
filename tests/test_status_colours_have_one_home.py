@@ -26,7 +26,6 @@ _SHEET = "an application-wide sheet's own error, danger, log or tab colour"
 ALLOWED = {
     "dialogs/measurement_report_dialog.py": {"*": _REPORT},
     "dialogs/thresholds_dialog.py": {"*": _REPORT},
-    "dialogs/drift_plot_dialog.py": {"*": "the colours of the plot's own dots"},
     "cr30_pictograms.py": {"*": "drawings, in the Measure tab's green"},
     "tiff_preview.py": {h: _CHART for h in (
         "#2fa36b", "#e08a00", "#ffbc55", "#ff2b2b", "#ffd400", "#1fd65f",

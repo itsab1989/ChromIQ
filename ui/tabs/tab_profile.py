@@ -48,7 +48,7 @@ from ui.fade_scroll import (OPTIONS_LEAST, OPTIONS_VIEW, FadeScrollArea,
                             banner_shown, count_only_the_page_on_show)
 from ui.tab_header import TabHeader
 from ui.tooltip_button import InfoDialog, TooltipButton
-from ui.widgets import own_tooltip, ARGYLL_COMMANDS_PROPERTY, TailFollowLog, log_can_give, log_gives_way, add_log_row, fit_button_width, fit_log_height, fit_message_box_buttons, spread_message_box_buttons, message_box, GatedOption, NoScrollComboBox, NoScrollDoubleSpinBox, NoScrollSpinBox, make_browse_button, open_file_dialog, replace_log_line, set_accent_html, set_folder_icon, set_preset_icon, spectrum_cell, tint_dialog_primary
+from ui.widgets import own_tooltip, ARGYLL_COMMANDS_PROPERTY, TailFollowLog, log_can_give, log_gives_way, add_log_row, fit_button_width, fit_log_height, fit_message_box_buttons, spread_message_box_buttons, message_box, GatedOption, NoScrollComboBox, NoScrollDoubleSpinBox, NoScrollSpinBox, make_browse_button, open_file_dialog, replace_log_line, set_accent_html, set_folder_icon, set_preset_icon, spectrum_cell, note_qss, styled_for_mode, tint_dialog_primary, written_for_mode
 from ui.ti2_loader import (has_spectral_data,
                           instrument_label, is_colormunki,
                           read_target_instrument, spectral_options_unavailable)
@@ -2993,7 +2993,7 @@ class TabProfile(QWidget):
             dlg,
         )
         install_desc.setWordWrap(True)
-        install_desc.setStyleSheet(f"color: {note_ink()}; font-size: 11px;")
+        styled_for_mode(install_desc, note_qss)
         layout.addWidget(install_desc)
 
         _install_label = tr("Install on this Mac") if is_macos() else tr("Install Profile")
@@ -3106,39 +3106,39 @@ class TabProfile(QWidget):
         next_lbl.setWordWrap(True)
         layout.addWidget(next_lbl)
 
-        k_lbl = QLabel(
+        k_lbl = QLabel(dlg)
+        written_for_mode(k_lbl, lambda mode=None: (
             tr("<b>The profile does it: choose this if you do not "
                "know</b><br><span style='color:{ink}; font-size:11px'>Choose "
                "<b>Apply &amp; embed (-K)</b>. After you have built the "
                "profile, click <b>Apply Calibration</b> and install the new "
                "profile it makes. Without that step the colours of your "
-               "prints are off.</span>").format(ink=note_ink()),
-            dlg,
-        )
+               "prints are off.</span>").format(
+                ink=note_ink(mode))))
         k_lbl.setWordWrap(True)
         k_lbl.setTextFormat(Qt.TextFormat.RichText)
         layout.addWidget(k_lbl)
 
-        i_lbl = QLabel(
+        i_lbl = QLabel(dlg)
+        written_for_mode(i_lbl, lambda mode=None: (
             tr("<b>Your printer or its print software (RIP) does "
                "it</b><br><span style='color:{ink}; font-size:11px'>Choose "
                "<b>Embed only (-I)</b>, and load the .cal file into the "
                "printer or RIP now, before you print the chart. Do not click "
                "Apply Calibration afterwards, or the colours are corrected "
-               "twice.</span>").format(ink=note_ink()),
-            dlg,
-        )
+               "twice.</span>").format(
+                ink=note_ink(mode))))
         i_lbl.setWordWrap(True)
         i_lbl.setTextFormat(Qt.TextFormat.RichText)
         layout.addWidget(i_lbl)
 
-        note_lbl = QLabel(
+        note_lbl = QLabel(dlg)
+        written_for_mode(note_lbl, lambda mode=None: (
             tr("<span style='color:{ink}; font-size:11px'>If ArgyllCMS "
                "(printtarg) lays out the chart, the two choices are called "
                "<b>Apply Calibration File</b> (-K) and <b>Include "
-               "Calibration File</b> (-I). Use only one of them.</span>").format(ink=note_ink()),
-            dlg,
-        )
+               "Calibration File</b> (-I). Use only one of them.</span>").format(
+                ink=note_ink(mode))))
         note_lbl.setTextFormat(Qt.TextFormat.RichText)
         layout.addWidget(note_lbl)
 
@@ -8358,7 +8358,7 @@ class TabProfile(QWidget):
                 "click Apply Calibration first, and install the profile that "
                 "step makes."))
         install_desc.setWordWrap(True)
-        install_desc.setStyleSheet(f"color: {note_ink()}; font-size: 11px;")
+        styled_for_mode(install_desc, note_qss)
         layout.addWidget(install_desc)
 
         check_desc = QLabel(
@@ -8368,7 +8368,7 @@ class TabProfile(QWidget):
             dlg,
         )
         check_desc.setWordWrap(True)
-        check_desc.setStyleSheet(f"color: {note_ink()}; font-size: 11px;")
+        styled_for_mode(check_desc, note_qss)
         layout.addWidget(check_desc)
 
         # What ArgyllCMS targen -c does, the same text as Check & Refine's
@@ -8379,7 +8379,7 @@ class TabProfile(QWidget):
         from workflow import measurement_messages as _mm
         precond_desc = QLabel(tr(_mm._CR_PRECOND), dlg)
         precond_desc.setWordWrap(True)
-        precond_desc.setStyleSheet(f"color: {note_ink()}; font-size: 11px;")
+        styled_for_mode(precond_desc, note_qss)
         layout.addWidget(precond_desc)
 
         if cal_mode:
@@ -8401,7 +8401,7 @@ class TabProfile(QWidget):
                 dlg,
             )
             apply_desc.setWordWrap(True)
-            apply_desc.setStyleSheet(f"color: {note_ink()}; font-size: 11px;")
+            styled_for_mode(apply_desc, note_qss)
             layout.addWidget(apply_desc)
 
         _install_label = tr("Install on this Mac") if is_macos() else tr("Install Profile")

@@ -215,6 +215,8 @@ from workflow.colverify_runner import (
     looks_like_cgats,
     parse_reference_values,
     reference_mismatch,
+    fit_the_dots,
+    fit_the_view,
     vrml_output_path,
     write_reference_ti3,
     write_reference_with_ids,
@@ -2477,8 +2479,9 @@ class VerifyAgainstReferenceDialog(_ToolDialogBase):
                 tr("3D difference map"),
                 tr("Opens an interactive 3D picture of the result when the check "
                 "finishes. Every patch is drawn as a short line from the colour you "
-                "asked for (a green dot) to the colour you actually measured (a red "
-                "dot), placed in 3D colour space. Long lines all leaning the same way "
+                "asked for (a green dot) to the colour you actually measured (a "
+                "magenta dot), placed in 3D colour space. In the Neutral appearance "
+                "the first of the two dots is white and the second is black. Long lines all leaning the same way "
                 "tell you the print has moved consistently in that direction; a few long "
                 "lines among short ones point to specific problem patches. Drag to "
                 "rotate, scroll to zoom."),
@@ -2819,6 +2822,8 @@ class VerifyAgainstReferenceDialog(_ToolDialogBase):
                 if want_plot:
                     html = vrml_output_path(measured_path)
                     if html.exists():
+                        fit_the_dots(html)
+                        fit_the_view(html)
                         DriftPlotDialog(html, self._settings, self).exec()
                     else:
                         self._log.appendPlainText(

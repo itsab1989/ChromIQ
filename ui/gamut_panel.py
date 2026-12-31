@@ -443,7 +443,9 @@ class GamutPanel(QWidget):
             btn.setCheckable(True)
             btn.setObjectName("mode_btn")
             btn.setFont(_mode_font)
-            btn.setFixedHeight(30)
+            # No height of its own: the style sheets make it 42, like GUIDED
+            # and MANUAL. A fixed 30 made the row 30 high for the layout only,
+            # and the last 6 points of every button were cut off (4.3.143).
         self._view_combined_btn.setChecked(True)
 
         self._view_primary_btn.clicked.connect(self._on_view_primary)
@@ -519,7 +521,7 @@ class GamutPanel(QWidget):
         root.addWidget(self._view_toggle_row)
 
         # ── Scrollable options area ─────────────────────────────────────
-        scroll = FadeScrollArea(self)
+        scroll = self._scroll = FadeScrollArea(self)
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(scroll.Shape.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -846,6 +848,7 @@ class GamutPanel(QWidget):
             row.setSpacing(0)
             root.addLayout(row)
         self._btn_form = None
+        self._view_form = None
         self._arrange_buttons()
 
     #: least room between two buttons on one line, and what a button's sides
@@ -904,11 +907,51 @@ class GamutPanel(QWidget):
             last.addStretch()
         first.setContentsMargins(*((0, 0, 0, 0) if one_line else (12, 6, 12, 0)))
         middle.setContentsMargins(*((12, 6, 12, 0) if alone else (0, 0, 0, 0)))
-        # The 3D view pays for that line: the smallest window has no height to
-        # spare, and the results were drawn over the view.
-        self._viewer_widget.setMinimumHeight(
-            self._VIEW_LEAST - (6 + reset.sizeHint().height() if alone else 0))
         last.setContentsMargins(12, 6, 12, 15)
+
+    def _fit_the_view_buttons(self) -> None:
+        """PROFILE A, COMBINED and PROFILE B with less air at their sides, and
+        the sliders shorter, where the panel is too narrow for them: they were
+        drawn over each other in the smallest window (4.3.143)."""
+        have = self.width() - 12 - 12
+        buttons = (self._view_primary_btn, self._view_combined_btn,
+                   self._view_compare_btn)
+        if have == self._view_form or not self._view_toggle_row.isVisible():
+            return
+        self._view_form = have
+
+        def room(css: str) -> int:
+            """What the panel has left with *css* on the buttons."""
+            for b in buttons:
+                b.setStyleSheet(css)
+                b.setMinimumWidth(0)        # a fitted width only ever grows
+                fit_button_width(b)
+            return have - 2 * 8 - sum(
+                max(b.minimumSizeHint().width(), b.minimumWidth())
+                for b in buttons)
+
+        css = "padding-left: {0}px; padding-right: {0}px; min-width: 0;"
+        if room("") < 0:
+            left = room(css.format(3))
+            room(css.format(3 + max(0, left) // 6))
+        sliders = (self._a_opacity_slider, self._a_sat_slider,
+                   self._opacity_slider, self._sat_slider)
+        words = self._compare_controls.sizeHint().width() - 2 * sliders[0].width()
+        for sl in sliders:
+            sl.setFixedWidth(max(30, min(96, (have - words) // 2)))
+
+    def _share_the_height(self) -> None:
+        """The 3D view gives way in a low window. With a fixed least height the
+        buttons and sliders under it were drawn over the picture."""
+        rest = (self.layout().minimumSize().height()
+                - self._viewer_widget.minimumHeight())
+        # (it also pays for a third line of buttons, in every window: the
+        # smallest one has no height to spare)
+        most = self._VIEW_LEAST - (6 + self._reset_view_btn.sizeHint().height()
+                                   if self._btn_form[2] else 0)
+        least = max(120, min(most, self.height() - rest))
+        if least != self._viewer_widget.minimumHeight():
+            self._viewer_widget.setMinimumHeight(least)
 
     def event(self, ev) -> bool:  # noqa: N802 (Qt override)
         # (the buttons get the app's wider font when they are first shown,
@@ -918,9 +961,11 @@ class GamutPanel(QWidget):
                           QEvent.Type.LayoutRequest)
                 and getattr(self, "_btn_rows", None)):
             self._arrange_buttons()
+            self._fit_the_view_buttons()
+            self._share_the_height()
         return done
 
-    #: Least height of the 3D view.
+    #: Least height of the 3D view, as long as the window has it to give.
     _VIEW_LEAST = 280
 
     def _make_viewer_widget(self) -> QWidget:
@@ -1043,7 +1088,8 @@ class GamutPanel(QWidget):
     _CAPTURE_CAMERA_JS = (
         "(function(){try{var x=document.querySelector('x3d');"
         "var va=x.runtime.canvas.doc._viewarea;"
-        "return JSON.stringify({t:va._transMat.toGL(),r:va._rotMat.toGL()});}"
+        "return JSON.stringify({t:va._transMat.toGL(),r:va._rotMat.toGL(),"
+        "z:window._chromiqAway?window._chromiqAway():0});}"
         "catch(e){return '';}})()")
 
     def _switch_view(self, btn, html: str, *, show_compare: bool) -> None:
@@ -1076,6 +1122,8 @@ class GamutPanel(QWidget):
             "function apply(){try{var x=document.querySelector('x3d');"
             "var va=x.runtime.canvas.doc._viewarea;"
             "va._transMat=mk(c.t);va._rotMat=mk(c.r);"
+            # (from where a view the user has turned or zoomed was looked at)
+            "if(c.z&&window._chromiqAway)window._chromiqAway(c.z);"
             "x.runtime.canvas.doc.needRender=true;return true;}catch(e){return false;}}"
             "if(!apply()){setTimeout(apply,150);setTimeout(apply,400);}})()")
 

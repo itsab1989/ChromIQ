@@ -10,7 +10,7 @@ word. The owner chose this arrangement on 2026-12-31 (4.3.142).
 """
 from __future__ import annotations
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtGui import QKeySequence
 from PyQt6.QtWidgets import (
     QFrame, QGroupBox, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget,
@@ -299,6 +299,15 @@ class _ColumnScroll(FadeScrollArea):
             bar = self.width() - self.viewport().width()
             inside.layout().setContentsMargins(0, 0, max(0, SIDE - bar), 0)
 
+    def eventFilter(self, obj, ev) -> bool:  # noqa: N802 (Qt override)
+        """A tool the keyboard comes to is brought into view. Qt does that
+        only from one tool to the next, not from outside the column."""
+        if ev.type() == QEvent.Type.FocusIn and ev.reason() in (
+                Qt.FocusReason.TabFocusReason,
+                Qt.FocusReason.BacktabFocusReason):
+            self.ensureWidgetVisible(obj)
+        return super().eventFilter(obj, ev)
+
 
 def body(dlg) -> QVBoxLayout:
     """The view line over the whole width; below it the patches, and beside
@@ -333,11 +342,15 @@ def body(dlg) -> QVBoxLayout:
     scroll.setHorizontalScrollBarPolicy(
         Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
     scroll.setFrameShape(QFrame.Shape.NoFrame)
+    # No Tab stop of its own: nothing showed that the keyboard was on it.
+    scroll.setFocusPolicy(Qt.FocusPolicy.NoFocus)
     scroll.setStyleSheet(
         "QScrollArea { background: transparent; }"
         " QScrollArea > QWidget > QWidget { background: transparent; }")
     scroll.setFixedWidth(column + SIDE)
     scroll.friendly = dlg._mess_box
+    for b in dlg._tool_btns.values():
+        b.installEventFilter(scroll)
 
     e.setContentsMargins(0, 0, SIDE, 0)
     right = QVBoxLayout()

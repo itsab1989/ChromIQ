@@ -71,7 +71,8 @@ class PreflightDialog(QDialog):
         # opts into a rounded one explicitly (B8-650) — see
         # `ui.theme.panel_border_qss`.
         from ui.theme import panel_border_qss
-        form_frame.setStyleSheet(panel_border_qss())
+        from ui.widgets import styled_for_mode
+        styled_for_mode(form_frame, lambda mode=None: panel_border_qss(mode=mode))
         form = QFormLayout(form_frame)
         form.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
         form.setContentsMargins(14, 10, 14, 10)
@@ -89,7 +90,7 @@ class PreflightDialog(QDialog):
             warn.setWordWrap(True)
             # The look of Print Chart's own notices (`ui.status_colours`); a
             # Neutral warning gets its underline there.
-            warn.setStyleSheet(notice_qss())
+            styled_for_mode(warn, notice_qss)
             outer.addWidget(warn)
 
         self._dont_ask_cb = QCheckBox(tr("Don't ask again"), self)

@@ -25,9 +25,9 @@ typedef uint16_t icmUTF16;      /* matches Argyll's `typedef ORD16 icmUTF16` */
 
 /* Convert a NUL-terminated native-endian UTF-16 string to UTF-8.
  * Signature matches Argyll's icc_util.c: pillegal is ignored (callers pass
- * NULL). If `out` is NULL, returns the byte count the UTF-8 needs (excluding
- * the terminator); otherwise writes the UTF-8 (NUL-terminated) and returns
- * the same count. */
+ * NULL). If `out` is NULL, returns the byte count the UTF-8 needs, the
+ * closing zero included (callers reserve exactly that many bytes); otherwise
+ * writes the UTF-8 (NUL-terminated) and returns the same count. */
 size_t icmUTF16toUTF8(void *pillegal, unsigned char *out, icmUTF16 *in);
 
 #endif /* CHROMIQ_UTF_COMPAT_H */

@@ -146,7 +146,7 @@ def test_build_args_with_vrml(tmp_path: Path):
         ref_ti3=tmp_path / "ref.ti3", measured_ti3=tmp_path / "m.ti3", vrml=True,
     )
     args = ColverifyRunner(None)._build_args(p)
-    assert args == ["-v", "2", "-k", "-s", "-w", "ref.ti3", "m.ti3"]
+    assert args == ["-v", "2", "-k", "-s", "-W", "ref.ti3", "m.ti3"]
 
 
 def test_vrml_output_path_swaps_extension(tmp_path: Path):
@@ -331,3 +331,138 @@ def test_colverify_zero_error_self_compare(tmp_path: Path):
     res = ColverifyRunner(None).parse_results(out.stdout)
     assert res.avg_de == pytest.approx(0.0, abs=1e-4)
     assert res.peak_de == pytest.approx(0.0, abs=1e-4)
+
+
+# --- the dots of the 3D difference map (4.3.143) --------------------------
+
+def _plot(tmp_path: Path, moved: float, n: int = 500, grey: bool = False) -> Path:
+    """The page of the real colverify: *n* patches, each measured *moved* off."""
+    import subprocess
+
+    from tests.argyll_env import argyll_tool
+
+    def ti3(name, by):
+        side = range(8)
+        places = [(10 + 11 * a, -70 + 20 * b, -70 + 20 * c)
+                  for a in side for b in side for c in side][:n]
+        if grey:
+            places = [(5 + 90 * i / (n - 1), 0, 0) for i in range(n)]
+        rows = "\n".join(f"{i + 1} {L + by:.4f} {a:.4f} {b:.4f}"
+                         for i, (L, a, b) in enumerate(places))
+        (tmp_path / name).write_text(
+            'CTI3\n\nDESCRIPTOR "x"\nORIGINATOR "x"\nDEVICE_CLASS "OUTPUT"\n'
+            'COLOR_REP "RGB_LAB"\n\nNUMBER_OF_FIELDS 4\nBEGIN_DATA_FORMAT\n'
+            'SAMPLE_ID LAB_L LAB_A LAB_B\nEND_DATA_FORMAT\n\n'
+            f"NUMBER_OF_SETS {n}\nBEGIN_DATA\n{rows}\nEND_DATA\n", encoding="utf-8")
+    ti3("ref.ti3", 0)
+    ti3("m.ti3", moved)
+    p = ColverifyParams(ref_ti3=tmp_path / "ref.ti3", measured_ti3=tmp_path / "m.ti3",
+                        vrml=True)
+    subprocess.run([str(argyll_tool("colverify")), *ColverifyRunner(None)._build_args(p)],
+                   cwd=tmp_path, check=True, capture_output=True, timeout=300)
+    return vrml_output_path(p.measured_ti3)
+
+
+@pytest.mark.parametrize("moved, radius", [(0.2, 0.7), (1.0, 0.7), (8.0, 8 / 6), (60.0, None)])
+def test_the_map_has_a_green_and_a_red_dot_and_they_leave_the_line_free(
+        tmp_path: Path, moved, radius):
+    """The window promises a green dot (reference) and a red one (measurement)
+    at each line; ``-w`` drew the lines only."""
+    import re
+
+    from workflow.colverify_runner import fit_the_dots
+    page = _plot(tmp_path, moved)
+    before = page.read_text(encoding="utf-8")
+    fit_the_dots(page)
+    after = page.read_text(encoding="utf-8")
+    size = r"<Sphere radius='([^']+)'"
+    own, now = (float(re.search(size, t).group(1)) for t in (before, after))
+    assert own > 3 and now == pytest.approx(own if radius is None else radius, abs=1e-3)
+    assert set(re.findall(size, after)) == {re.search(size, after).group(1)}
+    # nothing but the size, and one dot of each colour for every patch
+    assert re.sub(size, "", after) == re.sub(size, "", before)
+    assert after.count("diffuseColor='0.200000 1.000000 0.200000'") == 500
+    assert after.count("diffuseColor='1.000000 0.200000 0.200000'") == 500
+
+
+@pytest.mark.parametrize("steps", [21, 128])
+def test_the_dots_of_a_grey_chart_can_be_found(tmp_path: Path, steps):
+    """ArgyllCMS sizes its dots by the room the patches fill, and greys fill
+    none: its own were a small part of a unit, and ours were held down to them."""
+    import re
+
+    from workflow.colverify_runner import fit_the_dots
+    page = _plot(tmp_path, 1.0, steps, grey=True)
+    size = r"<Sphere radius='([^']+)'"
+    assert float(re.search(size, page.read_text(encoding="utf-8")).group(1)) < 0.5
+    fit_the_dots(page)
+    sizes = re.findall(size, page.read_text(encoding="utf-8"))
+    assert len(sizes) == 2 * steps and set(map(float, sizes)) == {0.7}
+
+
+def test_a_page_without_dots_is_left_alone(tmp_path: Path):
+    from workflow.colverify_runner import fit_the_dots
+    page = tmp_path / "m.x3d.html"
+    page.write_text("<html></html>", encoding="utf-8")
+    fit_the_dots(page)
+    fit_the_dots(tmp_path / "gone.x3d.html")
+    assert page.read_text(encoding="utf-8") == "<html></html>"
+
+
+def test_the_dots_take_other_colours_again_and_again_and_keep_their_place(
+        tmp_path: Path):
+    """The app's own colours, once when the map opens and once for every
+    switch of the look: green stays the reference, red the measurement."""
+    from workflow.colverify_runner import colour_the_dots, x3d_colour
+
+    page = _plot(tmp_path, 8.0, 100)
+    before = page.read_text(encoding="utf-8")
+    colour_the_dots(page, "#56d6a5", "#ff4573")
+    colour_the_dots(page, "#ffffff", "#101010")
+    after = page.read_text(encoding="utf-8")
+    for name, own, now in (("reference", "0.200000 1.000000 0.200000", "#ffffff"),
+                           ("measurement", "1.000000 0.200000 0.200000", "#101010")):
+        mark = f"<Material class='{name}' diffuseColor='"
+        assert after.count(mark + x3d_colour(now) + "'") == 100
+        after = after.replace(mark + x3d_colour(now), "<Material diffuseColor='" + own)
+    assert after == before, "something other than the colours changed"
+
+
+@pytest.mark.parametrize("patches, moved", [(20, 0.2), (100, 60.0), (512, 1.0)])
+def test_the_map_starts_as_large_as_it_can_be_turned_uncut(
+        tmp_path: Path, patches, moved):
+    """It started from ArgyllCMS's fixed 340 away and filled a part of the
+    window. Whichever way it is turned, no dot may leave the angle of view."""
+    import math
+    import re
+
+    from workflow.colverify_runner import fit_the_dots, fit_the_view
+    page = _plot(tmp_path, moved, patches)
+    fit_the_dots(page)
+    before = page.read_text(encoding="utf-8")
+    fit_the_view(page)
+    after = page.read_text(encoding="utf-8")
+    eye, middle = (tuple(map(float, v.split())) for v in re.search(
+        r"<Viewpoint position='([^']+)' centerOfRotation='([^']+)'>", after).groups())
+    assert eye[:2] == middle[:2] and eye[2] > middle[2]     # straight in front
+    size = float(re.search(r"<Sphere radius='([^']+)'", after).group(1))
+    dots = [tuple(map(float, at.split()))
+            for at in re.findall(r"<Transform translation='([^']+)'", after)]
+    assert len(dots) == 2 * patches
+    reach = max(math.dist(at, middle) for at in dots) + size
+    room = math.dist(eye, middle) * math.sin(math.pi / 8)
+    assert 0.94 * room < reach < 0.97 * room, "cut off when turned, or too small"
+    # nothing but the view
+    head = re.compile(r"<Viewpoint [^>]*>|<script>\n\(function.*?</script>\n", re.DOTALL)
+    assert head.sub("", after) == head.sub("", before)
+    assert after.count('window.addEventListener("resize", fit)') == 1
+
+
+def test_a_page_without_dots_keeps_its_view(tmp_path: Path):
+    from workflow.colverify_runner import fit_the_view
+    page = tmp_path / "m.x3d.html"
+    own = "<html><head></head><Viewpoint position='0 0 340.000000'></Viewpoint></html>"
+    page.write_text(own, encoding="utf-8")
+    fit_the_view(page)
+    fit_the_view(tmp_path / "gone.x3d.html")
+    assert page.read_text(encoding="utf-8") == own
