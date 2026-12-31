@@ -25,6 +25,9 @@ class _Box:
     def isChecked(self):           # noqa: N802
         return self._checked
 
+    def parentWidget(self):        # noqa: N802 - no group around it (ui/option_offered.py)
+        return None
+
 
 class _Tab:
     """What the selection-alone branch of `_offer_existing_overlay_now` reads."""
