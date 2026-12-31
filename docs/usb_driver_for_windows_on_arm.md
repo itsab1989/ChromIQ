@@ -108,7 +108,8 @@ nothing in the instrument was changed.
 **To switch back:**
 
 1. Connect the instrument, start this program and click **Remove driver**. Windows asks
-   for your permission again.
+   for your permission again. If you did not tick **Unblock**, the blue window comes first
+   here too.
 2. The program says that the driver was removed. Unplug the instrument and plug it in
    again.
 3. Windows now looks for the maker's driver. If the maker's software still does not find
