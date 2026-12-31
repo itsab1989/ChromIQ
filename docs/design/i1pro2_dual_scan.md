@@ -2062,7 +2062,7 @@ accepted dual strips in the testers' logs (482, real i1Pro 2, default of 20): no
 
 **Confirmed by:** *nobody yet.* Asked for by a tester (issue 228). Built and tested against the real helper's replay
 instrument, the fake USB layer and the simulated helper; never on a real instrument. Texts §M-PROPOSED:
-M-DUAL-PASS-ONE-DOUBT, M-DUAL-PASS-ONE-AGAIN-DOUBT. Tests: `tests/test_dual_pass_one_checked_at_once.py`.
+M-DUAL-PASS-ONE-DOUBT, M-DUAL-PASS-ONE-AGAIN-DOUBT, M-DUAL-PRESS-FIRST. Tests: `tests/test_dual_pass_one_checked_at_once.py`.
 
 * **Why.** ChromIQ compares only the first (lamp) pass with the chart; the second pass changes nothing in it. Still it
   said "wrong strip", "back to front" or "shifted" only after both passes, so the second one was read for nothing.
@@ -2070,14 +2070,20 @@ M-DUAL-PASS-ONE-DOUBT, M-DUAL-PASS-ONE-AGAIN-DOUBT. Tests: `tests/test_dual_pass
   "another strip fits better", ChromIQ's misalignment net, its slip and back-to-front check, and "read twice"
   (`cq_pass_one_check` in the helper, event `dual_pass_one`; `MeasureManager._pass_one_doubt`). What stays silent after
   both passes stays silent here. "Unexpected values" alone is not asked early: it says nothing about which strip was read.
-* **What the person sees.** The status line and the box say that pass 1 looks wrong, with the "Strip read failed" sound,
-  before a second pass is asked for: press the button once in place, then read pass 1 again. No window. The press ends the
+* **What the person sees.** The status line says that pass 1 looks wrong and the box says why (like another strip, read
+  again, back to front, shifted), with the "Strip read failed" sound, before a second pass is asked for: press the button once in place, then read pass 1 again. No window. The press ends the
   strip as after a refused first pass (section 18); M1 and M2 go on.
+* **Another strip clicked meanwhile** is held as during every wait, but the text asks for the press first
+  (M-DUAL-PRESS-FIRST), also after a refused first pass; "read its second pass first" stays for a real second pass.
 * **Keeping the strip.** Whoever is sure reads the second pass instead. The strip is then complete (M0, M1, M2), and the
   windows that have always asked (Use Anyway, Keep) ask as before.
 * **A press in place or a second pass?** The helper tells them apart by the ruler: readings that cannot be placed on it,
   or that cover less than half of the first pass's way, are a press (`cq_dd_press_in_place`). Such a pass could never
-  give M1 and M2. Anything longer is judged as a second pass.
+  give M1 and M2. Anything longer is judged as a second pass. Where the press alone meets a calibration that does not fit,
+  nobody is asked to calibrate for it, and the next strip is still asked for once.
+* **How short a press may be.** On the fake USB layer a press of 12 readings and fewer makes the driver give its ruler up,
+  and M1 and M2 end at the next strip, as after a refused first pass. In the testers' logs all 492 UV passes with readings
+  came in blocks of 20 and the shortest real press was one block, after which M1 and M2 went on.
 * **The instrument.** No new command. The app's answer `dual_pass_one_wrong` goes to the helper only. The one difference
   on the wire: the blue "second pass due" light is not sent (`why=pass_one_wrong`), as after a refused first pass. The
   opt-in red at once is not used for it.
