@@ -9,7 +9,7 @@ from __future__ import annotations
 import time
 
 import pytest
-from PyQt6.QtCore import QRect
+from PyQt6.QtCore import QPointF, QRect
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QApplication
 
@@ -219,6 +219,18 @@ def test_the_arrow_is_whole_in_every_view(preview, margin, angle):
         pm = p._img_label.pixmap()
         across = pm.width() if angle else pm.height()
         assert abs(across / pm.devicePixelRatio() - (foot + frame + p._arrow_band)) < 1.5
+        # the picture and the pointer agree about where the patches lie, beside the added white too
+        shown = pm.toImage()
+        dpr, area = pm.devicePixelRatio(), p._img_label.contentsRect()
+        dx = area.x() + (area.width() - pm.width() / dpr) / 2
+        dy = area.y() + (area.height() - pm.height() / dpr) / 2
+        s_, ox, oy = p._paint_geom
+        for k in (0, 30, len(p.boxes) - 1):
+            c = p.boxes[k].center()
+            at = p._virtual_to_label(QPointF(c.x() * s_ + ox, c.y() * sy + oy))
+            room = p._room
+            q = at - QPointF(dx + (room[0] - room[2]) / 2, dy + (room[1] - room[3]) / 2)
+            assert shown.pixelColor(int(q.x() * dpr), int(q.y() * dpr)).green() == 60 + (k % 31) * 3, (size, k)
 
 
 @pytest.mark.parametrize("instrument", ["i1", "CM", "p3"])
