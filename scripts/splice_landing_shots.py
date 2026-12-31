@@ -2,7 +2,7 @@
 
 The page inlines every image as base64 webp, so there are no image files to
 replace -- this rewrites the `src` of the ones we own and leaves the rest
-alone. Run it after capture_readme_shots.py (parts "site" and "table", which
+alone. Run it after capture_readme_shots.py (parts "site", "charts" and "table", which
 write ``<folder>/landing`` and ``pictures/8-i1io-table-light.png``; copy the
 latter into the landing folder) or after capture_screens.py:
 
@@ -53,13 +53,14 @@ PLAN = {
     1: ("01-create-chart-guided-dark.png",    2400, 92, "ChromIQ Create Chart tab"),
     2: ("01-create-chart-guided-light.png",   2400, 92, "ChromIQ Create Chart tab"),
     3: ("02-create-chart-manual-dark.png",    2000, 92, "The Manual create panel"),
+    4: ("6-patch-set-editor-dark.png",        1400, 92, "The chart patch-set editor"),
     5: ("04-print-chart-postscript-dark.png", 2000, 92, "ChromIQ printing the chart"),
     6: ("06b-measure-overlay-dark.png",       2000, 92, "Measuring a chart"),
     7: ("07-build-profile-guided-dark.png",   2000, 92, "Building"),
     8: ("13-gamut-compare-dark.png",          2000, 92, "3D gamut volume"),
     9: ("8-i1io-table-light.png",             1600, 92, "ChromIQ driving an i1iO 2 table"),
 }
-KEEP = {0: "icon chip", 4: "patch set editor", 10: "verification report",
+KEEP = {0: "icon chip", 10: "verification report",
         11: "scanner profiling", 12: "ChromIQ Patches", 13: "Gamut Viewer",
         14: "icon chip"}
 

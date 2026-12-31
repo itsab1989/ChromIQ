@@ -162,6 +162,21 @@ def test_a_recoloured_patch_keeps_its_size(editor, monkeypatch, change):
     assert dlg._grid.item(2).icon().availableSizes()[0].width() == 90
 
 
+@pytest.mark.parametrize("move", ["_move_front", "_move_up", "_move_down",
+                                  "_move_back"])
+def test_moved_patches_are_numbered_and_counted(editor, move):
+    """They kept their old numbers, and the head said 3 patches too few."""
+    dlg = editor()
+    assert dlg._load_chart_from(CHART)
+    n = dlg._grid.count()
+    for row in (10, 11, 12):
+        dlg._grid.item(row).setSelected(True)
+    getattr(dlg, move)()
+    assert [dlg._grid.item(i).text() for i in range(n)] == \
+        [str(i + 1) for i in range(n)]
+    assert f"{n} patches" in dlg._info.text()
+
+
 def test_the_colour_window_has_a_translated_title(editor, monkeypatch,
                                                   language):
     from PyQt6.QtGui import QColor

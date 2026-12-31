@@ -7569,6 +7569,9 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             self._grid.insertItem(dest + off, it)
         for off in range(len(taken)):
             self._grid.item(dest + off).setSelected(True)
+        # Taking them out renumbered the rest; with them back in, once more:
+        # they kept their old numbers, and the head counted without them.
+        self._renumber()
 
     def _move_up(self) -> None:
         rows = self._selected_rows()
