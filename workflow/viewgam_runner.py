@@ -74,7 +74,7 @@ _VIEWGAM_WARNING_PATTERNS: list[tuple[re.Pattern[str], str, str]] = [
 # setAttribute pass from _COMPARE_CONTROLS_JS at +150 ms) accidentally
 # worked. The X3D Background still has to be JS-driven because it reads
 # the CSS body background at runtime and needs to follow live theme swaps.
-from workflow.gamut_viewer import _apply_chromiq_colors
+from workflow.gamut_viewer import _SHARP_JS, _apply_chromiq_colors
 from core.i18n import tr
 
 _THEMED_JS = """\
@@ -441,7 +441,7 @@ def _patch_html(html_path: Path, themed: bool = True, bg: str = "#111111") -> No
         # JS always runs — applyBackground needs the X3D <Background> set
         # in both themed and untinted modes. Colour remap is themed-only
         # and applied in Python below, before write.
-        inject = style + "<script>\n" + _THEMED_JS + "</script>\n"
+        inject = style + "<script>\n" + _THEMED_JS + _SHARP_JS + "</script>\n"
         text = text.replace("</head>", inject + "</head>", 1)
         text = text.replace("height: 70%;", "height: 100vh;", 1)
         text = text.replace("height='70%'", "height='100vh'", 1)

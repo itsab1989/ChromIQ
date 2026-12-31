@@ -81,6 +81,97 @@ _THEMED_JS = """\
 """
 
 
+#: ArgyllCMS's x3dom (1.6.3) knows nothing of ``devicePixelRatio``: on a Retina
+#: display it drew a quarter of the pixels there are, and every 3D view looked
+#: soft. Here the canvas gets one pixel for each of the display's, while x3dom
+#: goes on being told the size in CSS pixels: the mouse, the picking and the
+#: view are worked out as before, only what reaches the screen is drawn finer.
+#: No GPU draws a line wider than one pixel, so a line is drawn three times, a
+#: pixel apart, to stay as thick as it was.
+_SHARP_JS = """\
+(function () {
+  var MOST = 2;                       // finer than this is not seen, only paid
+  function ratio() {
+    return Math.min(MOST, Math.max(1, window.devicePixelRatio || 1));
+  }
+  function sharpen(canvas) {
+    var own = {}, css = {width: 300, height: 150}, r = ratio();
+    ['width', 'height'].forEach(function (side) {
+      own[side] = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, side);
+      Object.defineProperty(canvas, side, {
+        get: function () { return css[side]; },
+        set: function (v) { css[side] = parseInt(v, 10) || 0; fill(side); }
+      });
+    });
+    function fill(side) { own[side].set.call(canvas, Math.round(css[side] * r)); }
+    var put = canvas.setAttribute, get = canvas.getAttribute;
+    canvas.setAttribute = function (name, v) {
+      if (name in css) canvas[name] = v; else put.call(canvas, name, v);
+    };
+    canvas.getAttribute = function (name) {
+      return name in css ? String(css[name]) : get.call(canvas, name);
+    };
+    var open = canvas.getContext, known = null;
+    canvas.getContext = function () {
+      var gl = open.apply(canvas, arguments);
+      if (gl && gl !== known) { known = gl; draw_finer(gl); }
+      return gl;
+    };
+    function draw_finer(gl) {
+      var area = [0, 0, css.width, css.height], buffer = null;
+      var viewport = gl.viewport, bind = gl.bindFramebuffer;
+      function aim(dx, dy) {          // x3dom's own buffers keep their size
+        var k = buffer ? 1 : r;
+        viewport.call(gl, Math.round(area[0] * k) + dx, Math.round(area[1] * k) + dy,
+                      Math.round(area[2] * k), Math.round(area[3] * k));
+      }
+      gl.viewport = function (x, y, w, h) { area = [x, y, w, h]; aim(0, 0); };
+      gl.bindFramebuffer = function (target, b) {
+        bind.call(gl, target, b);
+        buffer = b;
+        aim(0, 0);
+      };
+      ['drawArrays', 'drawElements'].forEach(function (name) {
+        var draw = gl[name];
+        gl[name] = function (mode) {
+          var line = mode === gl.LINES || mode === gl.LINE_STRIP || mode === gl.LINE_LOOP;
+          if (!line || buffer || r < 1.5) return draw.apply(gl, arguments);
+          draw.apply(gl, arguments);
+          aim(1, 0);
+          draw.apply(gl, arguments);
+          aim(0, 1);
+          draw.apply(gl, arguments);
+          aim(0, 0);
+        };
+      });
+    }
+    window.addEventListener('resize', function () {   // moved to another display
+      if (ratio() === r) return;
+      r = ratio();
+      fill('width');
+      fill('height');
+      if (canvas.parent && canvas.parent.doc) canvas.parent.doc.needRender = true;
+    });
+    return canvas;
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    var proto = window.x3dom && x3dom.X3DCanvas && x3dom.X3DCanvas.prototype;
+    var make = proto && proto._createHTMLCanvas;
+    if (!make) return;                // another x3dom: as it draws by itself
+    proto._createHTMLCanvas = function () {
+      var create = document.createElement;
+      document.createElement = function (tag) {
+        var made = create.apply(document, arguments);
+        return tag === 'canvas' ? sharpen(made) : made;
+      };
+      try { return make.apply(this, arguments); }
+      finally { document.createElement = create; }
+    };
+  });
+})();
+"""
+
+
 # ChromIQ accent palette — same six hue bands the JS used to define, ported
 # to Python so the remap runs at patch time (before X3DOM parses the file)
 # instead of as a DOM mutation that X3DOM ignores after init.
@@ -224,7 +315,7 @@ def _patch_html(html_path: Path, themed: bool = True, bg: str = "#111111") -> No
         # JS always runs — applyBackground needs to set the X3D scene
         # background in both themed and untinted modes. The colour remap
         # is themed-only and applies in Python below, before write.
-        inject = style + "<script>\n" + _THEMED_JS + "</script>\n"
+        inject = style + "<script>\n" + _THEMED_JS + _SHARP_JS + "</script>\n"
         text = text.replace("</head>", inject + "</head>", 1)
         text = text.replace("height: 70%;", "height: 100vh;", 1)
         text = text.replace("height='70%'", "height='100vh'", 1)
