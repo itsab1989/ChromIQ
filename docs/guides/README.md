@@ -17,6 +17,7 @@ the guide says where.
 | [A printer profile measured with a camera (Beta)](printer-profile-with-camera.md) | Your camera measures a printed chart instead of a spectrophotometer: the camera reference from a chart measured once, measuring a new chart with the camera, building the printer profile, what to expect and the warnings |
 | [Scanner profiles](scanner-profiles.md) | A scanner profile, a scanner that stands in for a measuring instrument, and a printer profile measured with the scanner |
 | [X-Rite i1iO and i1iSis (Beta)](i1io_and_i1isis_beta.md) | Charts for the i1iO 2 table and the i1iSis, and measuring with them (written for ChromIQ 4.3.92) |
+| [The USB driver for Windows 11 on ARM](../usb_driver_for_windows_on_arm.md) | For people who use ArgyllCMS without ChromIQ on a computer with an ARM processor: a small program that installs the signed USB driver, and how to go back |
 
 Ready-made files for other programs are in [presets](presets/): at the moment
 a Capture One style and export recipe

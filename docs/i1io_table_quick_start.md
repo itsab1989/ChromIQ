@@ -93,7 +93,7 @@ Here is plainly what has run where, on real hardware:
 |---|---|
 | **macOS** | The most. One table owner has measured full pages with ChromIQ on a Mac: patch by patch and as strips, hexagonal charts of up to 2,000 patches, the automatic patch-by-patch reading of a refused row, a second page, the dual scan, and an i1Pro of the first generation. |
 | **Windows 11 (Intel or AMD)** | A second owner has measured full pages of 528 patches with an i1Pro 2, patch by patch and in rows. |
-| **Windows on ARM** | Tried only in a virtual machine without a table. Use the ARM64 download; the x64 download refuses to drive the table on an ARM PC. Windows on ARM normally also refuses the USB driver: [here is what helps](FAQ.md#windows-on-arm-the-usb-driver-is-not-installed). |
+| **Windows on ARM** | Tried only in a virtual machine without a table. Use the ARM64 download; the x64 download refuses to drive the table on an ARM PC. On Windows 11 on ARM ChromIQ installs a USB driver signed by Microsoft (not tried with a table): [more about it](FAQ.md#windows-on-arm-the-usb-driver-is-not-installed). |
 | **Linux** | Not tried at all. |
 
 New changes run on our **simulated table** first, and some of them have not met

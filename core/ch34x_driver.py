@@ -58,7 +58,6 @@ from __future__ import annotations
 import enum
 import os
 import shutil
-import ssl
 import sys
 import time
 import urllib.request
@@ -1192,7 +1191,7 @@ def _win_verify_catalog(catalog: Path, files: list[Path]) -> tuple[bool, str]:
 # ---------------------------------------------------------------------------
 # Download
 # ---------------------------------------------------------------------------
-def _tls_context() -> ssl.SSLContext:
+def _tls_context():
     """The same trust story as ``core/updater.py:88`` — certifi, not the system
     store.
 
@@ -1203,6 +1202,9 @@ def _tls_context() -> ssl.SSLContext:
     than reporting "network unreachable", and the guided-manual route ("download
     it yourself, point me at the folder") stays open.
     """
+    # here and not above: the small USB driver program uses this module and has no ssl
+    import ssl  # noqa: PLC0415
+
     import certifi  # noqa: PLC0415
     return ssl.create_default_context(cafile=certifi.where())
 

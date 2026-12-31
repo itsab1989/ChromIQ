@@ -298,8 +298,9 @@ def _present_instances(winreg) -> "list[tuple[str, str, str, str]]":
 
 
 def _known_devices() -> "dict[tuple[str, str], str]":
-    from core.usb_driver_installer import ISIS_DEVICE, KNOWN_COLORIMETERS, TABLE_DEVICE
-    known = dict(KNOWN_COLORIMETERS)
+    from core.usb_driver_installer import (
+        HID_COLORIMETERS, ISIS_DEVICE, KNOWN_COLORIMETERS, TABLE_DEVICE)
+    known = {**KNOWN_COLORIMETERS, **HID_COLORIMETERS}
     for table in (TABLE_DEVICE, ISIS_DEVICE):
         for k, v in table.items():
             known.setdefault(k, v)

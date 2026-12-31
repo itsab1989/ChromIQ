@@ -1,5 +1,25 @@
 # Changelog
 
+## v4.3.144
+
+**On Windows 11 computers with an ARM processor, ChromIQ now installs the USB driver for your instrument by itself: without Windows' test mode, and Secure Boot stays on.**
+
+### New
+
+- **Windows on ARM: a driver that Windows accepts.** ChromIQ now uses a driver signed by Microsoft (libusb-win32 1.5.0.0). Connect your instrument, open **Preferences > Instrument drivers…**, click **Install Driver** and answer Windows' question with Yes. That is all.
+  - A driver that already works is left alone, and ChromIQ tells you why.
+  - Tested with an X-Rite i1Studio on Windows 11 on ARM in a virtual machine: installing, measuring, removing, and restarting Windows. We expect other instruments and real computers to behave in the same way, but have not tried them. Please tell us how it went.
+- **The same driver for people who use ArgyllCMS without ChromIQ:** a small extra program for Windows on ARM installs it, and can remove it again. The [step-by-step page](https://github.com/itsab1989/ChromIQ/blob/master/docs/usb_driver_for_windows_on_arm.md) shows how. If you use ChromIQ, you don't need it.
+
+### Changed
+
+- **When the USB connection breaks during a measurement,** the window now recommends what really helps: **Save and stop**, plug the instrument in again, then **Continue Measurement**. Before, it recommended Retry, which usually fails after the cable was out.
+- **Instrument drivers (Windows):** instruments that never needed this driver, for example the Huey and the ColorHug, are no longer offered it.
+
+### Fixed
+
+- The waiting window of the driver installation was cut off. It now shows its whole text and has ChromIQ's colours.
+
 ## v4.3.143
 
 **All 3D views are sharper on high-resolution displays, the 3D difference map shows what it promises, and many small display faults are fixed.**

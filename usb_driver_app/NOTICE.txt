@@ -1,0 +1,41 @@
+USB driver for measuring instruments (Windows 11 on ARM)
+
+This program is part of ChromIQ, copyright (C) the ChromIQ authors.
+GNU Affero General Public License, version 3 (the file LICENSE).
+Source: https://github.com/itsab1989/ChromIQ (the folder usb_driver_app and core/usb_signed_driver.py)
+
+It contains, unchanged, the driver package of libusb-win32 1.5.0.0 for ARM64, signed by Microsoft
+(libusb0.inf, libusb0.cat, libusb0.sys, libusb0.dll). Copyright (C) Stephan Meyer, Johannes Erdfelt,
+Thomas Sailer, Travis Robinson and its other authors (libusb-win32-AUTHORS.txt).
+The driver: GNU General Public License, version 3. The library: GNU Lesser General Public License,
+version 3 (the files libusb-win32-...).
+Source: https://github.com/mcuee/libusb-win32/releases/tag/release_1.5.0.0
+
+It is not made, checked or endorsed by the authors of libusb-win32 or ArgyllCMS, or by the maker of
+your instrument.
+
+The list of instruments (their USB numbers) comes from usb/ArgyllCMS.inf of ArgyllCMS 3.5.0:
+
+Copyright 2012 Graeme W. Gill.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this file, to deal
+in this file without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of this file, and to permit persons to whom this file is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of this file.
+
+THIS FILE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THIS FILE OR THE USE OR OTHER DEALINGS IN
+THIS FILE.
+
+It also contains the Python runtime, Copyright (C) Python Software Foundation, with libffi (their
+licences are in the file Python-LICENSE.txt), and the start program of PyInstaller (GPL with an exception
+that allows programs under any licence, https://pyinstaller.org).

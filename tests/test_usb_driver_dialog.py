@@ -3846,8 +3846,8 @@ def _installer_that_waits(ticks: int, ending):
 
 
 def _progress_windows(dialog):
-    from PyQt6.QtWidgets import QProgressDialog
-    return dialog.findChildren(QProgressDialog)
+    from ui.raw_read_box import RawReadBox
+    return dialog.findChildren(RawReadBox)
 
 
 def test_an_install_that_never_waits_puts_no_window_on_the_screen(
@@ -4282,7 +4282,7 @@ def test_the_deleted_parent_guard_is_not_undone_by_its_own_cleanup(
     after an ELEVATED install.
 
     That guard was then undone by its own cleanup. `progress` is parented to
-    the same window, so when the parent goes the QProgressDialog goes with it,
+    the same window, so when the parent goes the waiting window goes with it,
     and `finally: progress.close()` called into the dead C++ object. The
     exception left a Qt slot, and PyQt6 answers an unhandled exception in a
     slot with `qFatal()` — so the process died in the `finally` instead of the

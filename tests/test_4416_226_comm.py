@@ -140,7 +140,8 @@ def test_a_timeout_asks_for_retry_and_not_for_a_reconnect(tab, monkeypatch):
     text = timed_out["text"]
     assert "reconnect it before retrying" not in text
     assert "lost communication" not in text
-    title, _body = M.M_STRIP_FAILED_COMS_TIMEOUT.render(retry="Retry")
+    title, _body = M.M_STRIP_FAILED_COMS_TIMEOUT.render(
+        retry="Retry", save="Save", go_on="Continue Measurement")
     assert title in text
     assert "Retry" in text and "plug it back in" in text
     # the engine's "already saved" paragraph and the technical line stay
@@ -152,7 +153,7 @@ def test_a_timeout_asks_for_retry_and_not_for_a_reconnect(tab, monkeypatch):
     tab._manager._handle_engine_line(json.dumps(DISCONNECT_EVENT),
                                      lambda _l: None)
     again = _window(tab, monkeypatch, "communication problem")
-    assert "The instrument lost communication with the computer." in again["text"]
+    assert "The instrument lost communication with the computer" in again["text"]
 
 
 # ---------------------------------------------------------------------------

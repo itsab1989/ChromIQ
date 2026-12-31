@@ -15988,8 +15988,50 @@ M_STRIP_FAILED_COMS_TIMEOUT = _m(
     "not need to unplug the instrument for this.\n\n"
     "If it happens again straight away, check the USB cable (a port directly "
     "on the computer is best, not a hub) and that no other program is using "
-    "the instrument. Then unplug the instrument, plug it back in and click "
-    "{retry} again.",
+    "the instrument. If it still does not work, choose {save}, unplug the "
+    "instrument, plug it back in and press {go_on}. ChromIQ then connects to "
+    "it afresh and goes on where you stopped.",
+    approved=False)
+
+# --- PROPOSED: the connection to the instrument broke (4.3.144) --------------
+#: Strip Read Failed / Patch Read Failed when the reader reports a communication
+#: failure that is not a mere timeout. Until 4.3.143 the window said "reconnect
+#: it before retrying", with Retry as its main button. Measured 2026-12-31 with
+#: an i1Studio whose cable was pulled during a patch by patch measurement: Retry
+#: fails again with the instrument back, because the reader (ChromIQ's and
+#: ArgyllCMS's alike) opens a USB instrument once, at its start, and keeps that
+#: connection; Save and stop, then Continue Measurement works and loses nothing.
+#: {save}: this window's Save and stop; {go_on}: the Measure tab's start button
+#: once a measurement can be continued; {retry}: this window's Retry.
+M_READ_FAILED_CONNECTION_LOST = _m(
+    "M-READ-FAILED-CONNECTION-LOST",
+    "The instrument lost communication with the computer",
+    "Check that the instrument's cable is firmly connected (a port directly on "
+    "the computer is best, not a hub) and that no other program is using the "
+    "instrument.\n\n"
+    "If the instrument was unplugged or switched off, plug it in again, choose "
+    "{save} and then press {go_on}. ChromIQ connects to the instrument afresh "
+    "and goes on where you stopped.\n\n"
+    "{retry} only helps if the connection was never really gone. After the "
+    "cable was out, it usually fails, because it still uses the old connection.",
+    approved=False)
+
+#: The same window with ArgyllCMS's own chartread instead of ChromIQ's measuring
+#: engine: it writes the readings only when it ends, and only if the instrument
+#: still answers, so the window may not promise that nothing is lost. The note
+#: under it says how to save.
+M_READ_FAILED_CONNECTION_LOST_CHARTREAD = _m(
+    "M-READ-FAILED-CONNECTION-LOST-CHARTREAD",
+    "The instrument lost communication with the computer",
+    "Check that the instrument's cable is firmly connected (a port directly on "
+    "the computer is best, not a hub) and that no other program is using the "
+    "instrument.\n\n"
+    "If the instrument was unplugged or switched off, plug it in again, choose "
+    "{save} and then start the measurement again. ChromIQ connects to the "
+    "instrument afresh. It is not certain that the readings of this session can "
+    "still be saved: please see the note below.\n\n"
+    "{retry} only helps if the connection was never really gone. After the "
+    "cable was out, it usually fails, because it still uses the old connection.",
     approved=False)
 
 # --- PROPOSED: the strip timed out and the USB driver is the older one (issue 226) --
@@ -21443,6 +21485,7 @@ CATALOGUE = {m.id: m for m in (
     M_DUAL_BEFORE_START_TABLE, M_DUAL_SINGLE_CONTINUES, M_DUAL_NOT_I1PRO2, M_DUAL_NOT_THIS_CHART, M_DUAL_NO_ENGINE, M_DUAL_HIGHRES_NOTE, M_DUAL_NOCAL_NOTE, M_DUAL_FILTER_NOTE, M_DUAL_CANNOT_CONTINUE, M_DUAL_LAST_CANNOT, M_DUAL_OLD_FILE, M_I1IO_ROW_SPEED_END,
     M_STRIP_FAILED_COMS_DETAIL,
     M_STRIP_FAILED_COMS_TIMEOUT,
+    M_READ_FAILED_CONNECTION_LOST, M_READ_FAILED_CONNECTION_LOST_CHARTREAD,
     M_STRIP_FAILED_OLD_USB_DRIVER,
     M_RESUME_RESOLUTION,
     M_RESUME_RESOLUTION_INSTRUMENT,

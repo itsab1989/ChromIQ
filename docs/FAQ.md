@@ -190,7 +190,8 @@ Instrument drivers window and the log file
 ChromIQ's **Instrument drivers…** button installs libusb-win32, the driver
 ArgyllCMS reads these instruments through. On ordinary Intel and AMD PCs it
 installs version 1.2.7.3, the very same driver file that ArgyllCMS itself
-ships. On Windows on ARM it installs version 1.4.0.2, if Windows accepts it:
+ships. On Windows 11 on ARM it installs version 1.5.0.0, which Microsoft has
+signed (since ChromIQ 4.3.144):
 see [Windows on ARM: the USB driver is not installed](#windows-on-arm-the-usb-driver-is-not-installed).
 
 Earlier versions of ChromIQ installed version 1.4.0.0. With that driver an
@@ -207,43 +208,100 @@ Your measurements and settings are not touched. If you prefer ArgyllCMS's own
 package, run `ArgyllCMS_install_USB.exe` from the `usb` folder of your
 ArgyllCMS installation; Device Manager then also offers "Eye-One Pro
 (Argyll)" under Update driver > Browse my computer > Let me pick from a list.
-ChromIQ works with either. (On Windows on ARM this package is normally refused
-too, see the next question.) The app log names the driver in use: look for the
+ChromIQ works with either. (On Windows on ARM that package is normally refused,
+see the next question.) The app log names the driver in use: look for the
 lines that start with `USB driver (`.
 
 ### Windows on ARM: the USB driver is not installed
 
-**What happens.** On a computer with Windows on ARM (for example a laptop with
-a Snapdragon processor), ChromIQ starts to install the USB driver, and Windows
-normally refuses it. The Instrument drivers window says so before you start, as long as
-a driver is missing, and again afterwards.
+**Since ChromIQ 4.3.144 this is normally simple.** On a computer with Windows 11
+on ARM (for example a laptop with a Snapdragon processor), ChromIQ installs a USB
+driver that Microsoft has signed. You don't need Windows' test mode, and Secure
+Boot stays on.
 
-**Why.** The driver is put together and signed on your own computer, for your
-instrument. Windows on ARM normally does not accept that signature. You did
-nothing wrong, and your instrument and its cable are fine.
+1. Connect your instrument with its USB cable. Close i1Profiler and any other
+   measuring program.
+2. In ChromIQ, open **Preferences > General > ArgyllCMS Binaries > Instrument
+   drivers…**.
+3. Your instrument is listed with "driver not installed". Click **Install Driver**
+   and choose Yes when Windows asks for your permission. Windows names ChromIQ
+   there, and may show its publisher as "Unknown". That is about ChromIQ's own
+   program file, not about the driver. If the blue window "Windows protected your
+   PC" comes first, as it did when you started ChromIQ for the first time, click
+   **More info** and then **Run anyway** once more.
+4. After a few seconds ChromIQ says that it worked. You can start measuring.
 
-**Who is affected.** Only computers with Windows on ARM, and only instruments
-that need this driver: the i1Pro family, the ColorMunki Photo and Design, the
-i1Studio, and the i1iO table and i1iSis if you use them from ChromIQ. Windows computers with an
-Intel or AMD processor install it normally. To see what you have, open
-**Settings > System > About** and look at "System type": on an affected computer
-it names an "ARM-based processor".
+**What we have tested, honestly.** An X-Rite i1Studio, on Windows 11 on ARM in a
+virtual machine, with Secure Boot on. We expect other instruments and real
+computers to behave in the same way, but we have not tried them. If you do, please
+[tell us how it went](https://github.com/itsab1989/ChromIQ/issues), also when it
+worked. If something goes wrong, ChromIQ tries to put your instrument back as it
+was, and tells you if it could not.
 
-**What works on Windows on ARM without this driver.**
+**Good to know**
 
-- **The CR30 measures print charts there**, connected by USB. It uses a driver of
-  its own from the company WCH, which you install yourself. Take version
-  4.0.2026.02 or newer: older ones install on ARM but do nothing. Please don't use
-  "Install Driver" in ChromIQ for it. See
+- The driver belongs to your instrument at this USB port. At another port you may
+  have to click **Install Driver** once more.
+- While the instrument has this driver, i1Profiler will probably not find it. To
+  take the driver away again, open Device Manager, find the instrument under
+  "libusb-win32 devices", right-click it, choose **Uninstall device**, tick
+  **Attempt to remove the driver for this device** and click **Uninstall**.
+- If you use the i1iO table or the i1iSis from ChromIQ, please take the download
+  named `ChromIQ-Windows-arm64` on such a computer.
+
+**Which instruments need it.** The i1Pro family, the ColorMunki Photo and Design,
+the i1Studio and some older ones, and the i1iO table and i1iSis if you use them
+from ChromIQ. These need no driver from ChromIQ:
+
+- **The CR30** measures print charts, connected by USB. It uses a driver of its own
+  from the company WCH, which you install yourself. Take version 4.0.2026.02 or
+  newer: older ones install on ARM but do nothing. See
   [the CR30 page](cr30_platform_support.md#windows).
-- **The i1Display Pro, the ColorMunki Display, the Huey and the ColorHug** need no
-  extra driver. They measure screens, and some of them also the light in the room,
-  but not print charts.
+- **The i1Display Pro, the ColorMunki Display, the Huey and the ColorHug** work
+  with what Windows brings along. They measure screens, and some of them also the
+  light in the room, but not print charts.
 
-For the other instruments you have two ways to go on. There is also an
-easier one, but it is an early test: [read about it here](#windows-on-arm-an-early-test-of-an-easier-way).
-If you would like to try it, do that before Way 2, not after it: it stops when an
-instrument already has a driver.
+#### ChromIQ says that there is another driver already
+
+Then ChromIQ changes nothing, on purpose. Windows keeps only one driver file with
+the name "libusb0" for all instruments, whoever installed it: an earlier ChromIQ,
+ArgyllCMS or Zadig. A new one could take its place, and Windows on ARM may not
+accept the old one a second time.
+
+- **Does any of your instruments work with that driver? Then please keep it.**
+  There is nothing better to gain.
+- **Does none of them work with it?** You can remove it, and then use
+  **Install Driver** as above (in the
+  [small driver program](usb_driver_for_windows_on_arm.md) the button is called
+  **Install driver**):
+  1. Connect the instrument that has the old driver, if you still have it. Open
+     Device Manager, find the instrument, right-click it, choose **Uninstall
+     device**, tick **Attempt to remove the driver for this device** and click
+     **Uninstall**.
+  2. Unplug the instrument, plug it in again and click **Check again**, in
+     ChromIQ or in the small driver program.
+  3. If the window still says the same, the old package is in Windows without an
+     instrument. Right-click the Start button, choose **Terminal (Admin)**, type
+     `pnputil /enum-drivers` and press Enter. Look for an entry with the class
+     "libusb-win32 devices", or with the name that the window showed. Its
+     "Published Name" looks like `oem7.inf`. Then type
+     `pnputil /delete-driver oem7.inf`, with your own number. Please look twice at
+     the number, because the other entries belong to other devices. If you are not
+     sure, leave it and [ask us](https://github.com/itsab1989/ChromIQ/issues).
+- **Is it the driver of the maker's own software, for example i1Profiler?** Remove it
+  only if you can do without that software on this computer.
+
+#### It did not work
+
+1. Restart the computer and try once more.
+2. If Windows or a security program blocked something, please don't switch any
+   protection off for it.
+3. [Open an issue](https://github.com/itsab1989/ChromIQ/issues) with the app log. It
+   has a line that starts with `USB driver install:`, with ChromIQ's answer and the
+   error number of Windows. That is all we need at first. (Windows' own log can
+   contain serial numbers and other details of your computer, so please don't post
+   it publicly.)
+4. In the meantime you have the two ways below. Way 1 is the easier one.
 
 #### Way 1: measure on another computer
 
@@ -261,10 +319,15 @@ computer with an Intel or AMD processor will do.
    measurements are in it. Change the project on one computer at a time only,
    so that no copy replaces newer work.
 
-#### Way 2: install the driver with Windows' test mode on
+#### Way 2: the older way, with Windows' test mode on
 
-Windows accepts the driver while its test mode is on. The menu names below are
-those of an English Windows. Read this first:
+**You normally don't need this any more.** It is only for the case that the signed
+driver does not work on your computer, or that you use an older ChromIQ or
+Windows 10 on ARM. This driver is put together and signed on your own computer,
+and Windows on ARM accepts that signature only while its test mode is on. With test
+mode on, ChromIQ tries the signed driver first and then this one, so Windows may
+ask for your permission twice. The menu names below are those of an English
+Windows. Read this first:
 
 - **Open this page on your phone, or print it, before you start.** Your computer
   restarts several times, and while you are in its firmware settings you cannot
@@ -334,9 +397,7 @@ Then, step by step:
    Boot State" says "On". If "Test Mode" is still there, do step 5 again and
    restart. If "Secure Boot State" says "Off", do step 6 again.
 8. Open the Instrument drivers window once more. Your instrument should be
-   listed with "driver installed". If it is, you are done. There is no need to
-   click **Reinstall Driver**: with test mode off, Windows would normally refuse
-   it.
+   listed with "driver installed". If it is, you are done.
 
 **What we know, and what we do not.** We tested the installation on Windows 11
 on ARM in a virtual machine, without an instrument and with Secure Boot and
@@ -348,54 +409,20 @@ one developer, for an i1Pro 2 on one laptop. We have not tested that ourselves.
 If it does not work for you, or if it does, please
 [tell us](https://github.com/itsab1989/ChromIQ/issues).
 
-#### Windows on ARM: an early test of an easier way
+<a name="windows-on-arm-an-early-test-of-an-easier-way"></a>
 
-There is a small script that installs a USB driver signed by Microsoft. It is meant
-to work without test mode and without changing Secure Boot. You can download it and
-try it, at your own risk.
+#### Without ChromIQ: a small program
 
-> [!WARNING]
-> **This is an early test, not a finished installer.** It changes a driver in
-> Windows. So far it has worked in one virtual machine with an i1Studio, where strips
-> and single patches were read. With Secure Boot switched on, installing the driver
-> and reading single patches worked too. We don't know of anybody who has tried it on
-> a real laptop yet, so we can't promise that it works on yours.
->
-> - **If your instrument already works in any program, for example i1Profiler,
->   please don't use it and don't remove its driver.** Windows on ARM may not let you
->   install that driver again.
-> - Don't try it on a computer you need for urgent work, or on one that belongs to a
->   company or a school.
-> - If Windows blocks a step, stop there, and please don't switch any protection off
->   for it.
-> - If the computer behaves strangely, unplug the instrument and restart.
-> - If "open PowerShell as administrator" means nothing to you, please wait, or
->   measure on another computer (Way 1).
+If you use ArgyllCMS without ChromIQ, for example with DisplayCAL, take our small
+program that installs the same signed driver and nothing else:
+[the USB driver for Windows 11 on ARM](usb_driver_for_windows_on_arm.md). That page
+goes through it step by step. If you have ChromIQ, you don't need it.
 
-It is only for Windows 11 on ARM, and for an i1Pro, i1Pro 2 or i1Pro 3, an i1Studio, or
-a ColorMunki Photo or Design that has no driver yet. You type three commands: one
-shows your instruments, one installs the driver, and one takes it away again.
+#### What does not help with the older way
 
-**The files and the steps are here:**
-[assign_libusb0_driver](https://github.com/itsab1989/ChromIQ/tree/assets/libusb0-assign).
-Please read that page to the end before you start.
-
-If you try it, a short [note on how it went](https://github.com/itsab1989/ChromIQ/issues)
-helps everybody, also when it did not work. We cannot give personal help with this
-test. If you would rather wait, that is fine too: if the tests go well, we would like
-to build this into ChromIQ.
-
-#### Good to know
-
-**What does not help.** The developer with the i1Pro 2, mentioned at the end of
-Way 2, reported that "Disable driver
-signature enforcement" in the startup settings of Windows made no difference,
-and that ArgyllCMS's own driver package was refused too. Zadig installs drivers
-in the same way as ChromIQ, so we expect the same there.
-
-**For a report.** The app log has one line that starts with `USB driver
-install:`. It names the processor type of the computer, whether test mode is
-on, and the exit code of the installer (`-12` is what we saw when Windows
-refused the driver). Windows' own log, `C:\Windows\INF\setupapi.dev.log`, then
-says "Driver package signer is not trusted by system, and Code Integrity is
-enforced", with the code `0xE0000243`.
+"Disable driver signature enforcement" in the startup settings of Windows made no
+difference for the developer with the i1Pro 2, mentioned at the end of Way 2, and
+ArgyllCMS's own driver package was refused too. Zadig installs drivers in the same
+way, so we expect the same there. When Windows refuses such a driver, the exit code
+in the app log is `-12`, and Windows' own log says "Driver package signer is not
+trusted by system, and Code Integrity is enforced", with the code `0xE0000243`.

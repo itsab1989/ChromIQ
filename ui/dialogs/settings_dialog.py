@@ -1,6 +1,7 @@
 """Settings / Preferences dialog."""
 from __future__ import annotations
 
+import html
 import os
 import subprocess
 from pathlib import Path
@@ -157,6 +158,10 @@ def _label_stop_waiting() -> str:
 
 def usb_installing_text(name: str) -> str:
     """What the window says while the elevated installer is running."""
+    from core.usb_driver_installer import signed_way_possible
+    if signed_way_possible():             # Windows on ARM: a second or two, no restore point
+        return tr("Installing the driver for {name}. This usually takes a few seconds. Please "
+                  "leave the instrument connected.").format(name=name)
     return tr("Installing the driver for {name}. Windows makes a restore "
               "point before it touches a driver, and that is most of the "
               "wait.").format(name=name)
@@ -602,6 +607,168 @@ def usb_driver_way_back_text() -> str:
         "certificate described above stays either way.")
 
 
+# ---- Windows on ARM: the driver signed by Microsoft (4.3.144, core/usb_signed_driver.py) ------
+#
+# Only on a Windows 11 on ARM computer, and only in a build that carries the package
+# (`core.usb_driver_installer.signed_way_possible`). Every other computer keeps the texts above
+# word for word. What is said here was measured with one i1Studio in a virtual machine
+# (31 December 2026), and the window says so.
+
+def usb_signed_install_text(button: str, version: str) -> str:
+    """The paragraph above the install button. No certificate line: none is added."""
+    from core.usb_signed_driver import program_marked_as_downloaded
+    return "<br><br>".join([
+        tr("Click <b>{button}</b> and ChromIQ gives your instrument the USB driver it needs, "
+           "so that ArgyllCMS can talk to it. Windows asks once for your permission and names "
+           "ChromIQ as the program. It may show the publisher as <b>Unknown</b>. That is "
+           "expected and is about ChromIQ's own program file, not about the driver. Click Yes "
+           "to continue. It usually takes a few seconds. Please leave the instrument "
+           "connected until ChromIQ says how it went.").format(button=button),
+        *([tr("Before that, a blue window may come first: <b>Windows protected your PC</b>. "
+              "Then click <b>More info</b> in it and after that <b>Run anyway</b>. Windows shows "
+              "it because this copy of ChromIQ was downloaded and is not signed.")]
+          if program_marked_as_downloaded() else []),
+        tr("<b>This computer runs Windows on ARM, and you do not have to change anything for "
+           "it.</b> The driver is libusb-win32 {version}, exactly as its makers publish it, "
+           "and Microsoft has signed it. So Windows accepts it with its normal protection: "
+           "please leave Secure Boot on, and Windows' test mode is not needed. ChromIQ adds "
+           "no certificate and downloads nothing.").format(version=version),
+        tr("Good to know: the driver belongs to your instrument at this USB port. At another "
+           "port you may have to click the button once more. While the instrument has this "
+           "driver, i1Profiler will probably not find it."),
+        tr("<i>So far we have tested this with an X-Rite i1Studio, on Windows 11 on ARM in a "
+           "virtual machine. We expect other instruments and real computers to behave in the "
+           "same way, but we have not tried them yet. If something goes wrong, ChromIQ tries "
+           "to put your instrument back as it was, and tells you if that did not work.</i>"),
+    ])
+
+
+def usb_signed_update_text(button: str, version: str) -> str:
+    """Every instrument works; one of them is on an older version of the signed driver."""
+    return tr(
+        "The driver is installed, in an older version. If ChromIQ can open your instrument, "
+        "you do not have to do anything. <b>{button}</b> changes to version {version}. All "
+        "instruments with this driver share one driver file, so the others change with it."
+    ).format(button=button, version=version)
+
+
+def usb_signed_others_text(version: str) -> str:
+    """Another instrument is on an older signed version: the new driver file is also its file."""
+    return tr(
+        "Another instrument on this computer uses an older version of this driver. It changes "
+        "to version {version} too, because all instruments with this driver share one driver "
+        "file.").format(version=version)
+
+
+def usb_signed_done_text(version: str) -> str:
+    return tr(
+        "The driver is installed (libusb-win32 {version}, signed by Microsoft). If ChromIQ "
+        "can open your instrument, there is nothing to do. If it cannot, unplug the "
+        "instrument, wait a few seconds, plug it in again and click <b>{check_again}</b>."
+    ).format(version=version, check_again=_in_prose(_label_check_again()))
+
+
+def _remove_the_other_driver_text() -> str:
+    return tr(
+        "Only if you are sure that you can do without that driver: open Device Manager, "
+        "right-click the instrument, choose <b>Uninstall device</b>, tick <b>Attempt to "
+        "remove the driver for this device</b> and click <b>Uninstall</b>. Then unplug the "
+        "instrument, plug it in again and click <b>{check_again}</b> here. <b>{button}</b> "
+        "opens the guide on the web (in English), with more help for this."
+    ).format(check_again=_in_prose(_label_check_again()),
+             button=_in_prose(_label_what_helps()))
+
+
+def usb_signed_blocked_text(name: str, seen) -> str:
+    """Why ChromIQ changes nothing for the instrument *name*, and what the person can do. *seen*
+    is `core.usb_signed_driver.Look`."""
+    from core.usb_signed_driver import Ending
+    end, other = seen.ending, html.escape(seen.other or "libusb0")
+    if end is Ending.OTHER_LIBUSB0:
+        return tr(
+            "<b>{name} already has a driver that ArgyllCMS can use</b> (from: {other}). "
+            "Please keep it. ChromIQ changes nothing here, because Windows on ARM may not "
+            "accept that driver a second time once it is gone.").format(name=name, other=other)
+    if end is Ending.OTHER_PACKAGE:
+        return "<br><br>".join([
+            tr("<b>ChromIQ does not install the driver for {name} now, so that nothing that "
+               "works gets lost.</b> This computer already has another driver with the same "
+               "name, libusb0 (from: {other}). Windows keeps only one driver file of that "
+               "name for all instruments, so the new driver could take the place of the "
+               "other one.").format(name=name, other=other),
+            tr("If any of your instruments works with the other driver, please keep it. "
+               "Windows on ARM may not accept it a second time once it is gone."),
+            _remove_the_other_driver_text()])
+    if end is Ending.OTHER_DRIVER:
+        return "<br><br>".join([
+            tr("<b>{name} has a different driver at the moment</b> ({other}), for example the "
+               "one of its own software. ArgyllCMS cannot read the instrument through it. "
+               "ChromIQ does not replace it by itself, because Windows on ARM may not accept "
+               "it a second time once it is gone.").format(name=name, other=other),
+            _remove_the_other_driver_text()])
+    if end is Ending.NOT_RUNNING:
+        return tr(
+            "<b>{name} has the right driver, but Windows does not run it at the moment.</b> "
+            "Unplug the instrument, wait a few seconds, plug it in again and click "
+            "<b>{check_again}</b>. If that does not help, restart the computer.").format(
+                name=name, check_again=_in_prose(_label_check_again()))
+    if end is Ending.SEVERAL:
+        return tr(
+            "<b>More than one instrument of this kind is connected: {name}.</b> Please leave "
+            "only one of them connected and click <b>{check_again}</b>.").format(
+                name=name, check_again=_in_prose(_label_check_again()))
+    if end is Ending.NEWER_THERE:
+        return tr(
+            "<b>This computer already has a newer version of this driver than this ChromIQ "
+            "knows.</b> ChromIQ does not go back to an older one. Please get the newest "
+            "ChromIQ, and then install the driver for {name}.").format(name=name)
+    return tr(
+        "<b>ChromIQ could not find out which driver {name} has, so it changes nothing.</b> "
+        "Unplug the instrument, plug it in again and click <b>{check_again}</b>. If that does "
+        "not help, restart the computer.").format(
+            name=name, check_again=_in_prose(_label_check_again()))
+
+
+def usb_signed_outcome_text(attempt) -> str:
+    """The second window after the signed driver, for the endings only it has; "" for others."""
+    from core.usb_driver_installer import InstallAttempt as A
+    opener = _in_prose(tr("Instrument drivers…"))
+    if attempt is A.SIGNED_FAILED:
+        return "<br><br>".join([
+            tr("<b>That did not work, and the driver was not installed.</b> Your instrument is "
+               "as it was before. You did nothing wrong, and your instrument and its cable are "
+               "probably fine."),
+            tr("<b>What you can do:</b><br>"
+               "&nbsp;&nbsp;• Restart the computer, open <b>{opener}</b> in Preferences again "
+               "and try once more.<br>"
+               "&nbsp;&nbsp;• If Windows or a security program blocked something, please do "
+               "not switch any protection off for it. Send us the app log instead.<br>"
+               "&nbsp;&nbsp;• Measure on another computer: a Mac, a Linux computer, or a "
+               "Windows computer with an Intel or AMD processor.<br>"
+               "&nbsp;&nbsp;• <b>{button}</b> opens the guide on the web (in English). It also "
+               "describes the older, more laborious way with Windows' test mode.").format(
+                   opener=opener, button=_in_prose(_label_what_helps()))])
+    if attempt is A.SIGNED_NOT_RESTORED:
+        return tr(
+            "<b>That did not work, and ChromIQ cannot say for sure that your instrument is as "
+            "it was before.</b> Unplug the instrument, restart the computer and plug the "
+            "instrument in again. Then open <b>{opener}</b> in Preferences: it shows whether "
+            "the driver is there, and you can install it once more if it is not. If it goes "
+            "wrong again, please send us the app log.").format(opener=opener)
+    if attempt is A.RESTART_NEEDED:
+        return tr(
+            "<b>Please restart the computer now.</b> Windows finishes the change to the driver "
+            "only then. Afterwards open <b>{opener}</b> in Preferences: it shows whether your "
+            "instrument has the driver.").format(opener=opener)
+    if attempt is A.STOPPED_BEFORE:
+        return tr(
+            "<b>ChromIQ stopped before it changed anything.</b> Something was different from a "
+            "moment ago: perhaps the instrument was unplugged, or it has another driver now. "
+            "Check that it is connected and open <b>{opener}</b> in Preferences again. The "
+            "window then shows what is there.").format(opener=opener)
+    return ""
+
+
 def usb_shows_certificate_details(devices, wdi_available: bool) -> bool:
     """Does this window's USB half carry the certificate disclosure?
 
@@ -663,13 +830,18 @@ def usb_shows_certificate_details(devices, wdi_available: bool) -> bool:
 # English rendering is asserted character for character and did not move.
 
 def usb_installer_text(devices, wdi_available: bool,
-                       refusal_expected: str = "") -> "tuple[str, str | None]":
+                       refusal_expected: str = "",
+                       signed: "tuple[str, str | None] | None" = None,
+                       ) -> "tuple[str, str | None]":
     """The first window's message and its primary button.
 
     *devices* is any sequence of objects carrying ``.name`` and ``.has_winusb``
     (in the app, `core.usb_driver_installer.UsbDevice`). Returns
     ``(message_html, button_label)``; the label is None when there is no device
     to act on and therefore no primary button.
+
+    *signed*: on Windows on ARM, what `_SignedWays.section` worked out for these devices, the
+    paragraphs and the button; the list above them stays the same everywhere.
     """
     needs_install = [d for d in devices if not d.has_winusb]
 
@@ -710,7 +882,9 @@ def usb_installer_text(devices, wdi_available: bool,
                    else tr("driver not installed")))
         for d in devices
     ]
-    if not needs_install:
+    if signed is not None:
+        action_text, btn_label = signed
+    elif not needs_install:
         # Every detected device already has a WinUSB/libusb0 driver.
         # Don't promise an installer the old code wouldn't show a
         # button for; explain that and still offer a manual repair
@@ -866,6 +1040,60 @@ def usb_installer_text(devices, wdi_available: bool,
     return msg_text, btn_label
 
 
+class _SignedWays:
+    """The Instrument drivers window on Windows 11 on ARM: how each listed device gets its
+    driver (`core.usb_driver_installer.arm_way`), looked up once per showing of the window."""
+
+    def __init__(self, devices):
+        from core.usb_driver_installer import arm_way
+        self._ways = {(d.vid, d.pid): arm_way(d) for d in devices}
+
+    def _way(self, device):
+        return self._ways[(device.vid, device.pid)]
+
+    def can_install(self, device) -> bool:
+        from core.usb_driver_installer import ArmWay
+        return self._way(device)[0] in (ArmWay.SIGNED, ArmWay.OLD)
+
+    def old(self, device) -> bool:
+        """The way with wdi-simple, because Windows' test mode is on."""
+        from core.usb_driver_installer import ArmWay
+        return self._way(device)[0] is ArmWay.OLD
+
+    def needs_help(self, devices) -> bool:
+        from core.usb_driver_installer import ArmWay
+        from core.usb_signed_driver import Ending
+        return any(self._way(d)[0] is ArmWay.BLOCKED
+                   and self._way(d)[1].ending in (Ending.OTHER_PACKAGE, Ending.OTHER_DRIVER)
+                   for d in devices)
+
+    def section(self, devices, button: "str | None" = None) -> "tuple[str, str | None] | None":
+        """The paragraphs under the list of *devices* and the button, None for no button.
+        *button*: the section's own label. The whole answer is None when the old way is the
+        way for one of them: then the window is the one every other computer has."""
+        from core.usb_driver_installer import ArmWay
+        from core.usb_signed_driver import APPROVED_PACKAGES
+        version = APPROVED_PACKAGES[0].version
+        if any(self.old(d) for d in devices):
+            return None
+        missing = [d for d in devices if not d.has_winusb]
+        act = [d for d in (missing or devices) if self.can_install(d)]
+        label, parts = None, []
+        if act and missing:
+            label = button or _label_install_driver()
+            parts.append(usb_signed_install_text(label, version))
+            if any(self._way(d)[1].moves for d in act):
+                parts.append(usb_signed_others_text(version))
+        elif act:
+            label = button or _label_reinstall_driver()
+            parts.append(usb_signed_update_text(label, version))
+        elif all(self._way(d)[0] is ArmWay.DONE for d in devices):
+            parts.append(usb_signed_done_text(version))
+        parts += [usb_signed_blocked_text(d.name, self._way(d)[1]) for d in devices
+                  if self._way(d)[0] is ArmWay.BLOCKED]
+        return "<br><br>".join(parts), label
+
+
 def _is_the_table(device) -> bool:
     """The i1iO 2 table among the window's devices (any object with ``vid`` / ``pid``; one
     without them is never the table)."""
@@ -886,7 +1114,7 @@ def usb_table_button_label(tables, wdi_available: bool) -> "str | None":
 
 
 def usb_table_text(devices, tables_not_offered=(), button: "str | None" = None,
-                   with_certificate_line: bool = False) -> str:
+                   with_certificate_line: bool = False, nothing_to_install: bool = False) -> str:
     """The table's own section of the Instrument drivers window (the Beta "X-Rite i1iO support"
     on); "" when there is nothing to say.
 
@@ -900,6 +1128,9 @@ def usb_table_text(devices, tables_not_offered=(), button: "str | None" = None,
 
     *with_certificate_line*: the certificate disclosure, when no instrument section above
     carries it already (only the table is listed).
+
+    *nothing_to_install* (Windows on ARM): the section has no button, so the paragraph about it
+    is left out; the caller says why.
 
     *tables_not_offered* are tables an x64 ChromIQ sees on a Windows for ARM computer, where the
     driver cannot let THIS ChromIQ drive the table (`core.usb_driver_installer.
@@ -916,7 +1147,8 @@ def usb_table_text(devices, tables_not_offered=(), button: "str | None" = None,
                        else tr("driver not installed")))
             for d in tables)
         parts.append(tr("<b>Connected table:</b>") + "<br>" + lines)
-        parts.append(tr(
+        if not nothing_to_install:
+            parts.append(tr(
             "The table is listed because the beta option \u201cX-Rite i1iO support\u201d is on. "
             "ChromIQ drives the table itself, through the same USB driver (libusb-win32) that "
             "ArgyllCMS reads your instruments through. Giving the table this driver is a choice "
@@ -1034,7 +1266,7 @@ def usb_isis_button_label(isis, wdi_available: bool) -> "str | None":
 
 
 def usb_isis_text(devices, isis_not_offered=(), button: "str | None" = None,
-                  with_certificate_line: bool = False) -> str:
+                  with_certificate_line: bool = False, nothing_to_install: bool = False) -> str:
     """The i1iSis's own section of the Instrument drivers window (the sub-option "Measure with
     the i1iSis from ChromIQ (first try)" on); "" when there is nothing to say.
 
@@ -1065,7 +1297,8 @@ def usb_isis_text(devices, isis_not_offered=(), button: "str | None" = None,
                 "so. After the driver is installed, Device Manager lists it under the name "
                 "ChromIQ gives it, \u201cX-Rite device\u201d followed by these numbers; that "
                 "is the entry the way back below means."))
-        parts.append(tr(
+        if not nothing_to_install:
+            parts.append(tr(
             "The i1iSis is listed because the beta option \u201cMeasure with the i1iSis from "
             "ChromIQ (first try)\u201d is on. ChromIQ drives the i1iSis itself, through the same "
             "USB driver (libusb-win32) that ArgyllCMS reads your instruments through. Giving the "
@@ -10385,7 +10618,8 @@ class SettingsDialog(QDialog):
     def _serial_get_driver(self) -> None:
         """Download WCH's package, check it, install it, and prove it bound."""
         from datetime import datetime, timezone
-        from PyQt6.QtWidgets import QProgressDialog
+        from ui.raw_read_box import RawReadBox
+        from ui.styles import SPEC_GREEN
 
         arch = self._serial_machine_arch()
         if not arch:
@@ -10418,12 +10652,10 @@ class SettingsDialog(QDialog):
 
         before = self._serial_states()
 
-        progress = QProgressDialog(
-            tr("Downloading the driver package…"), tr("Cancel"), 0, 0, self)
-        progress.setWindowTitle(tr("Instrument drivers"))
-        progress.setMinimumDuration(0)
-        progress.setAutoClose(False)
-        progress.setValue(0)
+        progress = RawReadBox(self, tr("Downloading the driver package…"), SPEC_GREEN,
+                              title=tr("Instrument drivers"), stop=tr("Cancel"))
+        progress.canceled.connect(progress.hide)      # as before: the window goes, no more
+        progress.show()
         QApplication.processEvents()
 
         def _tick(received: int) -> None:
@@ -10586,30 +10818,28 @@ class SettingsDialog(QDialog):
         an elevated driver install and nothing here tries. It stops ChromIQ
         watching, and the window that follows says exactly that.
         """
-        from PyQt6.QtWidgets import QProgressDialog
         from core.usb_driver_installer import HALTS_A_MULTI_DEVICE_RUN
+        from ui.raw_read_box import RawReadBox
+        from ui.styles import SPEC_GREEN
 
-        progress: "QProgressDialog | None" = None
+        progress: "RawReadBox | None" = None
         attempts: list = []
 
         try:
             for device in targets:
                 def _still_watching(_secs: float,
-                                    _name: str = device.name) -> bool:
+                                    _text: str = usb_installing_text(device.name)) -> bool:
                     nonlocal progress
                     try:
                         if progress is None:
-                            progress = QProgressDialog(
-                                usb_installing_text(_name),
-                                _label_stop_waiting(), 0, 0, self)
-                            progress.setWindowTitle(tr("Instrument drivers"))
-                            progress.setWindowModality(
-                                Qt.WindowModality.ApplicationModal)
-                            progress.setAutoClose(False)
-                            progress.setAutoReset(False)
+                            # the app's own waiting window: the text whole, the bar green
+                            progress = RawReadBox(
+                                self, _text, SPEC_GREEN,
+                                title=tr("Instrument drivers"),
+                                stop=_label_stop_waiting())
                             progress.show()
-                        else:
-                            progress.setLabelText(usb_installing_text(_name))
+                        elif progress.labelText() != _text:
+                            progress.setLabelText(_text)
                         QApplication.processEvents()
                         return not progress.wasCanceled()
                     except RuntimeError:
@@ -10636,7 +10866,7 @@ class SettingsDialog(QDialog):
                     progress.close()
                 except RuntimeError:
                     # THE SAME DELETED OBJECT THE GUARD ABOVE EXISTS FOR. When
-                    # the parent window goes, this QProgressDialog goes with it,
+                    # the parent window goes, this window goes with it,
                     # and `close()` on the dead C++ object raises — out of a Qt
                     # slot, which PyQt6 answers with `qFatal()`. So the guard
                     # that stops us dying with a traceback after an elevated
@@ -10645,6 +10875,15 @@ class SettingsDialog(QDialog):
                     # if the window is already gone.
                     pass
         return attempts
+
+    def _what_helps_row(self, parent) -> QHBoxLayout:
+        """A row with the one button that opens the guide for Windows on ARM."""
+        row = QHBoxLayout()
+        row.addStretch()
+        help_btn = QPushButton(_label_what_helps(), parent)
+        help_btn.clicked.connect(open_windows_on_arm_help)
+        row.addWidget(help_btn)
+        return row
 
     def _confirm_possible_isis(self, ids: "list[str]", more_than_one: bool = False) -> bool:
         """The question before an X-Rite device ChromIQ does not know gets the i1iSis's driver
@@ -10695,6 +10934,7 @@ class SettingsDialog(QDialog):
             ISIS_CHOICE_WORDS, TABLE_CHOICE_WORDS, ExplicitIsisChoice, ExplicitTableChoice,
             InstallAttempt, enumerate_connected, install_winusb, isis_device_for, launch_zadig,
             driver_refusal_expected, table_device_for, table_driver_can_help, unbound_targets,
+            signed_way_possible,
         )
         # THE i1iO TABLE, LISTED LIKE AN INSTRUMENT (owner's ruling, 2026-11-18), only with
         # the Beta "X-Rite i1iO support" on: Beta off, this window is exactly as before.
@@ -10791,7 +11031,11 @@ class SettingsDialog(QDialog):
             # "" on every other computer and with test mode on, and nothing is built then.
             # Only while a driver is MISSING: somebody whose driver works must not read
             # that Windows will refuse it (each section says it is installed instead).
-            refusal = driver_refusal_expected()
+            # 4.3.144: on Windows 11 on ARM the driver signed by Microsoft goes first, and then
+            # there is nothing to warn about. `ways` is None on every other computer.
+            ways = _SignedWays((*devices, *table_devices, *isis_devices)) \
+                if signed_way_possible() else None
+            refusal = "" if ways else driver_refusal_expected()
             arm_notice = windows_on_arm_notice_text(refusal) \
                 if any(not d.has_winusb
                        for d in (*devices, *table_devices, *isis_devices)) else ""
@@ -10803,12 +11047,7 @@ class SettingsDialog(QDialog):
                 arm_msg.setWordWrap(True)
                 arm_msg.setTextFormat(Qt.TextFormat.RichText)
                 arm_lay.addWidget(arm_msg)
-                row = QHBoxLayout()
-                row.addStretch()
-                help_btn = QPushButton(_label_what_helps(), arm_grp)
-                help_btn.clicked.connect(open_windows_on_arm_help)
-                row.addWidget(help_btn)
-                arm_lay.addLayout(row)
+                arm_lay.addLayout(self._what_helps_row(arm_grp))
                 body_lay.addWidget(arm_grp)
 
             # --- the WinUSB half, word for word as it always was ------------
@@ -10816,7 +11055,9 @@ class SettingsDialog(QDialog):
                 tr("Instruments that ArgyllCMS reads over USB"), dlg)
             usb_lay = QVBoxLayout(usb_grp)
             usb_lay.setSpacing(12)
-            msg_text, btn_label = usb_installer_text(devices, _wdi_available, refusal)
+            signed_part = ways.section(devices) if ways and devices else None
+            msg_text, btn_label = usb_installer_text(devices, _wdi_available, refusal,
+                                                     signed_part)
             msg = QLabel(msg_text, usb_grp)
             msg.setWordWrap(True)
             msg.setTextFormat(Qt.TextFormat.RichText)
@@ -10828,7 +11069,8 @@ class SettingsDialog(QDialog):
                 # whose paragraph promises it. Secondary first, primary last —
                 # the same order the COM-port half below uses, so the two rows
                 # do not read as two conventions.
-                if usb_shows_certificate_details(devices, _wdi_available):
+                if signed_part is None \
+                        and usb_shows_certificate_details(devices, _wdi_available):
                     cert_btn = QPushButton(_label_what_this_changes(), usb_grp)
                     cert_btn.clicked.connect(
                         lambda _c=False, d=dlg: d.done(_WINUSB_CERT))
@@ -10839,6 +11081,8 @@ class SettingsDialog(QDialog):
                     lambda _c=False, d=dlg: d.done(_WINUSB))
                 row.addWidget(install_btn)
                 usb_lay.addLayout(row)
+            if ways and ways.needs_help(devices):
+                usb_lay.addLayout(self._what_helps_row(usb_grp))
             body_lay.addWidget(usb_grp)
 
             # --- the i1iO table, its own section (the Beta on, review 446) ----
@@ -10847,9 +11091,18 @@ class SettingsDialog(QDialog):
                 table_lay = QVBoxLayout(table_grp)
                 table_lay.setSpacing(12)
                 table_btn_label = usb_table_button_label(table_devices, _wdi_available)
+                # Windows on ARM: its own paragraphs; no button where nothing can be installed
+                table_signed = ways.section(table_devices, table_btn_label) \
+                    if ways and table_devices else None
+                if table_signed is not None:
+                    table_btn_label = table_signed[1]
                 table_msg = QLabel(usb_table_text(
                     table_devices, tables_not_offered, button=table_btn_label,
-                    with_certificate_line=not devices), table_grp)
+                    with_certificate_line=not devices and table_signed is None,
+                    nothing_to_install=table_signed is not None and table_btn_label is None,
+                    ), table_grp)
+                if table_signed is not None:
+                    table_msg.setText(table_msg.text() + "<br><br>" + table_signed[0])
                 if refusal and table_devices and all(d.has_winusb for d in table_devices):
                     table_msg.setText(table_msg.text() + "<br><br>" + usb_installed_on_arm_text())
                 table_msg.setWordWrap(True)
@@ -10858,8 +11111,8 @@ class SettingsDialog(QDialog):
                 if table_btn_label is not None:
                     row = QHBoxLayout()
                     row.addStretch()
-                    if not devices and usb_shows_certificate_details(table_devices,
-                                                                     _wdi_available):
+                    if not devices and table_signed is None \
+                            and usb_shows_certificate_details(table_devices, _wdi_available):
                         # no instrument section carries the disclosure's button: this one does
                         cert_btn = QPushButton(_label_what_this_changes(), table_grp)
                         cert_btn.clicked.connect(
@@ -10871,6 +11124,8 @@ class SettingsDialog(QDialog):
                         lambda _c=False, d=dlg: d.done(_TABLE))
                     row.addWidget(table_btn)
                     table_lay.addLayout(row)
+                if ways and ways.needs_help(table_devices):
+                    table_lay.addLayout(self._what_helps_row(table_grp))
                 body_lay.addWidget(table_grp)
 
             # --- the i1iSis, its own section (the drive sub-option on, 2026-12-05) ----
@@ -10879,11 +11134,20 @@ class SettingsDialog(QDialog):
                 isis_lay = QVBoxLayout(isis_grp)
                 isis_lay.setSpacing(12)
                 isis_btn_label = usb_isis_button_label(isis_devices, _wdi_available)
+                # Windows on ARM: its own paragraphs; no button where nothing can be installed
+                isis_signed = ways.section(isis_devices, isis_btn_label) \
+                    if ways and isis_devices else None
+                if isis_signed is not None:
+                    isis_btn_label = isis_signed[1]
                 # the certificate disclosure only when no section above carries it
                 _first_install_section = not devices and not table_devices
                 isis_msg = QLabel(usb_isis_text(
                     isis_devices, isis_not_offered, button=isis_btn_label,
-                    with_certificate_line=_first_install_section), isis_grp)
+                    with_certificate_line=_first_install_section and isis_signed is None,
+                    nothing_to_install=isis_signed is not None and isis_btn_label is None,
+                    ), isis_grp)
+                if isis_signed is not None:
+                    isis_msg.setText(isis_msg.text() + "<br><br>" + isis_signed[0])
                 if refusal and isis_devices and all(d.has_winusb for d in isis_devices):
                     isis_msg.setText(isis_msg.text() + "<br><br>" + usb_installed_on_arm_text())
                 isis_msg.setWordWrap(True)
@@ -10892,8 +11156,8 @@ class SettingsDialog(QDialog):
                 if isis_btn_label is not None:
                     row = QHBoxLayout()
                     row.addStretch()
-                    if _first_install_section and usb_shows_certificate_details(
-                            isis_devices, _wdi_available):
+                    if _first_install_section and isis_signed is None \
+                            and usb_shows_certificate_details(isis_devices, _wdi_available):
                         cert_btn = QPushButton(_label_what_this_changes(), isis_grp)
                         cert_btn.clicked.connect(
                             lambda _c=False, d=dlg: d.done(_WINUSB_CERT))
@@ -10904,6 +11168,8 @@ class SettingsDialog(QDialog):
                         lambda _c=False, d=dlg: d.done(_ISIS))
                     row.addWidget(isis_btn)
                     isis_lay.addLayout(row)
+                if ways and ways.needs_help(isis_devices):
+                    isis_lay.addLayout(self._what_helps_row(isis_grp))
                 body_lay.addWidget(isis_grp)
 
             # --- the COM-port half ------------------------------------------
@@ -11021,7 +11287,12 @@ class SettingsDialog(QDialog):
                 # device; otherwise only the ones missing a driver are targeted.
                 targets = needs_install or devices
                 driver_was_missing = bool(needs_install)
-            if _wdi_available:
+            if ways:
+                # never one for which the window has just said that nothing is changed
+                targets = [d for d in targets if ways.can_install(d)]
+                if not targets:
+                    continue
+            if _wdi_available or ways:
                 attempts = self._install_the_drivers(targets, install_winusb)
                 # WHAT WAS NEVER TRIED IS NOT WHAT FAILED. The loop stops after
                 # seven of the ten endings (see `HALTS_A_MULTI_DEVICE_RUN`), so
@@ -11035,12 +11306,15 @@ class SettingsDialog(QDialog):
                                        for a in attempts)
                 refused = any(a is InstallAttempt.REFUSED_BY_WINDOWS
                               for a in attempts)
+                # the endings only the signed driver has; the last one says the most
+                signed_said = next((s for a in reversed(attempts)
+                                    if (s := usb_signed_outcome_text(a))), "")
                 # the first prompt was declined, so nothing ran at all
-                cancelled = bool(refusal and attempts and
+                cancelled = bool((refusal or ways) and attempts and
                                  attempts[0] is InstallAttempt.CANCELLED_AT_PROMPT)
                 # a No that came later, with no other fault before it
                 midway = bool(
-                    refusal and attempts and not cancelled
+                    (refusal or ways) and attempts and not cancelled
                     and attempts[-1] in (InstallAttempt.CANCELLED_AT_PROMPT,
                                          InstallAttempt.CANCELLED_IN_WINDOWS)
                     and all(a is InstallAttempt.INSTALLED for a in attempts[:-1]))
@@ -11097,6 +11371,17 @@ class SettingsDialog(QDialog):
                     driver_was_missing=driver_was_missing,
                     target_names=[d.name for d in targets],
                 )
+                if signed_said and not stopped_watching:
+                    # no Zadig: Windows on ARM would refuse what it installs
+                    if self._driver_notice(tr("Driver Installation"), signed_said,
+                                           _label_what_helps(), extra_only_informs=True):
+                        open_windows_on_arm_help()
+                    break
+                if ways and not any(ways.old(d) for d in targets):
+                    offer_zadig = False
+                    if still_unbound and ran_ok:
+                        outcome_text = usb_signed_outcome_text(
+                            InstallAttempt.SIGNED_NOT_RESTORED)
             else:
                 outcome_text, offer_zadig = usb_install_outcome(
                     wdi_available=False, ran_ok=False, still_unbound_names=[],

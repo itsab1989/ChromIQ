@@ -18497,6 +18497,18 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 pass
         return _catalogue_html(title, body)
 
+    @staticmethod
+    def _connection_lost_html(engine: bool) -> str:
+        """What Strip Read Failed and Patch Read Failed say when the connection broke. Only
+        ChromIQ's own *engine* has the readings on disk already."""
+        from workflow import measurement_messages as M
+        if engine:
+            return _catalogue_html(*M.M_READ_FAILED_CONNECTION_LOST.render(
+                save=_save_partial_name(), go_on=tr("Continue Measurement"),
+                retry=tr("Retry")))
+        return _catalogue_html(*M.M_READ_FAILED_CONNECTION_LOST_CHARTREAD.render(
+            save=_save_partial_name(), retry=tr("Retry")))
+
     def _is_last_unread_strip(self) -> bool:
         """True when the strip that just failed is the only one still unread.
 
@@ -18588,7 +18600,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             _old_driver = old_usb_driver_paragraph(
                 model=str(getattr(self._manager, "_engine_model", "") or ""))
             advice = _catalogue_html(*M.M_STRIP_FAILED_COMS_TIMEOUT.render(
-                retry=tr("Retry"))) + (
+                retry=tr("Retry"), save=_save_partial_name(),
+                go_on=tr("Continue Measurement"))) + (
                 html.escape(_old_driver) + "<br><br>" if _old_driver else "") + tr(
                 "<b>Good news:</b> everything you have read so far is already "
                 "saved on disk. ChromIQ saves your readings as you "
@@ -18598,22 +18611,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         elif is_coms and self._manager.engine_active:
             # Engine: the readings were already written to disk before this
             # dialog appeared — no data-loss warning needed, just calm facts.
-            advice = tr(
-                "<b>The instrument lost communication with the computer.</b><br><br>"
-                "Check that the instrument's cable is firmly connected (try a "
-                "different USB port or cable), make sure no other application is "
-                "using the device, then reconnect it before retrying.") + "<br><br>" + tr(
+            advice = self._connection_lost_html(True) + tr(
                 "<b>Good news:</b> everything you have read so far is already "
                 "saved on disk. ChromIQ saves your readings as you "
                 "go. Whatever you choose here, nothing is lost, and "
                 "<i>Continue Measurement</i> can pick up exactly where you "
                 "stopped.") + "<br><br>"
         elif is_coms:
-            advice = tr(
-                "<b>The instrument lost communication with the computer.</b><br><br>"
-                "Check that the instrument's cable is firmly connected (try a "
-                "different USB port or cable), make sure no other application is "
-                "using the device, then reconnect it before retrying.") + "<br><br>" + tr(
+            advice = self._connection_lost_html(False) + tr(
                 "<b>Note:</b> saving needs one last response from the instrument. "
                 "Unplug the USB cable and plug it back in — directly into the "
                 "computer if possible, not through a hub — and only then click "
@@ -18764,6 +18769,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         msg.setStyleSheet("background: transparent;")
         layout.addWidget(msg_scroll, 1)
 
+        # 4.3.144: a lost connection is not cured by Retry (the reader keeps the
+        # connection it opened at its start), so Save and stop is the main answer.
+        lost = is_coms and not coms_timeout
+
         # "retry" → send "\r"                     (any key = retry)
         # "skip"  → the manager picks the next unread strip, or simply the next
         #           one when the chart is complete
@@ -18803,7 +18812,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         keep_btn = QPushButton(tr("Keep M0 Only"), dlg) if keep_m0 else None
         if keep_btn is not None:
             keep_btn.setFixedHeight(32)
-        retry_btn.setObjectName("primary")
+        (save_btn if lost else retry_btn).setObjectName("primary")
+        if lost:
+            save_btn.setDefault(True)
         retry_btn.setFixedHeight(32)
         if skip_btn is not None:
             skip_btn.setFixedHeight(32)

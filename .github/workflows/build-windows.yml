@@ -549,3 +549,65 @@ jobs:
           VERSIONED="${ART%.zip}_${RELEASE_TAG}.zip"
           mv "$ART" "$VERSIONED"
           gh release upload "$RELEASE_TAG" "$VERSIONED" --clobber
+
+      # The small driver program for people who use ArgyllCMS without ChromIQ
+      # (usb_driver_app/), an extra file of the release, for ARM64 only: on x64
+      # Windows accepts ArgyllCMS's own driver. Same bootloader check as above,
+      # and `--check` makes the finished program verify its driver files. AFTER
+      # ChromIQ's own file is on the release, and unable to fail the job: an
+      # extra program must never cost ChromIQ its download. The last step says so.
+      - name: Build the USB driver program (Windows on ARM only)
+        id: usbdrv_build
+        if: matrix.arch == 'arm64'
+        continue-on-error: true
+        shell: python
+        run: |
+          import hashlib, os, subprocess, sys
+          import pefile
+          subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm",
+                          "--workpath", "build/usb_driver_app",
+                          "usb_driver_app/usb_driver_app.spec"], check=True)
+          name = "USB-driver-for-instruments"
+          exe = os.path.join("dist", name, name + ".exe")
+          def code(path):
+              pe = pefile.PE(path, fast_load=True)
+              return pe.FILE_HEADER.Machine, next(hashlib.sha256(s.get_data()).hexdigest()
+                  for s in pe.sections if s.Name.rstrip(b"\0") == b".text")
+          if code(exe) != code(os.path.join(os.environ["RUNNER_TEMP"], "built-runw.exe")):
+              sys.exit(name + ".exe is not built on the bootloader built in this job")
+          if code(exe)[0] != 0xAA64:
+              sys.exit(name + ".exe is not an ARM64 program")
+          subprocess.run([exe, "--check"], check=True, timeout=120)
+          print(name + ".exe: ARM64, our bootloader, driver files complete")
+
+      - name: Package the USB driver program (Windows on ARM only)
+        id: usbdrv_zip
+        if: matrix.arch == 'arm64' && steps.usbdrv_build.outcome == 'success'
+        continue-on-error: true
+        shell: powershell
+        run: |
+          # One folder in the ZIP, never loose files: unpacked straight into Downloads, the
+          # program would load DLLs that lie there, also in its administrator step.
+          Compress-Archive -Path dist\USB-driver-for-instruments -DestinationPath USB-driver-for-instruments-arm64.zip
+          Get-Item USB-driver-for-instruments-arm64.zip | Format-List Name, Length
+
+      # No "Windows" in this name: the download statistics count every file whose name
+      # has it as a download of ChromIQ.
+      - name: Upload the USB driver program (Windows on ARM only)
+        id: usbdrv_upload
+        if: ${{ !inputs.dry_run && matrix.arch == 'arm64' && steps.usbdrv_zip.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          VERSIONED="USB-driver-for-instruments-arm64_${RELEASE_TAG}.zip"
+          mv USB-driver-for-instruments-arm64.zip "$VERSIONED"
+          gh release upload "$RELEASE_TAG" "$VERSIONED" --clobber
+
+      - name: Say that the USB driver program is missing (Windows on ARM only)
+        if: ${{ matrix.arch == 'arm64' && (steps.usbdrv_build.outcome == 'failure' || steps.usbdrv_zip.outcome == 'failure' || steps.usbdrv_upload.outcome == 'failure') }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          echo "::error::ChromIQ itself is on the release, but the USB driver program (USB-driver-for-instruments-arm64) is not: see the steps above"

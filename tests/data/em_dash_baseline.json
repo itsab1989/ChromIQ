@@ -100,7 +100,6 @@
   "Done — printer-ready files saved next to your images.",
   "Done — {note}.",
   "Drag the four corners onto the target's patch area until the green grid sits on the real patches. ChromIQ then reads each patch and builds the profile. On a ChromIQ chart the thin spacer strips printed above the first and below the last row stay OUTSIDE the grid — the dotted line shows where the printed block ends, so the corners belong on the patches just inside it.",
-  "Empty chart — add patches, then preview.",
   "Everything under “verifications” in profile run {n} will be deleted — the whole folder, with everything inside it.",
   "Experimental features — enabled at your own risk. Verify every result before you rely on it.",
   "Export every phrase in ChromIQ to a spreadsheet, translate the right-hand column in Excel, LibreOffice or Google Sheets, then import the file back. Imported translations apply after a restart and are saved to your personal ChromIQ folder — your edits survive app updates.",
@@ -140,8 +139,6 @@
   "Load a scan for this page first — then Check alignment can read it.",
   "Loaded a demo scan + reference to practise on.{pages} This is a synthetic image ChromIQ drew from the target's recognition file — each patch a flat colour — NOT a real target. Place the grid and Build to see the read work end-to-end.\nFor a real profile, load your own scan (.tif) and the reference (.cie) that came with your physical target instead.",
   "Loaded for reference only — not generated.",
-  "Loaded {name} — 1 patch.",
-  "Loaded {name} — {n} patches.",
   "Loads a synthetic practice scan of this target — each patch a flat colour, drawn from the recognition file — plus its matching reference, so you can try placing the grid and building a profile with no scanner. It is NOT a real target: for a real profile, load your own scan and the reference that came with your physical target instead.",
   "Manual mode — chart layout “{layout}” ({notes}):\nLays out the existing patch set (targen skipped).",
   "Manual mode — preview unavailable.",
@@ -1506,10 +1503,6 @@
   [
    "ru",
    "dc46367ef6c84ceb"
-  ],
-  [
-   "ru",
-   "e0fcad0597e83b76"
   ],
   [
    "ru",

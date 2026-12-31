@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-4.3.143-7c5cff">
+  <img alt="Version" src="https://img.shields.io/badge/version-4.3.144-7c5cff">
   <img alt="Downloads" src="https://img.shields.io/endpoint?url=https://itsab1989.github.io/github-traffic-downloads-dashboard/assets/badges/itsab1989_ChromIQ-downloads.json">
   <img alt="Platforms: macOS, Windows, Linux" src="https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-2a9d8f">
   <img alt="License: AGPLv3" src="https://img.shields.io/badge/license-AGPLv3-blue">
@@ -285,8 +285,8 @@ xattr -dr com.apple.quarantine /Applications/ChromIQ.app
    see [Help](#troubleshooting).
 4. [Install ArgyllCMS](#installing-argyllcms).
 5. Your instrument may need a driver that ArgyllCMS can use. ChromIQ installs
-   it from **Preferences → Instrument drivers…**. On Windows on ARM, Windows
-   normally refuses that driver: [here is what helps](docs/FAQ.md#windows-on-arm-the-usb-driver-is-not-installed).
+   it from **Preferences → Instrument drivers…**. On Windows 11 on ARM
+   ChromIQ installs one signed by Microsoft: [more about it](docs/FAQ.md#windows-on-arm-the-usb-driver-is-not-installed).
 
 ### Linux (beta)
 

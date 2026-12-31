@@ -15,6 +15,14 @@ from core.blas_threads import pin_blas_threads  # noqa: E402
 
 pin_blas_threads()
 
+# `--assign-signed-usb-driver VID:PID`: ChromIQ started again as administrator by its own
+# Instrument drivers window, on Windows on ARM (core/usb_signed_driver.py). Gives one instrument
+# its USB driver and ends. Before logging, as the two below: it is not a ChromIQ session.
+if "--assign-signed-usb-driver" in sys.argv[1:2]:
+    from core.usb_signed_driver import run_if_asked as _assign_usb_driver  # noqa: E402
+    _assign_usb_driver()
+    sys.exit(2)          # not the one form it knows: never start the app as administrator
+
 # CHROMIQ_LIBRAW_CHECK=<library>: the DCP Beta's check of a LibRaw the user
 # picked, run in its own process so a library that crashes cannot take the app
 # with it (workflow/libraw_capi.py). Prints one line and exits. Unset, nothing.
