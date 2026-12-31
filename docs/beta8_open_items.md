@@ -31257,10 +31257,10 @@ would reach.
 - severity: COSMETIC
 - status: FIXED
 - found by: the Polish and Chinese reviews: `tr("H")` is also "Height" in parameter_widget.py and tools_dialogs.py, so the gap row read "Wys. / Pion." (height / vertical).
-- fix: each gap label has its own key, "H (horizontal gap)" and "V (vertical gap)", and `_gap_letter` shows the single letter in English, which has no catalogue. The unused "V" key left every catalogue.
+- fix: each gap label has its own key, "H (horizontal gap)" and "V (vertical gap)", and `_own_label` (`_gap_letter` until 4.3.141) shows the single letter in English, which has no catalogue. The unused "V" key left every catalogue.
 - tests: tests/test_b8_1640_what_the_translation_pass_found_in_the_code.py
 - evidence: test_the_gap_letters_read_h_and_v_in_english, test_the_gap_labels_do_not_share_the_height_key
-- where: `ui/dialogs/ti2_relayout_dialog.py` `_gap_letter`.
+- where: `ui/dialogs/ti2_relayout_dialog.py` `_own_label` (`_gap_letter` until 4.3.141).
 
 ### B8-1643 · FIXED, awaiting confirmation · M-CR30-STOCK-READER named a Preferences setting that no longer exists
 - blocks release: no
