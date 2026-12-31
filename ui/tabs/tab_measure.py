@@ -10529,6 +10529,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if _failure_kind(reason) == "coms":
             self._dual_second_due = False
             return
+        # 2026-12-31: one press in place after a first pass that looked wrong:
+        # that pass was read, only not the strip asked for, so no speed advice
+        if getattr(self, "_dual_doubt", None):
+            return
         if not self._settings.get("pace_hint_enabled", True):
             return
         try:
@@ -13449,6 +13453,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         head = QLabel(f"<b>{html.escape(title)}</b>", dlg)
         head.setWordWrap(True)
         layout.addWidget(head)
+        if getattr(self, "_dual_live", False) and not getattr(self, "_spot_session", False):
+            body += "\n\n" + M.dual_both_passes_again()
         text = QLabel(body, dlg)
         text.setTextFormat(Qt.TextFormat.PlainText)
         text.setWordWrap(True)
@@ -14267,7 +14273,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 middle_line=M.slip_middle_line(f.get("offset")),
                 remeasure=tr("Re-measure this strip"), keep=tr("Keep it"),
                 turn=tr("Turn this strip round"),
-                stop=tr("Stop"))), dlg)
+                stop=tr("Stop"))) + TabMeasure._dual_both_passes_html(self, ""), dlg)
             choice = self._misaligned_strip_buttons(dlg, layout, msg,
                                                     turn=turnable)
             self._exec_measurement_window(dlg)
@@ -14555,7 +14561,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                "If anything has been measured, ChromIQ first asks "
                "whether to keep it.").format(read=read, expected=expected,
                     use_anyway=tr("Use Anyway"), retry=tr("Retry"),
-                    give_up=tr("Give Up")),
+                    give_up=tr("Give Up")) + TabMeasure._dual_both_passes_html(self),
             dlg,
         )
         msg.setWordWrap(True)
@@ -15127,6 +15133,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._dual_tip_due = True        # 4.3.140: `_dual_sound_tip`, once
         self._dual_lamp_refused = None   # 4.3.58: strip whose pass 1 was refused
         self._dual_lamp_refused_s = None  # ...and its lamp pass's seconds
+        self._dual_doubt = None          # 2026-12-31: ...or was read and looks wrong
         # for the strip's bar (`_note_dual_passes`):
         self._dual_second_due = False    # a second pass follows this strip's first
         self._dual_lamp_s = None         # its first pass's seconds, by the clock
@@ -16628,12 +16635,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # 2026-11-19, M1: the prompt promised a second refusal.
         again = getattr(self, "_dual_pass_again", None)
         self._dual_pass_again = None
-        self._dual_lamp_refused = None
+        self._dual_lamp_refused = self._dual_doubt = None
         if not _dual_cal_unusable(self) and again and str(again[0]) == str(strip_id):
             # 4.3.58 (item 17): pass 1 of the same strip again, after a refused one
             from workflow.measure_manager import shown_reason
-            title, body = M.M_DUAL_PASS_ONE_AGAIN.render(
-                strip=name, reason=shown_reason(again[1] or "misread"))
+            title, body = (
+                M.M_DUAL_PASS_ONE_AGAIN_DOUBT.render(strip=name) if again[2] else
+                M.M_DUAL_PASS_ONE_AGAIN.render(
+                    strip=name, reason=shown_reason(again[1] or "misread")))
             self._dual_said_in_box = title
             self._dual_status(title, body)
             TabMeasure._say_dual_strip(self, strip_id, 1, True)
@@ -16715,6 +16724,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # follows is answered with Retry by the tab itself (_on_strip_error),
         # and pass 1 of the same strip is asked for again.
         lamp_ok = bool(ev.get("lamp_ok", True))
+        # 2026-12-31: a first pass that was read but looks wrong goes the same
+        # way (M-DUAL-PASS-ONE-DOUBT). The engine still takes a second pass, so
+        # a person who is sure reads it and is asked about the strip afterwards,
+        # as before (`_on_dual_pass_result`).
+        doubt = (ev.get("doubt") or None) if lamp_ok else None
+        self._dual_doubt = doubt
+        if doubt:
+            lamp_ok = False
         self._dual_lamp_refused = None if lamp_ok else str(ev.get("strip") or "")
         self._dual_lamp_refused_s = None
         self._dual_second_due = lamp_ok
@@ -16729,9 +16746,17 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         msg = M.M_DUAL_PASS_TWO if lamp_ok else M.M_DUAL_PASS_ONE_REFUSED
         if not lamp_ok and ev.get("red_at_once"):
             msg = M.M_DUAL_PASS_ONE_REFUSED_RED     # 4.3.130, opt-in
-        title, body = msg.render(strip=name)
+        if doubt:
+            like = str(doubt.get("like") or "")
+            title, body = M.M_DUAL_PASS_ONE_DOUBT.render(
+                strip=name, finding=M.pass_one_finding(
+                    str(doubt.get("kind") or ""), name, self._strip_name(like) or like))
+        else:
+            title, body = msg.render(strip=name)
         self._dual_prompt(title, body)
-        if not lamp_ok:                     # the box has it in fewer words
+        if doubt:
+            TabMeasure._say_now(self, reading_now.pass_one_doubt(name))
+        elif not lamp_ok:                   # the box has it in fewer words
             TabMeasure._say_now(self, reading_now.pass_one_refused(
                 name, red=bool(ev.get("red_at_once"))))
         if lamp_ok:
@@ -16754,6 +16779,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # second pass is wanted.
             self._sound.play(_snd.DUAL_PASS_ONE_OK)
 
+    def _dual_both_passes_html(self, gap: str = "<br><br>") -> str:
+        """For a window that offers to read a strip again: in a dual scan that is
+        both passes. "" in every other measurement."""
+        if not getattr(self, "_dual_live", False) or getattr(self, "_spot_session", False):
+            return ""
+        from workflow import measurement_messages as M
+        return gap + html.escape(M.dual_both_passes_again())
+
     def _dual_lamp_refused_misread(self, reason: str) -> bool:
         """True when this misread ends a dual strip whose first pass was
         refused (4.3.58, item 17): Retry is sent without a window."""
@@ -16772,7 +16805,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._dual_lamp_refused = None
         self._dual_lamp_refused_s = None
         self._dual_failed = None
-        self._dual_pass_again = (strip, str(reason or "").strip())
+        self._dual_pass_again = (strip, str(reason or "").strip(),
+                                 bool(getattr(self, "_dual_doubt", None)))
+        self._dual_doubt = None
         log.info("dual scan: strip %s, pass 1 refused (%s): pass 1 again, "
                  "no window", strip, reason)
         self._manager.send_key("\r")
@@ -16884,6 +16919,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         why = str(ev.get("why") or "")
         if getattr(self, "_dual_status_text", ""):
             self._dual_status("")
+        if getattr(self, "_dual_doubt", None) and what == "strip" and why != "lamp":
+            # 2026-12-31: no press in place: the second pass was read although
+            # pass 1 looked wrong, so this strip ends like every other one
+            self._dual_doubt = None
+            self._dual_lamp_refused = self._dual_lamp_refused_s = None
+            self._dual_second_due = True
         # after 4.3.54: the pace of the two passes (helper 2026-11-21b); an
         # older helper says nothing new and the tab is 4.3.54's
         from workflow.dual_scan import pace as _P
@@ -17403,6 +17444,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._dual_live = False
         self._dual_tile_wait = False
         self._dual_lamp_refused = None   # 4.3.58
+        self._dual_doubt = None
         self._dual_pass_again = None
         self._dual_ended_text = ""
         if getattr(self, "_dual_status_text", ""):

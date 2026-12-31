@@ -17236,6 +17236,72 @@ M_DUAL_PASS_ONE_REFUSED = _m(
     "edge of the paper. Its second pass follows as always.",
     approved=False)
 
+#: 2026-12-31 (a tester read the second pass for nothing, issue 228): the first
+#: pass WAS read, but it is not the strip asked for, or it lies back to front or out
+#: of place (`MeasureManager._pass_one_doubt`: what ChromIQ would ask after both
+#: passes). One press in place, then pass 1 again; or the second pass, to keep it.
+M_DUAL_PASS_ONE_DOUBT = _m(
+    "M-DUAL-PASS-ONE-DOUBT",
+    "Strip {strip}: pass 1 looks wrong. Press the button once, then read pass 1 again",
+    "{finding}\n\n"
+    "ChromIQ tells you now, so that you do not read the second pass for "
+    "nothing. Leave the instrument where it is and press its button once, "
+    "briefly. ChromIQ uses nothing from that press. Then read pass 1 of strip "
+    "{strip} again, as usual. Start on the white paper just before the first "
+    "patch, not at the edge of the paper. Its second pass follows as always.\n\n"
+    "If you are sure that you read strip {strip} correctly, read its second "
+    "pass now instead. ChromIQ then asks you whether to keep the strip, and a "
+    "strip you keep has M0, M1 and M2.",
+    approved=False)
+
+#: {finding} of M-DUAL-PASS-ONE-DOUBT, by the kind of the finding.
+_PASS_ONE_OTHER = (
+    "The colours of the first pass fit strip {like} better than strip "
+    "{strip}. Probably another strip was read.")
+_PASS_ONE_TWICE = (
+    "The first pass of strip {strip} has nearly the same colours as strip "
+    "{like}, which you have already read. Probably strip {like} was read "
+    "again.")
+_PASS_ONE_REVERSED = (
+    "The colours of the first pass of strip {strip} fit the chart much better "
+    "the other way round, so ChromIQ would save the strip back to front.")
+_PASS_ONE_SLIP = (
+    "The colours of the first pass of strip {strip} look shifted along the "
+    "strip: patches have the colour of their neighbour. This happens, for "
+    "example, when the white paper beside the chart is counted as the first "
+    "patch.")
+
+
+def pass_one_finding(kind: str, strip: str, like: str = "") -> str:
+    if kind == "other":
+        return tr(_PASS_ONE_OTHER).format(strip=strip, like=like)
+    if kind == "twice":
+        return tr(_PASS_ONE_TWICE).format(strip=strip, like=like)
+    if kind == "reversed":
+        return tr(_PASS_ONE_REVERSED).format(strip=strip)
+    return tr(_PASS_ONE_SLIP).format(strip=strip)
+
+
+#: The strip prompt after it, on the same strip.
+M_DUAL_PASS_ONE_AGAIN_DOUBT = _m(
+    "M-DUAL-PASS-ONE-AGAIN-DOUBT",
+    "Strip {strip}, pass 1 of 2 again (lamp)",
+    "The first pass of strip {strip} looked wrong, so ChromIQ uses nothing from "
+    "it. Read strip {strip} again as usual. Start on the white paper just "
+    "before the first patch, not at the edge of the paper. ChromIQ then asks "
+    "for its second pass, with the UV light.",
+    approved=False)
+
+#: Added to every window that offers to read a strip again, in a dual scan.
+_DUAL_BOTH_PASSES_AGAIN = (
+    "In a dual scan, reading a strip again always means both passes: first "
+    "the lamp, then the UV light.")
+
+
+def dual_both_passes_again() -> str:
+    return tr(_DUAL_BOTH_PASSES_AGAIN)
+
+
 #: 4.3.130 (opt-in, Preferences > Beta; the owner, 25 Dec 2026): the same with the
 #: red light at once: the press waits until the red has flashed twice, because the
 #: trigger after a light change waits 2.1 s (an earlier press is kept, not lost).
@@ -21456,6 +21522,7 @@ CATALOGUE = {m.id: m for m in (
     M_DUAL_CAL_TILE, M_DUAL_CAL_DONE, M_DUAL_CAL_REFUSED, M_DUAL_CAL_CANNOT,
     M_DUAL_PASS_ONE, M_DUAL_PASS_TWO, M_DUAL_PASS_TWO_UNREAD,
     M_DUAL_PASS_ONE_REFUSED, M_DUAL_PASS_ONE_AGAIN,
+    M_DUAL_PASS_ONE_DOUBT, M_DUAL_PASS_ONE_AGAIN_DOUBT,
     M_DUAL_PRESS_TO_END, M_DUAL_REPLUG,
     M_DUAL_PASS_ONE_REFUSED_RED, M_DUAL_RED_REPLUG,
     M_DUAL_PASS_FAILED, M_DUAL_SPOT_FAILED, M_DUAL_ENDED, M_DUAL_ON,

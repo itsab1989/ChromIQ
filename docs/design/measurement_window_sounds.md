@@ -116,6 +116,7 @@ read ended at start-up and the user has to change a setting. The value is ours.
 | A strip was accepted | Strip reading | Strip read OK |
 | A strip was accepted but read quickly | Strip reading | Slow down |
 | The first pass of a dual scan strip was not read (i1Pro 2) *(awaiting confirmation, 4l)* | Strip reading | Strip read failed |
+| The first pass of a dual scan strip looks wrong (i1Pro 2) *(awaiting confirmation, 4l)* | Strip reading | Strip read failed |
 | The first pass of a dual scan strip was read (i1Pro 2) *(awaiting confirmation, 4n)* | Strip reading | First pass read (dual scan) |
 | The measurement finished | Both | Measurement finished |
 | A profile finished building | — | Profile build finished |
@@ -420,6 +421,11 @@ rest of this section): after such a first pass no second pass is asked for (the 
 M-DUAL-PASS-ONE-REFUSED: one press in place, then pass 1 again), and no "Strip Read Failed" window
 follows the press, so its sound does not play a second time: the failure is heard once, at pass 1.
 No blue after a refused first pass (docs/design/i1pro2_dual_scan.md section 18).
+
+2026-12-31 (awaiting confirmation): a first pass that was read but looks wrong (another strip, back
+to front, shifted, read twice) plays **Strip read failed** too, in place of "First pass read"
+(M-DUAL-PASS-ONE-DOUBT, docs/design/i1pro2_dual_scan.md section 34). If the second pass is read all
+the same, the question that follows plays its own sound as before.
 
 ## 4m. The verification's measurement mode windows play nothing (F1a, 2026-11-30)
 

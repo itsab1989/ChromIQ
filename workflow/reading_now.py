@@ -209,6 +209,12 @@ def pass_one_refused(strip: str, red: bool = False) -> Want:
                 tr("Press the button on the instrument once, then read pass 1 again"))
 
 
+def pass_one_doubt(strip: str) -> Want:
+    """The first pass is not what was asked for (M-DUAL-PASS-ONE-DOUBT has it all)."""
+    return Want("told", tr("Strip {strip}: pass 1 looks wrong").format(strip=strip),
+                how=tr("Press the button once, then read pass 1 again. To keep it, read pass 2."))
+
+
 def sheet_wanted(title: str) -> Want:
     """The instrument waits for a sheet (FD-9). *title*: what its note beside it is called."""
     return Want("told", title, how=tr("Follow the note on the screen."))
