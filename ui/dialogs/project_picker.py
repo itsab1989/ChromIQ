@@ -153,28 +153,20 @@ def _wear_the_tab_accent(dlg, accent: str) -> None:
     # It is an INTERACTION state — a ring you only see while typing, a bar
     # you only see once a row is chosen — which is why every pixel census
     # taken at rest walked past it.
-    from ui.theme import accent_for, active_mode, APPEARANCE_NEUTRAL
-    mode = active_mode()
-    accent = accent_for(accent, mode)
-    try:
-        r, g, b = (int(accent[1:3], 16), int(accent[3:5], 16), int(accent[5:7], 16))
-    except (ValueError, IndexError):
-        return
-    # Dark text on the accent, the same rule `tint_dialog_primary` uses: these
-    # accents are all light enough that white on them fails to read. Neutral's
-    # ACTION is not, and its answer is the theme's one sanctioned pairing.
-    if mode == APPEARANCE_NEUTRAL:
-        from ui import neutral_styles as _n
-        on_accent = _n.NM_ON_ACTION
-    else:
-        on_accent = ("#0a0a0a" if (r * 299 + g * 587 + b * 114) / 1000 > 140
-                     else "#ffffff")
-    dlg.setStyleSheet((dlg.styleSheet() or "") + f"""
-        QLineEdit:focus, QComboBox:focus {{ border-color: {accent}; }}
-        QListWidget {{ selection-background-color: {accent};
-                       selection-color: {on_accent}; }}
-        QListWidget::item:selected {{ background: {accent}; color: {on_accent}; }}
-    """)
+    from ui.theme import accent_for
+    from ui.widgets import primary_label, styled_for_mode
+    own = dlg.styleSheet() or ""
+
+    def make(mode: "str | None" = None) -> str:
+        # The text on the chosen row is the one on the window's main button.
+        fill, label = accent_for(accent, mode), primary_label(mode)
+        return own + f"""
+        QLineEdit:focus, QComboBox:focus {{ border-color: {fill}; }}
+        QListWidget {{ selection-background-color: {fill};
+                       selection-color: {label}; }}
+        QListWidget::item:selected {{ background: {fill}; color: {label}; }}
+    """
+    styled_for_mode(dlg, make)
 
 def choose_project(parent: "QWidget | None", working_dir: "Path | str", *,
                    title: str = "", body: str = "",

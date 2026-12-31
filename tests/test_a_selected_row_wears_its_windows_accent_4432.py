@@ -117,14 +117,15 @@ def _probes(window) -> list:
     return [QListWidget(window), QTreeWidget(window), QTableWidget(0, 2, window)]
 
 
-def _check(views, accent: str, where: str, focused: bool = False) -> None:
+def _check(views, accent: str, where: str, focused: bool = False,
+           least: float = 4.5) -> None:
     wrong = {}
     for view in views:
         ground, contrast = _row(view, focused)
         # A row that also holds the focus is drawn a shade lighter by the style.
         far = max(abs(a - b) for a, b in zip(QColor(ground).getRgb(),
                                              QColor(accent).getRgb()))
-        if far > (24 if view.hasFocus() else 0) or contrast < 4.5:
+        if far > (24 if view.hasFocus() else 0) or contrast < least:
             wrong[f"{type(view).__name__} {view.objectName()}"] = (
                 ground, round(contrast, 1))
     assert not wrong, f"{where}: accent {accent}, but {wrong}"
@@ -215,7 +216,10 @@ def test_the_real_windows_opened_from_a_tab(mode, tab, tmp_path, monkeypatch):
         seen.append(dlg)
         views = _lists(dlg)
         assert views
-        _check(views, _tab_accent(2, mode), f"project picker ({mode})")
+        # Its chosen line has the text of the button beside it: white in Light,
+        # on every accent (Basti, 2026-12-31), which is 1.8 : 1 on this green.
+        _check(views, _tab_accent(2, mode), f"project picker ({mode})",
+               least=1.7 if mode == "light" else 4.5)
         return 0
 
     (tmp_path / "Demo").mkdir()

@@ -96,6 +96,7 @@ def _swipe(d, seen, **how):
         mt._manager.scan_started.emit()
         mt._manager.scan_ready.emit()
         mt._scan_started_at = time.monotonic() - 4.4 - .3 * (before * 7 % 5)
+        mt._measure_started_at -= 9     # …and the way to the next one, so that the total fits the strips
     mt._manager.send_command({"cmd": "swipe", **how})
     for _ in range(100):
         yield 60

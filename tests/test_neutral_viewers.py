@@ -220,9 +220,10 @@ def test_the_render_badge_is_the_one_sanctioned_pairing():
 
 
 def test_the_checked_proof_toggle_is_a_fill_not_an_inversion():
-    pal = SPD._PALETTE_NEUTRAL
-    assert pal["accent"] == N.NM_ACTION
-    assert pal["on_accent"] == N.NM_ON_ACTION
+    # Its label is the one of every accent-filled button since 2026-12-31.
+    from ui.widgets import primary_label
+    assert SPD._PALETTE_NEUTRAL["accent"] == N.NM_ACTION
+    assert primary_label(NEUTRAL) == N.NM_ON_ACTION
 
 
 # ======================================================================
