@@ -573,3 +573,31 @@ def test_the_texts_are_proposed_and_the_section_awaits_confirmation():
     doc = (ROOT / "docs/design/i1pro2_dual_scan.md").read_text(encoding="utf-8")
     sec = doc[doc.index("### 34. "):]
     assert "Awaiting confirmation" in sec[:80] and "*nobody yet.*" in sec[:400]
+
+
+def _languages():
+    from core.i18n import available_languages
+    return [code for code, _name in available_languages()]
+
+
+@pytest.mark.parametrize("kind", ["other", "twice", "reversed", "slip"])
+@pytest.mark.parametrize("lang", _languages())
+def test_the_larger_box_shows_what_to_do_in_large_letters(qapp, lang, kind):
+    """2027-01-01: with two rows at most, the instruction stayed as small as in the normal box."""
+    from types import SimpleNamespace
+
+    from core import i18n
+    from ui import reading_card as C
+    from workflow import reading_now as R
+    before = i18n.current_language()
+    i18n.set_language(lang)
+    try:
+        want = R.pass_one_doubt("C", kind, "A")
+    finally:
+        i18n.set_language(before)
+    s = C.large_sizes(510)
+    now = SimpleNamespace(title=want.name, lines=[want.how])
+    f, rows, kick, told = C.title_and_told(now, s, 474 - C.LEFT - 48, 474 - C.LEFT - C.RIGHT, False, True)
+    assert kick >= C.LARGE_TOLD, (kick, told)
+    assert "\u2026" not in " ".join(rows + told)
+    assert C.title_height(f, rows, s, kick, told) <= s.top - C.LARGE_FREE + 1

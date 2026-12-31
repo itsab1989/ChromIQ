@@ -298,6 +298,12 @@ If pass 1 was not read, ChromIQ does not ask for pass 2. The instrument then wai
 of its button: leave it where it is, press once (ChromIQ uses nothing from that press), then read
 pass 1 again.
 
+**If pass 1 looks wrong**, ChromIQ tells you before you read pass 2 (from version 4.3.145 on). The box says
+what it noticed, for example "Strip B: pass 1 looks like strip C", or that the strip looks back to front or
+shifted. Do the same as above: leave the instrument where it is, press its button once, then read pass 1
+again. Are you sure that you read the right strip? Then read pass 2 instead of pressing once. ChromIQ asks you
+afterwards whether to keep the strip, and a strip you keep has M0, M1 and M2.
+
 ![Strip A, pass 1 of 2 (lamp)](i1pro2_dual_scan/06-strip-pass-1-lamp.png)
 
 **Pass 2 of 2 (UV light).** Hold the button again, wait for the beep, and read the **same strip** once more, **without lifting the instrument

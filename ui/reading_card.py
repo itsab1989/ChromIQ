@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 from collections import namedtuple
+from functools import lru_cache
 
 from PyQt6.QtCore import QPointF, QRect, QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen
@@ -191,7 +192,7 @@ class ReadingCard(QWidget):
         wide = self.width() - LEFT - RIGHT
         f, rows, kick, told = title_and_told(n, s, room, wide, self.low, self.large)
         step = f.pixelSize() * 1.22
-        gap, more = s.kick * 1.9, kick * 1.35
+        gap, more = s.kick * (TOLD_GAP if self.large else 1.9), kick * 1.35
         below = gap + more * (len(told) - 1) if told else 0
         y = s.top / 2 - (step * (len(rows) - 1) + below) / 2
         p.setPen(self.ink)
@@ -398,7 +399,44 @@ def title_and_told(n: Now, s: Sizes, room: float, wide: float, low: bool, large:
         if len(rows_of(" ".join(n.lines), _f(11), wide, 99)) == 1 or "…" in one[1][0]:
             return (f, rows, *told_rows(n.lines, s.kick, wide, 1))
         f, rows = one
+    if large and n.lines:
+        f, rows, kick, told = _large_title_and_told(n.title, tuple(n.lines), s, room, wide)
+        return QFont(f), list(rows), kick, list(told)
     return (f, rows, *told_rows(n.lines, s.kick, wide, 2))
+
+
+#: What stays free above and below the words in the larger box's upper part, together.
+LARGE_FREE = 44
+#: From this size on what to do is read from a distance; the title gives up some of its own size for it.
+LARGE_TOLD = 18
+#: From the middle of the title's last row to the first row below it, in the larger box.
+TOLD_GAP = 2.2
+
+
+def title_height(f: QFont, rows: list, s: Sizes, kick: int, told: list) -> float:
+    """From the top of the title to the bottom of what to do, spaced as `_title` draws them."""
+    return f.pixelSize() * 1.22 * len(rows) + s.kick * TOLD_GAP + kick * 1.35 * len(told)
+
+
+@lru_cache(maxsize=32)            # asked at every painting, and up to 65 ms of measuring in a low window
+def _large_title_and_told(title: str, lines: tuple, s: Sizes, room: float, wide: float) -> tuple:
+    """2027-01-01: the larger box is there to be read from a distance, and that goes for what to do as well. With two
+    rows for it at most, a long instruction stayed as small as in the normal box beside a title of 44 pixels."""
+    best = None
+    for px in range(s.title, 25, -2):
+        f, rows = title_rows(title, px, room, 3)
+        for kick in range(s.kick, 10, -1):
+            told = [r for x in lines for r in rows_of(x, _f(kick), wide, 99)]
+            if title_height(f, rows, s, kick, told) <= s.top - LARGE_FREE:
+                if best is None or kick > best[2]:
+                    best = f, rows, kick, told
+                break
+        if best and best[2] >= min(LARGE_TOLD, s.kick):
+            return best
+    if best:
+        return best
+    f, rows = title_rows(title, s.title, room, 3)
+    return (f, rows, *told_rows(lines, s.kick, wide, 2))
 
 
 def told_rows(lines, px: int, room: float, most: int) -> tuple:
