@@ -351,5 +351,7 @@ if __name__ == "__main__":
         sys.exit("This program is only for Windows 11 on ARM.")
     signed.run_if_asked()          # started as administrator for one step: does it and ends
     if sys.argv[1:] == ["--check"]:         # the build's own test: no window
-        sys.exit(1 if signed.package_problem(signed.package_dir()) else 0)
+        w = signed.Windows()
+        w_ok = w.fits() and signed.instruments(w) is not None
+        sys.exit(0 if w_ok and not signed.package_problem(signed.package_dir()) else 1)
     sys.exit(main())

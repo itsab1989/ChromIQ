@@ -3,6 +3,7 @@ the truth about every state, and offers a change only where the core allows one.
 from __future__ import annotations
 
 import importlib.util
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -37,6 +38,22 @@ def test_it_needs_nothing_but_the_core():
     out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True,
                          encoding="utf-8", timeout=300)
     assert out.stdout.strip() == "[]", out.stdout + out.stderr
+
+
+def test_it_works_without_the_modules_its_bundle_leaves_out():
+    """`machine_is_arm64` answers False when one of its modules cannot be loaded: without ssl the
+    built program called every computer the wrong one (seen in the VM, 31 December 2026)."""
+    spec = (ROOT / "usb_driver_app" / "usb_driver_app.spec").read_text(encoding="utf-8")
+    names = re.findall(r"'([\w.]+)'", spec[spec.index("excludes=["):spec.index("left = [")])
+    assert {"ssl", "_hashlib", "certifi"} <= set(names)
+    code = (f"import sys; sys.modules.update(dict.fromkeys({names!r})); "
+            "sys.path.insert(0, 'usb_driver_app'); import main; "
+            "import core.usb_driver_installer, core.usb_library, core.ch34x_driver, "
+            "core.usb_driver_report; from core import usb_signed_driver as s; "
+            "print(repr(s.package_problem(s.package_dir())))")
+    out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True,
+                         encoding="utf-8", timeout=300)
+    assert out.stdout.strip() == "''", out.stdout + out.stderr
 
 
 def test_the_list_is_what_argyllcms_reads_and_is_connected():
