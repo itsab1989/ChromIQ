@@ -1,5 +1,28 @@
 # Changelog
 
+## v4.3.143
+
+**All 3D views are sharper on high-resolution displays, the 3D difference map shows what it promises, and many small display faults are fixed.**
+
+### Changed
+
+- **3D difference map** (Tools, "Verify against reference", "Create a 3D difference map"):
+  - Each patch now has a **green dot** for the colour it should have and a **magenta dot** for the colour you measured, joined by a line. Before, only the lines were drawn, although the text spoke of dots.
+  - In the Neutral look the dots are white and black.
+  - The map starts larger, and it stays turned the way you left it when you switch between Light, Dark and Neutral.
+- **All 3D views** (colour spaces, difference map, soft proof) are drawn at the full resolution of the display on Macs with a Retina display, and on other computers where the display is set to 200 %.
+
+### Fixed
+
+- **Check & Refine:**
+  - The buttons Profile A, Combined and Profile B were cut off at the bottom. In small windows, they and the sliders lay on top of the 3D view.
+  - Very large colour spaces, for example ProPhoto RGB, were cut off when the 3D view opened, here and in the soft proof.
+- **Switching between Light, Dark and Neutral:** several open windows kept parts of their old colours, for example the 3D views, the frames and the warning boxes.
+- **Reference values** and **Confirm Print Settings:** there was a needless frame around every line of text.
+- **Pop-up windows:** a main button that cannot be used yet now looks grey, as in the main window.
+- **Patch set editor:** the Tab key no longer stops at places where you cannot see it, and a control you reach with it is scrolled into view.
+- **Windows and Linux:** reading the serial number of an instrument wrote one byte too far in memory.
+
 ## v4.3.142
 
 **The patch set editor has a new, clearer layout with more room for your patches. And coloured buttons now look the same in every window.**
