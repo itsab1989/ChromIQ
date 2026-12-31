@@ -1,0 +1,2 @@
+# These files are signed by Microsoft, or pinned by SHA-256: never change their line ends.
+vendor/libusb-win32-signed/** -text

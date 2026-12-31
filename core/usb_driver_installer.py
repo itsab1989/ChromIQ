@@ -1134,6 +1134,62 @@ def driver_refusal_expected() -> str:
     return "" if mode else "unknown" if mode is None else "off"
 
 
+class ArmWay(Enum):
+    """How ChromIQ gives one instrument its driver on a Windows on ARM computer."""
+    SIGNED = "signed"       # the Microsoft-signed package can be assigned now
+    DONE = "done"           # the instrument has exactly that driver, and it runs
+    OLD = "old"             # wdi-simple, as on every other computer (needs test mode)
+    BLOCKED = "blocked"     # nothing is changed: another driver is there, see the `Look`
+
+
+def signed_way_possible() -> bool:
+    """Whether the signed package is the way on this computer: Windows 11 on an ARM64 machine
+    (also under an x64 ChromIQ), and the package is in this build, unchanged. False everywhere
+    else, and then nothing in this module behaves differently from before."""
+    if sys.platform != "win32":
+        return False
+    try:
+        from core.usb_library import machine_is_arm64
+        if not machine_is_arm64() or sys.getwindowsversion().build < 22000:
+            return False
+        from core import usb_signed_driver as signed
+        problem = signed.package_problem(signed.package_dir())
+    except Exception:      # noqa: BLE001 - cannot tell: the way it always was
+        log.warning("the signed USB driver could not be looked at", exc_info=True)
+        return False
+    if problem:
+        log.error("the signed USB driver is not usable: %s", problem)
+    return not problem
+
+
+def arm_way(device, win=None) -> "tuple[ArmWay, object | None]":
+    """The way for one listed *device*, and what was seen (`core.usb_signed_driver.Look`, None
+    when the signed package is not the way here). Changes nothing, needs no administrator.
+
+    IN DOUBT NOTHING IS CHANGED. All libusb0 packages share one Windows service and one driver
+    file, so another package on the computer blocks the signed one. Only with Windows' test mode
+    on, and with no instrument on the signed driver yet, the old way goes on as before there."""
+    if not signed_way_possible():
+        return ArmWay.OLD, None
+    from core import usb_signed_driver as signed
+    E = signed.Ending
+    try:
+        seen = signed.look(device.vid, device.pid, win or signed.Windows())
+    except Exception:      # noqa: BLE001 - cannot look: do nothing rather than guess
+        log.error("the drivers on this computer could not be read", exc_info=True)
+        return ArmWay.BLOCKED, signed.Look(E.UNEXPECTED)
+    log.info("USB driver, signed way for %s:%s: %s%s", device.vid, device.pid,
+             seen.ending.name.lower(), f" ({seen.other})" if seen.other else "")
+    if seen.ending is E.READY:
+        return ArmWay.SIGNED, seen
+    if seen.ending is E.ALREADY:
+        return ArmWay.DONE, seen
+    if seen.ending in (E.OTHER_PACKAGE, E.OTHER_LIBUSB0, E.OTHER_DRIVER) \
+            and windows_test_mode() and not any(p.official for p in seen.installed):
+        return ArmWay.OLD, seen
+    return ArmWay.BLOCKED, seen
+
+
 #: wdi-simple's exit codes (libwdi's `enum wdi_error`) that name ANOTHER cause than Windows
 #: refusing the package: -1 to -18 without -12, which is what the refusal gives (measured).
 _NOT_A_REFUSAL = frozenset(range(-18, 0)) - {-12}
@@ -1252,6 +1308,16 @@ class InstallAttempt(Enum):
     #: On such a computer: the person said No in a Windows security window, after the
     #: installer had started (elsewhere this stays FAILED, as it always was).
     CANCELLED_IN_WINDOWS = "cancelled_in_windows"
+    # The signed driver on Windows on ARM (`core/usb_signed_driver.py`):
+    #: Windows did not take it, or it did not run. The instrument is as it was before.
+    SIGNED_FAILED = "signed_failed"
+    #: The same, and the instrument could NOT be put back as it was before.
+    SIGNED_NOT_RESTORED = "signed_not_restored"
+    #: Windows finishes the installation only after a restart.
+    RESTART_NEEDED = "restart_needed"
+    #: ChromIQ itself stopped before changing anything: another driver is there, the
+    #: instrument is gone, or two of the same kind are connected.
+    STOPPED_BEFORE = "stopped_before"
     #: Still running when ChromIQ stopped watching. NOT stopped, NOT undone,
     #: and NOT a failure.
     STILL_RUNNING = "still_running"
@@ -1286,8 +1352,9 @@ class InstallAttempt(Enum):
 #:   while the last install is unfinished.
 #: * `CANCELLED_AT_PROMPT` — the user said No. Putting the prompt straight back
 #:   up is not a thing to do to somebody.
+#: * `RESTART_NEEDED`: Windows is in the middle of something.
 #: * `ELEVATION_REFUSED` / `ELEVATION_FAILED` / `NOT_WINDOWS` / `NO_INSTALLER` /
-#:   `REFUSED_BY_WINDOWS`: nothing about the next device would go any differently.
+#:   `REFUSED_BY_WINDOWS` / `SIGNED_FAILED` / `SIGNED_NOT_RESTORED`: nothing about the next device would go any differently.
 #:
 #: `FAILED` and `REFUSED` are deliberately NOT here. A process that ran and
 #: exited non-zero has released the lock, and the serial-device guard's refusal
@@ -1304,6 +1371,9 @@ HALTS_A_MULTI_DEVICE_RUN = frozenset({
     InstallAttempt.NO_INSTALLER,
     InstallAttempt.REFUSED_BY_WINDOWS,
     InstallAttempt.CANCELLED_IN_WINDOWS,
+    InstallAttempt.SIGNED_FAILED,
+    InstallAttempt.SIGNED_NOT_RESTORED,
+    InstallAttempt.RESTART_NEEDED,
 })
 
 
@@ -1452,6 +1522,18 @@ def install_winusb(device: UsbDevice, *,
     if sys.platform != "win32":
         return InstallAttempt.NOT_WINDOWS
 
+    way, seen = arm_way(device)
+    if way in (ArmWay.BLOCKED, ArmWay.DONE):
+        return InstallAttempt.STOPPED_BEFORE
+    if way is ArmWay.SIGNED:
+        attempt = _install_signed(device, progress=progress, timeout_ms=timeout_ms)
+        # The old way only where it can work and can harm nobody: test mode is on, and no
+        # instrument was on a signed package (the old one would take the place of its file).
+        if attempt is not InstallAttempt.SIGNED_FAILED or not windows_test_mode() \
+                or any(p.official for p in seen.installed):
+            return attempt
+        log.info("the signed USB driver failed and Windows' test mode is on: the old way")
+
     wdi = _wdi_simple_path()
     if not wdi.exists() or wdi.stat().st_size == 0:
         log.error("wdi-simple not found or empty at %s", wdi)
@@ -1459,9 +1541,55 @@ def install_winusb(device: UsbDevice, *,
 
     args = wdi_simple_args(device)
     log.info("Installing libusb-win32: %s %s", wdi.name, args)
+    return _judge_the_ending(*_run_elevated(
+        str(wdi), args, label="wdi-simple", progress=progress, timeout_ms=timeout_ms))
 
-    # ShellExecuteExW with "runas" → UAC elevation for wdi-simple only,
-    # without re-launching the full ChromIQ process as admin.
+
+def _elevated_self(device: UsbDevice) -> "tuple[str, str]":
+    """The program and the arguments that start ChromIQ again for the one elevated step."""
+    from core.usb_signed_driver import ARGUMENT
+    args = f"{ARGUMENT} {device.vid}:{device.pid}"
+    if getattr(sys, "frozen", False):
+        return sys.executable, args
+    main = Path(__file__).resolve().parent.parent / "main.py"
+    return sys.executable, f'"{main}" {args}'
+
+
+def _install_signed(device: UsbDevice, *, progress, timeout_ms: int) -> InstallAttempt:
+    """The signed package for one instrument: one permission window, and the answer is in the
+    exit code. Windows' own details are in C:\\Windows\\INF\\setupapi.dev.log."""
+    from core import usb_signed_driver as signed
+    E = signed.Ending
+    program, args = _elevated_self(device)
+    log.info("Installing the signed libusb-win32 %s for %s:%s",
+             signed.APPROVED_PACKAGES[0].version, device.vid, device.pid)
+    attempt, code = _run_elevated(program, args, label="signed USB driver", progress=progress,
+                                  timeout_ms=timeout_ms, show=1)      # SW_SHOWNORMAL
+    ending, error = signed.unpack(code)
+    if attempt in (InstallAttempt.INSTALLED, InstallAttempt.FAILED):
+        if ending in (E.DONE, E.ALREADY):
+            attempt = InstallAttempt.INSTALLED
+        elif ending is E.RESTART:
+            attempt = InstallAttempt.RESTART_NEEDED
+        elif ending in (E.FAILED_UNCHANGED, E.FAILED_RESTORED, E.NOT_ACCEPTED, E.BAD_PACKAGE,
+                        E.UNEXPECTED):
+            attempt = InstallAttempt.SIGNED_FAILED
+        elif ending is None or ending is E.FAILED_NOT_RESTORED:
+            attempt = InstallAttempt.SIGNED_NOT_RESTORED      # a crash says nothing: look
+        else:
+            attempt = InstallAttempt.STOPPED_BEFORE
+    log.info("USB driver install: %s (signed libusb-win32 %s, answer: %s, Windows error: "
+             "0x%08X)", attempt.value, signed.APPROVED_PACKAGES[0].version,
+             ending.name.lower() if ending else "none" if code is None else "not ours", error)
+    return attempt
+
+
+def _run_elevated(program: str, args: str, *, label: str, progress, timeout_ms: int,
+                  show: int = 0) -> "tuple[InstallAttempt, int | None]":
+    """Start *program* as administrator (one permission window) and watch it. Returns what was
+    seen and the exit code, None when there is none."""
+    # ShellExecuteExW with "runas" → UAC elevation for this one step only,
+    # never for the running ChromIQ.
     SEE_MASK_NOCLOSEPROCESS = 0x40
     # `SEE_MASK_NOASYNC` makes ShellExecuteExW finish the shell operation before
     # it returns, instead of leaving it to be completed asynchronously against
@@ -1471,7 +1599,6 @@ def install_winusb(device: UsbDevice, *,
     # returns, and ChromIQ pumps nothing while Windows is asking. That is a
     # second or two. The fifty seconds are afterwards, and those are pumped.
     SEE_MASK_NOASYNC = 0x100
-    SW_HIDE = 0
 
     class _SHELLEXECUTEINFOW(ctypes.Structure):
         _fields_ = [
@@ -1496,9 +1623,9 @@ def install_winusb(device: UsbDevice, *,
     sei.cbSize       = ctypes.sizeof(_SHELLEXECUTEINFOW)
     sei.fMask        = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC
     sei.lpVerb       = "runas"
-    sei.lpFile       = str(wdi)
+    sei.lpFile       = program
     sei.lpParameters = args
-    sei.nShow        = SW_HIDE
+    sei.nShow        = show
 
     # `use_last_error=True`, so that the three ways elevation can fail stay
     # three things. This used to log "UAC cancelled or ShellExecuteExW failed"
@@ -1511,14 +1638,14 @@ def install_winusb(device: UsbDevice, *,
     if not shell32.ShellExecuteExW(ctypes.byref(sei)):
         err = ctypes.get_last_error()
         if err == ERROR_CANCELLED:
-            log.info("wdi-simple: the user said No at the permission prompt")
-            return _judge_the_ending(InstallAttempt.CANCELLED_AT_PROMPT, None)
+            log.info("%s: the user said No at the permission prompt", label)
+            return InstallAttempt.CANCELLED_AT_PROMPT, None
         if err == ERROR_ACCESS_DENIED:
-            log.info("wdi-simple: Windows refused to ask for permission at "
-                     "all — no prompt was shown")
-            return _judge_the_ending(InstallAttempt.ELEVATION_REFUSED, None)
-        log.error("wdi-simple: ShellExecuteExW failed (%d)", err)
-        return _judge_the_ending(InstallAttempt.ELEVATION_FAILED, None)
+            log.info("%s: Windows refused to ask for permission at "
+                     "all — no prompt was shown", label)
+            return InstallAttempt.ELEVATION_REFUSED, None
+        log.error("%s: ShellExecuteExW failed (%d)", label, err)
+        return InstallAttempt.ELEVATION_FAILED, None
 
     # ctypes defaults `restype` to a SIGNED int, which would hand back -1 for
     # `WAIT_FAILED` instead of 0xFFFFFFFF. Neither is WAIT_OBJECT_0 so the
@@ -1527,8 +1654,8 @@ def install_winusb(device: UsbDevice, *,
     codes: "list[int]" = []
     attempt = _watch_the_installer(kernel32, sei.hProcess,
                                    timeout_ms=timeout_ms, progress=progress,
-                                   on_exit=codes.append)
-    return _judge_the_ending(attempt, codes[0] if codes else None)
+                                   label=label, on_exit=codes.append)
+    return attempt, codes[0] if codes else None
 
 
 def unbound_targets(targets: list[UsbDevice]) -> list[UsbDevice]:
