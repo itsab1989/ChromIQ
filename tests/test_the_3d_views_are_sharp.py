@@ -29,8 +29,8 @@ page, patch, zooms = Path(sys.argv[2]), sys.argv[3], [1.0, 0.5, 1.0]
 __import__("workflow." + patch, fromlist=["_"])._patch_html(page, themed=False)
 if sys.argv[4]:                       # a graphics card that refuses
     zooms = [1.0]
-    page.write_text(page.read_text().replace(
-        "<head>", "<head><script>" + sys.argv[4] + "</script>", 1))
+    page.write_text(page.read_text(encoding="utf-8").replace(
+        "<head>", "<head><script>" + sys.argv[4] + "</script>", 1), encoding="utf-8")
 app = QApplication(["x"])
 view = QWebEngineView()
 view.resize(400, 300)
@@ -100,7 +100,8 @@ def _shown(tmp_path: Path, patch: str, ratio: float = 2, refuse: str = "") -> li
     work.mkdir(exist_ok=True)
     done = subprocess.run(
         [sys.executable, "-c", _PAGE, str(ROOT), str(colverify_page(work)), patch, refuse],
-        cwd=work, env=env, capture_output=True, text=True, timeout=300)
+        cwd=work, env=env, capture_output=True, text=True,
+        encoding="utf-8", timeout=300)
     said = [ln for ln in done.stdout.splitlines() if ln.startswith("ANSWER ")]
     assert said, f"the page did not finish: {done.stderr[-1500:]}"
     answers = json.loads(said[0][7:])

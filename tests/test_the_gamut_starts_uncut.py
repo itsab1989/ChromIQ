@@ -78,7 +78,7 @@ def pages(tmp_path):
     """The gamuts of a wide colour space and of a printer, and both together."""
     base = colverify_page(tmp_path)
     text = re.sub(r"<Shape>(?:(?!</Shape>).)*?<Coordinate\b.*?</Shape>", "",
-                  base.read_text(), flags=re.DOTALL)
+                  base.read_text(encoding="utf-8"), flags=re.DOTALL)
 
     def shape(points):
         return ("<Shape><Appearance><Material diffuseColor='1 0 0'></Material></Appearance>"
@@ -89,7 +89,7 @@ def pages(tmp_path):
                          ("both", [PROPHOTO, PRINTER])):
         made[name] = base.with_name(f"{name}.x3d.html")
         made[name].write_text(text.replace(
-            "</Scene>", "".join(map(shape, gamuts)) + "</Scene>"))
+            "</Scene>", "".join(map(shape, gamuts)) + "</Scene>"), encoding="utf-8")
         _patch_html(made[name], themed=False)
     return made
 
@@ -98,7 +98,8 @@ def _walk(pages, *steps) -> list[dict]:
     done = subprocess.run(
         [sys.executable, "-c", _PAGE, json.dumps(
             [(w, str(pages[v]) if w == "load" else v) for w, v in steps])],
-        env=software_webgl(), cwd=ROOT, capture_output=True, text=True, timeout=300)
+        env=software_webgl(), cwd=ROOT, capture_output=True, text=True,
+        encoding="utf-8", timeout=300)
     said = [ln for ln in done.stdout.splitlines() if ln.startswith("ANSWER ")]
     assert said, f"the page did not finish: {done.stderr[-1500:]}"
     answers = json.loads(said[0][7:])
@@ -137,10 +138,10 @@ def test_the_points_that_decide_are_enough(tmp_path):
     at = [(math.cos(i) * (i % 97), math.sin(i * 1.7) * (i % 89), i % 101 - 50)
           for i in range(600)]
     page.write_text("<head></head><Coordinate point='%s'></Coordinate>"
-                    % ", ".join("%f %f %f" % p for p in at))
+                    % ", ".join("%f %f %f" % p for p in at), encoding="utf-8")
     start_uncut(page)
     start_uncut(page)
-    text = page.read_text()
+    text = page.read_text(encoding="utf-8")
     assert text.count("chromiq-start") == 1
     reach = json.loads(re.search(r"_chromiqReach = (\{.*\});", text)[1])
     assert len(reach["across"]) < 60
@@ -158,13 +159,14 @@ def test_the_panels_pages_are_all_given_one_start(tmp_path, qapp):
     for name, points in (("a", PROPHOTO), ("b", PRINTER)):
         names[name] = tmp_path / f"{name}.html"
         names[name].write_text("<html><head></head><Scene><Shape><Coordinate "
-                               f"point='{points}'></Coordinate></Shape></Scene></html>")
+                               f"point='{points}'></Coordinate></Shape></Scene></html>",
+                               encoding="utf-8")
     run = ViewgamRunner(ArgyllRunner(AppSettings()))
     run._primary_html, run._compare_html = names["a"], names["b"]
     got = []
     run.finished.connect(got.append)
     run._on_done(0, tmp_path, lambda _c: None)
     assert got
-    said = {re.search(r"_chromiqReach = .*", p.read_text())[0]
+    said = {re.search(r"_chromiqReach = .*", p.read_text(encoding="utf-8"))[0]
             for p in (names["a"], names["b"], tmp_path / "custom_combined.x3d.html")}
     assert len(said) == 1 and os.path.exists(got[0].html_path)
