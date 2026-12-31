@@ -4645,15 +4645,49 @@ class TiffPreview(QWidget):
     #: The shortest lower arrow worth drawing below the patches; with less
     #: paper than this under them it uses the frame below the sheet as well.
     _BOTTOM_ARROW_MIN = 8
+    #: ...and the arrow the sheet makes room for (`_arrow_band_px`).
+    _BOTTOM_ARROW_ROOM = 11
 
     def _lowest_print_px(self) -> float:
         """Where the print of the lowest strip ends, in image px, its edge
-        spacer band included. (A staggered strip's last patch can hang below
-        its strip.)"""
-        return self._edge_spacer_px + max(
-            r.y() + r.height() for r in (
-                *self._stripe_rects,
-                *self._page_patch_boxes.get(self._current, ())))
+        spacer band included: from the patches where the chart records them (a
+        staggered one can hang below its strip), else from the picture. The
+        strips' own lower end says it only there where neither does: strips
+        found in the picture run down to the lowest ink of the sheet, which can
+        be a helper mark or the logo at the paper's edge."""
+        boxes = self._page_patch_boxes.get(self._current, ())
+        if boxes:
+            return self._edge_spacer_px + max(r.y() + r.height() for r in boxes)
+        ink = self._last_ink_row()
+        return ink if ink is not None else self._edge_spacer_px + max(
+            r.y() + r.height() for r in self._stripe_rects)
+
+    def _last_ink_row(self) -> "float | None":
+        """Below the last row that is printed across a strip, over all strips
+        of the page (one strip can be short, or end in white patches): the
+        counterpart of `_first_ink_row`. A thin line, a mark or a letter does
+        not count. Looked up once per page."""
+        rects, pm = self._stripe_rects, self._pixmap
+        key = (self._current, pm.cacheKey(), len(rects),
+               rects[0].getRect(), rects[-1].getRect())
+        if self.__dict__.get("_last_ink_for") != key:
+            lowest = 0
+            for r in rects:
+                xs = [r.x() + r.width() * k // 8 for k in range(1, 8)]
+                thick, run = max(2, r.width() // 12), 0
+                for y in range(r.y() + r.height() - 1, r.y() - 1, -1):
+                    if y + run < lowest:
+                        break               # another strip ends lower
+                    if all(min(c.red(), c.green(), c.blue()) <= 247
+                           for c in (self._page_colour_at(x, y) for x in xs)):
+                        run += 1
+                        if run >= thick:
+                            lowest = y + run
+                            break
+                    else:
+                        run = 0
+            self._last_ink_for, self._last_ink = key, lowest or None
+        return self._last_ink
 
     def _arrow_band_px(self, border: float, scale: float) -> int:
         """White to add under the sheet, so that the lower scan arrow stands
@@ -4664,7 +4698,7 @@ class TiffPreview(QWidget):
                 or self._hex_zigzag or self._no_swipe
                 or self._scan_grid is not None):
             return 0
-        need = self._BOTTOM_ARROW_GAP + self._BOTTOM_ARROW_MIN + 1
+        need = self._BOTTOM_ARROW_GAP + self._BOTTOM_ARROW_ROOM + 1
         below = border + (self._pixmap.height() - self._lowest_print_px()) * scale
         import math
         return max(0, math.ceil(need - below))
@@ -4700,7 +4734,7 @@ class TiffPreview(QWidget):
         printed = top + self._lowest_print_px() * scale_y
         tip = printed + self._BOTTOM_ARROW_GAP
         room = (paper_bottom - 1) - tip
-        if room >= self._BOTTOM_ARROW_MIN:
+        if room >= self._BOTTOM_ARROW_ROOM:
             return tip, tip + min(float(arrow_h), room)
         end = paper_bottom + self._paint_border + self._arrow_band - 1
         if end - tip < self._BOTTOM_ARROW_MIN:
@@ -5958,7 +5992,7 @@ class TiffPreview(QWidget):
             # sideways or upside down. The only charts a host turns are ones
             # that never show helper markers (4.3.25, F11).
             cap_h = 0
-        band = 0 if rot or cap_h else self._arrow_band_px(B, _fit)
+        band = 0 if cap_h else self._arrow_band_px(B, _fit)
         self._arrow_band = band
         # Scale to device pixels so the preview is sharp on HiDPI/Retina displays
         avail = QSize(

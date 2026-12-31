@@ -149,6 +149,102 @@ def test_a_preview_that_shows_no_lower_arrow_keeps_its_page(preview):
     assert p._arrow_band == 0
 
 
+def _found_in_the_picture(tmp_path, qtbot, wide, high, page_ends, marks):
+    """Pages whose patches no file records: the strips run from the letters to the lowest ink of the sheet, as the
+    detector gives them. *page_ends*: for each page where every strip's last patch ends."""
+    from PIL import Image, ImageDraw
+    from ui.tiff_preview import TiffPreview
+    files, low = [], high
+    for n, ends in enumerate(page_ends):
+        im = Image.new("RGB", (wide, high), "white")
+        d = ImageDraw.Draw(im)
+        for c, end in enumerate(ends):
+            x = 60 + c * 26
+            for k, y in enumerate(range(TOP, end, 30)):
+                # the last patch of every second strip is paper white
+                white = c % 2 and y + 30 >= end
+                d.rectangle((x, y, x + 25, min(y + 29, end - 1)), fill="white" if white else (90, 40 + k * 5, 160))
+        if marks:                                   # ruler helper marks, a logo's letters and a line at the sheet's edge
+            for x in range(20, wide, 40):
+                d.line((x, high - 14, x, high - 3), fill="black")
+            d.text((70, high - 30), "ChromIQ i1Pro A4", fill="black")
+        else:
+            d.line((60, high - 2, 60 + 26 * len(ends), high - 2), fill="black")
+        f = tmp_path / f"found{n}.png"
+        im.save(f)
+        files.append(f)
+    p = TiffPreview()
+    qtbot.addWidget(p)
+    p.resize(560, 500)
+    p.show()
+    p.load_tiff(files)
+    p.set_bidirectional(True)
+    p.strips = [[QRect(60 + c * 26, 80, 26, low - 81) for c in range(len(ends))] for ends in page_ends]
+    return p
+
+
+@pytest.mark.parametrize("marks", [True, False])
+@pytest.mark.parametrize("wide, high, page_ends", [
+    (W, H, [[1010] * 25]), (H, W, [[700] * 38]),                    # upright and lying paper
+    (W, H, [[1010] * 25, [1010] * 6 + [410]]), (W, H, [[1010] * 25, [410]])])   # a second page, a short last strip
+def test_a_chart_without_its_layout_file(qtbot, tmp_path, wide, high, page_ends, marks):
+    """4.3.140 took the lower end of the sheet for the end of the print: the arrow stood at the paper's edge."""
+    p = _found_in_the_picture(tmp_path, qtbot, wide, high, page_ends, marks)
+    for n, ends in enumerate(page_ends):
+        p.show_page(n)
+        p.set_stripe_rects(p.strips[n], "base")
+        p.print_end = max(ends)
+        for size in (330, 520, 900):
+            p.resize(560, size)
+            rows, last = _check(p, (n, size), strip=0)
+            low = [y for y in rows if y > last - .5]
+            assert min(low) <= last + 5 and max(low) <= last + 26, (n, size, "far from the patches")
+
+
+@pytest.mark.parametrize("angle", [0, 90, 270])
+@pytest.mark.parametrize("margin", [0, 3, 12, 90])
+def test_the_arrow_is_whole_in_every_view(preview, margin, angle):
+    """Turned, the sheet made no room for it at all."""
+    p = preview(margin)
+    p.set_view_rotation(angle)
+    for size in ((420, 420), (560, 700), (900, 500)):
+        p.resize(*size)
+        p.highlight_stripe(4)
+        _canvas(p)
+        sy, frame = p._paint_scale_y, p._paint_border
+        foot = frame + p._pixmap.height() * sy
+        tip, base = p._bottom_arrow_span(sy, frame, foot, 20)
+        assert tip >= frame + p.print_end * sy + 1
+        assert base - tip >= 10 and base <= foot + frame + p._arrow_band
+        pm = p._img_label.pixmap()
+        across = pm.width() if angle else pm.height()
+        assert abs(across / pm.devicePixelRatio() - (foot + frame + p._arrow_band)) < 1.5
+
+
+@pytest.mark.parametrize("instrument", ["i1", "CM", "p3"])
+def test_the_black_and_white_charts_helper_marks_are_not_the_end_of_the_strip(qtbot, tmp_path, instrument):
+    from core.resource_path import resource_path  # noqa: F401
+    from tests import test_bw_mode_charts as B
+    from ui.tabs import tab_measure as T
+    from ui.tiff_preview import TiffPreview
+    pre = next(q for q in B.T._bw_presets() if q.instrument == instrument)
+    res = B._build(pre, tmp_path / "bw")
+    boxes = list(T.patch_boxes_from_sidecar(res.ti2_path, len(res.tiff_paths))[0].values())
+    p = TiffPreview()
+    qtbot.addWidget(p)
+    p.load_tiff(list(res.tiff_paths))
+    rects = T._detect_uniform_stripe_rects(res.tiff_paths[0], T.parse_passes_per_page(res.ti2_path)[0])
+    p.set_edge_spacer_px(T.edge_spacer_px_from_sidecar(res.ti2_path))
+    p.set_stripe_rects(rects)
+    end = max(b.y() + b.height() for b in boxes) + p._edge_spacer_px
+    p.show()
+    _canvas(p)
+    assert max(r.bottom() for r in rects) > end + 100, "the strips reach the marks at the edge"
+    assert abs(p._lowest_print_px() - end) <= 3, "found in the picture"
+    p.set_page_patch_boxes({0: boxes})
+    assert p._lowest_print_px() == end
+
+
 @pytest.mark.parametrize("angle", [90, 180, 270])
 def test_a_turned_view(preview, angle):
     p = preview(3)

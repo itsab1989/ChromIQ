@@ -313,7 +313,8 @@ class BarsBeside(QObject):
             return
         area = p._img_label.geometry()
         s, _ox, oy = p._paint_geom
-        foot = area.y() + oy + p._pixmap.height() * (p._paint_scale_y or s) + 10       # (the sheet's white edge)
+        foot = area.y() + oy + p._pixmap.height() * (p._paint_scale_y or s) + max(10, p._paint_border + p._arrow_band)
+        # (the sheet's white edge, and what the lower scan arrow needs of the frame below it)
         high = under.room()
         under.setGeometry(area.x() + 1, int(min(foot + 1, area.bottom() - high)), area.width() - 2, high)
         under.words = self._tab._times_words()
