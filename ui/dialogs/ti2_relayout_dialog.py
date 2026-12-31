@@ -7777,7 +7777,8 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         rgb = _to100(c)
         for it in items:
             it.setData(Qt.ItemDataRole.UserRole, rgb)
-            it.setIcon(_swatch_icon(rgb))
+            it.setIcon(_swatch_icon(rgb, self._swatch_size))
+        self._renumber()        # the tooltips name the new colours
         n_set = len(items)
         self._status.setText(
             tr("Set 1 patch.") if n_set == 1
@@ -7795,7 +7796,8 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             rgb = it.data(Qt.ItemDataRole.UserRole)
             new = tuple(max(0.0, min(100.0, v * factor)) for v in rgb)
             it.setData(Qt.ItemDataRole.UserRole, new)
-            it.setIcon(_swatch_icon(new))
+            it.setIcon(_swatch_icon(new, self._swatch_size))
+        self._renumber()        # the tooltips name the new colours
         self._schedule_auto_refresh()
 
     def _selected_rows(self) -> list[int]:
