@@ -6343,15 +6343,18 @@ def _tint_primary(btn: QPushButton, mode: "str | None" = None, *,
 
 def _tint_qss(colour: str, mode: str) -> str:
     """The rules :func:`tint_dialog_primary` gives a button."""
-    from ui.theme import accent_for
+    from ui.theme import accent_for, by_mode
     color = accent_for(colour, mode)
     hover = primary_hover(color, mode)
+    # Greyed as the main button of a tab is: no fill, the accent as its line
+    # (4.3.143). It kept the whole fill, and looked ready to be pressed.
+    # Neutral keeps the look it had.
+    ground, label = by_mode(("#e8e6e1", "#a8a4a0"), ("#1e1e1e", "#484848"),
+                            (color, primary_label(mode)), mode)
     return (
         f"QPushButton {{ background: {color}; border: 1px solid {color};"
         f" color: {primary_label(mode)}; font-weight: 700; }}"
-        # Greyed, a tinted button keeps its fill, so it keeps the dark label it
-        # always had: white is for a button that can be pressed.
-        f"QPushButton:disabled {{ color: {_greyed_tint_label(mode)}; }}"
+        f"QPushButton:disabled {{ background: {ground}; color: {label}; }}"
         f"QPushButton:hover {{ background: {hover}; border-color: {hover}; }}")
 
 
@@ -6375,13 +6378,6 @@ def primary_label(mode: "str | None" = None) -> str:
     from ui import neutral_styles
     from ui.theme import by_mode
     return by_mode(_ACCENT_LABEL_LIGHT, _ACCENT_LABEL_DARK,
-                   neutral_styles.NM_ON_ACTION, mode)
-
-
-def _greyed_tint_label(mode: "str | None" = None) -> str:
-    from ui import neutral_styles
-    from ui.theme import by_mode
-    return by_mode(_ACCENT_LABEL_DARK, _ACCENT_LABEL_DARK,
                    neutral_styles.NM_ON_ACTION, mode)
 
 

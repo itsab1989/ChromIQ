@@ -160,15 +160,17 @@ def test_the_label_follows_a_look_switched_while_the_window_is_open(
     assert "min-width" in switched[2].styleSheet()
 
 
-def test_a_greyed_pop_up_button_keeps_the_label_it_had(qtbot, mode):
-    """Only a button that can be pressed took the new colour."""
+def test_a_greyed_pop_up_button_is_quiet(qtbot, mode):
+    """Only a button that can be pressed has the rule's label; greyed, it has
+    the grey of the tabs' main button (Neutral: as it always was)."""
     from ui.widgets import tint_dialog_primary
     dlg = QDialog()
     qtbot.addWidget(dlg)
     btn = QPushButton("Install", dlg)
     btn.setObjectName("primary")
     tint_dialog_primary(dlg, SPEC_AMBER)
-    want = neutral_styles.NM_ON_ACTION if mode == "neutral" else "#0a0a0a"
+    want = {"light": "#a8a4a0", "dark": "#484848",
+            "neutral": neutral_styles.NM_ON_ACTION}[mode]
     assert rules(btn.styleSheet())["QPushButton:disabled"]["color"] == want
 
 
