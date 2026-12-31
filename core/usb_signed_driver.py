@@ -650,8 +650,10 @@ class Windows:
     def libusb0_users(self) -> "list[User]":
         """Everything that runs through libusb0.sys, connected or remembered: the devices and the
         interfaces of composite ones whose driver it is, those that have it as an upper or lower
-        filter (alone or for their whole class), and what the service itself lists. *inf* is
-        "a filter" where the device's own package says nothing about the driver file."""
+        filter (alone or for their whole class). *inf* is "a filter" where the device's own
+        package says nothing about the driver file. The service's own list (its key Enum) names
+        devices outside USB; it is late, and still named an instrument whose driver had just
+        been removed (31 December 2026), so every device in it is asked again."""
         import winreg
 
         def key(path):
@@ -678,13 +680,13 @@ class Windows:
         enum = _ENUM.rsplit("\\", 1)[0]
         users = {}
 
-        def ask(instance, listed=False):
+        def ask(instance):
             values, _ = key(f"{enum}\\{instance}")
             driver = str(values.get("driver") or "")
             inf = str(key(f"{_CLASS}\\{driver}")[0].get("infpath") or "") if driver else ""
             if str(values.get("service") or "").strip().lower() == SERVICE:
                 users[instance.upper()] = User(instance, inf)
-            elif listed or filtered(values):
+            elif filtered(values):
                 users[instance.upper()] = User(instance, "a filter")
 
         for combo in key(_ENUM)[1]:
@@ -692,7 +694,7 @@ class Windows:
                 ask(f"USB\\{combo}\\{inst}")
         for name, value in key(rf"SYSTEM\CurrentControlSet\Services\{SERVICE}\Enum")[0].items():
             if name.isdigit():
-                ask(str(value), listed=True)
+                ask(str(value))
         for cls in key(_CLASS)[1]:
             if filtered(key(f"{_CLASS}\\{cls}")[0]):
                 users[cls] = User(cls, "a filter")
