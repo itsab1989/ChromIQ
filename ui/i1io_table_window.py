@@ -2347,6 +2347,8 @@ class TableMeasureWindow(QFrame):
         self._popups = self.presentation == PRESENTATION_POPUPS
         self._popup: "TablePopup | None" = None
         self._popup_area = None
+        self._keep_free = None
+        self._place_is_the_persons = False
         #: 4.3.119: the small aiming window (see _aim_form_for)
         self._aim_spot = None
         self._aim_next: "_AimForm | None" = None
@@ -2638,6 +2640,11 @@ class TableMeasureWindow(QFrame):
         """4.3.119: *fn()* gives (the preview's ringed target, the page in the preview, the
         available area of the main window's screen), all in screen coordinates, or None."""
         self._aim_spot = fn
+
+    def set_keep_free(self, fn) -> None:
+        """4.3.141: *fn()* gives the height on the screen (y) below which the pop-up covers nothing: the
+        tab's switch-off line and, under it, the tab's Stop. None: not known."""
+        self._keep_free = fn
 
     def popup(self) -> "TablePopup | None":
         return self._popup
@@ -3207,6 +3214,7 @@ class TableMeasureWindow(QFrame):
             pos = QPoint(int(mt.group(1)), int(mt.group(2)))
             if not self._on_a_screen(pos):
                 pos = None
+        self._place_is_the_persons = pos is not None
         if pos is None:
             area = self._area_rect()
             pos = QPoint(area.x() + 16, area.y() + 16) if area is not None else QPoint(80, 80)
@@ -3222,6 +3230,29 @@ class TableMeasureWindow(QFrame):
                 return True
         return False
 
+    def _keep_the_stop_in_view(self) -> None:
+        """4.3.141: the pop-up ends above the tab's switch-off line and Stop. It opens in the left
+        column's corner as before, and higher (over the locked bar and tabs) where the page is too
+        long for that; its size, its text and its answers are not touched. Where the person put it,
+        it stays; an aiming window has a place of its own (`_place_aim_popup`)."""
+        pop = self._popup
+        if (pop is None or self._keep_free is None or self._aim_form is not None
+                or self._place_is_the_persons or pop.dragged()):
+            return
+        try:
+            below = self._keep_free()
+        except Exception:      # noqa: BLE001 - the usual place then
+            below = None
+        area = self._area_rect()
+        if below is None or area is None:
+            return
+        from PyQt6.QtCore import QPoint
+        bar = pop.frameGeometry().height() - pop.height() or 28     # (no title bar before it is shown)
+        y = min(area.y() + 16, int(below) - 8 - bar - pop.height())
+        if pop.y() != y:
+            pop.move(pop.x(), y)
+            pop.placed_at = QPoint(pop.x(), y)
+
     def _keep_popup_on_screen(self) -> None:
         """Review 14, S-5: the whole pop-up (its frame, all four edges) stays inside the screen
         it opens on, after every show and re-fit: a remembered place near an edge, a smaller
@@ -3230,6 +3261,7 @@ class TableMeasureWindow(QFrame):
         pop = self._popup
         if pop is None:
             return
+        self._keep_the_stop_in_view()
         from PyQt6.QtGui import QGuiApplication
         fg = pop.frameGeometry()
         scr = QGuiApplication.screenAt(fg.center()) or pop.screen() \
