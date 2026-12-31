@@ -88,22 +88,34 @@ _THEMED_JS = """\
 #: view are worked out as before, only what reaches the screen is drawn finer.
 #: No GPU draws a line wider than one pixel, so a line is drawn three times, a
 #: pixel apart, to stay as thick as it was.
+#: Only at a ratio of exactly 2, the one it was tried on. At any other, and where
+#: the graphics card does not give so large a picture, x3dom draws as it always did.
 _SHARP_JS = """\
 (function () {
-  var MOST = 2;                       // finer than this is not seen, only paid
-  function ratio() {
-    return Math.min(MOST, Math.max(1, window.devicePixelRatio || 1));
-  }
+  var refused = false;
+  function ratio() { return !refused && window.devicePixelRatio === 2 ? 2 : 1; }
   function sharpen(canvas) {
-    var own = {}, css = {width: 300, height: 150}, r = ratio();
+    var own = {}, css = {width: 300, height: 150}, r = ratio(), known = null;
     ['width', 'height'].forEach(function (side) {
       own[side] = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, side);
       Object.defineProperty(canvas, side, {
         get: function () { return css[side]; },
-        set: function (v) { css[side] = parseInt(v, 10) || 0; fill(side); }
+        set: function (v) {
+          css[side] = parseInt(v, 10) || 0;
+          fill(side);
+          if (known && !given(known)) plain();
+        }
       });
     });
     function fill(side) { own[side].set.call(canvas, Math.round(css[side] * r)); }
+    function draw_at(n) { r = n; fill('width'); fill('height'); }
+    function plain() { refused = true; draw_at(1); }
+    draw_at(r);
+    function given(gl) {              // a card may give less than was asked for
+      return r === 1 || (!gl.isContextLost()
+                         && gl.drawingBufferWidth >= Math.round(css.width * r)
+                         && gl.drawingBufferHeight >= Math.round(css.height * r));
+    }
     var put = canvas.setAttribute, get = canvas.getAttribute;
     canvas.setAttribute = function (name, v) {
       if (name in css) canvas[name] = v; else put.call(canvas, name, v);
@@ -111,9 +123,14 @@ _SHARP_JS = """\
     canvas.getAttribute = function (name) {
       return name in css ? String(css[name]) : get.call(canvas, name);
     };
-    var open = canvas.getContext, known = null;
+    var open = canvas.getContext;
     canvas.getContext = function () {
       var gl = open.apply(canvas, arguments);
+      if (r !== 1 && !gl) {           // too large? or not to be had at all
+        draw_at(1);
+        gl = open.apply(canvas, arguments);
+        if (gl) refused = true; else draw_at(ratio());
+      } else if (r !== 1 && !given(gl)) plain();
       if (gl && gl !== known) { known = gl; draw_finer(gl); }
       return gl;
     };
@@ -135,7 +152,7 @@ _SHARP_JS = """\
         var draw = gl[name];
         gl[name] = function (mode) {
           var line = mode === gl.LINES || mode === gl.LINE_STRIP || mode === gl.LINE_LOOP;
-          if (!line || buffer || r < 1.5) return draw.apply(gl, arguments);
+          if (!line || buffer || r === 1) return draw.apply(gl, arguments);
           draw.apply(gl, arguments);
           aim(1, 0);
           draw.apply(gl, arguments);
@@ -147,9 +164,8 @@ _SHARP_JS = """\
     }
     window.addEventListener('resize', function () {   // moved to another display
       if (ratio() === r) return;
-      r = ratio();
-      fill('width');
-      fill('height');
+      draw_at(ratio());
+      if (known && !given(known)) plain();
       if (canvas.parent && canvas.parent.doc) canvas.parent.doc.needRender = true;
     });
     return canvas;

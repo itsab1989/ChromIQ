@@ -26,8 +26,11 @@ from PyQt6.QtWebEngineWidgets import QWebEngineView
 from PyQt6.QtWidgets import QApplication
 sys.path.insert(0, sys.argv[1])
 page, patch, zooms = Path(sys.argv[2]), sys.argv[3], [1.0, 0.5, 1.0]
-if patch != "none":
-    __import__("workflow." + patch, fromlist=["_"])._patch_html(page, themed=False)
+__import__("workflow." + patch, fromlist=["_"])._patch_html(page, themed=False)
+if sys.argv[4]:                       # a graphics card that refuses
+    zooms = [1.0]
+    page.write_text(page.read_text().replace(
+        "<head>", "<head><script>" + sys.argv[4] + "</script>", 1))
 app = QApplication(["x"])
 view = QWebEngineView()
 view.resize(400, 300)
@@ -63,13 +66,9 @@ app.exec()
 '''
 
 
-def _shown(tmp_path: Path, patch: str, ratio: int = 2) -> list:
-    """What the real page answers at *ratio*, at half of it, and at *ratio* again."""
-    if importlib.util.find_spec("PyQt6.QtWebEngineWidgets") is None:
-        pytest.skip("PyQt6-WebEngine is not installed")
+def colverify_page(work: Path) -> Path:
+    """A real x3dom page of ArgyllCMS's, with its x3dom.js beside it."""
     from tests.argyll_env import argyll_tool
-    work = tmp_path / f"{patch}{ratio}"
-    work.mkdir()
     for name, by in (("ref.ti3", 0), ("m.ti3", 6)):
         rows = "\n".join(f"{i + 1} {20 + 7 * i + by} {-40 + 9 * i} {30 - 8 * i}"
                          for i in range(9))
@@ -80,18 +79,35 @@ def _shown(tmp_path: Path, patch: str, ratio: int = 2) -> list:
             f"NUMBER_OF_SETS 9\nBEGIN_DATA\n{rows}\nEND_DATA\n", encoding="utf-8")
     subprocess.run([str(argyll_tool("colverify")), "-W", "ref.ti3", "m.ti3"],
                    cwd=work, check=True, capture_output=True, timeout=300)
-    env = dict(os.environ, QT_QPA_PLATFORM="offscreen",
-               QT_SCALE_FACTOR=str(ratio),
-               # no window, no GPU: Chromium's own software renderer
-               QTWEBENGINE_CHROMIUM_FLAGS="--use-gl=angle --use-angle=swiftshader-webgl"
-                                          " --enable-unsafe-swiftshader --disable-gpu-compositing")
+    return work / "m.x3d.html"
+
+
+def software_webgl(ratio: float = 1) -> dict:
+    """The environment for a web page without a window and without a GPU
+    (Chromium's own software renderer), at this display ratio."""
+    if importlib.util.find_spec("PyQt6.QtWebEngineWidgets") is None:
+        pytest.skip("PyQt6-WebEngine is not installed")
+    return dict(os.environ, QT_QPA_PLATFORM="offscreen",
+                QT_SCALE_FACTOR=str(ratio),
+                QTWEBENGINE_CHROMIUM_FLAGS="--use-gl=angle --use-angle=swiftshader-webgl"
+                                           " --enable-unsafe-swiftshader --disable-gpu-compositing")
+
+
+def _shown(tmp_path: Path, patch: str, ratio: float = 2, refuse: str = "") -> list:
+    """What the real page answers at *ratio*, at half of it, and at *ratio* again."""
+    env = software_webgl(ratio)
+    work = tmp_path / f"{patch}{ratio}"
+    work.mkdir(exist_ok=True)
     done = subprocess.run(
-        [sys.executable, "-c", _PAGE, str(ROOT), str(work / "m.x3d.html"), patch],
+        [sys.executable, "-c", _PAGE, str(ROOT), str(colverify_page(work)), patch, refuse],
         cwd=work, env=env, capture_output=True, text=True, timeout=300)
     said = [ln for ln in done.stdout.splitlines() if ln.startswith("ANSWER ")]
     assert said, f"the page did not finish: {done.stderr[-1500:]}"
     answers = json.loads(said[0][7:])
     if answers[0] is None:
+        if refuse:
+            _shown(tmp_path, patch, ratio)      # skips where nothing is drawn at all
+            pytest.fail("an empty view")
         pytest.skip("no WebGL here: x3dom could not draw")
     return answers
 
@@ -120,3 +136,28 @@ def test_every_page_with_an_x3dom_view_is_patched_with_it():
         text = path.read_text(encoding="utf-8")
         for body in re.findall(r"inject = style \+ [^\n]+", text):
             assert "_SHARP_JS" in body, path.name
+
+
+@pytest.mark.parametrize("ratio", [1, 1.25, 1.5])
+def test_any_other_display_is_drawn_as_always(tmp_path, ratio):
+    first = _shown(tmp_path, "gamut_viewer", ratio)[0]
+    assert first["ratio"] == pytest.approx(ratio, abs=.01)
+    assert first["buffer"] == first["css"] == first["x3dom"][:2]
+    assert first["drawn"] == [0, 0, *first["css"]]
+
+
+_NO_LARGE_CONTEXT = """
+(function(){var P=HTMLCanvasElement.prototype,open=P.getContext,wide=Object.getOwnPropertyDescriptor(P,'width').get;
+P.getContext=function(){return wide.call(this)>this.width?null:open.apply(this,arguments);};})();"""
+_A_SMALLER_ONE = """
+(function(){var P=WebGLRenderingContext.prototype,own=Object.getOwnPropertyDescriptor(P,'drawingBufferWidth').get;
+Object.defineProperty(P,'drawingBufferWidth',{get:function(){return Math.min(400,own.call(this));}});})();"""
+
+
+@pytest.mark.parametrize("refuse", [_NO_LARGE_CONTEXT, _A_SMALLER_ONE])
+def test_a_card_that_refuses_the_large_picture_gets_the_usual_one(tmp_path, refuse):
+    """An empty view was the alternative."""
+    seen = _shown(tmp_path, "gamut_viewer", 2, refuse)[0]
+    assert seen["ratio"] == 2
+    assert seen["buffer"] == seen["css"] == [400, 300]
+    assert seen["drawn"] == [0, 0, 400, 300]
