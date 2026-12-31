@@ -3004,6 +3004,9 @@ class TiffPreview(QWidget):
 
     #: The image area's size the page was last drawn for.
     _painted_for = None
+    #: the size of this widget at its last resizeEvent, and whether the sheet was painted since for the next one
+    _resized_to = None
+    _painted_in_resize = False
 
     #: Set by a tab with more lines below the preview (Measure): it decides
     #: about all of them together and calls `set_notice_brief`.
@@ -3795,6 +3798,8 @@ class TiffPreview(QWidget):
             if ev.type() == _QEvent.Type.Resize \
                     and self._img_label.size() != self._painted_for:
                 self._repaint_label()
+                # inside a resize of this widget (the layout comes before its resizeEvent): painted, not again there
+                self._painted_in_resize = self.size() != self._resized_to
         if obj in (self._caption_lbl, self._filename_lbl, self._img_label):
             t = ev.type()
             if t == _QEvent.Type.ToolTip:
@@ -8148,7 +8153,16 @@ class TiffPreview(QWidget):
 
     def resizeEvent(self, event) -> None:  # type: ignore[override]
         super().resizeEvent(event)
-        self._repaint_label()
+        self._resized_to = self.size()
+        if self._painted_in_resize and self._painted_for == self._img_label.size():
+            # The layout gave the picture its new place just before this event and `eventFilter` painted the sheet for
+            # it: the same sheet a second time was half the work of every step of a resize. Those that stand beside
+            # the sheet still hear of it here, now that everything has its place.
+            if not self._interactive and self._pixmap:
+                self.page_painted.emit()
+        else:
+            self._repaint_label()
+        self._painted_in_resize = False
         self._place_print_chip()
         self._place_render_badge()
         self._fit_nav_to_width()
