@@ -19,7 +19,7 @@
 - **The button that hides the strip reading times** now hides only them. Everything else always stays in view. If you had hidden them before, please click it once more.
 - **Pause after each page:** the box says that the page is done and which strips are worth a second look, and it has the buttons to go on or to read a strip again. Nothing covers the chart any more, so the option "Show a note when it pauses" is gone.
 - **A failed strip:** ChromIQ now says "probably" where it cannot know the reason, and it mentions your speed only when the time you took supports it.
-- **Stopping:** the button that saves and ends is now called "Save and stop" everywhere ("Save Partial & Quit" before), and the question after Esc is titled "Stop measuring?".
+- **Stopping:** the button that saves and ends is now called "Save and stop" everywhere ("Save Partial & Quit" before).
 - **Line above the preview:** it looks the same on every tab. The legend for expected and measured colours stands there and no longer lies on the chart.
 - **Wide sheets** no longer touch both sides of the preview. This is only on screen, the print is unchanged.
 - **Faster:** the window follows much more smoothly when you change its size, and measurements with many pages appear sooner.
