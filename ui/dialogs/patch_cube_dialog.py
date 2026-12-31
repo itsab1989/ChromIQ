@@ -28,6 +28,7 @@ from ui.patch_cube_panel import PatchCubePanel
 from ui.styles import SPEC_MAGENTA, combo_popup_qss
 from ui.theme import accent_for
 from ui.tab_header import dialog_masthead
+from ui.widgets import styled_for_mode
 
 log = get_logger(__name__)
 
@@ -95,6 +96,10 @@ class _LegendSample(QWidget):
         self._fg = QColor(fg)
         self.setFixedSize(QSize(34, 18))
 
+    def set_colours(self, bg: str, fg: str) -> None:
+        self._bg, self._fg = QColor(bg), QColor(fg)
+        self.update()
+
     def paintEvent(self, _ev) -> None:  # noqa: N802
         from workflow.patch_cube import LINE_OPACITY, SKIN_OPACITY
         p = QPainter(self)
@@ -133,9 +138,6 @@ class ColourViewLegend(QFrame):
     def __init__(self, lines: "list[str]", bg: str, fg: str, parent=None) -> None:
         super().__init__(parent)
         self.setObjectName("colourViewLegend")
-        self.setStyleSheet(
-            f"QFrame#colourViewLegend {{ background: {bg}; border: none; }}"
-            f"QFrame#colourViewLegend QLabel {{ color: {fg}; background: transparent; }}")
         grid = QGridLayout(self)
         grid.setContentsMargins(12, 6, 12, 6)
         grid.setHorizontalSpacing(8)
@@ -152,6 +154,14 @@ class ColourViewLegend(QFrame):
             self.samples.append(sample)
             self.labels.append(label)
         grid.setColumnStretch(1, 1)
+        self.set_colours(bg, fg)
+
+    def set_colours(self, bg: str, fg: str) -> None:
+        self.setStyleSheet(
+            f"QFrame#colourViewLegend {{ background: {bg}; border: none; }}"
+            f"QFrame#colourViewLegend QLabel {{ color: {fg}; background: transparent; }}")
+        for sample in self.samples:
+            sample.set_colours(bg, fg)
 
 
 class PatchCubeDialog(QDialog):
@@ -241,10 +251,10 @@ class PatchCubeDialog(QDialog):
             # Build Profile and means nothing here.
             # Through `_popup_pair`: in Neutral it is ACTION, not the magenta.
             from ui.dialogs.tools_dialogs import _popup_pair
-            self.setStyleSheet(self.styleSheet() + combo_popup_qss(
-                *_popup_pair(SPEC_MAGENTA, mode))
+            styled_for_mode(self, lambda mode, own=self.styleSheet(): (
+                own + combo_popup_qss(*_popup_pair(SPEC_MAGENTA, mode))
                 + "QComboBox:focus {"
-                  f" border-color: {accent_for(SPEC_MAGENTA, mode)}; }}")
+                  f" border-color: {accent_for(SPEC_MAGENTA, mode)}; }}"), mode)
         if self._colour_view is not None:
             bar.addSpacing(16)
             bar.addWidget(QLabel(tr("Show:"), self))
@@ -310,6 +320,14 @@ class PatchCubeDialog(QDialog):
         lay.addWidget(buttons)
 
     # ------------------------------------------------------------------
+    def set_appearance(self, mode: str) -> None:
+        """The look was switched while the window is open: the plot and the
+        key above it. Reached by ``MainWindow.apply_theme``'s broadcast."""
+        self._panel.set_appearance(mode)
+        if self._legend is not None:
+            th = self._panel._theme
+            self._legend.set_colours(th["bg"], th["fg"])
+
     def _on_view_changed(self, _index: int) -> None:
         """Ink amounts (the RGB cube) or colours through the profile."""
         if self._view_combo is None or self._colour_view is None:

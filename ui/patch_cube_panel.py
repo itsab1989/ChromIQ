@@ -50,6 +50,18 @@ _THEME = {
 }
 
 
+#: Where the user has turned the cube to (the left one of two), as JSON.
+_READ_CAMERA = """(function() {
+  try {
+    var p = document.getElementById("plot") || document.getElementById("plotA");
+    return JSON.stringify(p._fullLayout.scene._scene.getCamera());
+  } catch (e) { return ""; }
+})()"""
+_SET_CAMERA = """["plot", "plotA", "plotB"].forEach(function(id) {
+  if (document.getElementById(id)) Plotly.relayout(id, {"scene.camera": %s});
+});"""
+
+
 class PatchCubePanel(QWidget):
     """A rotatable 3D RGB cube of a patch set, ready to drop into any layout."""
 
@@ -80,6 +92,10 @@ class PatchCubePanel(QWidget):
         # arriving before then is stashed and replayed in _on_load_finished.
         self._loaded = False
         self._pending_payload: dict | None = None
+        #: What :meth:`set_lab_cloud` was given while it is on show, so another
+        #: appearance can draw it again, and the view to come back to.
+        self._lab: "tuple | None" = None
+        self._camera = ""
 
         self._lay = QVBoxLayout(self)
         self._lay.setContentsMargins(0, 0, 0, 0)
@@ -175,6 +191,31 @@ class PatchCubePanel(QWidget):
         self._loaded = False
         self._web_view.setUrl(QUrl.fromLocalFile(str(out)))
 
+    def set_appearance(self, mode: str) -> None:
+        """The look was switched while the cube is open. Reached by
+        ``MainWindow.apply_theme``'s broadcast. The page is written again in
+        the new colours, turned as the user had turned it."""
+        from ui.theme import APPEARANCE_DARK, accept_mode
+        mode = accept_mode(mode)
+        if mode == self._mode:
+            return
+        self._mode = mode
+        self._theme = _THEME.get(mode, _THEME[APPEARANCE_DARK])
+        if self._web_view is None:
+            self._draw_again("")
+            return
+        page = self._web_view.page()
+        page.setBackgroundColor(QColor(self._theme["bg"]))
+        if self._loaded:
+            page.runJavaScript(_READ_CAMERA, self._draw_again)
+        else:
+            self._draw_again(self._camera)
+
+    def _draw_again(self, camera) -> None:
+        self._camera = camera or ""
+        self._pending_payload = self._lab_payload() if self._lab else None
+        self._render()
+
     # ------------------------------------------------------------------
     # Side-by-side comparison (#66)
     # ------------------------------------------------------------------
@@ -212,6 +253,7 @@ class PatchCubePanel(QWidget):
         call this on every debounced colour-set change."""
         self._program = list(program)
         self._existing = list(existing_program or [])
+        self._lab = None
         if self._web_view is None:
             return
         payload = patch_cube.cube_payload(
@@ -233,10 +275,8 @@ class PatchCubePanel(QWidget):
         """
         self._program = []          # not an RGB program — cube stats don't apply
         self._existing = []
-        payload = patch_cube.lab_payload(
-            labs, colors_rgb255,
-            bg=self._theme["bg"], fg=self._theme["fg"],
-            grid=self._theme["grid"], outline=outline, stats=stats)
+        self._lab = (labs, colors_rgb255, outline, stats)
+        payload = self._lab_payload()
         if self._web_view is not None and self._loaded:
             self._push(payload)
         else:
@@ -244,6 +284,13 @@ class PatchCubePanel(QWidget):
             # so _on_load_finished replays it (a set_lab_cloud before show()
             # otherwise rendered an empty RGB cube, #72).
             self._pending_payload = payload
+
+    def _lab_payload(self) -> dict:
+        labs, colors, outline, stats = self._lab
+        return patch_cube.lab_payload(
+            labs, colors,
+            bg=self._theme["bg"], fg=self._theme["fg"],
+            grid=self._theme["grid"], outline=outline, stats=stats)
 
     def _push(self, payload: dict) -> None:
         if self._web_view is None:
@@ -268,6 +315,9 @@ class PatchCubePanel(QWidget):
         if self._pending_payload is not None:
             self._push(self._pending_payload)
             self._pending_payload = None
+        if self._camera and self._web_view is not None:
+            self._web_view.page().runJavaScript(_SET_CAMERA % self._camera)
+            self._camera = ""
 
     # ------------------------------------------------------------------
     def teardown(self) -> None:
@@ -277,5 +327,7 @@ class PatchCubePanel(QWidget):
         still alive. Without it the cube's Chromium subtree lingers until the app
         quits, where SIP walks a dangling pointer at _Py_Finalize and crashes
         with EXC_BAD_ACCESS. See :mod:`core.webengine_shutdown`. Idempotent."""
-        drain_web_view(self._web_view)
-        self._web_view = None
+        # Forgotten first: a page that goes answers what it was still asked
+        # (:meth:`set_appearance`), and that must not load it again.
+        view, self._web_view = self._web_view, None
+        drain_web_view(view)

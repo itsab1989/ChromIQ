@@ -26,7 +26,7 @@ from core.logger import get_logger
 from core.macos_quit import ALWAYS
 from core.webengine_shutdown import drain_web_view
 from ui.theme import resolve_mode
-from workflow.gamut_viewer import _patch_html
+from workflow.gamut_viewer import _patch_html, repatch_background
 from core.i18n import tr
 
 log = get_logger(__name__)
@@ -55,6 +55,7 @@ class DriftPlotDialog(QDialog):
         self.resize(760, 640)
         self.setWindowFlags(self.windowFlags() & ~Qt.WindowType.WindowContextHelpButtonHint)
 
+        self._html_path = html_path
         self._mode = resolve_mode(settings.get("appearance", "auto"))
         # THE PAGE THE PLOT SITS ON. Folded into two answers, so the light-grey
         # appearance was handed `#111111` and opened a near-black window from a
@@ -62,9 +63,7 @@ class DriftPlotDialog(QDialog):
         # difference map, which is why nothing had rendered it. The green and
         # red MARKERS below stay exactly as they are (``themed=False``): they
         # are the measurement, and the legend names them by colour in words.
-        from ui.theme import by_mode
-        from ui import neutral_styles as _n
-        bg = by_mode(_BG_LIGHT, _BG_DARK, _n.NM_BG_VIEWER, self._mode)
+        bg = self._ground()
         # Patch the file in place: page background + full-height canvas, but keep
         # colverify's own green/red markers (themed=False) since they carry meaning.
         try:
@@ -117,6 +116,24 @@ class DriftPlotDialog(QDialog):
         layout.addWidget(bb)
 
     # ------------------------------------------------------------------
+    def _ground(self) -> str:
+        from ui.theme import by_mode
+        from ui import neutral_styles as _n
+        return by_mode(_BG_LIGHT, _BG_DARK, _n.NM_BG_VIEWER, self._mode)
+
+    def set_appearance(self, mode: str) -> None:
+        """The look was switched while the window is open. Reached by
+        ``MainWindow.apply_theme``'s broadcast."""
+        from ui.theme import accept_mode
+        mode = accept_mode(mode)
+        if mode == self._mode:
+            return
+        self._mode = mode
+        if self._web_view is not None:
+            self._web_view.page().setBackgroundColor(QColor(self._ground()))
+            repatch_background(self._html_path, self._ground())
+            self._web_view.setUrl(QUrl.fromLocalFile(str(self._html_path)))
+
     def _teardown_webengine(self) -> None:
         """Synchronously destroy the web view when the dialog closes, so it
         can't leave a live Chromium subtree for SIP to walk into at quit. See
