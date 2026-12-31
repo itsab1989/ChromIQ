@@ -10,6 +10,7 @@ Result: dist/ChromIQ/ChromIQ.exe  (one-dir bundle)
 
 import os
 import platform
+import sys
 
 import certifi
 from PyInstaller.utils.hooks import collect_all, collect_dynamic_libs

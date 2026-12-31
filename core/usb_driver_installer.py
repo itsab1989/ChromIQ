@@ -1071,8 +1071,11 @@ def wdi_simple_args(device: UsbDevice) -> str:
 
 
 # ---------------------------------------------------------------------------
-# WINDOWS ON ARM REFUSES THIS DRIVER UNLESS ITS TEST MODE IS ON
+# WINDOWS ON ARM REFUSES wdi-simple's DRIVER UNLESS ITS TEST MODE IS ON
 # ---------------------------------------------------------------------------
+#
+# Since 4.3.144 this is only the fallback there: the driver signed by Microsoft comes
+# first (`arm_way` below, core/usb_signed_driver.py) and needs no test mode.
 #
 # Measured 2026-12-29, Windows 11 ARM64 (build 26300) in a virtual machine,
 # Secure Boot off, Memory Integrity off, no instrument, with the published

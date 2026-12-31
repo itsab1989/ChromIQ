@@ -121,6 +121,16 @@ def test_only_the_windows_build_carries_it_and_checks_it():
     assert [n for n, t in specs.items() if "usb_signed_driver" in t] == ["ChromIQWin.spec"]
     win = specs["ChromIQWin.spec"]
     assert "*_signed_driver_datas," in win and "package_problem" in win and "upx=True" not in win
+    # its own lines, run as PyInstaller runs them
+    part = win[win.index("sys.path.insert(0, os.path.dirname"):win.index("\na = Analysis(")]
+    assert "\nimport sys\n" in win and "\nimport os\n" in win
+    import os
+    ns = {"os": os, "sys": SimpleNamespace(path=[]), "SPEC": str(ROOT / "ChromIQWin.spec")}
+    exec(part, ns)
+    base = f"{sd.PACKAGES_FOLDER}/{PACK.version}"
+    assert sorted((Path(src).name, dst) for src, dst in ns["_signed_driver_datas"]) == [
+        ("libusb0.cat", base), ("libusb0.dll", base + "/arm64"), ("libusb0.inf", base),
+        ("libusb0.sys", base + "/arm64")]
     assert "package_problem(package_dir())" in (ROOT / "core/selftest.py").read_text()
     notices = (ROOT / "THIRD-PARTY-NOTICES.md").read_text(encoding="utf-8")
     assert f"libusb-win32/releases/tag/release_{PACK.version}" in notices
