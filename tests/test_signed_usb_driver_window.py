@@ -181,3 +181,21 @@ def test_the_waiting_box_shows_its_whole_text_in_every_language(monkeypatch, qap
                 box.deleteLater()
     finally:
         i18n.set_language("en")
+
+
+def test_the_waiting_box_fits_the_font_it_is_shown_in(qapp_for_driving):
+    """The look's stylesheet gives the label its font only when the box is shown; the height worked
+    out before that cut the third line (photographed in English and Neutral)."""
+    from PyQt6.QtWidgets import QLabel
+    from ui.raw_read_box import RawReadBox
+    box = RawReadBox(None, "Windows makes a restore point before it touches a driver. " * 3, "#56d6a5")
+    label = box.findChild(QLabel)
+    before = label.height()
+    box.setStyleSheet("QLabel { font-size: 24px; }")
+    box.show()
+    qapp_for_driving.processEvents()
+    assert label.height() > before
+    assert label.height() >= label.heightForWidth(label.width())
+    assert box.rect().contains(label.geometry())
+    box.close()
+    box.deleteLater()

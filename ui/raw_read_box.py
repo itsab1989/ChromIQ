@@ -109,6 +109,7 @@ class RawReadBox(QDialog):
         hold it. A window does not lay a word-wrapped label out by its
         height-for-width, so a longer text (the file name, French) pushed
         Stop under the bottom edge (4.4.04 picture review B5, fr-20b)."""
+        self._label.ensurePolished()         # the look's own font decides the lines
         self._label.setFixedHeight(
             max(self._label.heightForWidth(TEXT_WIDTH),
                 self._label.fontMetrics().height()))
@@ -116,6 +117,12 @@ class RawReadBox(QDialog):
         if lay is not None:
             lay.activate()
         self.adjustSize()
+
+    def showEvent(self, e) -> None:    # noqa: N802
+        """Fitted once more with the font it is really shown in: the look's stylesheet reaches the
+        label only now, and one more line would be cut off (seen in English and Neutral)."""
+        self._fit_label()
+        super().showEvent(e)
 
     def labelText(self) -> str:  # noqa: N802
         return self._label.text()
