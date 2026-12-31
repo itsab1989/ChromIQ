@@ -6210,6 +6210,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 # the chart and cannot see that.
                 self._clear_overlay()
                 self._reset_progress()   # the count belongs to that one too
+                self._clear_pace_readout()      # and so do the reading times
             self._update_resume_availability()
             if previous is not None and key[0] == previous[0] \
                     and key[1] != previous[1] and self.isVisible():
@@ -12603,6 +12604,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         discarded = bool(getattr(self, "_discard_chosen", False))
         self._discard_chosen = False
         self._ended_by_discard = discarded
+        self._pace_discarded = discarded
         refinement = bool(getattr(self, "_refinement_session", False))
         self._refinement_session = False
         try:
@@ -26441,13 +26443,22 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
         *keep_bars*: the same measurement goes on, patch by patch (Basti,
         2026-12-29) or with the strips that are left (2026-12-30). The bars of
-        its strips stay; the line about the last strip goes as always."""
-        self._pace_times_kept = dict(self._pace_times) if keep_bars else {}
+        its strips stay; the line about the last strip goes as always. Not the
+        bars of a session that ended with "Discard and stop": none of its
+        readings is kept, so those from before it come back."""
+        if keep_bars and self.__dict__.get("_pace_discarded"):
+            self._pace_times, self._pace_facts, self._pace_passes = (
+                dict(x) for x in self._pace_before)
+            keep_bars = bool(self._pace_times)
         if not keep_bars:
             self._pace_times = {}
             self._pace_facts = {}
             self._pace_passes = {}
             self._pace_patches = 0
+        self._pace_discarded = False
+        self._pace_times_kept = dict(self._pace_times)
+        self._pace_before = (self._pace_times_kept, dict(self._pace_facts),
+                             dict(self.__dict__.get("_pace_passes", {})))
         self._scan_started_at = None
         self._scan_awaiting_ready = False
         # Each measurement decides for itself whether the reading-speed window
@@ -30958,6 +30969,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._preview.widest_row_notes = (
             tr("Auto-save on: {count} patches saved").format(count=most),
             tr("Auto-save on: every reading is saved at once"))
+        if saved is None and now and getattr(self, "_session_resumes", False):
+            saved = now[0]      # a measurement that goes on: what is in its file is saved already
         if saved and saved > 0:
             self._preview.set_notice(tr(
                 "Auto-save on, patches already safe on disk: {count}. Every "

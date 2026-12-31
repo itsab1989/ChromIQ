@@ -206,6 +206,31 @@ bars show ("Pass 2 (UV light)") and what the small 1 means ("1 = pass 1
   them and the line of words beside them, for which the sheet gives up a
   little of its height.
 
+#### ✅ Confirmed behaviour: when the place for the reading times comes, and which bars stay (2026-12-31)
+
+**Confirmed by:** Sebastian, 2026-12-31.
+
+* The place comes when the first strip is asked for, together with "Read strip"
+  in the box, not at START: connecting and calibrating do not move the chart. It
+  stays until the bars go. Until a strip of the page is read it shows what it is
+  for: the empty grey band, its thin line and the shortest good time if the
+  number of patches in a strip is known, and the words; in a dual scan those of
+  the pass that is being read. No time is made up, and the hint says "No strip
+  read yet". With the bars hidden no place is kept.
+* When a chart read in part is continued, with the strips that are left or patch
+  by patch, the bars of the strips read before stay, from START on; a dual scan
+  keeps both passes. This changes the older rule (Knut, #131: every start of a
+  measurement clears the reading times) for continued measurements only. START
+  over, and a chart read in full, also when it is refined, still begin without
+  bars.
+* Never a bar that is not this measurement's: the times are kept in memory only,
+  so after a restart of ChromIQ there are none; another chart, run, run type or
+  dated verification clears them; the times of a session that ended with
+  "Discard and stop" are gone when the chart is continued.
+* The pace summary at the end counts the strips of its own session only.
+
+Tests: `tests/test_4435_bars_by_hand_only.py`.
+
 #### ⏳ Awaiting confirmation: the strip reading times are bars (2026-12-29, 4.3.135)
 
 **Confirmed by:** *nobody yet.*
@@ -235,24 +260,14 @@ strip it belongs to:
   quiet ink with at least 4.5:1; only the newest time is bold. A long word
   group breaks before its bracket, never inside it
   (`tests/test_the_words_beside_the_strip_times.py`);
-* the place comes when the first strip is asked for, together with "Read strip"
-  in the box, not at START: connecting and calibrating do not move the chart. It
-  stays until the bars go. Until a strip of the page is read it shows what it is
-  for: the empty grey band, its thin line and the shortest good time if the
-  number of patches in a strip is known, and the words; in a dual scan those of
-  the pass that is being read. No time is made up, and the hint says "No strip
-  read yet". With the bars hidden no place is kept (2026-12-30);
 * the newest strip's time stands above its bar, always; the others' too where
   all of them have room. The hint lists the time of every strip;
 * the panel always has the same height, so nothing in it can change the size
   of the chart;
 * only strips read by hand have bars (`workflow/hand_strips.py`, the one place
   that decides). Never the i1iO table, the SpectroScan, the i1iSis, the
-  Barbieri, the CR30 or the FD-9, nor patch by patch. When a measurement goes
-  on, with the strips that are left (2026-12-30) or patch by patch, the bars of
-  its strips stay, from START on; a chart read in full starts without bars, also
-  when it is refined, and the pace summary at the end counts the new strips
-  only. Where there is no bar to
+  Barbieri, the CR30 or the FD-9, nor patch by patch. Which bars stay when a
+  measurement goes on: the confirmed section above. Where there is no bar to
   hide, there is no round button;
 * the dual scan: `i1pro2_dual_scan.md` 31.10.
 * a strip and its bar highlight each other (4.3.138). Pointer over a strip in

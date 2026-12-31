@@ -151,6 +151,22 @@ def test_auto_save_speaks_of_readings_in_both_modes(tab, monkeypatch):          
     assert len(said) == 2 and all("strip" not in x and "reading is" in x for x in said)
 
 
+@pytest.mark.parametrize("resumes, held, says", [
+    (True, 110, "Auto-save on: 110 patches saved"), (True, 1, "Auto-save on: 1 patch saved"),
+    (True, 0, "Auto-save on: every reading is saved at once"),
+    (False, 110, "Auto-save on: every reading is saved at once")])      # (a new one: the old file is being replaced)
+def test_a_continued_measurement_says_at_once_what_is_saved(tab, monkeypatch, resumes, held, says):  # noqa: F811
+    monkeypatch.setattr(type(tab._manager), "engine_active", property(lambda _s: True))
+    monkeypatch.setattr(tab, "_dual_notice_shown", lambda: False)
+    monkeypatch.setattr(tab, "_patches_read_now", lambda: (held, 484))
+    monkeypatch.setattr(type(tab), "_patches_read_now", lambda _s: (held, 484))
+    tab._session_resumes = resumes
+    said = []
+    monkeypatch.setattr(tab._preview, "set_notice", lambda text, **k: said.append(k.get("short", "")))
+    tab._set_autosave_banner()
+    assert said == [says]
+
+
 @pytest.mark.parametrize("saved, done, says", [
     (False, False, "start the measurement again"), (True, False, "readings so far are saved"), (True, True, "measurement is saved")])
 def test_a_lost_instrument_names_what_is_kept(tab, monkeypatch, saved, done, says):         # noqa: F811
@@ -172,6 +188,6 @@ def test_a_log_switched_off_in_preferences_stays_away(tab, qtbot, monkeypatch): 
     box = tab._reading_box
     tab._say_strip_wanted("C")
     assert box.shown and tab._log.parentWidget().isHidden()
-    assert "hidden (Preferences)" in box.last_reading().headline
+    assert "show the log again in Preferences" in box.last_reading().headline
     tab.measurement_active.emit(False)
     assert tab._log.parentWidget().isHidden()

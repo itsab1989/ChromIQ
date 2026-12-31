@@ -187,6 +187,79 @@ def test_the_bars_of_a_stopped_measurement_are_there_when_it_goes_on(m, monkeypa
     assert m._goes_on_where_it_stopped() is stays
 
 
+def _again(m, *, goes_on=True):
+    """What START does with the bars (the same call as in `_on_start`)."""
+    m._clear_pace_readout(keep_bars=bool(m._pace_times and goes_on))
+    return {b.index for b in m._pace_panel._bars}
+
+
+def test_a_chart_continued_after_a_restart_begins_without_bars(m, monkeypatch):  # noqa: F811
+    """Nothing is made up: the times of a measurement are not in its file."""
+    monkeypatch.setattr(m, "_patches_read_now", lambda: (22, 44))
+    assert m._goes_on_where_it_stopped() and not m._pace_times
+    assert _again(m) == set() and not m._pace_panel._bars
+
+
+def test_discarded_readings_leave_no_bar_when_the_chart_goes_on(m):  # noqa: F811
+    _session(m, "X-Rite i1 Pro 2")
+    _read(m, "S1", 6.0)
+    assert _again(m) == {1}
+    _read(m, "S1", 9.0)
+    _read(m, "S2")
+    m._pace_discarded = True                    # "Discard and stop": the file holds S1 as it was before
+    assert _again(m) == {1} and m._pace_times["S1"][0] == pytest.approx(6.0, abs=.2)
+    _read(m, "S2")
+    assert _again(m) == {1, 2}, "a session that was saved adds its strips"
+
+
+def test_a_first_session_that_was_discarded_leaves_none(m):  # noqa: F811
+    _session(m, "X-Rite i1 Pro 2")
+    m._clear_pace_readout()
+    _read(m, "S1")
+    m._pace_discarded = True
+    assert _again(m) == set() and not m._pace_times
+
+
+def test_the_ending_says_that_it_was_discarded(m):  # noqa: F811
+    from types import SimpleNamespace
+    m._session_guard = SimpleNamespace(finish=lambda **k: None, file_written=lambda: False)
+    m._discard_chosen = True
+    try:
+        m._finish_session_guard()
+    except Exception:      # noqa: BLE001 - the stand-in has no outcome to show
+        pass
+    assert m._pace_discarded is True
+
+
+def test_another_chart_or_another_date_never_shows_them(m, monkeypatch):  # noqa: F811
+    _session(m, "X-Rite i1 Pro 2")
+    _read(m, "S1")
+    m._session_live = False
+    monkeypatch.setattr(m, "_chart_identity", lambda: ("another run's chart", 1))
+    m._discard_stale_overlay()
+    assert not m._pace_times and not m._pace_panel._bars
+    _session(m, "X-Rite i1 Pro 2")
+    _read(m, "S1")
+    m._session_live = False
+    monkeypatch.setattr(m, "_reset_progress", lambda **k: None)
+    monkeypatch.setattr(m, "_update_resume_availability", lambda: None)
+    m._settled_selection = ("the same chart", "first date")
+    monkeypatch.setattr(m, "_selection_key", lambda: ("the same chart", "second date"))
+    m._settle_after_selection_change()
+    assert not m._pace_times and not m._pace_panel._bars
+
+
+def test_a_dual_scan_that_goes_on_keeps_both_passes(m):  # noqa: F811
+    _dual(m)
+    _passes(m, "S0", lamp_s=3.4, uv_s=4.3)
+    m._report_strip_pace({"strip": "S0", "patches": [1] * 22})
+    tip = _tip(m)
+    assert _again(m) == {0}
+    m._dual_reset()
+    m._refresh_pace_panel()
+    assert _tip(m) == tip and m._times_words() == ["Pass 2 (UV light)"]
+
+
 def test_the_pace_summary_counts_only_the_new_strips(m):  # noqa: F811
     _session(m, "X-Rite i1 Pro 2")
     _read(m, "S1")
