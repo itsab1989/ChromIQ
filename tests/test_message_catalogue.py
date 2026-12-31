@@ -675,7 +675,7 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-STRIP-FAILED-COMS-DETAIL",
     # 4.3.116, issue 226: a USB timeout with no broken connection asks for
     # Retry first, not for a reconnect.
-    "M-READ-FAILED-CONNECTION-LOST",
+    "M-READ-FAILED-CONNECTION-LOST", "M-READ-FAILED-CONNECTION-LOST-CHARTREAD",
     "M-STRIP-FAILED-COMS-TIMEOUT",
     # 4.3.37: Refine / resume at another spectral resolution (-H).
     "M-RESUME-RESOLUTION",

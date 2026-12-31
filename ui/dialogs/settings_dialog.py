@@ -652,6 +652,14 @@ def usb_signed_update_text(button: str, version: str) -> str:
     ).format(button=button, version=version)
 
 
+def usb_signed_others_text(version: str) -> str:
+    """Another instrument is on an older signed version: the new driver file is also its file."""
+    return tr(
+        "Another instrument on this computer uses an older version of this driver. It changes "
+        "to version {version} too, because all instruments with this driver share one driver "
+        "file.").format(version=version)
+
+
 def usb_signed_done_text(version: str) -> str:
     return tr(
         "The driver is installed (libusb-win32 {version}, signed by Microsoft). If ChromIQ "
@@ -1074,6 +1082,8 @@ class _SignedWays:
         if act and missing:
             label = button or _label_install_driver()
             parts.append(usb_signed_install_text(label, version))
+            if any(self._way(d)[1].moves for d in act):
+                parts.append(usb_signed_others_text(version))
         elif act:
             label = button or _label_reinstall_driver()
             parts.append(usb_signed_update_text(label, version))

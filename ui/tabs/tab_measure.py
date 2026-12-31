@@ -18498,12 +18498,16 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         return _catalogue_html(title, body)
 
     @staticmethod
-    def _connection_lost_html() -> str:
-        """What Strip Read Failed and Patch Read Failed say when the connection broke."""
+    def _connection_lost_html(engine: bool) -> str:
+        """What Strip Read Failed and Patch Read Failed say when the connection broke. Only
+        ChromIQ's own *engine* has the readings on disk already."""
         from workflow import measurement_messages as M
-        return _catalogue_html(*M.M_READ_FAILED_CONNECTION_LOST.render(
-            save=_save_partial_name(), go_on=tr("Continue Measurement"),
-            retry=tr("Retry")))
+        if engine:
+            return _catalogue_html(*M.M_READ_FAILED_CONNECTION_LOST.render(
+                save=_save_partial_name(), go_on=tr("Continue Measurement"),
+                retry=tr("Retry")))
+        return _catalogue_html(*M.M_READ_FAILED_CONNECTION_LOST_CHARTREAD.render(
+            save=_save_partial_name(), retry=tr("Retry")))
 
     def _is_last_unread_strip(self) -> bool:
         """True when the strip that just failed is the only one still unread.
@@ -18607,14 +18611,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         elif is_coms and self._manager.engine_active:
             # Engine: the readings were already written to disk before this
             # dialog appeared — no data-loss warning needed, just calm facts.
-            advice = self._connection_lost_html() + tr(
+            advice = self._connection_lost_html(True) + tr(
                 "<b>Good news:</b> everything you have read so far is already "
                 "saved on disk. ChromIQ saves your readings as you "
                 "go. Whatever you choose here, nothing is lost, and "
                 "<i>Continue Measurement</i> can pick up exactly where you "
                 "stopped.") + "<br><br>"
         elif is_coms:
-            advice = self._connection_lost_html() + tr(
+            advice = self._connection_lost_html(False) + tr(
                 "<b>Note:</b> saving needs one last response from the instrument. "
                 "Unplug the USB cable and plug it back in — directly into the "
                 "computer if possible, not through a hub — and only then click "

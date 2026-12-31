@@ -16016,6 +16016,24 @@ M_READ_FAILED_CONNECTION_LOST = _m(
     "cable was out, it usually fails, because it still uses the old connection.",
     approved=False)
 
+#: The same window with ArgyllCMS's own chartread instead of ChromIQ's measuring
+#: engine: it writes the readings only when it ends, and only if the instrument
+#: still answers, so the window may not promise that nothing is lost. The note
+#: under it says how to save.
+M_READ_FAILED_CONNECTION_LOST_CHARTREAD = _m(
+    "M-READ-FAILED-CONNECTION-LOST-CHARTREAD",
+    "The instrument lost communication with the computer",
+    "Check that the instrument's cable is firmly connected (a port directly on "
+    "the computer is best, not a hub) and that no other program is using the "
+    "instrument.\n\n"
+    "If the instrument was unplugged or switched off, plug it in again, choose "
+    "{save} and then start the measurement again. ChromIQ connects to the "
+    "instrument afresh. It is not certain that the readings of this session can "
+    "still be saved: please see the note below.\n\n"
+    "{retry} only helps if the connection was never really gone. After the "
+    "cable was out, it usually fails, because it still uses the old connection.",
+    approved=False)
+
 # --- PROPOSED: the strip timed out and the USB driver is the older one (issue 226) --
 #: Issue 226 (2026-12-20): a tester's i1Pro 2 timed out on strip reads on two Windows PCs
 #: with the libusb-win32 1.4.0.0 driver earlier ChromIQ versions installed, and stopped doing
@@ -21467,7 +21485,7 @@ CATALOGUE = {m.id: m for m in (
     M_DUAL_BEFORE_START_TABLE, M_DUAL_SINGLE_CONTINUES, M_DUAL_NOT_I1PRO2, M_DUAL_NOT_THIS_CHART, M_DUAL_NO_ENGINE, M_DUAL_HIGHRES_NOTE, M_DUAL_NOCAL_NOTE, M_DUAL_FILTER_NOTE, M_DUAL_CANNOT_CONTINUE, M_DUAL_LAST_CANNOT, M_DUAL_OLD_FILE, M_I1IO_ROW_SPEED_END,
     M_STRIP_FAILED_COMS_DETAIL,
     M_STRIP_FAILED_COMS_TIMEOUT,
-    M_READ_FAILED_CONNECTION_LOST,
+    M_READ_FAILED_CONNECTION_LOST, M_READ_FAILED_CONNECTION_LOST_CHARTREAD,
     M_STRIP_FAILED_OLD_USB_DRIVER,
     M_RESUME_RESOLUTION,
     M_RESUME_RESOLUTION_INSTRUMENT,

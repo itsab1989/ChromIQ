@@ -39,7 +39,10 @@ def test_save_and_stop_is_the_main_button(tab, monkeypatch, engine):
     monkeypatch.setattr(type(tab._manager), "engine_active", property(lambda self: engine))
     seen, _ = _open(tab, monkeypatch)
     assert "The instrument lost communication with the computer" in seen["text"]
-    assert "Continue Measurement" in seen["text"] and "it usually fails" in seen["text"]
+    assert "it usually fails" in seen["text"]
+    # only the engine has the readings on disk already: chartread's window promises nothing
+    assert ("goes on where you stopped" in seen["text"]) == engine
+    assert ("It is not certain that the readings" in seen["text"]) == (not engine)
     (primary,) = seen["primary"]
     (default,) = seen["default"]
     assert primary == default and primary.startswith("Save")
