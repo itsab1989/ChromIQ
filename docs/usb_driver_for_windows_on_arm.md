@@ -10,8 +10,8 @@ stays on.
 
 - Your computer runs Windows 11 and has an ARM processor. To check, open Windows'
   **Settings > System > About** (the last entry of the list). Next to "System type" it
-  says "ARM-based processor". (On a computer with an Intel or AMD processor the program stops and
-  changes nothing. There you use the driver that comes with ArgyllCMS.)
+  says "ARM-based processor". (On a computer with an Intel or AMD processor the program
+  stops and changes nothing. There you use the driver that comes with ArgyllCMS.)
 - You use ArgyllCMS, or a program that works with ArgyllCMS.
 - Your instrument is one of these: the i1Pro family, the ColorMunki Photo or Design,
   the i1Studio, or an older one that needs the libusb0 driver. The i1Display Pro, the
@@ -32,7 +32,7 @@ German in them. Yours are in your language. The English words are in the text be
 
 1. Open our [download page](https://github.com/itsab1989/ChromIQ/releases/latest) and
    scroll down to **Assets** at the bottom of the release text. Click the file whose name
-   starts with `USB-driver-for-instruments-Windows-arm64`. If you don't see it, click
+   starts with `USB-driver-for-instruments-arm64`. If you don't see it, click
    **Show all assets**. Please download it only from there.
 2. **A tip that saves you two warnings:** open your Downloads folder, right-click the
    ZIP file and choose **Properties**. At the bottom of the window, tick **Unblock**
@@ -42,13 +42,16 @@ German in them. Yours are in your language. The English words are in the text be
    ![The box Unblock in the Properties of the ZIP file](guides/images/usb_driver_arm/unblock.png)
 
 3. Right-click the ZIP file, choose **Extract All…** and click **Extract**. Please don't
-   start the program from inside the ZIP file: it needs the files beside it.
+   start the program from inside the ZIP file: it needs the files beside it. For the same
+   reason leave the program in its folder.
 
 ### 2. Connect the instrument and start the program
 
 1. Connect your instrument with its USB cable. Close every program that measures.
-2. Open the unpacked folder and double-click **USB-driver-for-instruments**. It is the
-   entry with our round "Q" picture. On some computers its name ends in `.exe`.
+2. Open the unpacked folder. In it is one more folder, **USB-driver-for-instruments**: open
+   that too. Then double-click the program, which is also called
+   **USB-driver-for-instruments**. It is the entry with our black "Q" picture. On some
+   computers its name ends in `.exe`.
 
    ![The unpacked folder with the program](guides/images/usb_driver_arm/folder.png)
 
@@ -98,9 +101,9 @@ driver** once more.
 That is normal. Windows gives every USB device one driver at a time, and a program can
 only talk to the instrument through the driver it was made for. ArgyllCMS needs the
 driver from here. The software of the instrument's maker, for example i1Profiler, needs
-the driver that came with it. So as long as the instrument has the driver from here, i1Profiler will
-probably behave as if nothing was connected. Nothing is broken, and nothing in the
-instrument was changed.
+the driver that came with it. So as long as the instrument has the driver from here,
+i1Profiler will probably behave as if nothing was connected. Nothing is broken, and
+nothing in the instrument was changed.
 
 **To switch back:**
 
@@ -136,6 +139,10 @@ Then it has a reason, and it has changed nothing. The window tells you which one
   with it, please keep it. If not, the steps to remove it are in
   [our FAQ](FAQ.md#chromiq-says-that-there-is-another-driver-already). They are the same
   with and without ChromIQ.
+
+**There is no "Remove driver" button?** The program leaves it out when it could not install
+the driver again afterwards, because another driver with the name "libusb0", or a newer
+version, is on the computer too. A driver that works would then be gone.
 
 ## It did not work
 
