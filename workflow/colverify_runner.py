@@ -398,6 +398,55 @@ def fit_the_dots(html_path: Path) -> None:
         log.warning("3D difference map: the dots keep colverify's size", exc_info=True)
 
 
+#: x3dom's angle of view is that of the window's HEIGHT. In a window taller
+#: than wide it is opened so that the width shows as much as the height did.
+#: Neither the turning nor the zoom of the user is touched by it.
+_KEEP_IN_SIGHT = """<script>
+(function() {
+  function fit() {
+    var eye = document.querySelector("viewpoint");
+    if (!eye || !window.innerWidth || !window.innerHeight) return;
+    eye.setAttribute("fieldOfView", 2 * Math.atan(
+      Math.tan(Math.PI / 8) * Math.max(1, window.innerHeight / window.innerWidth)));
+  }
+  window.addEventListener("resize", fit);
+  document.addEventListener("DOMContentLoaded", fit);
+})();
+</script>
+"""
+
+
+def fit_the_view(html_path: Path) -> None:
+    """Let a ``colverify -W`` plot start as large as it can be without being
+    cut off, however it is turned.
+
+    colverify always looks from 340 away at the middle of Lab. Here the
+    smallest ball round all dots is worked out: it is the point the plot turns
+    about, and with a small margin it just fits into the window. Call it after
+    :func:`fit_the_dots`."""
+    try:
+        text = html_path.read_text(encoding="utf-8")
+        dots = _DOT_RE.findall(text)
+        if not dots:
+            return
+        places = [tuple(map(float, at.split())) for at, _r in dots]
+        middle = tuple((min(axis) + max(axis)) / 2 for axis in zip(*places))
+        for step in range(2, 150):      # ever shorter steps to the farthest dot
+            far = max(places, key=lambda at: math.dist(at, middle))
+            middle = tuple(m + (f - m) / step for m, f in zip(middle, far))
+        ball = max(math.dist(at, middle) for at in places) + float(dots[0][1])
+        x, y, z = middle
+        away = 1.04 * ball / math.sin(math.pi / 8)      # the angle of view: 45 degrees
+        text = re.sub(
+            r"<Viewpoint position='[^']*'>",
+            f"<Viewpoint position='{x:.3f} {y:.3f} {z + away:.3f}' "
+            f"centerOfRotation='{x:.3f} {y:.3f} {z:.3f}'>", text, count=1)
+        html_path.write_text(text.replace("</head>", _KEEP_IN_SIGHT + "</head>", 1),
+                             encoding="utf-8")
+    except (OSError, ValueError):
+        log.warning("3D difference map: the view keeps colverify's start", exc_info=True)
+
+
 def x3d_colour(colour: str) -> str:
     """``#rrggbb`` as X3D writes it."""
     return " ".join(f"{int(colour[i:i + 2], 16) / 255:.5f}" for i in (1, 3, 5))

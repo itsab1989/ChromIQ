@@ -409,3 +409,43 @@ def test_the_dots_take_other_colours_again_and_again_and_keep_their_place(
         assert after.count(mark + x3d_colour(now) + "'") == 100
         after = after.replace(mark + x3d_colour(now), "<Material diffuseColor='" + own)
     assert after == before, "something other than the colours changed"
+
+
+@pytest.mark.parametrize("patches, moved", [(20, 0.2), (100, 60.0), (512, 1.0)])
+def test_the_map_starts_as_large_as_it_can_be_turned_uncut(
+        tmp_path: Path, patches, moved):
+    """It started from ArgyllCMS's fixed 340 away and filled a part of the
+    window. Whichever way it is turned, no dot may leave the angle of view."""
+    import math
+    import re
+
+    from workflow.colverify_runner import fit_the_dots, fit_the_view
+    page = _plot(tmp_path, moved, patches)
+    fit_the_dots(page)
+    before = page.read_text(encoding="utf-8")
+    fit_the_view(page)
+    after = page.read_text(encoding="utf-8")
+    eye, middle = (tuple(map(float, v.split())) for v in re.search(
+        r"<Viewpoint position='([^']+)' centerOfRotation='([^']+)'>", after).groups())
+    assert eye[:2] == middle[:2] and eye[2] > middle[2]     # straight in front
+    size = float(re.search(r"<Sphere radius='([^']+)'", after).group(1))
+    dots = [tuple(map(float, at.split()))
+            for at in re.findall(r"<Transform translation='([^']+)'", after)]
+    assert len(dots) == 2 * patches
+    reach = max(math.dist(at, middle) for at in dots) + size
+    room = math.dist(eye, middle) * math.sin(math.pi / 8)
+    assert 0.94 * room < reach < 0.97 * room, "cut off when turned, or too small"
+    # nothing but the view
+    head = re.compile(r"<Viewpoint [^>]*>|<script>\n\(function.*?</script>\n", re.DOTALL)
+    assert head.sub("", after) == head.sub("", before)
+    assert after.count('window.addEventListener("resize", fit)') == 1
+
+
+def test_a_page_without_dots_keeps_its_view(tmp_path: Path):
+    from workflow.colverify_runner import fit_the_view
+    page = tmp_path / "m.x3d.html"
+    own = "<html><head></head><Viewpoint position='0 0 340.000000'></Viewpoint></html>"
+    page.write_text(own, encoding="utf-8")
+    fit_the_view(page)
+    fit_the_view(tmp_path / "gone.x3d.html")
+    assert page.read_text(encoding="utf-8") == own

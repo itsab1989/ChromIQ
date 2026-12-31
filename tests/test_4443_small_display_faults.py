@@ -242,6 +242,50 @@ def test_the_3d_difference_map_follows(qtbot, look, tmp_path, monkeypatch):
     assert asked and view.loads == 2
 
 
+def test_the_maps_words_and_dots_name_the_same_colours(qtbot, look, tmp_path,
+                                                       monkeypatch):
+    """Green and magenta; Neutral has no hues and shows white and black. The
+    legend, the page on show and the file change together with the look."""
+    from ui.dialogs import drift_plot_dialog as dd
+    from ui.neutral_styles import NM_ACTION, NM_BG_INPUT
+    from ui.status_colours import status_ink
+    from ui.styles import SPEC_GREEN, SPEC_MAGENTA
+    from workflow.colverify_runner import x3d_colour
+    page = tmp_path / "map.x3d.html"
+    page.write_text(
+        "<html><head></head><Material diffuseColor='0.200000 1.000000 0.200000'>"
+        "<Material diffuseColor='1.000000 0.200000 0.200000'></html>", encoding="utf-8")
+    look("light")
+    monkeypatch.setitem(__import__("sys").modules, "PyQt6.QtWebEngineWidgets",
+                        SimpleNamespace(QWebEngineView=_View))
+    monkeypatch.setattr(_View, "settings", lambda _s: SimpleNamespace(
+        setAttribute=lambda *_a: None), raising=False)
+    monkeypatch.setattr(dd, "drain_web_view", lambda _v: None)
+    dlg = dd.DriftPlotDialog(page, SimpleNamespace(get=lambda *_a: "light"))
+    qtbot.addWidget(dlg)
+    legend = next(x for x in dlg.findChildren(QLabel) if "Each line runs" in x.text())
+    hues = (SPEC_GREEN, SPEC_MAGENTA)
+    for mode, dots in (("light", hues), ("dark", hues),
+                       ("neutral", (NM_BG_INPUT, NM_ACTION)), ("light", hues)):
+        look(mode)
+        dlg.set_appearance(mode)
+        restyle_for_mode(dlg, mode)
+        found = re.findall(r"class='(\w+)' diffuseColor='([^']+)'",
+                           page.read_text(encoding="utf-8"))
+        assert found == list(zip(("reference", "measurement"), map(x3d_colour, dots)))
+        if dlg._web_view.page().ran:
+            assert all(x3d_colour(c) in dlg._web_view.page().ran[-1] for c in dots)
+        text = legend.text()
+        if mode == "neutral":
+            assert "<b>White</b> dots are the reference" in text
+            assert "<b>black</b> dots are your measurement" in text
+            assert "color:" not in text         # ordinary ink: readable
+        else:
+            assert f"color:{status_ink('ok', mode)};'>Green</span></b> dots are the ref" in text
+            assert (f"color:{status_ink('problem', mode)};'>magenta</span></b> dots are "
+                    "your measurement") in text
+
+
 def test_a_plot_closed_while_it_is_asked_for_its_view_loads_nothing(panel, monkeypatch):
     """A page that is destroyed answers what it was still asked."""
     from ui import patch_cube_panel as pc

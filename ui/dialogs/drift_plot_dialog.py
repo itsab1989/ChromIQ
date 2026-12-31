@@ -1,12 +1,12 @@
 """A themed 3D viewer for colverify's ``-W`` difference map.
 
 colverify ``-W`` writes an X3DOM ``.x3d.html`` (plus sibling ``x3dom.css`` /
-``x3dom.js``) that draws an arrow from each *target* colour to where the print
-actually landed — green marks the reference, red the measurement. This dialog
-embeds that file in a ``QWebEngineView``, reusing the gamut viewer's HTML patch
-(page background + full-height canvas) and its careful WebEngine teardown so the
-markers' meaning is preserved (``themed=False`` — we do **not** recolour them) and
-the page background matches the app's light/dark theme.
+``x3dom.js``) that draws a line from each *target* colour to where the print
+actually landed, with a dot at each end: green marks the reference, magenta the
+measurement; white and black in Neutral. This dialog embeds that file in a
+``QWebEngineView``, reusing the gamut viewer's HTML patch (page background +
+full-height canvas) and its careful WebEngine teardown. The page's ground and
+the dots' two colours follow the app's appearance; the lines keep theirs.
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from PyQt6.QtWidgets import (
 from core.logger import get_logger
 from core.macos_quit import ALWAYS
 from core.webengine_shutdown import drain_web_view
-from ui.theme import resolve_mode
+from ui.theme import APPEARANCE_NEUTRAL, active_mode, resolve_mode
 from ui.status_colours import status_ink
 from ui.styles import SPEC_GREEN, SPEC_MAGENTA
 from ui.widgets import written_for_mode
@@ -65,6 +65,23 @@ _SET_GROUND = """(function() {
 })()"""
 
 
+def _legend_text(mode: "str | None" = None) -> str:
+    """What the dots mean, in the words of the colours they have now."""
+    if (mode or active_mode()) == APPEARANCE_NEUTRAL:
+        # white words could not be read on the light grey: ordinary ink
+        return tr(
+            "Each line runs from the colour you asked for to the colour you got. "
+            "<b>White</b> dots are the reference (target) values; <b>black</b> "
+            "dots are your measurement. Drag to rotate, scroll to zoom.")
+    # the two words in the colours of the dots, as text is written
+    return tr(
+        "Each line runs from the colour you asked for to the colour you got. "
+        "<b><span style='color:{green};'>Green</span></b> dots are the reference "
+        "(target) values; <b><span style='color:{magenta};'>magenta</span></b> "
+        "dots are your measurement. Drag to rotate, scroll to zoom.").format(
+            green=status_ink("ok", mode), magenta=status_ink("problem", mode))
+
+
 class DriftPlotDialog(QDialog):
     """Modal 3D viewer for a colverify ``-W`` difference map."""
     QUIT_CLOSES_IT = ALWAYS          # `core.macos_quit`
@@ -81,9 +98,8 @@ class DriftPlotDialog(QDialog):
         # THE PAGE THE PLOT SITS ON. Folded into two answers, so the light-grey
         # appearance was handed `#111111` and opened a near-black window from a
         # light-grey one. Reached only after a colverify run has produced a
-        # difference map, which is why nothing had rendered it. The green and
-        # red MARKERS get colours of their own (:meth:`_dots`), which the
-        # legend names.
+        # difference map, which is why nothing had rendered it. The dots get
+        # colours of their own (:meth:`_dots`), which the legend names.
         bg = self._ground()
         # Patch the file in place: page background + full-height canvas. The
         # dots carry meaning: no accent remap (themed=False), but two colours
@@ -99,14 +115,7 @@ class DriftPlotDialog(QDialog):
         layout.setSpacing(10)
 
         legend = QLabel(self)
-        written_for_mode(legend, lambda mode=None: (
-            tr("Each line runs from the colour you asked for to the colour you got. "
-            "<b><span style='color:#3ec95a;'>Green</span></b> dots are the reference "
-            "(target) values; <b><span style='color:#e34d4d;'>red</span></b> dots are "
-            "your measurement. Drag to rotate, scroll to zoom.")
-            # the two words in the colours of the dots, as text is written
-            .replace("#3ec95a", status_ink("ok", mode))
-            .replace("#e34d4d", status_ink("problem", mode))))
+        written_for_mode(legend, _legend_text)
         legend.setWordWrap(True)
         legend.setTextFormat(Qt.TextFormat.RichText)
         layout.addWidget(legend)
