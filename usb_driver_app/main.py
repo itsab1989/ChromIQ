@@ -57,8 +57,11 @@ def explain(name: str, look) -> str:
     """What the person can do about one instrument."""
     end, other = look.ending, look.other or "libusb0"
     if end is E.ALREADY:
-        return (f"The {name} has the driver. You can use it with ArgyllCMS, or with a program that "
-                "builds on it.\n\nRemove driver takes the driver away from this instrument again, "
+        works = (f"The {name} has the driver. You can use it with ArgyllCMS, or with a program that "
+                 "builds on it.\n\n")
+        if look.stop is not None:
+            return works + _why_kept(look)
+        return (f"{works}Remove driver takes the driver away from this instrument again, "
                 "for example because you want to use the maker's own software.")
     if end is E.READY and look.has is not None:
         return (f"The {name} has this driver in an older version. If it works, you do not have to "
@@ -69,10 +72,14 @@ def explain(name: str, look) -> str:
         blue = ("Before that, Windows may show its blue window (Windows protected your PC) once "
                 "more. Click More info in it and then Run anyway. "
                 if signed.program_marked_as_downloaded() else "")
+        moves = ("\n\nAnother instrument on this computer uses an older version of this driver. It "
+                 f"changes to version {version} too, because all instruments with this driver "
+                 "share one driver file." if look.moves else "")
         return ("Click Install driver. Windows asks for your permission. It calls the publisher "
                 "of this program unknown, because the program is not signed. "
                 f"{blue}The driver itself is signed by Microsoft (libusb-win32 {version}): "
-                "please leave Secure Boot on, and you do not need Windows' test mode.\n\nWhile the instrument has this "
+                "please leave Secure Boot on, and you do not need Windows' "
+                f"test mode.{moves}\n\nWhile the instrument has this "
                 "driver, its maker's own software will probably not find it. You can remove the "
                 "driver here again.\n\nTested so far: an X-Rite i1Studio, on Windows 11 on ARM in "
                 "a virtual machine. We expect other instruments to work too, but have not tried "
@@ -105,6 +112,15 @@ def explain(name: str, look) -> str:
             "Unplug the instrument, plug it in again and click Check again.")
 
 
+def _why_kept(look) -> str:
+    """Why Remove driver is not offered (`Look.stop`)."""
+    there = (f"another driver with the same name, libusb0 ({look.other}), is on this computer too"
+             if look.stop is E.OTHER_PACKAGE else
+             "a newer version of this driver is on this computer too")
+    return (f"This program does not offer to remove the driver now, because {there}. After that it "
+            "could not install the driver again, and a driver that works would be gone.")
+
+
 def overview(found, chosen: int = 0) -> Page:
     """The main window for the *found* instruments (`signed.instruments`)."""
     again = (AGAIN, "Check again")
@@ -117,7 +133,7 @@ def overview(found, chosen: int = 0) -> Page:
     chosen = min(chosen, len(found) - 1)
     f, names = found[chosen], tuple(f"{x.name}: {state_words(x.look)}" for x in found)
     buttons = [again]
-    if f.look.has is not None and f.look.ending is not E.SEVERAL:
+    if f.look.removable:
         buttons.insert(0, (REMOVE, "Remove driver"))
     if f.look.ending is E.READY:
         buttons.insert(0, (INSTALL, "Install driver"))

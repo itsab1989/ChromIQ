@@ -64,6 +64,21 @@ def test_remove_is_offered_only_for_the_signed_driver():
     assert labels(app.overview(signed.instruments(win))) == ["Check again"]
 
 
+def test_remove_is_not_offered_when_the_driver_could_not_come_back():
+    has = node(service="libusb0", inf=NEW.inf, problem=0)
+    newer = NEW._replace(inf="oem20.inf", hash="d" * 64, version="1.6.0.0")
+    for there, why in ((ARGYLL, "another driver with the same name, libusb0 (ArgyllCMS)"),
+                       (newer, "a newer version of this driver")):
+        page = app.overview(signed.instruments(FakeWindows(has, installed=[NEW, there])))
+        assert labels(page) == ["Check again"]
+        assert why in page.text and "You can use it with ArgyllCMS" in page.text
+
+
+def test_another_instrument_that_moves_too_is_named():
+    assert "Another instrument" in app.explain("i1 Studio", Look(E.READY, moves=True))
+    assert "Another instrument" not in app.explain("i1 Studio", Look(E.READY))
+
+
 def test_two_instruments_are_listed_and_each_has_its_own_words():
     found = [signed.Found("0765", "6008", "One", Look(E.READY)),
              signed.Found("0971", "2000", "Two", Look(E.OTHER_DRIVER, other="winusb.inf"))]
@@ -142,8 +157,11 @@ def test_the_program_does_not_pretend_to_be_somebody_elses():
     assert "Not made or checked by the authors of ArgyllCMS" in app.FOOTER
     assert "argyll" not in app.TITLE.lower() and "displaycal" not in app.TITLE.lower()
     spec = (ROOT / "usb_driver_app" / "usb_driver_app.spec").read_text(encoding="utf-8")
-    for name in ("COPYING_GPL", "COPYING_LGPL", "AUTHORS", "NOTICE.txt", "'LICENSE'"):
+    for name in ("COPYING_GPL", "COPYING_LGPL", "AUTHORS", "NOTICE.txt", "'LICENSE'",
+                 "Python-LICENSE.txt"):
         assert name in spec
+    notice = (ROOT / "usb_driver_app" / "NOTICE.txt").read_text(encoding="utf-8")
+    assert "Copyright 2012 Graeme W. Gill" in notice and "Permission is hereby granted" in notice
 
 
 def test_the_help_page_it_links_to_exists():
@@ -178,12 +196,24 @@ def test_the_release_builds_it_for_arm64_only_and_never_in_a_dry_run():
     text = (ROOT / ".github" / "workflows" / "build-windows.yml").read_text(encoding="utf-8")
     steps = yaml.safe_load(text)["jobs"]["build"]["steps"]
     ours = [s for s in steps if "USB driver program" in s.get("name", "")]
-    assert [s["name"].split()[0] for s in ours] == ["Build", "Package", "Upload"]
+    assert [s["name"].split()[0] for s in ours] == ["Build", "Package", "Upload", "Say"]
     assert all("matrix.arch == 'arm64'" in s["if"] for s in ours)
     assert "!inputs.dry_run" in ours[2]["if"] and "--check" in ours[0]["run"]
     names = [s.get("name", "") for s in steps]
-    assert names.index("Create GitHub Release (if not exists)") < names.index(ours[2]["name"])
+    # after ChromIQ's own file, and unable to fail the job: ChromIQ's download comes first
+    assert names.index("Upload ZIP to release") < names.index(ours[0]["name"])
+    assert steps[-4:] == ours and all(s["continue-on-error"] is True for s in ours)
+    assert "::error::" in ours[3]["run"]
+    # the download statistics count a name with "windows" as a download of ChromIQ
+    assert all("instruments-windows" not in s["run"].lower() for s in ours)
+    # one folder in the ZIP: loose files in Downloads would load the DLLs that lie there
+    assert "-Path dist\\USB-driver-for-instruments -DestinationPath" in ours[1]["run"]
     compile(ours[0]["run"], "step", "exec")
+
+
+def test_the_structures_of_the_window_have_the_sizes_of_64_bit_windows():
+    import ctypes
+    assert (ctypes.sizeof(app._Button), ctypes.sizeof(app._Config)) == (12, 160)
 
 
 def test_no_em_dash_in_its_words():
