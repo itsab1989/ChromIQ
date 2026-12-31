@@ -8,10 +8,10 @@ from types import SimpleNamespace
 
 import pytest
 from PyQt6.QtCore import QPoint, QRect, Qt
-from PyQt6.QtWidgets import (QApplication, QDialog, QLabel, QPushButton, QWidget)
+from PyQt6.QtWidgets import (QApplication, QDialog, QFrame, QLabel, QPushButton, QWidget)
 
+from tests._looks import ROOT, stand_in, the_modules_that_take_the_look
 from tests.test_patch_editor_layout import CHART, editor  # noqa: F401
-from ui import theme
 from ui.widgets import reapply_ink, restyle_for_mode, tint_dialog_primary
 
 MODES = ("light", "dark", "neutral")
@@ -21,8 +21,7 @@ PAIRS = [(a, b) for a in MODES for b in MODES if a != b]
 @pytest.fixture
 def look(monkeypatch):
     def to(mode):
-        monkeypatch.setattr(theme, "active_mode", lambda *_a: mode)
-        monkeypatch.setattr(theme, "resolve_mode", lambda _s: mode)
+        stand_in(monkeypatch, mode)
     return to
 
 
@@ -64,7 +63,7 @@ def shown(monkeypatch, qapp, tmp_path):
         elif which == "print settings":
             from ui.dialogs.preflight_dialog import PreflightDialog
             tab = None
-            seen.append(PreflightDialog([("Printer", "Any")]))
+            seen.append(PreflightDialog([("Printer", "Any")], ["Too big."]))
         else:
             tab = TabProfile(ArgyllRunner(s), s)
             {"built": lambda: tab._show_build_result_dialog(icc, []),
@@ -125,6 +124,7 @@ def test_the_window_after_a_black_and_white_profile_follows_too():
 class _Page:
     def __init__(self):
         self.ground, self.ran = None, []
+        self.answer = '{"eye": {"x": 9}}'
 
     def setBackgroundColor(self, c):            # noqa: N802
         self.ground = c.name()
@@ -132,7 +132,7 @@ class _Page:
     def runJavaScript(self, js, back=None):     # noqa: N802
         self.ran.append(js)
         if back is not None:
-            back('{"eye": {"x": 9}}')
+            back(self.answer)
 
 
 class _View(QWidget):
@@ -224,8 +224,72 @@ def test_the_3d_difference_map_follows(qtbot, look, tmp_path, monkeypatch):
     view = dlg._web_view
     assert dd._BG_LIGHT in view.html
     dlg.set_appearance("dark")
+    # the page on show is given its ground; it is not loaded again, which
+    # would turn the map back to where it started
     assert view.page().ground == dd._BG_DARK
-    assert dd._BG_DARK in view.html and dd._BG_LIGHT not in view.html
+    assert f"'{dd._BG_DARK}'" in view.page().ran[-1] and view.loads == 1
+    # a page that is not there yet is loaded in the new ground
+    view.page().answer = None
+    dlg.set_appearance("light")
+    assert view.loads == 2
+    assert dd._BG_LIGHT in view.html and dd._BG_DARK not in view.html
+    # closed in between: the last answer of the page loads nothing
+    monkeypatch.setattr(view.page(), "runJavaScript", lambda _js, back: asked.append(back))
+    monkeypatch.setattr(dd, "drain_web_view", lambda _v: asked[-1](None))
+    asked = []
+    dlg.set_appearance("dark")
+    dlg.reject()
+    assert asked and view.loads == 2
+
+
+def test_a_plot_closed_while_it_is_asked_for_its_view_loads_nothing(panel, monkeypatch):
+    """A page that is destroyed answers what it was still asked."""
+    from ui import patch_cube_panel as pc
+    p, view = panel("light")
+    asked = []
+    monkeypatch.setattr(view.page(), "runJavaScript", lambda _js, back: asked.append(back))
+    monkeypatch.setattr(pc, "drain_web_view", lambda _v: asked[-1](None))
+    p.set_appearance("dark")
+    loads = view.loads
+    p.teardown()
+    assert asked and view.loads == loads
+
+
+# ------------------------------------------------------ one frame, not twelve
+@pytest.mark.parametrize("which", ["reference values", "print settings"])
+@pytest.mark.parametrize("mode", MODES)
+def test_only_the_section_has_a_frame(shown, look, mode, which):
+    """`QFrame { border }` reached every label in the section, a QLabel being
+    a QFrame, and each line of text stood in a frame of its own."""
+    look(mode)
+    dlg = shown(which)
+    dlg.show()
+    QApplication.processEvents()
+    frames = [f for f in dlg.findChildren(QFrame)
+              if type(f) is QFrame and f.frameShape() == QFrame.Shape.StyledPanel]
+    assert frames
+    for f in frames:
+        assert f.contentsRect() != f.rect()             # it kept its own
+        labels = f.findChildren(QLabel)
+        assert labels
+        for lab in labels:
+            assert lab.contentsRect() == lab.rect(), lab.text()
+
+
+# ------------------------------------------------------------ this very suite
+def test_no_window_keeps_a_look_a_test_stood_in_for(monkeypatch):
+    names = the_modules_that_take_the_look()
+    assert "ui.dialogs.scanin_dialog" in names
+    import sys
+    stand_in(monkeypatch, "neutral")
+    for name in names:
+        for what in ("resolve_mode", "active_mode"):
+            f = getattr(sys.modules[name], what, None)
+            assert f is None or f.__module__ == "ui.theme", name
+    by_hand = re.compile(r"setattr\([^\n]*resolve_mode")
+    assert [p.name for p in sorted((ROOT / "tests").rglob("test_*.py"))
+            if p.name != "test_4443_small_display_faults.py"
+            and by_hand.search(p.read_text(encoding="utf-8"))] == []
 
 
 # ------------------------------------------------ the patch set editor's Tab

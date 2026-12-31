@@ -44,6 +44,18 @@ def webengine_available() -> bool:
         return False
 
 
+#: The ground of the page on show: around the plot, and behind it.
+_SET_GROUND = """(function() {
+  var node = document.querySelector("scene background");
+  if (!node || document.readyState != "complete") return false;
+  document.documentElement.style.background = document.body.style.background = '%s';
+  var sky = '%s';
+  node.setAttribute("skyColor", sky);
+  node.setAttribute("groundColor", sky);
+  return true;
+})()"""
+
+
 class DriftPlotDialog(QDialog):
     """Modal 3D viewer for a colverify ``-w`` difference map."""
     QUIT_CLOSES_IT = ALWAYS          # `core.macos_quit`
@@ -130,16 +142,29 @@ class DriftPlotDialog(QDialog):
             return
         self._mode = mode
         if self._web_view is not None:
-            self._web_view.page().setBackgroundColor(QColor(self._ground()))
+            ground = QColor(self._ground())
             repatch_background(self._html_path, self._ground())
+            page = self._web_view.page()
+            page.setBackgroundColor(ground)
+            # Only the ground depends on the look. It is changed on the page on
+            # show, which stays turned as the user had turned it.
+            page.runJavaScript(_SET_GROUND % (
+                self._ground(), "%.5f %.5f %.5f" % ground.getRgbF()[:3]),
+                self._load_unless)
+
+    def _load_unless(self, changed) -> None:
+        """The page was not there yet: load it, in the ground it has now."""
+        if not changed and self._web_view is not None:
             self._web_view.setUrl(QUrl.fromLocalFile(str(self._html_path)))
 
     def _teardown_webengine(self) -> None:
         """Synchronously destroy the web view when the dialog closes, so it
         can't leave a live Chromium subtree for SIP to walk into at quit. See
         :mod:`core.webengine_shutdown` and issue #38."""
-        drain_web_view(self._web_view)
-        self._web_view = None
+        # Forgotten first: a page that goes answers what it was still asked
+        # (:meth:`set_appearance`), and that must not load it again.
+        view, self._web_view = self._web_view, None
+        drain_web_view(view)
 
     def reject(self) -> None:  # noqa: D102
         self._teardown_webengine()
