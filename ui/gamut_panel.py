@@ -1088,7 +1088,8 @@ class GamutPanel(QWidget):
     _CAPTURE_CAMERA_JS = (
         "(function(){try{var x=document.querySelector('x3d');"
         "var va=x.runtime.canvas.doc._viewarea;"
-        "return JSON.stringify({t:va._transMat.toGL(),r:va._rotMat.toGL()});}"
+        "return JSON.stringify({t:va._transMat.toGL(),r:va._rotMat.toGL(),"
+        "z:window._chromiqAway?window._chromiqAway():0});}"
         "catch(e){return '';}})()")
 
     def _switch_view(self, btn, html: str, *, show_compare: bool) -> None:
@@ -1121,6 +1122,8 @@ class GamutPanel(QWidget):
             "function apply(){try{var x=document.querySelector('x3d');"
             "var va=x.runtime.canvas.doc._viewarea;"
             "va._transMat=mk(c.t);va._rotMat=mk(c.r);"
+            # (from where a view the user has turned or zoomed was looked at)
+            "if(c.z&&window._chromiqAway)window._chromiqAway(c.z);"
             "x.runtime.canvas.doc.needRender=true;return true;}catch(e){return false;}}"
             "if(!apply()){setTimeout(apply,150);setTimeout(apply,400);}})()")
 

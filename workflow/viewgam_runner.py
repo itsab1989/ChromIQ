@@ -74,7 +74,7 @@ _VIEWGAM_WARNING_PATTERNS: list[tuple[re.Pattern[str], str, str]] = [
 # setAttribute pass from _COMPARE_CONTROLS_JS at +150 ms) accidentally
 # worked. The X3D Background still has to be JS-driven because it reads
 # the CSS body background at runtime and needs to follow live theme swaps.
-from workflow.gamut_viewer import _SHARP_JS, _apply_chromiq_colors
+from workflow.gamut_viewer import _SHARP_JS, _apply_chromiq_colors, start_uncut
 from core.i18n import tr
 
 _THEMED_JS = """\
@@ -562,6 +562,8 @@ class ViewgamRunner(QObject):
             if viewgam_html.exists():
                 result.html_path = str(viewgam_html)
                 _patch_html(viewgam_html, self._themed, self._bg)
+        if result.html_path:            # one scale for the two and for both
+            start_uncut(self._primary_html, self._compare_html, result.html_path)
 
         if result.html_path or result.intersection_volume is not None:
             log.info(
