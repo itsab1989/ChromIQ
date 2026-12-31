@@ -356,9 +356,10 @@ try it, at your own risk.
 
 > [!WARNING]
 > **This is an early test, not a finished installer.** It changes a driver in
-> Windows. So far it has worked in one virtual machine with an i1Studio, where
-> Secure Boot was switched off. We don't know of anybody who has tried it on a real
-> laptop yet, so we can't promise that it works on yours.
+> Windows. So far it has worked in one virtual machine with an i1Studio, where strips
+> and single patches were read. With Secure Boot switched on, installing the driver
+> and reading single patches worked too. We don't know of anybody who has tried it on
+> a real laptop yet, so we can't promise that it works on yours.
 >
 > - **If your instrument already works in any program, for example i1Profiler,
 >   please don't use it and don't remove its driver.** Windows on ARM may not let you
