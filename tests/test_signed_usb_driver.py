@@ -5,6 +5,7 @@ Windows 11 ARM64 virtual machine on 31 December 2026. Every refusal of the revie
 script has its case here."""
 from __future__ import annotations
 
+import inspect
 import ast
 import hashlib
 import re
@@ -473,3 +474,18 @@ def test_every_offered_id_is_in_argylls_source():
     for vid, pid in inst.KNOWN_COLORIMETERS:
         assert vid in vids and pid in pids, (vid, pid)
     assert "fe17" not in src
+
+
+def test_the_elevated_half_opens_no_log_file():
+    """It runs with administrator rights: a file in the user's folder is not its to open. The modules
+    it asks fetch a logger at import, and the first logger opens ChromIQ's log."""
+    import subprocess
+    import sys
+    code = ("import logging, core.usb_signed_driver as sd; sd.no_log_file(); "
+            "import core.usb_driver_installer, core.usb_library, core.usb_driver_report, "
+            "core.ch34x_driver; print([type(h).__name__ for h in logging.getLogger().handlers])")
+    out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True,
+                         encoding="utf-8", timeout=300)
+    assert out.stdout.strip() == "['NullHandler']", out.stdout + out.stderr
+    source = inspect.getsource(sd.run_if_asked)
+    assert source.index("no_log_file()") < source.index("assign(")

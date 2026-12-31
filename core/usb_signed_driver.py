@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import ctypes
 import hashlib
+import logging
 import os
 import re
 import sys
@@ -419,6 +420,16 @@ def _wait(win, instance: str, good, tries: int = 24, pause: float = 0.5) -> bool
     return False
 
 
+def no_log_file() -> None:
+    """Nothing is written to ChromIQ's log by this process. The modules asked below fetch a logger
+    when they are imported, and the first one opens (and turns over) the log file in the user's
+    folder: not for a process with administrator rights, nor for the small program without ChromIQ.
+    A root logger that has a handler is left as it is (`core.logger.configure_logging`)."""
+    root = logging.getLogger()
+    if not root.handlers:
+        root.addHandler(logging.NullHandler())
+
+
 def run_if_asked(argv: "list[str] | None" = None) -> None:
     """The elevated half: does nothing at all unless the program was started with `ARGUMENT` or
     `ARGUMENT_REMOVE`.
@@ -426,6 +437,7 @@ def run_if_asked(argv: "list[str] | None" = None) -> None:
     argv = sys.argv if argv is None else argv
     if len(argv) != 3 or argv[1] not in (ARGUMENT, ARGUMENT_REMOVE):
         return
+    no_log_file()
     ending, error = Ending.UNEXPECTED, 0
     try:
         m = re.fullmatch(r"([0-9a-fA-F]{4}):([0-9a-fA-F]{4})", argv[2])

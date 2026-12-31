@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import ctypes
 import sys
+import threading
 from pathlib import Path
 from typing import NamedTuple
 
@@ -17,6 +18,8 @@ if not getattr(sys, "frozen", False):
 
 from core import usb_signed_driver as signed                     # noqa: E402
 from core.usb_signed_driver import Ending as E                   # noqa: E402
+
+signed.no_log_file()
 
 TITLE = "USB driver for measuring instruments"
 PAGE = "https://github.com/itsab1989/ChromIQ/blob/master/docs/usb_driver_for_windows_on_arm.md"
@@ -60,8 +63,8 @@ def explain(name: str, look) -> str:
                 "others change with it.")
     if end is E.READY:
         version = signed.APPROVED_PACKAGES[0].version
-        return (f"Click Install driver. Windows asks once for your permission. It may call the "
-                "publisher of this program unknown, because the program is not signed. The driver "
+        return (f"Click Install driver. Windows asks for your permission. It calls the publisher "
+                "of this program unknown, because the program is not signed. The driver "
                 f"itself is signed by Microsoft (libusb-win32 {version}): please leave Secure Boot "
                 "on, and you do not need Windows' test mode.\n\nWhile the instrument has this "
                 "driver, its maker's own software will probably not find it. You can remove the "
@@ -171,6 +174,17 @@ DAMAGED = Page("The files of this program are not complete",
                "Please download it again, unpack the whole folder and start it from there.")
 
 
+def waiting(action: int) -> Page:
+    """The window while Windows asks and works. It closes by itself."""
+    what = "installed" if action == INSTALL else "removed"
+    return Page(f"The driver is being {what}",
+                "Windows asks for your permission now: please click Yes.\n\nIf a blue window "
+                "comes first (Windows protected your PC), click More info in it and then Run "
+                "anyway. It comes because this program is not signed. Please do so only if you "
+                "downloaded the program from our own page.\n\nLeave the instrument connected. This "
+                "window closes by itself.")
+
+
 def act(action: int, vid: str, pid: str) -> Page:
     """Start this program again as administrator for one step, and say how it ended."""
     from core.usb_driver_installer import DEFAULT_INSTALL_TIMEOUT_MS, _run_elevated
@@ -209,9 +223,11 @@ class _Config(ctypes.Structure):                # TASKDIALOGCONFIG
 _RADIO = 1000
 
 
-def show(page: Page, chosen: int = 0) -> "tuple[int, int]":
+def show(page: Page, chosen: int = 0, work=None) -> "tuple[int, int]":
     """Show one page. Returns the button and the chosen instrument. Choosing another instrument
-    closes the window with button 0, so that it opens again with that instrument's words."""
+    closes the window with button 0, so that it opens again with that instrument's words. With
+    *work* the page has a moving bar, runs it beside the window, cannot be closed before it is
+    done, and closes then."""
     # HRESULT CALLBACK (HWND, UINT, WPARAM, LPARAM, LONG_PTR)
     proto = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t,
                                ctypes.c_ssize_t, ctypes.c_ssize_t)
@@ -219,9 +235,24 @@ def show(page: Page, chosen: int = 0) -> "tuple[int, int]":
     user32.PostMessageW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t,
                                     ctypes.c_ssize_t]
     picked = [chosen, False]
+    busy = [work is not None]
+
+    def run(hwnd):
+        try:
+            work()
+        finally:
+            busy[0] = False
+            user32.PostMessageW(hwnd, 0x400 + 111, CLOSE, 1)   # TDM_ENABLE_BUTTON
+            user32.PostMessageW(hwnd, 0x400 + 102, CLOSE, 0)   # TDM_CLICK_BUTTON
 
     def on_event(hwnd, what, wparam, lparam, _data):
-        if what == 3:                                          # TDN_HYPERLINK_CLICKED
+        if what == 0 and busy[0]:                              # TDN_CREATED
+            user32.PostMessageW(hwnd, 0x400 + 107, 1, 0)       # TDM_SET_PROGRESS_BAR_MARQUEE
+            user32.PostMessageW(hwnd, 0x400 + 111, CLOSE, 0)
+            threading.Thread(target=run, args=(hwnd,), daemon=True).start()
+        elif what == 2 and busy[0]:                            # TDN_BUTTON_CLICKED
+            return 1                                           # S_FALSE: stay open
+        elif what == 3:                                          # TDN_HYPERLINK_CLICKED
             import webbrowser
             webbrowser.open(PAGE)
         elif what == 6 and wparam - _RADIO != picked[0]:       # TDN_RADIO_BUTTON_CLICKED
@@ -236,6 +267,8 @@ def show(page: Page, chosen: int = 0) -> "tuple[int, int]":
     c = _Config()
     c.cbSize = ctypes.sizeof(_Config)
     c.flags = 0x0001 | 0x0008 | 0x01000000      # hyperlinks, Esc closes, size to content
+    if work is not None:
+        c.flags |= 0x0400                       # TDF_SHOW_MARQUEE_PROGRESS_BAR
     c.title, c.head, c.content, c.footer = TITLE, page.head, page.text, FOOTER
     c.n_buttons, c.buttons = len(buttons), ctypes.addressof(buttons)
     c.default = page.buttons[0][0] if page.buttons else CLOSE
@@ -267,7 +300,12 @@ def main(show=show, act=act, windows=None) -> int:
         button, chosen = show(overview(found, chosen), chosen if len(found) > chosen else 0)
         if button in (INSTALL, REMOVE):
             f = found[min(chosen, len(found) - 1)]
-            if show(act(button, f.vid, f.pid))[0] != AGAIN:
+            end = [result(button, None)]        # what is said if our own half breaks
+
+            def work(button=button, f=f, end=end):
+                end[0] = act(button, f.vid, f.pid)
+            show(waiting(button), work=work)
+            if show(end[0])[0] != AGAIN:
                 return 0
         elif button not in (AGAIN, 0):
             return 0

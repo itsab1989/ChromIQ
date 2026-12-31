@@ -52,5 +52,7 @@ a = Analysis([os.path.join(ROOT, 'usb_driver_app', 'main.py')], pathex=[ROOT],
                        'core.settings', 'unittest', 'pydoc', 'sqlite3', 'xml'])
 exe = EXE(PYZ(a.pure), a.scripts, [], exclude_binaries=True, name=NAME, console=False, upx=False,
           icon=os.path.join(ROOT, 'assets', 'app_icon.ico'),      # made from app_icon.png by the workflow
-          version=version)
+          version=version,
+          # sharp at every scaling (DPI awareness), and the control library the window needs
+          manifest=os.path.join(ROOT, 'usb_driver_app', 'app.manifest'))
 COLLECT(exe, a.binaries, a.datas, name=NAME, upx=False)
