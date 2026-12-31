@@ -4,7 +4,9 @@
     python scripts/capture_readme_shots.py <NEW folder>            # everything
     python scripts/capture_readme_shots.py <NEW folder> --only main --theme light
 
-Writes ``<name>-light.png``, ``<name>-dark.png`` and ``3-measure-neutral.png`` into ``<folder>/pictures``. Look at every
+Writes ``<name>-light.png``, ``<name>-dark.png`` and ``3-measure-neutral.png`` into ``<folder>/pictures``,
+and the landing page's set (for ``splice_landing_shots.py``) into ``<folder>/landing``.
+ Look at every
 picture, run ``scripts/check_doc_pictures.py`` on them, then copy them to ``docs/readme/``.
 
 WHAT IS IN THE PICTURES IS SIMULATED, and nobody's data: the chart is made by the app's layout engine,
@@ -180,7 +182,7 @@ def _rounded(size, radius):
 
 def save_smaller(path: Path) -> None:
     from PIL import Image
-    im = Image.open(path).convert("RGB")
+    im = _to_srgb(Image.open(path))
     if im.width > WIDTH:
         im = im.resize((WIDTH, round(im.height * WIDTH / im.width)), Image.LANCZOS)
     im.putalpha(_rounded(im.size, round(18 * im.width / 1600)))
@@ -207,8 +209,13 @@ def worker(out: Path, part: str, theme: str) -> int:
     for key, value in (("hide_log_output", True), ("margin_inspector_show", False),
                        ("layout_info_show", False), ("margin_violation_notify", False),
                        ("show_location_being_edited", False),
-                       ("measure_preview_legend", False)):
+                       ("measure_preview_legend", True)):
         before.set(key, value)
+    if part == "site":            # the landing page shows ChromIQ's own print options
+        before.set("use_native_print_dialog", False)
+    if part in ("main", "site"):
+        before.set("chartread_engine", "chromiq")
+        _replay_reader(box)
     from userdrive import Drive
     d = Drive(box, appearance=theme, size=(1500, 1000), time_limit_s=900)
     d.shots = out / "pictures"
@@ -390,6 +397,201 @@ def _title(d, picture):
     picture(d.win, "1-create-chart")
 
 
+def _replay_reader(box: Path) -> None:
+    """ArgyllCMS's reader as ChromIQ ships it, with a scripted instrument instead of a real one."""
+    wrapper = box / "simulated-reader.sh"
+    wrapper.write_text("#!/bin/sh\n"
+                       f'exec "{ROOT / "native" / "chromiq-chartread"}" --replay "$CHROMIQ_REPLAY" "$@"\n')
+    wrapper.chmod(0o755)
+    os.environ["CHROMIQ_CHARTREAD"] = str(wrapper)
+    os.environ["CHROMIQ_REPLAY"] = str(box / "readings.txt")
+
+
+def _measuring(d, ti2: Path, shoot, strips: int = 9):
+    """Start a measurement with a simulated i1Pro, read *strips* strips and take the picture
+    while it runs; then save and stop."""
+    from onscreen_capture import find_button
+    head = ti2.read_text(encoding="utf-8")
+    assert '"GretagMacbeth i1 Pro"' in head, "chart and instrument must belong together"
+    col, rows = chart_rows(ti2)
+    by_strip: dict = {}
+    for row in rows:
+        loc = row[col["SAMPLE_LOC"]].strip('"')
+        letter = "".join(c for c in loc if c.isalpha())
+        xyz = lab_xyz(printed_lab([float(row[col[c]]) for c in ("RGB_R", "RGB_G", "RGB_B")]))
+        by_strip.setdefault(letter, []).append((int(loc[len(letter):]), xyz))
+    names = sorted(by_strip, key=lambda q: (len(q), q))
+    text = [f"PATCHES {max(len(v) for v in by_strip.values())}"]
+    for name in names:
+        text.append(f"STRIP {name}")
+        text += [" ".join(f"{v:.4f}" for v in xyz) for _n, xyz in sorted(by_strip[name])]
+    Path(os.environ["CHROMIQ_REPLAY"]).write_text("\n".join(text) + "\n")
+
+    mt = d.win._tab_measure
+    manager = mt._manager
+    events: list = []
+    old_line = manager._handle_engine_line
+
+    def line(raw, *a, **k):
+        try:
+            event = json.loads(raw)
+            if isinstance(event, dict):
+                events.append(event.get("event"))
+        except ValueError:
+            pass
+        return old_line(raw, *a, **k)
+    manager._handle_engine_line = line
+
+    def answer(*wanted):
+        box = d.modal()
+        if box is None or not box.isVisible():
+            return False
+        d.dog.claim(box)
+        d.note(f"window {box.windowTitle()!r}")
+        button = next((b for b in (find_button(box, w, exact=False) for w in wanted) if b), None)
+        d.later(button.click if button else box.reject)
+        return True
+
+    d.later(mt._start_btn.click)
+    end = time.monotonic() + 90
+    while "strip_ready" not in events:
+        assert time.monotonic() < end, "the measurement never asked for a strip"
+        yield 800
+        answer("Start Calibration", "Start Measurement", "Continue", "OK", "Yes")
+    yield 1500
+    times = (5.2, 4.6, 5.6, 4.9, 4.3, 5.4, 4.8, 6.0, 5.1)
+    for i in range(strips):
+        seen = events.count("strip_read")
+        manager.scan_started.emit()
+        manager.scan_ready.emit()
+        yield int(times[i % len(times)] * 1000)
+        manager._runner.write_stdin(json.dumps({"cmd": "swipe"}) + "\n")
+        end = time.monotonic() + 30
+        while events.count("strip_read") == seen:
+            assert time.monotonic() < end, f"strip {names[i]} was never read"
+            yield 100
+        yield 500
+        if answer("Use Anyway", "Keep it", "Continue", "OK"):
+            yield 700
+    yield 2500
+    assert d.modal() is None, "a window lies over the measurement"
+    d.note(f"photographing after {strips} of {len(names)} strips")
+    shoot()
+    d.later(mt._stop_btn.click)
+    for _ in range(60):
+        yield 700
+        if not answer("Save and stop", "Save & Quit", "Save", "Close", "OK") \
+                and not manager._runner.is_running:
+            break
+    manager._handle_engine_line = old_line
+    yield 1500
+
+
+def _site(d, picture):
+    """The landing page's pictures: the window without a title bar, 1728 x 1080."""
+    from PyQt6.QtCore import Qt
+    from core.file_manager import Project
+    from PIL import Image
+    theme = d.settings.get("appearance", "")
+    out = d.shots.parent / "landing"
+    out.mkdir(exist_ok=True)
+    d.win.setWindowFlags(d.win.windowFlags() | Qt.WindowType.FramelessWindowHint)
+    d.win.resize(1728, 1080)
+    d.win.show()
+    focus = getattr(d.app, "_chromiq_focus_give_back", None)
+    if focus is not None:
+        focus.give_back()
+    yield 2000
+    d.note(f"window {d.win.width()} x {d.win.height()}")
+
+    def shoot(name):
+        if d.shot(d.win, f"site-{name}"):
+            im = Image.open(d.shots / f"site-{name}.png")
+            _to_srgb(im).save(out / f"{name}.png", optimize=True)
+            (d.shots / f"site-{name}.png").unlink()
+
+    run = Project.load(STAGE / NAME).current_run()
+    ti2 = Path(run.chart_ti2)
+    ti3, icc = ti2.with_suffix(".ti3"), ti2.with_suffix(".icc")
+    if theme == "dark":            # the finished steps, while the profile is there
+        yield from _open(d, NAME)
+        d.goto_tab("profile")
+        yield 2500
+        shoot("07-build-profile-guided-dark")
+        d.goto_tab("check")
+        ck = d.win._tab_check
+        ck.set_paths(ti3, icc, propagate=False)
+        gp = ck._gamut_panel
+        yield 800
+        gp.set_icc_path(icc)
+        other = ARGYLL.parent / "ref" / "sRGB.icm"
+        gp._compare_path = other
+        gp._compare_edit.setText(str(other))
+        gp._on_run()
+        yield 1500
+        yield from _idle(d)
+        yield 5000
+        view = getattr(gp, "_web_view", None)
+        if view is not None:
+            size = view.size()
+            view.resize(size.width() - 2, size.height())
+            yield 400
+            view.resize(size)
+        yield 600
+        gp._on_reset_view()
+        yield 2500
+        shoot("13-gamut-compare-dark")
+    for f in (ti3, icc):
+        if f.exists():
+            f.rename(STAGE / f"later{f.suffix}")
+    yield from _open(d, NAME)
+    d.goto_tab("chart")
+    tc = d.win._tab_chart
+    d.goto_tab("chart")
+    tc._switch_mode("guided")
+    yield 2000
+    shoot(f"01-create-chart-guided-{theme}")
+    if theme == "dark":
+        tc._switch_mode("manual")
+        yield 2500
+        shoot("02-create-chart-manual-dark")
+        d.goto_tab("print")
+        yield 2500
+        tp = d.win._tab_print
+        combo = tp._printer_combo
+        # the first of these queues that exists; both are printers the app is used with
+        row = next((i for name in ("ET_8550", "PRO_300") for i in range(combo.count())
+                    if name in combo.itemText(i).replace("-", "_").replace(" ", "_")), -1)
+        if row >= 0 and combo.isVisible():
+            combo.setCurrentIndex(row)
+            combo.activated.emit(row)
+            yield 3000
+            d.note(f"printer: {combo.itemText(row)}")
+            shoot("04-print-chart-postscript-dark")
+        else:
+            d.note(f"no known queue among {combo.count()} printers: print tab not taken")
+        d.goto_tab("measure")
+        yield 1500
+        yield from _measuring(d, ti2, lambda: shoot("06b-measure-overlay-dark"))
+    for f in (ti3, icc):
+        kept = STAGE / f"later{f.suffix}"
+        if kept.exists():
+            kept.replace(f)
+
+
+def _to_srgb(im):
+    """The capture is in the display's colours: convert to sRGB and drop the profile."""
+    import io
+    from PIL import Image, ImageCms
+    rgb = im.convert("RGB")
+    icc = im.info.get("icc_profile")
+    if icc:
+        rgb = ImageCms.profileToProfile(
+            rgb, ImageCms.ImageCmsProfile(io.BytesIO(icc)), ImageCms.createProfile("sRGB"),
+            renderingIntent=1, outputMode="RGB", flags=ImageCms.Flags.BLACKPOINTCOMPENSATION)
+    return Image.frombytes("RGB", rgb.size, rgb.tobytes())
+
+
 def _main_tabs(d, picture):
     neutral = d.settings.get("appearance", "") == "neutral"      # the Measure tab only
     from core.file_manager import Project
@@ -415,20 +617,21 @@ def _main_tabs(d, picture):
             kept.rename(f)
         d.goto_tab("chart")
         yield from _open(d, NAME)
-    mt = d.win._tab_measure
-    scope = mt._replace_warning_scope()
-    if scope is not None:
-        mt._offer_silenced.add(scope)
+    # Step 3 while it runs: the box, measured strips, the reading times.
+    for f in (ti3, icc):
+        kept = STAGE / f"later{f.suffix}"
+        if f.exists():
+            f.rename(kept)
     d.goto_tab("measure")
     yield 1500
-    if not mt._overlay_cb.isChecked():
-        mt._overlay_cb.setChecked(True)
-    else:
-        mt._show_overlay_from_existing_ti3()
-    yield 1500
-    picture(d.win, "3-measure")
+    yield from _measuring(d, ti2, lambda: picture(d.win, "3-measure"))
+    for f in (ti3, icc):
+        ti = STAGE / f"later{f.suffix}"
+        if ti.exists():
+            ti.replace(f)
     if neutral:
         return
+    yield from _open(d, NAME)
     d.goto_tab("check")
     ck = d.win._tab_check
     ck.set_paths(ti3, icc, propagate=False)
@@ -636,7 +839,7 @@ def _table(d, picture):
 
 
 #: What each run of the app does; scripts/capture_guide_shots.py adds its own.
-SCRIPTS = {"title": _title, "main": _main_tabs, "report": _report, "table": _table, "charts": _charts,
+SCRIPTS = {"site": _site, "title": _title, "main": _main_tabs, "report": _report, "table": _table, "charts": _charts,
            "make": _make, "make-table": _make_table}
 
 
@@ -660,7 +863,7 @@ def wait_until_idle(seconds: float, limit_s: float = 3 * 3600) -> bool:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("folder", type=Path)
-    ap.add_argument("--only", choices=("title", "main", "charts", "report", "table"), action="append")
+    ap.add_argument("--only", choices=("title", "main", "site", "charts", "report", "table"), action="append")
     ap.add_argument("--theme", choices=("light", "dark"), action="append")
     ap.add_argument("--idle", type=float, default=10.0,
                     help="open a window only after this many seconds without input (macOS)")
@@ -675,7 +878,7 @@ def main() -> int:
         sys.exit(f"{STAGE} exists already; remove it if no other run is using it")
     (out / "pictures").mkdir(parents=True)
     STAGE.mkdir()
-    parts = a.only or ["title", "main", "charts", "report", "table"]
+    parts = a.only or ["title", "main", "site", "charts", "report", "table"]
     jobs = [(p, t) for p in parts for t in (a.theme or ["light", "dark"])]
     if "main" in parts and not a.theme:
         jobs.append(("main", "neutral"))       # one picture only, see _main_tabs
