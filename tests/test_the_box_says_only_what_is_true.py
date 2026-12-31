@@ -255,3 +255,13 @@ def test_a_warning_that_stays_under_the_chart_is_in_the_box_when_it_comes(tab, q
     tab._say_also("Auto-save failed, ChromIQ tries again")
     tab._say_also("")
     assert "Auto-save" not in _card(tab, qtbot).last.detail
+
+
+def test_a_warning_before_the_first_reading_has_the_lower_part(tab, qtbot):                         # noqa: F811
+    tab.measurement_active.emit(True)
+    tab._say_now(R.Want("strip", "A"))
+    before = _card(tab, qtbot).last
+    tab._say_also("Dual scan: M1 and M2 stop, M0 goes on")
+    last = _card(tab, qtbot).last
+    assert not before.kind and before.headline
+    assert (last.kind, last.headline, last.detail) == ("close", "Dual scan: M1 and M2 stop, M0 goes on", before.headline)

@@ -18,6 +18,7 @@ from PyQt6.QtWidgets import QDialog  # noqa: E402
 
 from core.i18n import set_language  # noqa: E402
 from ui.ti2_loader import instrument_family  # noqa: E402
+from workflow import measurement_messages as M  # noqa: E402
 from workflow import reading_now as R  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -290,14 +291,18 @@ def test_no_text_is_cut_in_any_language(qapp, lang):
     set_language(lang)
     try:
         width = 580 - 32                    # the left side is 580 wide, less its margins
+        calibrating = [R.say_want(R.calibrating(x)) for x in ("i1pro", "colormunki", None)] + [
+            R.say_want(R.calibrating("i1pro", *M.M_DUAL_CAL_TILE.render())), R.say_want(R.not_calibrated())]
         for sizes, high in ((C.NORMAL, 1), (C.SMALL, 1), (C.large_sizes(420), 2)):
-            for now in (R.paused_by_button("strip", "AB"), R.window_open("A"), R.say_want(R.press_to_end("AB")),
+            for now in (*calibrating, R.paused_by_button("strip", "AB"), R.window_open("A"), R.say_want(R.press_to_end("AB")),
                         R.say_want(R.pass_one_refused("AB")), R.say_want(R.pass_one_refused("AB", red=True)),
                         R.say_want(R.paused_unsaved("Continue Measurement", "Stop")), R.say_want(R.Want("all_read", how="strips")),
                         R.say_want(R.Want("measuring"), "", (1234, 2345))):
-                f, rows = C.title_rows(now.title, sizes.title, width - 70, 2 if sizes is C.SMALL else 3)
+                f, rows, size, told = C.title_and_told(
+                    now, sizes, width - 70, width - 40, sizes is C.SMALL, high == 2)
                 assert "…" not in "".join(rows), (now.title, sizes)
-                size, told = C.told_rows(now.lines, sizes.kick, width - 40, 1 if len(rows) > 1 and high == 1 else 2)
+                if now in calibrating:
+                    assert " ".join(told).replace(" ", "") == "".join(now.lines).replace(" ", ""), "all of it"
                 assert told and "…" not in "".join(told), now.lines
                 for line in told:
                     font = C.fitted(line, C._f(size), width - 40)

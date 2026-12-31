@@ -188,9 +188,8 @@ class ReadingCard(QWidget):
     def _title(self, p, s) -> None:
         """No letter: a pause, an open window. The title stands on up to three lines, what to do on up to two."""
         n, room = self.now, self.width() - LEFT - 48
-        f, rows = title_rows(n.title, s.title, room, 2 if self.low and not self.large else 3)
         wide = self.width() - LEFT - RIGHT
-        kick, told = told_rows(n.lines, s.kick, wide, 1 if len(rows) > 1 and not self.large else 2)
+        f, rows, kick, told = title_and_told(n, s, room, wide, self.low, self.large)
         step = f.pixelSize() * 1.22
         gap, more = s.kick * 1.9, kick * 1.35
         below = gap + more * (len(told) - 1) if told else 0
@@ -388,6 +387,18 @@ def title_rows(text: str, px: int, room: float, most: int) -> tuple:
                                   or QFontMetrics(f).horizontalAdvance(longest) > room):
         f.setPixelSize(f.pixelSize() - 1)
     return f, rows_of(text, f, room, most)
+
+
+def title_and_told(n: Now, s: Sizes, room: float, wide: float, low: bool, large: bool) -> tuple:
+    """The title and what to do below it. Where a title of two lines leaves one line for what to do and that is not
+    enough for all of it, the title is made smaller, onto one line: what to do is never cut off for a large title."""
+    f, rows = title_rows(n.title, s.title, room, 2 if low and not large else 3)
+    if len(rows) > 1 and not large and n.lines:
+        one = title_rows(n.title, s.title, room, 1)
+        if len(rows_of(" ".join(n.lines), _f(11), wide, 99)) == 1 or "…" in one[1][0]:
+            return (f, rows, *told_rows(n.lines, s.kick, wide, 1))
+        f, rows = one
+    return (f, rows, *told_rows(n.lines, s.kick, wide, 2))
 
 
 def told_rows(lines, px: int, room: float, most: int) -> tuple:
