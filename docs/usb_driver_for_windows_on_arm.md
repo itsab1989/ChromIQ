@@ -6,10 +6,6 @@ instruments could not be installed in the normal way. This small program install
 driver that Microsoft has signed. You don't need Windows' test mode, and Secure Boot
 stays on.
 
-**You use ChromIQ?** Then you don't need this program. The same installation is built
-into ChromIQ: open **Preferences > Instrument drivers…** and click **Install Driver**
-([more about it](FAQ.md#windows-on-arm-the-usb-driver-is-not-installed)).
-
 **Is it for me?** Yes, if all of this is true:
 
 - Your computer runs Windows 11 and has an ARM processor. To check, press the Windows
@@ -138,6 +134,12 @@ Then it has a reason, and it has changed nothing. The window tells you which one
 
 We are also glad to hear when it worked, especially with another instrument or on a real
 computer.
+
+## If you use ChromIQ
+
+Then you don't need this program. The same installation is built into ChromIQ: open
+**Preferences > Instrument drivers…** and click **Install Driver**
+([more about it](FAQ.md#windows-on-arm-the-usb-driver-is-not-installed)).
 
 ## What the program does, exactly
 
