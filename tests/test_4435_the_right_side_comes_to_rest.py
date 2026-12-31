@@ -131,6 +131,39 @@ def test_every_height_comes_to_rest(
     assert not _wrong(m)
 
 
+@pytest.mark.parametrize("lang", ["de", "ja"])
+def test_the_left_side_comes_to_rest_on_the_way_up_too(
+        window, monkeypatch, tmp_path, lang):  # noqa: F811
+    """4.3.141: "Keep calm!" came and went without end at every height from 850
+    to 885 px reached from below (German, French), and the whole window was
+    painted with it. The column still counted the log at its height before."""
+    win = window(lang)
+    m = _measuring(win, monkeypatch, tmp_path, 2)
+    win.setMinimumHeight(650)
+    app = QApplication.instance()
+    watch = _Unrest()
+    m.installEventFilter(watch)
+    _put(m, CASES[0])
+    bad, forms = [], {}
+    for high in [*range(1000, 649, -5), *range(650, 1001, 5),
+                 *range(1000, 649, -11), *range(650, 1001, 3)]:
+        win.resize(900, high)
+        quiet = 0
+        for _ in range(40):
+            watch.n = 0
+            app.processEvents()
+            quiet = 0 if watch.n else quiet + 1
+            if quiet == 3:
+                break
+        form = (m._calm_outer.maximumHeight() > 0, m._log.height(),
+                m._g_column.indexOf(m._g_view_wrap) >= 0)
+        if quiet < 3:
+            bad.append((high, "no rest"))
+        elif forms.setdefault(high, form) != form:
+            bad.append((high, "up and down differ", forms[high], form))
+    assert not bad, bad
+
+
 def test_the_page_is_drawn_for_the_room_a_longer_note_leaves(
         window, monkeypatch, tmp_path):  # noqa: F811
     win = window("en")

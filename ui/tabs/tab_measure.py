@@ -21718,7 +21718,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             once it is on screen: before that its rows have no style and no
             width yet, and it asked for 145 px instead of 92. Kept, that number
             held it among the options in a window that opened low, up to a
-            height at which it stood below them ever after."""
+            height at which it stood below them ever after.
+
+            NOR IS IT MEASURED IN THE PASS RIGHT AFTER A MOVE: its rows are
+            without their style again then, and 144 px instead of 120 sent it
+            straight back (German, 725 to 745 px, 4.3.141)."""
             high = getattr(self, "_live_high", None)
             if high is None:
                 high = self._live_high = {}
@@ -21727,13 +21731,17 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 if column.indexOf(view) < 0 and page not in high:
                     column.addWidget(view)          # it has never stood there
                     column.activate()
-                if column.indexOf(view) >= 0:
+                if column.indexOf(view) >= 0 and (
+                        page not in high
+                        or getattr(self, "_live_moved", None) is not view):
                     high[page] = view.sizeHint().height()
+                self._live_moved = None
             stands = 0 if hidden else high.get(page, tall(view))
             fixed = have - stands >= OPTIONS_LEAST
             home = column if fixed else scrolled
             if home.indexOf(view) < 0:
                 home.addWidget(view)
+                self._live_moved = view
             scroll.set_least(have - (stands if fixed else 0))
         # what everything but the options and the banner needs at the least; the
         # log counts with its least two lines: it takes only what is left over
