@@ -350,3 +350,221 @@ def test_buttons_in_rows_never_run_out_of_their_window(qtbot):
                      or b.visibleRegion().boundingRect() != b.rect())]
         box.hide()
     assert not out
+
+
+# ------------------------------------------- what the review found (4.3.142)
+def _focus(dlg):
+    """Which control has the keyboard (an inactive window knows it too)."""
+    w = dlg.focusWidget()
+    for name, b in dlg._tool_btns.items():
+        if b is w:
+            return name
+    return "patches" if w is dlg._grid else type(w).__name__
+
+
+@pytest.mark.parametrize("name, step", [("earlier", -1), ("later", 1),
+                                        ("first", None), ("last", None)])
+def test_space_twice_moves_twice(qtbot, editor, name, step):
+    """The button lost the keyboard to "Add…" while the patch was out of the
+    grid, and the second Space opened that window."""
+    dlg = editor()
+    assert dlg._load_chart_from(CHART)
+    role = Qt.ItemDataRole.UserRole
+    colour = dlg._grid.item(20).data(role)
+    dlg._grid.item(20).setSelected(True)
+    b = dlg._tool_btns[name]
+    b.setFocus()
+    opened = []
+    dlg._add_patch = lambda: opened.append(1)
+    for _ in range(2):
+        qtbot.keyClick(dlg.focusWidget(), Qt.Key.Key_Space)
+        assert _focus(dlg) == name
+    place = {"first": 0, "last": dlg._grid.count() - 1}.get(
+        name, 20 + 2 * (step or 0))
+    assert dlg._grid.item(place).data(role) == colour
+    assert [i.row() for i in dlg._grid.selectedIndexes()] == [place]
+    # at the end of the set: nothing moves, the keyboard stays
+    for name_ in ("first", "earlier", "earlier", "last", "later", "later"):
+        dlg._tool_btns[name_].setFocus()
+        qtbot.keyClick(dlg._tool_btns[name_], Qt.Key.Key_Space)
+        assert _focus(dlg) == name_
+    assert not opened
+
+
+def test_a_move_is_one_change(editor, monkeypatch):
+    """Every patch taken out numbered the whole set again."""
+    dlg = editor()
+    assert dlg._load_chart_from(CHART)
+    seen = []
+    real = dlg._refresh_info
+    monkeypatch.setattr(dlg, "_refresh_info",
+                        lambda: (seen.append(dlg._grid.count()), real()))
+    n = dlg._grid.count()
+    for row in range(10, 30):
+        dlg._grid.item(row).setSelected(True)
+    dlg._move_down()
+    assert seen == [n]
+    seen.clear()
+    dlg._remove_selected_patches()
+    assert seen == [n - 20]
+
+
+@pytest.mark.parametrize("rows, current", [((5, 6), 5), ((-1,), -2)])
+def test_after_remove_the_patches_have_the_keyboard(qtbot, editor, rows,
+                                                    current):
+    dlg = editor()
+    assert dlg._load_chart_from(CHART)
+    n = dlg._grid.count()
+    for r in rows:
+        dlg._grid.item(r % n).setSelected(True)
+    dlg._tool_btns["remove"].setFocus()
+    qtbot.keyClick(dlg._tool_btns["remove"], Qt.Key.Key_Space)
+    assert dlg._grid.count() == n - len(rows)
+    assert _focus(dlg) == "patches"
+    assert dlg._grid.currentRow() == current % n
+    assert not dlg._grid.selectedItems()
+
+
+def test_undo_at_its_end_opens_no_window(qtbot, editor):
+    dlg = editor()
+    assert dlg._load_chart_from(CHART)
+    dlg._grid.item(3).setSelected(True)
+    dlg._move_down()
+    dlg._capture_undo()
+    dlg._undo_btn.setFocus()
+    qtbot.keyClick(dlg._undo_btn, Qt.Key.Key_Space)
+    assert not dlg._undo_btn.isEnabled() and _focus(dlg) == "patches"
+
+
+@pytest.mark.parametrize("change", ["size", "gap", "move"])
+def test_a_step_of_the_view_paints_each_patch_once(qtbot, editor, monkeypatch,
+                                                   change):
+    from collections import Counter
+    from ui.dialogs import ti2_relayout_dialog as M
+    dlg = editor()
+    assert dlg._load_chart_from(CHART)
+    dlg.resize(1280, 820)
+    qtbot.wait(80)
+    painted = Counter()
+    real = M._SwatchDelegate.paint
+
+    def paint(self, p, opt, idx):
+        painted[idx.row()] += 1
+        real(self, p, opt, idx)
+    monkeypatch.setattr(M._SwatchDelegate, "paint", paint)
+    for i in range(4):
+        painted.clear()
+        if change == "size":
+            dlg._size_slider.setValue(40 + 3 * i)
+        elif change == "move":
+            dlg._grid.item(60).setSelected(True)
+            qtbot.wait(20)
+            painted.clear()
+            dlg._move_up()
+        else:
+            dlg._gap_h_spin.setValue(5 + 2 * i)
+        qtbot.wait(60)
+        assert painted and max(painted.values()) == 1, (i, painted)
+
+
+def test_an_empty_set_says_what_to_do_now(editor):
+    dlg = editor()
+    assert "Start a new patch set" in dlg._grid.empty_text
+    assert "No chart" in dlg._tool_btns["cube"].toolTip()
+    assert dlg._load_chart_from(CHART)
+    dlg._grid.selectAll()
+    dlg._remove_selected_patches()
+    assert dlg._grid.count() == 0
+    assert "“Add…”" in dlg._grid.empty_text
+    assert "Start" not in dlg._grid.empty_text
+    assert "No chart" not in dlg._tool_btns["cube"].toolTip()
+    # patches cannot be added to a multi-ink set, so it does not send there
+    dlg._spec.color_rep = "CMYK"
+    dlg._layout_parts.refresh()
+    assert "“Undo”" in dlg._grid.empty_text
+    assert "Add" not in dlg._grid.empty_text
+
+
+@pytest.mark.parametrize("code", LANGS)
+def test_the_two_button_columns_are_one_line(qtbot, editor, language, code):
+    language(code)
+    dlg = editor()
+    for one in (dlg._undo_btn, dlg._redo_btn, dlg._new_btn, dlg._load_btn):
+        assert one.width() >= one.sizeHint().width(), (code, one.text())
+    # the app writes them in capitals, and measures them again for that
+    from ui.widgets import fit_button_width
+    for one in (dlg._undo_btn, dlg._redo_btn):
+        font = one.font()
+        font.setCapitalization(font.Capitalization.AllUppercase)
+        one.setFont(font)
+        fit_button_width(one)
+    assert dlg._undo_btn.minimumWidth() == dlg._redo_btn.minimumWidth(), code
+    b = dlg._tool_btns
+    for size in ((600, 400), (1280, 820)):
+        dlg.resize(*size)
+        qtbot.wait(20)
+        pairs = [(b["darken"], b["lighten"]), (b["first"], b["earlier"]),
+                 (b["last"], b["later"]), (b["add"], b["remove"]),
+                 (dlg._apply_btn, dlg._close_btn)]
+        middles = set()
+        for left, right in pairs:
+            assert abs(left.width() - right.width()) <= 1, (code, left.text())
+            assert left.y() == right.y()
+            middles.add(_right(left, dlg))
+            for one in (left, right):
+                need = one.fontMetrics().horizontalAdvance(one.text())
+                assert one.width() >= need + 12, (code, one.text())
+        assert max(middles) - min(middles) <= 1, (code, middles)
+
+
+@pytest.mark.parametrize("code", LANGS)
+def test_the_count_line_says_how_to_begin(qtbot, editor, language, code):
+    from core.i18n import tr
+    language(code)
+    dlg = editor()
+    line = dlg._grid_count_lbl
+    how = tr("click a patch to select it, drag it to move it")
+    assert how not in line.text()                   # nothing there yet
+    assert dlg._load_chart_from(CHART)
+    dlg.resize(1700, 820)
+    qtbot.wait(20)
+    assert how in line.text()
+    least = dlg.minimumSizeHint().width()
+    for width in range(1700, 990, -90):             # it gives way, never cut
+        dlg.resize(width, 820)
+        qtbot.wait(5)
+        assert line.fontMetrics().horizontalAdvance(line.text()) \
+            <= line.width(), (code, width, line.text())
+    dlg._grid.item(1).setSelected(True)
+    assert how not in line.text()
+    assert dlg.minimumSizeHint().width() >= least   # it asked for no width
+
+
+def test_the_view_controls_have_names(editor):
+    dlg = editor()
+    names = [w.accessibleName() for w in (
+        dlg._size_slider, dlg._gap_h_spin, dlg._gap_v_spin)]
+    assert all(names) and len(set(names)) == 3
+    assert "orizontal" in dlg._gap_h_spin.toolTip()
+    assert "ertical" in dlg._gap_v_spin.toolTip()
+
+
+def test_the_checked_words(language):
+    from core.i18n import tr
+    language("no")
+    assert tr("1 patch selected") == "1 felt valgt"
+    language("nl")
+    assert tr("Undo") == "Ongedaan maken"
+
+
+@pytest.mark.parametrize("code", LANGS)
+def test_the_help_names_the_mac_key(editor, language, code):
+    language(code)
+    body = editor()._grid_tip._body
+    assert "Alt" in body and "⌥" in body
+
+
+def test_no_import_is_left_over():
+    import inspect
+    from ui.dialogs import ti2_relayout_dialog as M
+    assert "QSplitter" not in inspect.getsource(M)

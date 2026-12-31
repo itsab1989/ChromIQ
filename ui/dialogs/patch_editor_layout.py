@@ -13,7 +13,7 @@ from __future__ import annotations
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QKeySequence
 from PyQt6.QtWidgets import (
-    QFrame, QGroupBox, QHBoxLayout, QLabel, QVBoxLayout, QWidget,
+    QFrame, QGroupBox, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget,
 )
 
 from core.i18n import tr
@@ -22,7 +22,7 @@ from ui.styles import SPEC_MAGENTA
 from ui.theme import accent_for, note_ink
 from ui.widgets import (
     WrappingButtonRow, disabled_primary_qss, fit_button_width, primary_hover,
-    primary_label, styled_for_mode,
+    primary_label, reserve_button_labels, styled_for_mode,
 )
 
 #: The window's own measures, the same on every side.
@@ -69,6 +69,18 @@ def button_row(*buttons) -> WrappingButtonRow:
     return row
 
 
+def pair_row(*buttons) -> QHBoxLayout:
+    """Two buttons that share their row in equal halves, whatever they say."""
+    row = QHBoxLayout()
+    row.setSpacing(ROW)
+    for b in buttons:
+        # Ignored: the width of the words only counts as the least width.
+        b.setSizePolicy(QSizePolicy.Policy.Ignored,
+                        b.sizePolicy().verticalPolicy())
+        row.addWidget(b, 1)
+    return row
+
+
 def task_frame(title: str, *rows, parent=None) -> QGroupBox:
     """One task: a titled frame with one or more button rows."""
     box = QGroupBox(title, parent)
@@ -86,12 +98,16 @@ def task_frames(dlg, parent) -> "list[QGroupBox]":
     is in the set. Order keeps the places it always had: the two ends of the
     set at the left, one step at the right."""
     b = dlg._tool_btns
+    pairs = [b[n] for n in ("darken", "lighten", "first", "earlier", "last",
+                            "later", "add", "remove")]
+    for one in pairs:       # the widest of them decides for all: two columns
+        reserve_button_labels(one, [other.text() for other in pairs])
     return [
         task_frame(tr("Colour"), button_row(b["colour"]),
-                   button_row(b["darken"], b["lighten"]), parent=parent),
-        task_frame(tr("Order"), button_row(b["first"], b["earlier"]),
-                   button_row(b["last"], b["later"]), parent=parent),
-        task_frame(tr("Patch set"), button_row(b["add"], b["remove"]),
+                   pair_row(b["darken"], b["lighten"]), parent=parent),
+        task_frame(tr("Order"), pair_row(b["first"], b["earlier"]),
+                   pair_row(b["last"], b["later"]), parent=parent),
+        task_frame(tr("Patch set"), pair_row(b["add"], b["remove"]),
                    button_row(b["cube"]), parent=parent),
     ]
 
@@ -101,6 +117,7 @@ def size_row(dlg) -> QHBoxLayout:
     row.setSpacing(8)
     label = QLabel(tr("Size:"), dlg)
     label.setToolTip(tr("Swatch size"))
+    label.setBuddy(dlg._size_slider)
     row.addWidget(label)
     row.addWidget(dlg._size_slider, 1)
     return row
@@ -119,6 +136,7 @@ def shown_row(dlg) -> QHBoxLayout:
                         (dlg._gap_v_lbl, dlg._gap_v_spin)):
         # Two digits and the small arrows of the app's compact fields.
         spin.setObjectName("compact_input")
+        label.setBuddy(spin)
         spin.setFixedWidth(spin.fontMetrics().horizontalAdvance("00") + 44)
         row.addWidget(label)
         row.addWidget(spin)
@@ -126,7 +144,7 @@ def shown_row(dlg) -> QHBoxLayout:
 
 
 def count_line(dlg) -> QLabel:
-    """"484 patches total", with what is selected behind it."""
+    """"484 patches total", and behind it what is selected or how to begin."""
     label = dlg._grid_count_lbl
     label.setAlignment(Qt.AlignmentFlag.AlignLeft
                        | Qt.AlignmentFlag.AlignVCenter)
@@ -180,12 +198,8 @@ def patches_area(dlg) -> QVBoxLayout:
 
 
 def save_buttons(dlg) -> QHBoxLayout:
-    row = QHBoxLayout()
-    row.setSpacing(ROW)
     styled_for_mode(dlg._apply_btn, main_button_qss)
-    for b in (dlg._apply_btn, dlg._close_btn):
-        row.addWidget(b, 1)
-    return row
+    return pair_row(dlg._apply_btn, dlg._close_btn)
 
 
 # ---------------------------------------------------------------- the head
@@ -206,6 +220,11 @@ def _dress_head_buttons(dlg) -> None:
             styled_for_mode(b, compact_button_qss)
             b.ensurePolished()
         _uniform_button_width(pair)
+    # Undo and Redo keep the width of the wider one when the app's capitals
+    # are measured later. (Not the first pair: it would widen the window.)
+    both = (dlg._undo_btn, dlg._redo_btn)
+    for b in both:
+        reserve_button_labels(b, [one.text() for one in both])
 
 
 def head_row(dlg) -> QHBoxLayout:
@@ -280,8 +299,18 @@ def body(dlg) -> QVBoxLayout:
     v.addSpacing(GAP)
     v.addStretch(1)
     v.addWidget(dlg._mess_box)
+    ends = _dress(QWidget(dlg))
+    e = QVBoxLayout(ends)
+    e.setContentsMargins(0, 0, 0, 0)
+    e.addLayout(save_buttons(dlg))
+    # No button narrower than its words: the column is as wide as they need.
+    for b in (*dlg._tool_btns.values(), dlg._apply_btn, dlg._close_btn):
+        b.ensurePolished()
+        fit_button_width(b)
     v.setContentsMargins(0, 0, 0, 0)
-    column = max(LEAST_COLUMN, inside.minimumSizeHint().width())
+    column = max(LEAST_COLUMN, inside.minimumSizeHint().width(),
+                 2 * max(dlg._apply_btn.minimumWidth(),
+                         dlg._close_btn.minimumWidth()) + ROW)
     # The scroll bar runs in the window's margin, never over a frame.
     v.setContentsMargins(0, 0, SIDE, 0)
     scroll = _ColumnScroll(dlg, surface="dialog")
@@ -296,11 +325,7 @@ def body(dlg) -> QVBoxLayout:
     scroll.setFixedWidth(column + SIDE)
     scroll.friendly = dlg._mess_box
 
-    ends = _dress(QWidget(dlg))
-    e = QVBoxLayout(ends)
     e.setContentsMargins(0, 0, SIDE, 0)
-    e.addLayout(save_buttons(dlg))
-
     right = QVBoxLayout()
     right.setSpacing(GAP)
     right.addWidget(scroll, 1)
@@ -345,10 +370,6 @@ class PatchEditorLayout:
         said.addWidget(said_line(dlg))
         dlg._status.setMinimumHeight(dlg._status.fontMetrics().height())
         outer.addLayout(said)
-        # No button narrower than its words: a row then breaks instead.
-        for b in dlg._tool_btns.values():
-            b.ensurePolished()
-            fit_button_width(b)
         self._state: "tuple | None" = None
         self._tips = {n: b.toolTip() for n, b in dlg._tool_btns.items()}
         for name, keys in SHORTCUTS.items():
@@ -384,8 +405,27 @@ class PatchEditorLayout:
         if name in NEED_SELECTION and not chosen_now:
             return tr("Select one or more patches first.")
         if name == "cube" and not n:
-            return tr("No chart loaded.")
+            return (tr("No chart loaded.") if self.dlg._spec is None else
+                    tr("Add patches first to see their distribution."))
         return ""
+
+    def _next_step(self, rgb: bool) -> str:
+        """What the empty patch area says: what to do now."""
+        if self.dlg._spec is None:
+            return tr("Start a new patch set, or load one.")
+        if rgb:
+            return tr("This patch set is empty. Put patches in it with “Add…”.")
+        # patches cannot be added to a multi-ink set: they were removed here
+        return tr("This patch set is empty. “Undo” brings the patches back.")
+
+    def switch(self, button, on: bool) -> None:
+        """Switch *button* on or off. One that goes off while it has the
+        keyboard hands it to the patches: Qt would give it to the button after
+        it, and the next Space would open a window nobody asked for."""
+        if not on and button.isEnabled() \
+                and self.dlg.focusWidget() is button:
+            self.dlg._grid.setFocus()
+        button.setEnabled(on)
 
     def refresh(self) -> None:
         """The tools that can do something now, and what is selected. Called
@@ -393,6 +433,8 @@ class PatchEditorLayout:
         are added up, not the patches, and a tool is touched only when its
         state is another one."""
         dlg = self.dlg
+        if dlg._holding:
+            return
         n = dlg._grid.count()
         sel = sum(r.bottom() - r.top() + 1
                   for r in dlg._grid.selectionModel().selection())
@@ -400,18 +442,23 @@ class PatchEditorLayout:
         rgb = spec is None or spec.color_rep.lstrip("i").upper() == "RGB"
         total = tr("1 patch total") if n == 1 else \
             tr("{n} patches total").format(n=n)
+        hint = ""
         if sel:
             total += "  ·  " + (
                 tr("1 patch selected") if sel == 1 else
                 tr("{n} patches selected").format(n=sel))
-        dlg._grid_count_lbl.setText(total if n else "")
-        state = (bool(n), bool(sel), rgb)
+        else:
+            hint = tr("click a patch to select it, drag it to move it")
+        dlg._grid_count_lbl.say(total if n else "", hint if n else "")
+        state = (bool(n), bool(sel), rgb, spec is None)
         if state == self._state:
             return
         self._state = state
+        dlg._grid.empty_text = self._next_step(rgb)
+        dlg._grid.viewport().update()
         for name, b in dlg._tool_btns.items():
             why = self._why_not(name, n, sel, rgb)
-            b.setEnabled(not why)
+            self.switch(b, not why)
             b.setToolTip(why or self._tips[name])
         # A reason that stays: no selection would make these tools work.
         dlg._status.set_standing("" if rgb else self._why_not(
