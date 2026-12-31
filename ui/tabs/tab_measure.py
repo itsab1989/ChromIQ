@@ -16755,7 +16755,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             title, body = msg.render(strip=name)
         self._dual_prompt(title, body)
         if doubt:
-            TabMeasure._say_now(self, reading_now.pass_one_doubt(name))
+            TabMeasure._say_now(self, reading_now.pass_one_doubt(
+                name, str(doubt.get("kind") or ""), self._strip_name(like) or like))
         elif not lamp_ok:                   # the box has it in fewer words
             TabMeasure._say_now(self, reading_now.pass_one_refused(
                 name, red=bool(ev.get("red_at_once"))))
@@ -16817,10 +16818,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         """A jump or a move asked for while the second pass of *strip* is
         due was held, not made (4.3.49, M-DUAL-PASS-HELD): flashed in the
         status line, which then gives the pass prompt back, and said once in
-        the log per wait."""
+        the log per wait. After a first pass that was refused or looks wrong
+        it is one press that is due, not a second pass (M-DUAL-PRESS-FIRST)."""
         from workflow import measurement_messages as M
         name = self._strip_name(str(strip or "")) or str(strip or "")
-        title, body = M.M_DUAL_PASS_HELD.render(strip=name)
+        press = getattr(self, "_dual_lamp_refused", None) is not None
+        title, body = (M.M_DUAL_PRESS_FIRST if press else
+                       M.M_DUAL_PASS_HELD).render(strip=name)
         self._flash_status(title, 8000)
         if not getattr(self, "_dual_held_said", False):
             self._dual_held_said = True

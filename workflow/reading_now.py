@@ -209,10 +209,16 @@ def pass_one_refused(strip: str, red: bool = False) -> Want:
                 tr("Press the button on the instrument once, then read pass 1 again"))
 
 
-def pass_one_doubt(strip: str) -> Want:
-    """The first pass is not what was asked for (M-DUAL-PASS-ONE-DOUBT has it all)."""
-    return Want("told", tr("Strip {strip}: pass 1 looks wrong").format(strip=strip),
-                how=tr("Press the button once, then read pass 1 again. To keep it, read pass 2."))
+def pass_one_doubt(strip: str, kind: str = "", like: str = "") -> Want:
+    """The first pass is not what was asked for: why (`MeasureManager._pass_one_doubt`'s *kind*, *like* the strip it
+    looks like), and the two ways on (M-DUAL-PASS-ONE-DOUBT has it all)."""
+    why = {"other": tr("Strip {strip}: pass 1 looks like strip {like}"),
+           "twice": tr("Strip {strip}: pass 1 looks like strip {like} read again"),
+           "reversed": tr("Strip {strip}: pass 1 looks back to front")}.get(
+               kind, tr("Strip {strip}: pass 1 looks shifted"))
+    return Want("told", why.format(strip=strip, like=like),
+                how=tr("Do not slide the instrument: press its button once, then read pass 1 again. "
+                       "Sure the strip is right? Then read pass 2."))
 
 
 def sheet_wanted(title: str) -> Want:

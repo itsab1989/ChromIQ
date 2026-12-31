@@ -17246,7 +17246,8 @@ M_DUAL_PASS_ONE_DOUBT = _m(
     "{finding}\n\n"
     "ChromIQ tells you now, so that you do not read the second pass for "
     "nothing. Leave the instrument where it is and press its button once, "
-    "briefly. ChromIQ uses nothing from that press. Then read pass 1 of strip "
+    "briefly, without sliding it: this press is not the second pass, and "
+    "ChromIQ uses nothing from it. Then read pass 1 of strip "
     "{strip} again, as usual. Start on the white paper just before the first "
     "patch, not at the edge of the paper. Its second pass follows as always.\n\n"
     "If you are sure that you read strip {strip} correctly, read its second "
@@ -18178,6 +18179,20 @@ M_DUAL_PASS_HELD = _m(
     "second pass first, then choose where to go next. A calibration you ask "
     "for now starts after the second pass. To end the measurement instead, "
     "use Stop.",
+    approved=False)
+
+#: 2026-12-31: the same while ONE PRESS is due and not a second pass: pass 1 was
+#: refused, or looks wrong (M-DUAL-PASS-ONE-REFUSED, M-DUAL-PASS-ONE-DOUBT).
+#: Clicking the strip that the warning names is what a person does then.
+M_DUAL_PRESS_FIRST = _m(
+    "M-DUAL-PRESS-FIRST",
+    "Strip {strip}: press the instrument's button once, then choose the strip",
+    "The instrument is still in the middle of strip {strip}, and only one press "
+    "of its button finishes it, so ChromIQ did not move to another strip or "
+    "patch now. Leave the instrument where it is and press its button once, "
+    "briefly, without sliding it. ChromIQ uses nothing from that press. Then "
+    "choose the strip you want to read. A calibration you ask for now starts "
+    "after that press. To end the measurement instead, use Stop.",
     approved=False)
 
 #: 4.3.49: before START, "High resolution spectral mode (-H)" with the dual
@@ -21534,7 +21549,7 @@ CATALOGUE = {m.id: m for m in (
     M_DUAL_PASS_SHIFTED, M_DUAL_PASS_BESIDE, M_DUAL_PASS_BESIDE_SPEED_FINE,
     M_DUAL_PASS_FEW_STEADY, M_UNEXPECTED_COLOUR,
     M_DUAL_CONTINUE_M0, M_DUAL_NOCAL_REFUSED, M_DUAL_PASS_ONE_NO_CAL,
-    M_DUAL_CAL_AGAIN, M_DUAL_PASS_HELD, M_DUAL_HIGHRES_REFUSED,
+    M_DUAL_CAL_AGAIN, M_DUAL_PASS_HELD, M_DUAL_PRESS_FIRST, M_DUAL_HIGHRES_REFUSED,
     M_DUAL_PASS_ONE_NO_CAL_KEPT,
     M_DUAL_CONTINUE_FILL, M_DUAL_CONTINUE_FILL_PATCH, M_DUAL_FILL_OFFER, M_I1IO_DRIVE_DUAL_CONTINUE_FILL,
     M_I1IO_DRIVE_DUAL_FILL_OFFER, M_COND_CONTINUE_FILL,
