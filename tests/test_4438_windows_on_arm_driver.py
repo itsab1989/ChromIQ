@@ -32,6 +32,9 @@ FALSE_CLAIM = "works on x64 and ARM64"
 def _computer(monkeypatch, *, arm: bool, mode: "bool | None") -> None:
     monkeypatch.setattr(ul, "machine_is_arm64", lambda: arm)
     monkeypatch.setattr(inst, "windows_test_mode", lambda: mode)
+    # the way with wdi-simple: Windows 10 on ARM, or a build without the signed package
+    # (the signed way: tests/test_signed_usb_driver_window.py)
+    monkeypatch.setattr(inst, "signed_way_possible", lambda: False)
 
 
 # ---- the computer's answers -------------------------------------------------------------

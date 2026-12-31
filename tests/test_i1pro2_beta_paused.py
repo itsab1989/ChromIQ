@@ -252,7 +252,7 @@ def test_the_window_shows_the_line_at_the_bottom(tab, monkeypatch):
     want = f"<small>{html.escape(title)}: {html.escape(body)}</small>"
     assert want not in before["text"]
     assert after["text"].rstrip().endswith(want)
-    assert "The instrument lost communication with the computer." in after["text"]
+    assert "The instrument lost communication with the computer" in after["text"]
     # nothing else changes: the same buttons, in the same order
     assert after["buttons"] == before["buttons"]
 
