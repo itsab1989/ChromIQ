@@ -23,7 +23,9 @@ from pathlib import Path
 
 from core.stem_paths import artefact, without_ext
 
-from PyQt6.QtCore import Qt, QThread, pyqtSignal, QSize, QPoint, QRect, QTimer
+from PyQt6.QtCore import (
+    QEvent, QPoint, QRect, QSize, Qt, QThread, QTimer, pyqtSignal,
+)
 from PyQt6.QtGui import (
     QColor, QFont, QFontMetrics, QIcon, QKeySequence, QPainter, QPen, QPixmap,
     QShortcut,
@@ -45,15 +47,13 @@ from ui.fade_scroll import FadeScrollArea
 from ui.gradient_overlay import GradientOverlay
 from ui.tab_header import SpectrumStripe as _SpectrumStripe, TabHeader
 from ui.tooltip_button import InfoDialog, TooltipButton
-from ui.dialogs.tools_dialogs import _popup_pair
+from ui.dialogs.tools_dialogs import _popup_pair, neutral_controls_qss
 from ui.status_colours import set_status_ink
 from ui.theme import APPEARANCE_NEUTRAL, accent_for, active_mode, note_ink
 from ui.widgets import (
     NoScrollComboBox, NoScrollDoubleSpinBox, NoScrollSpinBox,
-    PrefixLockedLineEdit, RowWrappingCheckBox, disabled_primary_qss,
-    load_magenta_folder_icon,
-    open_dir_dialog, open_file_dialog, primary_hover, primary_label,
-    restyle_for_mode, save_file_dialog, spectrum_cell, styled_for_mode,
+    PrefixLockedLineEdit, RowWrappingCheckBox, load_magenta_folder_icon,
+    open_dir_dialog, open_file_dialog, restyle_for_mode, save_file_dialog, spectrum_cell, styled_for_mode,
     WorkAreaClamped,
 )
 from ui.warning_sign import inform, set_warning_icon, warn
@@ -396,11 +396,21 @@ class _AutoHideLabel(QLabel):
         self._clear_timer = QTimer(self)
         self._clear_timer.setSingleShot(True)
         self._clear_timer.setInterval(self.HIDE_MS)
-        # Clear via the base setText so the timeout doesn't re-arm itself.
-        self._clear_timer.timeout.connect(lambda: QLabel.setText(self, ""))
+        self._clear_timer.timeout.connect(self._show_standing)
+        self._standing = ""
+
+    def _show_standing(self) -> None:
+        # the base setText, so the timeout doesn't re-arm itself
+        super().setText(self._standing)
+
+    def set_standing(self, text: str) -> None:
+        """The sentence shown while there is no passing message."""
+        self._standing = text
+        if not self._clear_timer.isActive():
+            self._show_standing()
 
     def setText(self, text: str) -> None:  # noqa: N802
-        super().setText(text)
+        super().setText(text or self._standing)
         if text:
             self._clear_timer.start()
         else:
@@ -611,11 +621,12 @@ _PAPER_LABELS_WITH_CUSTOM = {**PAPER_LABELS,
                               "custom": "Custom (enter dimensions)"}
 
 
-def _gap_letter(translated: str, key: str, english: str) -> str:
-    """The one-letter gap labels (B8-1642). ``tr("H")`` is also the Height
-    fields' key, so a language could not say "horizontal" here; each gap label
-    has a key of its own, and English, which has no catalogue, still reads the
-    single letter."""
+def _own_label(translated: str, key: str, english: str) -> str:
+    """A short label whose English word is also another control's key (B8-1642:
+    ``tr("H")`` is the Height fields', ``tr("Later")`` the update window's), so
+    a language could not say "horizontal" or "later in the order" here. Each
+    has a longer key of its own, and English, which has no catalogue, still
+    reads the short word."""
     return english if translated == key else translated
 
 
@@ -782,6 +793,30 @@ def _mark_selected(p: QPainter, draw, wash: int, width: int = 2,
     draw()
 
 
+def _frame_selected(p: QPainter, swatch: QRect) -> None:
+    """The chosen patch in the grid: a magenta frame with a white line
+    inside it, which shows on every colour, and NO tint over the colour that
+    is about to be judged or changed. Thinner on small swatches (the slider
+    goes down to 8 px), so most of the colour stays in sight."""
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    size = swatch.width()
+    if active_mode() == APPEARANCE_NEUTRAL:
+        # White on black, as `_mark_selected`, in one px each.
+        lines = ((0, 1, "#000000"), (1, 1, "#ffffff"))
+    elif size < 16:
+        lines = ((0, 1, SPEC_MAGENTA),)
+    elif size < 28:
+        lines = ((0, 1, SPEC_MAGENTA), (1, 1, SPEC_MAGENTA),
+                 (2, 1, "#ffffff"))
+    else:
+        lines = ((1, 3, SPEC_MAGENTA), (3, 1, "#ffffff"))
+    for inset, width, ink in lines:
+        pen = QPen(QColor(ink), width)
+        pen.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
+        p.setPen(pen)
+        p.drawRect(swatch.adjusted(inset, inset, -inset - 1, -inset - 1))
+
+
 class _SwatchDelegate(QStyledItemDelegate):
     """Paint a swatch (icon) above a Menlo-styled patch number, inside the
     grid cell sized by :meth:`sizeHint`.
@@ -816,10 +851,11 @@ class _SwatchDelegate(QStyledItemDelegate):
         if selected:
             # Visible even when numbers + gaps are off and the swatches touch
             # (Knut #93).
-            inner = swatch.adjusted(1, 1, -1, -1)
-            if active_mode() == APPEARANCE_NEUTRAL:
+            if size >= 28 and active_mode() == APPEARANCE_NEUTRAL:
                 inner = swatch.adjusted(2, 2, -2, -2)
-            _mark_selected(painter, lambda: painter.drawRect(inner), 70)
+                _mark_selected(painter, lambda: painter.drawRect(inner), 70)
+            else:
+                _frame_selected(painter, swatch)
         if self.show_label:
             f = QFont("Menlo")
             f.setPixelSize(10)
@@ -871,6 +907,44 @@ class _ReorderListWidget(QListWidget):
         # hosting dialog points this at its chart-aware converter when a
         # non-RGB chart is loaded (#72); the default handles plain RGB.
         self.display_rgb = _display100
+        #: The least room between the frame and the patches, and what an
+        #: empty grid says.
+        self.air = 10
+        self.empty_text = ""
+
+    def fit_air(self) -> None:
+        """Share the width that no whole patch fills out between left and
+        right, so the patches stand in the middle of their frame."""
+        cell = self.gridSize().width()
+        gap = max(0, cell - self.iconSize().width())
+        bar = self.style().pixelMetric(QStyle.PixelMetric.PM_ScrollBarExtent,
+                                       None, self.verticalScrollBar())
+        bar = max(bar, self.verticalScrollBar().sizeHint().width())
+        whole = self.width() - 2 * self.frameWidth() - bar - 2 * self.air
+        columns = max(1, (whole + gap) // max(1, cell))
+        # 1 px more than the cells take: QListView wraps a line that fits
+        # its viewport exactly
+        room = columns * cell + 1
+        spare = max(0, whole + 2 * self.air - (room - gap))
+        left = max(0, spare // 2)
+        want = (left, self.air, max(0, spare - left - gap), 0)
+        m = self.viewportMargins()
+        if (m.left(), m.top(), m.right(), m.bottom()) != want:
+            self.setViewportMargins(*want)
+
+    def resizeEvent(self, ev) -> None:  # noqa: N802
+        super().resizeEvent(ev)
+        self.fit_air()
+
+    def event(self, ev) -> bool:  # noqa: A003 (Qt override)
+        # the air is of the same ground as the room between the patches
+        if ev.type() == QEvent.Type.Paint:
+            p = QPainter(self)
+            p.fillRect(self.rect().adjusted(1, 1, -1, -1),
+                       self.viewport().palette().color(
+                           self.viewport().palette().ColorRole.Base))
+            p.end()
+        return super().event(ev)
 
     def startDrag(self, supported_actions) -> None:  # noqa: N802
         selected = self.selectedItems()
@@ -952,6 +1026,13 @@ class _ReorderListWidget(QListWidget):
 
     def paintEvent(self, ev) -> None:  # noqa: N802
         super().paintEvent(ev)
+        if self.empty_text and not self.count():
+            p = QPainter(self.viewport())
+            p.setPen(QColor(note_ink(active_mode())))
+            p.drawText(self.viewport().rect(),
+                       int(Qt.AlignmentFlag.AlignCenter
+                           | Qt.TextFlag.TextWordWrap), self.empty_text)
+            p.end()
         if self._drop_line is None:
             return
         x, y0, y1 = self._drop_line
@@ -5392,17 +5473,12 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         self._initial_chart = initial_chart
         self._bin_dir = Path(settings.get("argyll_bin_path", "/Applications/Argyll/bin"))
         self.setWindowTitle(tr("Edit / create chart patch set"))
-        # The window's magenta for what only its two panels had: the selected
-        # row and the dropdowns of the file windows it opens, and the focus
-        # ring of the fields beside the panels.
-        styled_for_mode(self, lambda mode: (
-            combo_popup_qss(*_popup_pair(SPEC_MAGENTA, mode))
-            + "QLineEdit:focus, QComboBox:focus, QSpinBox:focus,"
-              f" QDoubleSpinBox:focus {{ border-color: {_acc(mode)}; }}"))
-        # Wider default so the printtarg-options column doesn't clip its
-        # row labels ("Margin (mm):", "Spacer -A:") or its combo content
-        # ("A4 (210 × 297 mm) Portrait") on first open.
-        #
+        # The magenta of this window: its ticks, focus rings, lists and
+        # dropdowns, and the button Return presses. A window it opens (a
+        # question, Save chart as, a file or a colour window) is its child and
+        # takes the same rules, unless it has a sheet of its own.
+        styled_for_mode(self, lambda mode: neutral_controls_qss(
+            SPEC_MAGENTA, popup=SPEC_MAGENTA, mode=mode))
         # THE 820 USED TO BE A PROMISE THIS WINDOW COULD NOT KEEP. It was the
         # only number here, with no reference to the screen at all — and a
         # 1366x768 laptop's work area is about 728 px, so the window opened 92
@@ -5469,7 +5545,6 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         self._preview_tmp = tempfile.TemporaryDirectory()
         self._worker: _RegenWorker | None = None
         self._preview_scale = 1.0
-        self._preview_pending_save: Path | None = None
         self._swatch_size = _SWATCH                     # current grid icon size
         self._base_pixmap: QPixmap | None = None        # preview without overlay
         self._full_pixmap: QPixmap | None = None        # full-res render (pre-scale)
@@ -5488,7 +5563,7 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         self._auto_timer.setSingleShot(True)
         self._auto_timer.setInterval(1800)
         self._auto_timer.timeout.connect(
-            lambda: self._regenerate(save_to=None) if self._spec else None
+            lambda: self._regenerate() if self._spec else None
         )
 
         # Undo/redo history (in-memory only; see _UNDO_DEPTH). _undo_stack holds
@@ -5519,64 +5594,51 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
 
     # -- UI -----------------------------------------------------------------
     def _build_ui(self) -> None:
-        outer = QVBoxLayout(self)
-        # Zero side margins so the spectrum stripe under the source row can run
-        # edge-to-edge (full window width), like the masthead stripe. The three
-        # real content rows re-add the 16 px side inset themselves.
-        outer.setContentsMargins(0, 14, 0, 12)
-        outer.setSpacing(10)
+        """Make every widget with its signals and shortcuts, then put them in
+        their places (`ui/dialogs/patch_editor_layout.py`)."""
+        self._make_head()
+        self._make_view_controls()
+        self._make_grid()
+        self._make_tools()
+        self._make_mess_box()
+        self._make_save_buttons()
+        self._make_hidden_layout_options()
+        from ui.dialogs.patch_editor_layout import PatchEditorLayout
+        self._layout_parts = PatchEditorLayout(self)
 
-        # Source row
-        src = QHBoxLayout()
-        src.setContentsMargins(16, 0, 16, 0)
+    def _make_head(self) -> None:
         # Tab-style heading at the far left, mirroring the main-window tab
         # headers (uppercase eyebrow + large serif title), in the editor's
         # magenta accent.
-        src.addWidget(TabHeader(
+        self._header = TabHeader(
             tr("CHART PATCH SET · EDITOR"), tr("Arrange and recolour your patches"),
-            SPEC_MAGENTA, self, wrap_title=True), 0, Qt.AlignmentFlag.AlignVCenter)
+            SPEC_MAGENTA, self, wrap_title=True)
         GradientOverlay(SPEC_MAGENTA, parent=self, alpha=15,
                         height=95, on_top=False)
-        src.addSpacing(16)
-        load_btn = QPushButton(tr("Load patch set…"), self)
-        load_btn.setToolTip(tr("Load a patch set from a .ti2 / .ti1 file."))
-        load_btn.clicked.connect(self._load_ti2)
-        new_btn = QPushButton(tr("New patch set…"), self)
-        new_btn.clicked.connect(self._new_chart)
-        src.addWidget(new_btn, 0, Qt.AlignmentFlag.AlignVCenter)
-        src.addWidget(load_btn, 0, Qt.AlignmentFlag.AlignVCenter)
-        src.addStretch(1)
-        # Undo / redo, centred between the source buttons and the info readout.
-        self._undo_btn = QPushButton(tr("↶ Undo"), self)
+        self._load_btn = QPushButton(tr("Load patch set…"), self)
+        self._load_btn.setToolTip(tr("Load a patch set from a .ti2 / .ti1 file."))
+        self._load_btn.clicked.connect(self._load_ti2)
+        self._load_btn.setDefault(True)       # what Return presses, as ever
+        self._new_btn = QPushButton(tr("New patch set…"), self)
+        self._new_btn.clicked.connect(self._new_chart)
+        self._undo_btn = QPushButton(tr("Undo"), self)
         self._undo_btn.setToolTip(with_shortcut(tr("Undo the last edit."), "undo"))
         self._undo_btn.clicked.connect(self._undo)
-        self._redo_btn = QPushButton(tr("Redo ↷"), self)
+        self._redo_btn = QPushButton(tr("Redo"), self)
         self._redo_btn.setToolTip(with_shortcut(tr("Redo the last undone edit."), "redo"))
         self._redo_btn.clicked.connect(self._redo)
-        src.addWidget(self._undo_btn)
-        src.addWidget(self._redo_btn)
-        src.addStretch(1)
-        # Give each pair of source-row buttons one uniform width sized to its
-        # widest label plus padding, so the text never clips — macOS's Fusion
-        # button metrics under-size the hint by a few px, which cut "New chart…"
-        # on both sides (Knut). Derived from the rendered sizeHints, so it holds
-        # in any language; uniform widths also line the buttons up neatly.
-        _uniform_button_width((new_btn, load_btn), pad=24)
-        _uniform_button_width((self._undo_btn, self._redo_btn), pad=18)
         # Ctrl+Z / Ctrl+Shift+Z (and Ctrl+Y) work anywhere in the dialog.
         QShortcut(QKeySequence.StandardKey.Undo, self, activated=self._undo)
         QShortcut(QKeySequence.StandardKey.Redo, self, activated=self._redo)
         QShortcut(QKeySequence("Ctrl+Y"), self, activated=self._redo)
         self._info = QLabel(tr("No chart loaded."), self)
         # A long chart name makes this readout's text long; with the default
-        # Preferred policy its minimumSizeHint forced the whole source row wider
-        # than the window, which clipped the New chart / Load .ti2 buttons.
-        # Ignored horizontal policy lets the label shrink (clipping its own text)
-        # so it can never dictate the row width — the buttons keep their natural
-        # size. The full readout stays available as a tooltip (see _refresh_info).
+        # Preferred policy its minimumSizeHint would force the whole window
+        # wider. Ignored lets the label shrink (clipping its own text). The
+        # full readout stays available as a tooltip (see _refresh_info).
         self._info.setSizePolicy(QSizePolicy.Policy.Ignored,
                                  QSizePolicy.Policy.Preferred)
-        src.addWidget(_magenta_tip(
+        self._window_tip = _magenta_tip(
             tr("Chart patch set editor"),
             tr("This is where you build the patch set for your chart: the "
                "collection of little colour squares (each one is a “patch”) "
@@ -5591,10 +5653,12 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
                "**The patch grid** fills most of the window: every colour is a "
                "small square. Drag squares around to reorder them, click to "
                "select, and recolour, add or remove patches. The controls above "
-               "the grid show or hide the patch numbers and the gaps between "
-               "the squares.\n\n"
-               "**The controls on the right** let you add or remove patches, "
-               "generate whole colour sets, recolour a selection, and save.\n\n"
+               "the grid change how the set is shown: the size of the squares, "
+               "the patch numbers and the gaps between the squares.\n\n"
+               "**The controls on the right** change the set itself: “Colour” "
+               "recolours the patches you have selected, “Order” moves them, "
+               "and under “Patch set” you add patches or whole colour sets, "
+               "remove patches, or look at all colours in 3D.\n\n"
                "**About the order:** the order you see is the order in the "
                "patch set. On the printed chart the patches normally stand in a "
                "different one, because Create Chart shuffles them so that the "
@@ -5610,40 +5674,13 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
                "direction only, which is always safe. If you want them "
                "shuffled, send the set to the Create Chart tab with "
                "“Overwrite”: it shuffles them when it lays the chart out."),
-            self, min_width=560))
-        outer.addLayout(src)
-        # 4.3.42 (i1iSis showcase, F1): the readout has its own row. Squeezed
-        # into the source row with an Ignored width policy it was clipped to
-        # nothing at the window's normal size (1280 x 820), and was seen only
-        # as hover text.
-        info_row = QHBoxLayout()
-        info_row.setContentsMargins(16, 0, 16, 0)
-        info_row.addWidget(self._info, 1)
-        outer.addLayout(info_row)
+            self, min_width=560)
+        # Full-width spectrum stripe — a visual separator between the head
+        # and the editing area, mirroring the masthead.
+        self._stripe = _SpectrumStripe(self)
 
-        # Full-width spectrum stripe — a visual separator between the source /
-        # undo-redo controls and the editing area, mirroring the masthead.
-        outer.addWidget(_SpectrumStripe(self))
-
-        split = QSplitter(Qt.Orientation.Horizontal, self)
-
-        # Left: swatch-size slider + patch grid
-        left = QWidget(self)
-        lv = QVBoxLayout(left)
-        lv.setContentsMargins(0, 0, 0, 0)
-        lv.setSpacing(6)
-        # Swatch chrome — the size slider, the show-number / show-gap toggles and
-        # the patch-grid ⓘ. Built here but placed at the TOP of the RIGHT column
-        # (below), so the Patches frame lines up with the top of the swatch grid
-        # and the ⓘ sits in the right-most corner (Knut #93). Two compact rows so
-        # it fits the narrow controls column. Widgets are parented to the dialog
-        # so they reparent cleanly when the layout is added to the right column.
-        self._swatch_chrome = QVBoxLayout()
-        self._swatch_chrome.setContentsMargins(0, 0, 0, 0)
-        self._swatch_chrome.setSpacing(4)
-        _crow1 = QHBoxLayout()
-        _crow1.setSpacing(8)
-        _crow1.addWidget(QLabel(tr("Swatch size:"), self))
+    def _make_view_controls(self) -> None:
+        """How the patches are shown: size, numbers, gaps (Knut #93)."""
         self._size_slider = QSlider(Qt.Orientation.Horizontal, self)
         # Min lowered to 8 px so the whole patch set fits on screen at once (Knut).
         self._size_slider.setRange(8, 96)
@@ -5664,102 +5701,54 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             f"QSlider::sub-page:horizontal {{ background: {_acc(mode)};"
             " border-radius: 2px; }"
         ))
-        _crow1.addWidget(self._size_slider, 1)
-        _crow1.addWidget(_magenta_tip(
+        self._grid_tip = _magenta_tip(
             tr("Patch grid"),
             tr("This is your main workspace. Every little square is one colour "
             "patch in your set, in the order of the set: left to right, top to "
             "bottom.\n\n"
             "**Move patches:** drag a square (or several at once) to a new "
             "spot. A magenta line shows where it will land when you let go. "
-            "With the keyboard, select some patches and nudge them with Alt and "
-            "the arrow keys, or press F to send them to the very front and L to "
-            "the very end.\n\n"
+            "The buttons under “Order” do the same: “Earlier” and “Later” move "
+            "the selected patches by one place, “First” and “Last” send them to "
+            "the start or the end of the set. The keys for it are Alt with the "
+            "arrow keys, F for “First” and L for “Last”.\n\n"
             "**Pick patches:** click a square to select it, hold Shift or {ext} "
             "to select more, or drag a box around several.\n\n"
-            "**Change a colour:** select one or more patches, then use “Set "
-            "colour of selection…” in the Patches controls.\n\n"
-            "**Add or remove:** the Patches controls also let you add fresh "
-            "patches or delete the ones you've selected.\n\n"
+            "**Change a colour:** select one or more patches, then use the "
+            "buttons under “Colour”.\n\n"
+            "**Add or remove:** the buttons under “Patch set” add fresh "
+            "patches or remove the ones you've selected.\n\n"
             "**The printed order can differ:** Create Chart normally shuffles "
             "the patches when it lays out the chart. The controls above the "
             "grid (size of the squares, patch numbers, gaps) only change this "
             "view, never the printed chart.").format(ext=_mod_keys()["ext"]),
-            self, min_width=520))
-        self._swatch_chrome.addLayout(_crow1)
-        # Show/hide the patch number under each swatch, and the gaps between them,
-        # so the set can be viewed as a whole like in i1Profiler (Knut #93).
-        _crow2 = QHBoxLayout()
-        _crow2.setSpacing(12)
-        # These two live in the swatch-grid chrome, outside the magenta-scoped
-        # controls panel, so they'd fall back to the app-wide cyan indicator —
-        # give them the editor's magenta accent to match the rest of the dialog.
-        def _cb_magenta(mode):
-            return (
-                f"QCheckBox::indicator:checked {{ background: {_acc(mode)};"
-                f" border-color: {_acc(mode)}; }}"
-                f"QCheckBox::indicator:hover {{ border-color: {_acc(mode)}; }}")
+            self, min_width=520)
         # They wrap where the two names are wider than the grid (4.3.131).
-        self._show_numbers_check = RowWrappingCheckBox(
-            tr("Show patch number"), self)
+        self._show_numbers_check = RowWrappingCheckBox(tr("Numbers"), self)
+        self._show_numbers_check.setToolTip(tr("Show patch number"))
         self._show_numbers_check.setChecked(True)
-        styled_for_mode(self._show_numbers_check, _cb_magenta)
         self._show_numbers_check.toggled.connect(self._set_show_numbers)
-        _crow2.addWidget(self._show_numbers_check)
-        self._show_gap_check = RowWrappingCheckBox(
-            tr("Show gap between patches"), self)
+        self._show_gap_check = RowWrappingCheckBox(tr("Gap (px)"), self)
+        self._show_gap_check.setToolTip(tr("Show gap between patches"))
         self._show_gap_check.setChecked(True)
-        styled_for_mode(self._show_gap_check, _cb_magenta)
         self._show_gap_check.toggled.connect(self._set_show_gap)
-        _crow2.addWidget(self._show_gap_check)
-        _crow2.addStretch(1)
-        self._swatch_chrome.addLayout(_crow2)
-        # Gap size row: independent H / V, editable only while "Show gap between
-        # patches" is on (Knut #93). 1–30 px, default 3 each. The unit ("px") is
-        # in the row label so the spinboxes can stay narrow and not overflow /
-        # overlap the row (Knut beta.38).
-        from ui.widgets import NoScrollSpinBox as _NSpin
-        _crow3 = QHBoxLayout()
-        _crow3.setSpacing(6)
-        self._gap_lbl = QLabel(tr("Gap (px):"), self)
-        _crow3.addWidget(self._gap_lbl)
-        self._gap_h_lbl = QLabel(_gap_letter(
+        # Gap sizes: independent H / V, editable only while the gaps are on
+        # (Knut #93). 1–30 px, default 3 each. The unit is in the box's name.
+        self._gap_h_lbl = QLabel(_own_label(
             tr("H (horizontal gap)"), "H (horizontal gap)", "H"), self)
-        _crow3.addWidget(self._gap_h_lbl)
-        self._gap_h_spin = _NSpin(self)
-        self._gap_h_spin.setRange(1, 30)
-        self._gap_h_spin.setValue(3)
-        self._gap_h_spin.setMinimumWidth(70)        # 2 digits + arrows, no suffix
-        self._gap_h_spin.valueChanged.connect(self._set_gap_sizes)
-        _crow3.addWidget(self._gap_h_spin)
-        self._gap_v_lbl = QLabel(_gap_letter(
+        self._gap_h_spin = NoScrollSpinBox(self)
+        self._gap_v_lbl = QLabel(_own_label(
             tr("V (vertical gap)"), "V (vertical gap)", "V"), self)
-        _crow3.addWidget(self._gap_v_lbl)
-        self._gap_v_spin = _NSpin(self)
-        self._gap_v_spin.setRange(1, 30)
-        self._gap_v_spin.setValue(3)
-        self._gap_v_spin.setMinimumWidth(70)
-        self._gap_v_spin.valueChanged.connect(self._set_gap_sizes)
-        _crow3.addWidget(self._gap_v_spin)
-        _crow3.addStretch(1)
-        self._swatch_chrome.addLayout(_crow3)
-        # It isn't obvious the swatches can be rearranged, so spell it out right
-        # above the grid (Knut's suggestion) where it's always visible — the full
-        # story stays in the ⓘ. (Below the grid it gets squeezed by the list.)
-        grid_hint = QLabel(
-            tr("Tip: drag a swatch to move it. Shift- or {ext}-click to pick "
-               "several, then drag, or use the First / Up / Down / Last "
-               "buttons."
-               ).format(ext=_mod_keys()["ext"]),
-            left)
-        grid_hint.setWordWrap(True)
-        # The theme's own secondary ink: palette(mid) was nearly invisible on the
-        # dark grid background, and a fixed light grey was so on the light one.
-        styled_for_mode(grid_hint, lambda mode: (
-            f"color: {note_ink(mode)}; font-size: 11px; font-style: italic; padding: 2px 0;"))
-        lv.addWidget(grid_hint, 0)
+        self._gap_v_spin = NoScrollSpinBox(self)
+        for spin in (self._gap_h_spin, self._gap_v_spin):
+            spin.setRange(1, 30)
+            spin.setValue(3)
+            spin.setToolTip(tr("Show gap between patches"))
+            spin.valueChanged.connect(self._set_gap_sizes)
 
-        self._grid = _ReorderListWidget(left)
+    def _make_grid(self) -> None:
+        self._grid = _ReorderListWidget(self)
+        self._grid.empty_text = tr("Start a new patch set, or load one.")
         # ListMode + LeftToRight + Wrapping is the canonical Qt pattern for a
         # wrap-list reorder. The custom delegate puts the icon ABOVE the label
         # so the visual still looks IconMode-style.
@@ -5808,36 +5797,27 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         ):
             for k in keys:
                 QShortcut(QKeySequence(k), self._grid, activated=fn)
-        lv.addWidget(self._grid, 1)
-        # Total patch count, right under the grid — so you can read it at a glance
-        # without turning on patch numbers and shrinking the swatches to find the
-        # last one (Knut). Updated from the live grid on every change.
-        self._grid_count_lbl = QLabel("", left)
-        styled_for_mode(self._grid_count_lbl, lambda mode: (
-            f"color: {note_ink(mode)}; font-size: 11px; padding: 2px 2px;"))
-        self._grid_count_lbl.setAlignment(Qt.AlignmentFlag.AlignRight)
-        lv.addWidget(self._grid_count_lbl, 0)
+        # How many patches there are and how many are selected, above the grid
+        # (`PatchEditorLayout.refresh`), so nobody has to scroll to the last
+        # number (Knut).
+        self._grid_count_lbl = QLabel("", self)
         # THE FRAME FOR CAMERA PHOTOS AND THE CENTRE CROSS (a Beta) are not
         # among the patches above: one line says how many the layout adds by
         # itself (4.3.106, Basti's option 1). Hidden for every other chart.
-        self._fixed_note_lbl = QLabel("", left)
+        self._fixed_note_lbl = QLabel("", self)
         self._fixed_note_lbl.setObjectName("fixed_places_note")
         self._fixed_note_lbl.setWordWrap(True)
         styled_for_mode(self._fixed_note_lbl, lambda mode: (
             f"color: {note_ink(mode)}; font-size: 11px; padding: 2px 2px;"))
         self._fixed_note_lbl.setVisible(False)
-        lv.addWidget(self._fixed_note_lbl, 0)
-        # Status / info line sits under the patch grid (left column only), not
-        # spanning the whole window. Auto-hides a few seconds after each message.
-        self._status = _AutoHideLabel(left)
-        self._status.setStyleSheet("color: #888;")
-        # The status line moves to a full-width row UNDER the body (added after
-        # the body, below) so the swatch grid fills the left column to its bottom
-        # edge — letting the right column's action buttons line up with the bottom
-        # of the swatch grid (Knut #93).
-        split.addWidget(left)
+        # What just happened ("Removed 8 patches."), at the foot of the window.
+        # Auto-hides a few seconds after each message.
+        self._status = _AutoHideLabel(self)
 
-        # Middle: preview + page navigation
+    def _make_page_preview(self) -> QWidget:
+        """The page as it would print, never shown (Knut #93): layout is done
+        in Create Chart, so the editor is a pure patch-set tool. The chart is
+        still drawn for the many methods that read this label."""
         mid = QWidget(self)
         midv = QVBoxLayout(mid)
         midv.setContentsMargins(0, 0, 0, 0)
@@ -5879,130 +5859,16 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         pbl.addStretch(1)
         self._page_bar.setVisible(False)
         midv.addWidget(self._page_bar)
-        # The middle layout preview is GONE from the editor (Knut #93): layout is
-        # done in Create Chart, so the editor is a pure patch-set tool and the
-        # swatch grid fills the whole left/middle area. `mid` + self._preview are
-        # still constructed (kept off-screen) so the chart still renders for
-        # save/apply and the many methods that reference the preview keep working.
-        mid.setParent(self)
-        mid.setVisible(False)
-        split.setStretchFactor(0, 1)
+        return mid
 
-        # Right: controls — OUTSIDE the splitter so it sits flush at the right
-        # edge with no jumpy "phantom" pane between it and the window border.
-        # The controls panel is wrapped in a scroll area so a stack of
-        # printtarg knobs + Patches/Spacers + What-a-mess + actions never
-        # falls off the bottom on smaller window heights. _FadeScroll paints
-        # a top/bottom fade so the user can tell content continues above /
-        # below the visible band.
-        body = QHBoxLayout()
-        # 16 px side inset (outer layout now has zero side margins so the
-        # spectrum stripe can be full-bleed).
-        body.setContentsMargins(16, 0, 16, 0)
-        body.setSpacing(8)
-        body.addWidget(split, 1)
-        controls = self._build_controls()
-        ctrl_scroll = FadeScrollArea(self, surface="dialog")
-        from ui.theme import resolve_mode
-        ctrl_scroll.set_appearance(
-            resolve_mode(self._settings.get("appearance", "auto")))
-        ctrl_scroll.setWidget(controls)
-        ctrl_scroll.setWidgetResizable(True)
-        ctrl_scroll.setHorizontalScrollBarPolicy(
-            Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        ctrl_scroll.setFrameShape(QFrame.Shape.NoFrame)
-        ctrl_scroll.setStyleSheet(
-            "QScrollArea { background: transparent; }"
-            " QScrollArea > QWidget > QWidget { background: transparent; }"
-        )
-        # Right side: scrollable controls on top, fixed action footer below.
-        # Only the controls scroll; "Update preview / Export / Save As" stay
-        # pinned so they're always reachable on short windows.
-        right = QWidget(self)
-        # Match the panel's fixed width (+ scrollbar gutter) so the column
-        # sits flush at the window edge without overflow. Stored so the engine
-        # panel (wider than the printtarg knobs) can widen the whole column,
-        # not just the inner panel — otherwise the scroll area stays narrow and
-        # the engine panel scrolls horizontally (#93).
-        self._right_pane = right
-        right.setFixedWidth(controls.width() + 4)   # tight scrollbar gutter (symmetric margins)
-        rv = QVBoxLayout(right)
-        rv.setContentsMargins(0, 0, 0, 0)
-        rv.setSpacing(6)
-        # Swatch chrome (size slider + toggles + ⓘ) sits at the TOP of the right
-        # column so the Patches frame below it lines up with the top of the swatch
-        # grid and the ⓘ is in the right-most corner (Knut #93).
-        rv.addLayout(self._swatch_chrome, 0)
-        rv.addWidget(ctrl_scroll, 1)
-        rv.addWidget(self._build_action_bar(right), 0)
-        body.addWidget(right, 0)
-        outer.addLayout(body, 1)
-        # Full-width status line under the body (moved out of the left column so the
-        # swatch grid reaches the bottom edge — see split.addWidget(left)).
-        outer.addWidget(self._status)
-
-    def _build_controls(self) -> QWidget:
+    def _make_hidden_layout_options(self) -> None:
+        """The layout options this window no longer shows (Knut #93: layout is
+        done in Create Chart). They hold the values the chart was opened with,
+        so it draws and saves as it came."""
         panel = QWidget(self)
-        # Widened so the printtarg paper combo ("A4 (210 × 297 mm)
-        # Portrait") and the per-locale spinboxes don't clip on first
-        # open. Bump beyond 320 also gives custom-paper W/H spinboxes
-        # room to breathe.
-        panel.setFixedWidth(360)
-        self._controls_panel = panel
-        # Container stylesheet — the only reliable way to shrink button
-        # height ([[feedback_qt_button_sizing]]: setMinimumHeight on the
-        # button itself is overridden by Qt's compound-widget CSS). Magenta
-        # accents on checked/focused state to match the dialog's magenta
-        # drop-indicator + "What a mess!" bang, scoped to the dialog so
-        # the app-wide cyan accent isn't touched.
-        settings = self._settings
-        styled_for_mode(panel, lambda mode: f"""
-            QPushButton {{ padding: 4px 8px; min-height: 26px; font-size: 11px; }}
-            QGroupBox  {{ font-size: 12px; }}
-            QLabel     {{ font-size: 11px; }}
-            QRadioButton {{ font-size: 12px; }}
-            QCheckBox  {{ font-size: 11px; }}
-            QCheckBox::indicator:checked {{
-                background: {_acc(mode)}; border-color: {_acc(mode)};
-            }}
-            QCheckBox::indicator:hover {{ border-color: {_acc(mode)}; }}
-            /* This dialog sets its own stylesheet, which drops the app-wide
-               round radio geometry — so re-declare the base indicator round
-               (border-radius = half ⇒ circle), else a checked radio draws as a
-               magenta square. Checkboxes keep their square tick. Explicit
-               per-theme colours, not palette(mid): see _unchecked_indicator_css. */
-            QRadioButton::indicator {{
-                width: 14px; height: 14px;
-                {_unchecked_indicator_css(settings, mode)}
-                border-radius: 8px;
-            }}
-            QRadioButton::indicator:checked {{
-                background: {_acc(mode)}; border-color: {_acc(mode)};
-            }}
-            /* A ticked-but-disabled box is greyed: without this the magenta
-               :checked fill wins over Qt's disabled greying, so an unselected
-               panel (e.g. "Generate colour sets") still showed bright ticks.
-               It keeps a greyed tick (4.3.11). The two-state selector
-               outranks the single :checked rule. */
-            QCheckBox::indicator:checked:disabled {{
-                {_dis_ind(mode)}
-            }}
-            QRadioButton::indicator:checked:disabled {{
-                {_dis_ind(mode)} border-radius: 8px;
-            }}
-            QLineEdit:focus, QComboBox:focus,
-            QSpinBox:focus, QDoubleSpinBox:focus {{
-                border-color: {_acc(mode)};
-            }}
-        """ + combo_popup_qss(*_popup_pair(SPEC_MAGENTA, mode)))
-        # The dropdown's hovered row defaulted to the app-wide cyan. It needs
-        # BOTH of combo_popup_qss's rules: a `selection-background-color` alone
-        # (all this used to set) leaves the native menu-drawn popup rendering
-        # exactly as before while the view's palette reports the new colour —
-        # measured on screen, in both themes.
+        panel.hide()
         v = QVBoxLayout(panel)
-        v.setContentsMargins(4, 0, 0, 0)
-        v.setSpacing(8)
+        v.addWidget(self._make_page_preview())
 
         # Target mode
         mode_box = QGroupBox(tr("Edit chart"), panel)
@@ -6016,11 +5882,9 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         self._mode_patches.toggled.connect(self._on_mode_change)
         mb.addWidget(self._mode_patches)
         mb.addWidget(self._mode_spacers)
-        # The Patches/Spacers mode frame is removed from the editor (Knut #93):
-        # with layout done in Create Chart there are no editor spacers to edit, so
-        # the editor is always in patches mode. Kept constructed (hidden) so the
-        # patches-mode logic that reads these radios keeps working.
-        mode_box.setVisible(False)
+        # The editor is always in patches mode: with layout done in Create
+        # Chart there are no spacers to edit. The logic reads these radios.
+        v.addWidget(mode_box)
 
         # printtarg options — all the knobs the New chart dialog exposes,
         # editable on an already-loaded chart. Mirrors LayoutOptions; each
@@ -6212,76 +6076,24 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             "in one direction, which is always safe.",
             pt_box, min_width=560))
         ptg.addLayout(tag_row, 10, 0, 1, 4)
-        # NOTE: pt_box is added to the panel layout *after* the Patches and
-        # Spacers boxes below, so the on-paper order is Patches → Spacers →
-        # printtarg (the chart-content controls users edit most often stay
-        # at the top; printtarg's render knobs are set-once-then-forget).
         self._pt_box = pt_box
 
-        # Patch controls
-        self._patch_box = QGroupBox(tr("Patches"), panel)
-        pb = QVBoxLayout(self._patch_box)
-        self._hl_patches = QCheckBox(
-            tr("Highlight selected in preview"), self._patch_box)
+        self._hl_patches = QCheckBox(tr("Highlight selected in preview"), panel)
         self._hl_patches.setToolTip(
             tr("Two-way link between the swatch grid and the preview:\n"
             "• selecting patches on the left highlights them in the preview\n"
             "• clicking or marquee-dragging on the preview selects them on "
             "the left"))
         self._hl_patches.toggled.connect(self._on_patch_highlight_toggled)
-        # "Highlight selected in preview" is gone — there's no preview to
-        # highlight into now (Knut #93). Kept unchecked + hidden so the highlight
-        # branches that read it simply stay off.
-        self._hl_patches.setChecked(False)
-        self._hl_patches.setVisible(False)
-        set_col = QPushButton(tr("Set colour of selection…"), self._patch_box)
-        set_col.clicked.connect(self._set_patch_colour)
-        pb.addWidget(set_col)
-        tone_row = QHBoxLayout()
-        dark = QPushButton(tr("Darken 10%"), self._patch_box)
-        light = QPushButton(tr("Lighten 10%"), self._patch_box)
-        dark.clicked.connect(lambda: self._transform_selection(0.9))
-        light.clicked.connect(lambda: self._transform_selection(1.0 / 0.9))
-        tone_row.addWidget(dark)
-        tone_row.addWidget(light)
-        pb.addLayout(tone_row)
-        addrem = QHBoxLayout()
-        add_b = QPushButton(tr("Add…"), self._patch_box)
-        add_b.setToolTip(tr("Add a single chosen colour, or generate colour "
-                            "sets (3D cube, skin tones, blues, greens, …) and "
-                            "add them to the chart"))
-        add_b.clicked.connect(self._add_patch)
-        rem_b = QPushButton(tr("Remove"), self._patch_box)
-        rem_b.setToolTip(tr("Remove the selected patches"))
-        rem_b.clicked.connect(self._remove_selected_patches)
-        addrem.addWidget(add_b)
-        addrem.addWidget(rem_b)
-        pb.addLayout(addrem)
-        combine = QHBoxLayout()
-        view3d_b = QPushButton(tr("3D distribution…"), self._patch_box)
-        view3d_b.setToolTip(
-            tr("Show the patch set as a rotatable 3D RGB cube so you can see how "
-            "evenly the colours cover the gamut and where they bunch up."))
-        view3d_b.clicked.connect(self._show_3d_distribution)
-        combine.addWidget(view3d_b)
-        pb.addLayout(combine)
-        reorder_lbl = QLabel(
-            tr("Reorder (drag, Alt+arrows, F/L, or):"), self._patch_box)
-        reorder_lbl.setWordWrap(True)
-        pb.addWidget(reorder_lbl)
-        order = QGridLayout()
-        order.setHorizontalSpacing(6)
-        order.setVerticalSpacing(4)
-        # 2×2 grid — "FRONT/UP/DOWN/BACK" in caps doesn't fit a 4-wide row at
-        # 230 px panel width, so split into two rows of two.
-        btns = ((tr("First"), self._move_front, 0, 0), (tr("Up"),   self._move_up,    0, 1),
-                (tr("Last"),  self._move_back,  1, 0), (tr("Down"), self._move_down,  1, 1))
-        for label, fn, r, c in btns:
-            b = QPushButton(label, self._patch_box)
-            b.clicked.connect(fn)
-            order.addWidget(b, r, c)
-        pb.addLayout(order)
-        v.addWidget(self._patch_box)
+        v.addWidget(self._hl_patches)
+        # Refreshing the hidden page and shuffling have no button any more
+        # either; the busy / enable plumbing still names them.
+        self._preview_btn = QPushButton(tr("Update preview"), panel)
+        self._preview_btn.clicked.connect(lambda: self._regenerate())
+        self._shuffle_btn = QPushButton(tr("Shuffle"), panel)
+        self._shuffle_btn.clicked.connect(self._randomise_patches)
+        v.addWidget(self._preview_btn)
+        v.addWidget(self._shuffle_btn)
 
         # Spacer controls
         self._spacer_box = QGroupBox(tr("Spacers"), panel)
@@ -6325,9 +6137,6 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         self._spacer_box.setVisible(False)
         v.addWidget(self._spacer_box)
 
-        # printtarg knobs section sits below Patches + Spacers — it's
-        # always visible (the chart's printtarg config applies regardless
-        # of the "Patches / Spacers" target mode above).
         v.addWidget(self._pt_box)
 
         # ChromIQ layout engine: the full engine layout panel, shown in place of
@@ -6351,13 +6160,45 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         v.addWidget(self._engine_panel_grp)
         self._engine_panel_grp.setVisible(False)
 
-        # Actions
-        v.addStretch(1)
+    def _make_tools(self) -> None:
+        """The tools for the patches, by name. `PatchEditorLayout` puts them
+        in their three frames."""
+        self._tool_btns = {}
+        for name, label, fn, tip in (
+            ("colour", tr("Set colour of selection…"), self._set_patch_colour, ""),
+            ("darken", tr("Darken 10%"),
+             lambda: self._transform_selection(0.9), ""),
+            ("lighten", tr("Lighten 10%"),
+             lambda: self._transform_selection(1.0 / 0.9), ""),
+            ("first", tr("First"), self._move_front, ""),
+            # "Earlier" / "Later": one place to the left or right in the grid,
+            # never a row up or down, as "Up" and "Down" said until 4.3.142
+            ("earlier", _own_label(tr("Earlier (in the order of the patches)"),
+                                   "Earlier (in the order of the patches)",
+                                   "Earlier"), self._move_up, ""),
+            ("last", tr("Last"), self._move_back, ""),
+            ("later", _own_label(tr("Later (in the order of the patches)"),
+                                 "Later (in the order of the patches)",
+                                 "Later"), self._move_down, ""),
+            ("add", tr("Add…"), self._add_patch,
+             tr("Add a single chosen colour, or generate colour "
+                "sets (3D cube, skin tones, blues, greens, …) and "
+                "add them to the chart")),
+            ("remove", tr("Remove"), self._remove_selected_patches,
+             tr("Remove the selected patches")),
+            ("cube", tr("3D distribution…"), self._show_3d_distribution,
+             tr("Show the patch set as a rotatable 3D RGB cube so you can see how "
+                "evenly the colours cover the gamut and where they bunch up.")),
+        ):
+            b = self._tool_btns[name] = QPushButton(label, self)
+            b.setToolTip(tip)
+            b.clicked.connect(fn)
 
-        # "What a mess!" flourish — same recipe as tab_print.py's "Feed the
-        # beast" block (no-title groupbox, Georgia headline with amber italic
-        # bang, Menlo subtext, 5-colour bar).
-        mess_box = QGroupBox(panel)
+    def _make_mess_box(self) -> None:
+        """"What a mess!": same recipe as tab_print.py's "Feed the beast"
+        block (no-title groupbox, Georgia headline with amber italic bang,
+        Menlo subtext, 5-colour bar)."""
+        self._mess_box = mess_box = QGroupBox(self)
         mess_box.setStyleSheet(
             "QGroupBox { margin-top: 0px; padding: 12px 6px 10px 6px; }"
         )
@@ -6389,14 +6230,6 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             mess_bar.addWidget(spectrum_cell(mess_box, _color))
         mess_bar.addStretch()
         ml.addLayout(mess_bar)
-        v.addWidget(mess_box)
-
-        # NOTE: the action buttons (Update preview / Export / Save As) used to
-        # live here at the bottom of the scrollable panel, which meant they
-        # scrolled off-screen on short windows. They now sit in a fixed
-        # footer built by _build_action_bar() and pinned below the scroll
-        # area in _build_ui(), so they're always reachable.
-        return panel
 
     @staticmethod
     def _mess_text(mode: "str | None" = None) -> str:
@@ -6413,57 +6246,15 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         restyle_for_mode(self, mode)
         self._mess_head.setText(self._mess_text(mode))
 
-    def _build_action_bar(self, parent: QWidget) -> QWidget:
-        """The always-visible action footer (Update preview / Export / Save).
-
-        Built outside the scroll area so these primary actions never scroll
-        out of view. Carries the same compact-button stylesheet the controls
-        panel uses (per [[feedback_qt_button_sizing]] a container stylesheet is
-        the reliable way to shrink button height)."""
-        bar = QWidget(parent)
-        bar.setStyleSheet(
-            "QPushButton { padding: 4px 8px; min-height: 26px; font-size: 11px; }"
-        )
-        bv = QVBoxLayout(bar)
-        bv.setContentsMargins(4, 4, 0, 0)
-        bv.setSpacing(8)
-        # "Update preview" shares its row with "Shuffle" — each takes half the
-        # width so the preview button is a little smaller and the randomiser
-        # sits right beside it.
-        # "Update preview" and "Shuffle" are gone from the editor (Knut #93): there
-        # is no preview to update, and randomisation is handled in the Create Chart
-        # Manual tab. Kept constructed (hidden) so the busy/enable plumbing that
-        # references them keeps working.
-        self._preview_btn = QPushButton(tr("Update preview"), bar)
-        self._preview_btn.clicked.connect(lambda: self._regenerate(save_to=None))
-        self._preview_btn.setVisible(False)
-        self._shuffle_btn = QPushButton(tr("Shuffle"), bar)
-        self._shuffle_btn.clicked.connect(self._randomise_patches)
-        self._shuffle_btn.setVisible(False)
-        save_row = QHBoxLayout()
-        save_row.setSpacing(6)
+    def _make_save_buttons(self) -> None:
         # "Apply / Save" is the headline action (#70, Knut). It opens a small
         # window offering to *overwrite* the chart currently loaded in the Create
         # Chart tab with this layout, or to *Save As* (export the full deliverable
         # to a folder you pick) — folding the old standalone "Save As" button in.
         # ".replace" doubles the ampersand so Qt shows a literal "&" instead of
         # eating it as a mnemonic; the tr() key stays plain (translations carry a
-        # single "&"). Styled in the scheme's magenta to mark it the lead action.
-        self._apply_btn = QPushButton(tr("Apply / Save…").replace("&", "&&"), bar)
-
-        def _apply_qss(mode):
-            bg = _acc(mode)
-            # "white" on the magenta in the two coloured appearances, ON_ACTION
-            # on ACTION in the third — a label on a FILL, the only light-on-dark
-            # pairing this theme allows.
-            fg = "white" if bg == SPEC_MAGENTA else primary_label(mode)
-            return (
-                f"QPushButton {{ background: {bg}; color: {fg}; "
-                f"border: none; border-radius: 4px; padding: 4px 10px; "
-                f"min-height: 26px; font-size: 11px; font-weight: 600; }}"
-                f"QPushButton:hover {{ background: {primary_hover(bg, mode, 0.86)}; }}"
-                + disabled_primary_qss(bg, mode))
-        styled_for_mode(self._apply_btn, _apply_qss)
+        # single "&"). Drawn in the window's magenta (`main_button_qss`).
+        self._apply_btn = QPushButton(tr("Apply / Save…").replace("&", "&&"), self)
         self._apply_btn.setToolTip(
             tr("Overwrite sends this patch set to the Create Chart tab, which "
                "lays it out with the page layout set there (not the one shown "
@@ -6474,21 +6265,12 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         # it is and gains no second fill (Basti, 2026-09-25).
         from ui.default_button import mark_coloured
         mark_coloured(self._apply_btn)
-        self._close_btn = QPushButton(tr("Close"), bar)
+        self._close_btn = QPushButton(tr("Close"), self)
         self._close_btn.setToolTip(
             tr("Close the editor without saving. If the layout has unsaved "
             "changes you'll be asked to confirm first; “Apply / Save…” "
             "keeps your work."))
         self._close_btn.clicked.connect(self._on_close_clicked)
-        # Both buttons share the column width equally so Close doesn't spill past
-        # the controls' right edge (Knut #93).
-        for _b in (self._apply_btn, self._close_btn):
-            _b.setSizePolicy(QSizePolicy.Policy.Expanding,
-                             _b.sizePolicy().verticalPolicy())
-        save_row.addWidget(self._apply_btn, 1)
-        save_row.addWidget(self._close_btn, 1)
-        bv.addLayout(save_row)
-        return bar
 
     def _pick_color(self, initial: QColor, title: str) -> QColor:
         """Use Qt's non-native colour dialog so the HTML/hex field, RGB / HSV
@@ -6515,24 +6297,13 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         no-op so the engine-recipe load path is safe. The loaded recipe lives in
         ``self._engine_recipe`` either way (#93).
         """
-        # Layout editing is removed from the editor (Knut #93): it's a pure
-        # patch-set tool, so BOTH layout groups (the printtarg knobs and the
-        # ChromIQ engine panel) stay hidden. The chart keeps whatever layout it
-        # was opened with — Create Chart owns the layout — and the hidden widgets
-        # still hold those values so the chart renders and saves unchanged through
-        # the round-trip.
-        if self._engine_panel_grp is not None:
-            self._engine_panel_grp.setVisible(False)
-        if getattr(self, "_pt_box", None) is not None:
-            self._pt_box.setVisible(False)
-        # Narrower controls column now that the wide engine panel never shows.
-        if getattr(self, "_controls_panel", None) is not None:
-            self._controls_panel.setFixedWidth(360)
-        if getattr(self, "_right_pane", None) is not None:
-            # Tight scrollbar gutter so the right column's content sits the same
-            # small distance from the window edge as the swatch frame on the left
-            # (Knut #93 — symmetric margins).
-            self._right_pane.setFixedWidth(360 + 4)
+        # Layout editing is removed from the editor (Knut #93): both groups are
+        # in the hidden panel (`_make_hidden_layout_options`) and stay there.
+        # They still hold the values the chart was opened with, so it renders
+        # and saves unchanged through the round-trip.
+        for group in (self._engine_panel_grp, getattr(self, "_pt_box", None)):
+            if group is not None:
+                group.setVisible(False)
 
     def _load_ti2(self) -> None:
         start = (self._settings.get("custom_output_path", "")
@@ -6706,16 +6477,13 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             except Exception as exc:  # noqa: BLE001
                 log.warning("seed engine panel for loaded colours failed: %s", exc)
         self._refresh_engine_panel_visible()
-        # Say how many patches arrived (#150). Knut, on being offered a note
-        # about the reference tables as well: *"No, it is enough that the editor
-        # says how many patches loaded. The user does not need to know about the
-        # other tables."* So the count alone — it is what he checked the file
-        # against, and it is the number that was wrong.
-        self._set_chart(spec, program, tr(
-            "Loaded {name} — {n} patches.").format(name=path.name,
-                                                   n=len(program))
-            if len(program) != 1 else tr(
-            "Loaded {name} — 1 patch.").format(name=path.name))
+        # The readout says how many patches arrived (#150). Knut, on being
+        # offered a note about the reference tables as well: *"No, it is enough
+        # that the editor says how many patches loaded. The user does not need
+        # to know about the other tables."* So the count alone, and once: the
+        # note itself held it too, "Loaded X — 484 patches.: 484 patches".
+        self._set_chart(spec, program,
+                        tr("Loaded {name}").format(name=path.name))
         return True
 
     def _new_chart(self) -> None:
@@ -6981,16 +6749,14 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         # — mirroring _schedule_auto_refresh, so a new engine chart previews via
         # the engine instead of silently doing nothing (#93).
         if program:
-            self._status.setText(tr("Rendering initial preview…"))
             if self._engine_active():
                 self._engine_preview_timer.start()
             else:
-                self._regenerate(save_to=None)
+                self._regenerate()
         else:
             # Blank canvas: drop any preview left over from a previous chart so
             # the empty grid and the preview agree (#96).
             self._clear_preview()
-            self._status.setText(tr("Empty chart — add patches, then preview."))
 
     # -- unsaved-change tracking (#49) -------------------------------------
     def _current_signature(self) -> tuple:
@@ -7114,7 +6880,7 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         finally:
             self._suppress_undo = False
         if snap.program:
-            self._regenerate(save_to=None)
+            self._regenerate()
 
     def _refresh_undo_enabled(self) -> None:
         self._undo_btn.setEnabled(self._undo_index > 0)
@@ -7192,7 +6958,7 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             it.setData(Qt.ItemDataRole.UserRole, tuple(dev))
             it.setToolTip(self._patch_tooltip(i, dev))
             self._grid.addItem(it)
-        self._update_grid_count()
+        self._layout_parts.refresh()
 
     def _renumber(self) -> None:
         """Refresh #1..#N labels + tooltips (after drag-reorder or add/remove)."""
@@ -7205,18 +6971,9 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         # _renumber runs after every add / remove / append / reorder.
         self._refresh_info()
 
-    def _update_grid_count(self) -> None:
-        """Show the live total patch count under the swatch grid (Knut)."""
-        lbl = getattr(self, "_grid_count_lbl", None)
-        if lbl is None:
-            return
-        n = self._grid.count()
-        lbl.setText(tr("1 patch total") if n == 1
-                    else tr("{n} patches total").format(n=n))
-
     def _refresh_info(self) -> None:
         """Rewrite the header readout from the live grid count + chart flags."""
-        self._update_grid_count()
+        self._layout_parts.refresh()
         self._refresh_fixed_note()
         if self._spec is None:
             return
@@ -7255,6 +7012,7 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         self._grid.setIconSize(QSize(size, size))
         self._delegate.swatch_size = size
         self._grid.setGridSize(self._delegate.sizeHint(None, None))
+        self._grid.fit_air()
         for i in range(self._grid.count()):
             it = self._grid.item(i)
             it.setIcon(_swatch_icon(
@@ -7269,7 +7027,7 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
     def _set_show_gap(self, on: bool) -> None:
         """Toggle the gaps between swatches; the H/V spinboxes drive the size when
         on, and they're greyed when off (Knut #93)."""
-        for w in (getattr(self, "_gap_lbl", None), getattr(self, "_gap_h_lbl", None),
+        for w in (getattr(self, "_gap_h_lbl", None),
                   getattr(self, "_gap_h_spin", None), getattr(self, "_gap_v_lbl", None),
                   getattr(self, "_gap_v_spin", None)):
             if w is not None:
@@ -7287,6 +7045,7 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
 
     def _reflow_grid(self) -> None:
         self._grid.setGridSize(self._delegate.sizeHint(None, None))
+        self._grid.fit_air()
         self._grid.scheduleDelayedItemsLayout()
         self._grid.viewport().update()
 
@@ -7357,7 +7116,7 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             # A single hand-picked colour goes straight on the end (no prompt).
             self._grid.addItem(self._grid_item(extra[0]))
             self._renumber()
-            self._status.setText(tr("Patch added. Updating preview…"))
+            self._status.setText(tr("Patch added."))
             self._schedule_auto_refresh()
             return
         extra = self._resolve_existing_overlap(extra)
@@ -7519,7 +7278,7 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             added = tr("Added {n} patches at the beginning.").format(n=len(extra))
         else:
             added = tr("Added {n} patches at the end.").format(n=len(extra))
-        self._status.setText(added + " " + tr("Updating preview…"))
+        self._status.setText(added)
         self._schedule_auto_refresh()
 
     def _show_3d_distribution(self) -> None:
@@ -7576,8 +7335,7 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         self._populate_grid(program)
         self._renumber()
         self._status.setText(
-            tr("Shuffled {n} patches.").format(n=len(program))
-            + " " + tr("Updating preview…"))
+            tr("Shuffled {n} patches.").format(n=len(program)))
         self._schedule_auto_refresh()
 
     def _remove_selected_patches(self) -> None:
@@ -7771,7 +7529,7 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             self._status.setText(tr("Select one or more patches first."))
             return
         start = _qcolor(items[0].data(Qt.ItemDataRole.UserRole))
-        c = self._pick_color(start, "Patch colour")
+        c = self._pick_color(start, tr("Patch colour"))
         if not c.isValid():
             return
         rgb = _to100(c)
@@ -7832,7 +7590,6 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
     # -- mode + spacer palette ---------------------------------------------
     def _on_mode_change(self) -> None:
         patches = self._mode_patches.isChecked()
-        self._patch_box.setVisible(patches)
         self._spacer_box.setVisible(not patches)
         # Entering Spacers mode needs the B&W spacer twin (for the per-spacer
         # masks), which the Patches-mode fast preview skips (#44). Render it now
@@ -7840,7 +7597,7 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         # in Spacers mode).
         if (not patches and self._needs_twin() and self._regen is not None
                 and not any(self._regen.bw_tiffs)):
-            self._regenerate(save_to=None)
+            self._regenerate()
             return
         self._refresh_preview()
 
@@ -8146,14 +7903,13 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         self._preview.clear()
         self._preview.setText(tr("Preview will appear here."))
 
-    def _regenerate(self, save_to: Path | None) -> None:
+    def _regenerate(self) -> None:
+        """Draw the hidden page again. It says nothing about it: nobody sees
+        that page, and what it said replaced the message about the edit."""
         if self._spec is None or self._grid.count() == 0:
             # Empty chart: clear any leftover preview rather than leaving a stale
             # image (Update preview must "take" even with nothing to draw) (#96).
             self._clear_preview()
-            self._status.setText(
-                tr("Empty chart — add patches, then preview.")
-                if self._spec is not None else tr("Load or create a chart first."))
             return
         if self._worker is not None and self._worker.isRunning():
             return
@@ -8176,15 +7932,12 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         if self._engine_active():
             self._do_engine_preview()
             return
-        out_dir = save_to or Path(self._preview_tmp.name)
+        out_dir = Path(self._preview_tmp.name)
         # fresh dir for each preview render
-        if save_to is None:
-            for p in Path(self._preview_tmp.name).glob("*"):
-                if p.is_file():
-                    p.unlink()
-        self._preview_pending_save = save_to
+        for p in out_dir.glob("*"):
+            if p.is_file():
+                p.unlink()
         self._set_busy(True)
-        self._status.setText(tr("Rendering with printtarg…"))
         # Fast preview (#44): low DPI, and only render the B&W spacer twin when
         # we're actually in Spacers mode (it exists only for spacer selection).
         full_dpi = self._options.dpi if self._options else 300
@@ -8298,18 +8051,6 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         self._show_page(self._page)
         # Refresh the 'Force randomised tag' affordance for this fresh layout.
         self._update_force_tag_state()
-        if self._preview_pending_save is not None:
-            self._status.setText(
-                tr("Saved to {path}").format(path=self._preview_pending_save))
-        else:
-            pages = len(result.tiffs)
-            extra = (tr(" across {pages} pages").format(pages=pages)
-                     if pages > 1 else "")
-            self._status.setText(
-                tr("{n} spacers on this page{extra}.").format(
-                    n=len(self._spacers), extra=extra)
-                + " " + tr("Spacers mode → click a spacer on the page preview "
-                           "to select it, then “Paint…”."))
 
     def _show_page(self, page: int) -> None:
         """Switch the preview to ``page``: detect its spacers (cached), redraw."""
@@ -8634,9 +8375,6 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
                 # the paper patches completing the last strip: their places
                 # are drawn greyed and never map to a grid row
                 self._note_fixed_from_build(result)
-                self._status.setText(tr("Engine preview · {n} patches · seed {s}")
-                                     .format(n=result.layout.total_patches,
-                                             s=result.seed))
         except Exception as exc:  # noqa: BLE001 — preview is best-effort
             log.warning("engine preview failed: %s", exc)
             from workflow.layout_engine.alphix import PatternRefused
@@ -8850,7 +8588,7 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         # fast Patches-mode preview skips (#44); render it now if it's missing.
         # Otherwise just redraw to show / clear the overlay.
         if (on and self._regen is not None and not any(self._regen.bw_tiffs)):
-            self._regenerate(save_to=None)
+            self._regenerate()
             return
         self._refresh_preview()
 

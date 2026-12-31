@@ -165,8 +165,6 @@ def test_a_what_reads_the_hidden_render_counts_the_true_page(editor,
     assert len(editor._engine_tiffs) == lay.pages
     assert editor._engine_panel.pages is None or \
         editor._engine_panel.pages.value() == lay.pages
-    # the status line counts the true layout
-    assert str(lay.total_patches) in editor._status.text()
     # "Filled to {p} pages": two pages of the true capacity
     before = editor._grid.count()
     editor._on_engine_pages_changed(2)

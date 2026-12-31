@@ -201,7 +201,7 @@ def test_opening_a_cr30_chart_never_spawns_printtarg(qapp, tmp_path,
     assert ed._regenerate is not _REAL_REGENERATE_AT_IMPORT, (
         "the suite-wide _regenerate stub is gone, so this test is no longer "
         "bypassing anything and the assertion below proves nothing")
-    _REAL_REGENERATE_AT_IMPORT(ed, save_to=None)
+    _REAL_REGENERATE_AT_IMPORT(ed)
     qapp.processEvents()
     assert engine_calls, "the engine preview was never asked to draw it"
     ed.deleteLater()

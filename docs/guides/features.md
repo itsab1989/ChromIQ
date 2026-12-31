@@ -292,8 +292,9 @@ patch set**.
 
 - **Start** from the chart you just made, from a file, from colours you paste, or
   from scratch.
-- **Arrange** patches and whole strips, with a live preview of the pages.
-- **Change** the colours of patches and of the bars between them.
+- **Arrange** the patches: drag them, or use the buttons **First**, **Earlier**,
+  **Later** and **Last**.
+- **Change** the colour of one patch or of many at once.
 - **Combine** charts, also with patch sets from i1Profiler.
 - **3D distribution…** shows all your colours as a cube, so that you can see gaps.
 - **Apply / Save…** hands the chart back to Create Chart.

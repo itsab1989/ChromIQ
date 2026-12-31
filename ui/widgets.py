@@ -2027,8 +2027,10 @@ def fit_message_box_buttons(box, stack_when_too_wide: bool = False) -> None:
 # windows (`ui.ti2_loader._choice_box`) and the Guided question
 # M-GUIDED-SET-PAGES (`ui.tabs.tab_chart`).
 
-#: Space between the buttons of a wrapped row, in both directions.
+#: Space between the buttons of a wrapped row, in both directions, and the
+#: least space side by side where that saves a row.
 LONG_BUTTON_GAP = 12
+LONG_BUTTON_LEAST_GAP = 8
 
 
 def long_buttons_work_area(box):
@@ -2056,7 +2058,10 @@ def _long_buttons_room(box) -> int:
     macOS less the icon's column, as Qt puts a message box's buttons under
     its text only (measured on screen, the Guided question: the row starts
     86 px in, after its question-mark icon; the same allowance as
-    `_stack_buttons_when_too_wide`)."""
+    `_stack_buttons_when_too_wide`). The 14 px between the two columns are
+    there without an icon as well: they were left out, so the last button of a
+    row in "Some of these colours are too close" ran out of the German window
+    (4.3.142)."""
     import sys as _sys
     m = box.contentsMargins()
     lay = box.layout()
@@ -2064,7 +2069,7 @@ def _long_buttons_room(box) -> int:
     room = (long_buttons_width_limit(box) - m.left() - m.right()
             - lm.left() - lm.right())
     if _sys.platform == "darwin":
-        icon_w = 0
+        icon_w = 14
         for lbl in box.findChildren(QLabel):
             pm = lbl.pixmap()
             if pm is not None and not pm.isNull():
@@ -2141,13 +2146,16 @@ def arrange_message_box_buttons(box, ordered, default) -> int:
                 twin.setAutoDefault(False)
                 shown.append(twin)
             width = max(_button_need(b) for b in shown)
-            per_row = max(1, min(len(shown), (room + LONG_BUTTON_GAP)
-                                 // (width + LONG_BUTTON_GAP)))
+            per_row = max(1, min(len(shown), (room + LONG_BUTTON_LEAST_GAP)
+                                 // (width + LONG_BUTTON_LEAST_GAP)))
+            gap = LONG_BUTTON_GAP
+            if per_row > 1:
+                gap = min(gap, (room - per_row * width) // (per_row - 1))
             holder = QWidget(box)
             holder.setObjectName("long_buttons")
             grid = QGridLayout(holder)
             grid.setContentsMargins(0, 0, 0, 0)
-            grid.setHorizontalSpacing(LONG_BUTTON_GAP)
+            grid.setHorizontalSpacing(gap)
             grid.setVerticalSpacing(LONG_BUTTON_GAP)
             # ONE WIDTH FOR ALL: the columns carry it and the buttons fill
             # their column (the button-font filter re-fits a button's own

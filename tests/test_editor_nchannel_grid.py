@@ -130,7 +130,7 @@ def test_regenerate_routes_cmyk_to_engine_preview(qapp, monkeypatch, tmp_path):
     assert ed._spec is not None and ed._spec.color_rep == "CMYK"
     assert ed._grid.count() == 3
     calls.clear()
-    _REAL_REGENERATE(ed, save_to=None)                 # real method, no worker
+    _REAL_REGENERATE(ed)                 # real method, no worker
     assert calls == [1]
     assert ed._worker is None or not ed._worker.isRunning()
     ed.deleteLater()
