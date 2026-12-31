@@ -27,6 +27,7 @@ from workflow.layout_engine import hexagon
 from core.i18n import tr
 from core.logger import get_logger
 from ui import neutral_styles, preview_line, styles
+from ui.page_label import PageLabel
 from ui.preview_line import PreviewLine
 from ui.status_colours import BAR_GROUND, BAR_INK
 from ui.styles import SPEC_GREEN, SPEC_MAGENTA
@@ -2235,6 +2236,10 @@ class TiffPreview(QWidget):
         self._strip_link: bool = False
         self._pointed_strip: int = -1       # the strip under the pointer
         self._outlined_strip: int = -1      # the strip with the fine outline
+        #: While one step of the pointer is worked off, its marks (the strip's outline, the hover highlight, the
+        #: patch's ring) ask for ONE repaint at its end. Each used to paint the sheet for itself: twice per strip.
+        self._pointer_step = False
+        self._pointer_repaint = False
         self._pan_dist: int = 0
         self._patch_overlay: dict[int, list] = {}
         self._scan_grid = None
@@ -2999,6 +3004,9 @@ class TiffPreview(QWidget):
 
     #: The image area's size the page was last drawn for.
     _painted_for = None
+    #: the size of this widget at its last resizeEvent, and whether the sheet was painted since for the next one
+    _resized_to = None
+    _painted_in_resize = False
 
     #: Set by a tab with more lines below the preview (Measure): it decides
     #: about all of them together and calls `set_notice_brief`.
@@ -3788,6 +3796,8 @@ class TiffPreview(QWidget):
             if ev.type() == _QEvent.Type.Resize \
                     and self._img_label.size() != self._painted_for:
                 self._repaint_label()
+                # inside a resize of this widget (the layout comes before its resizeEvent): painted, not again there
+                self._painted_in_resize = self.size() != self._resized_to
         if obj in (self._caption_lbl, self._filename_lbl, self._img_label):
             t = ev.type()
             if t == _QEvent.Type.ToolTip:
@@ -3960,7 +3970,10 @@ class TiffPreview(QWidget):
         for none. Painted at once: it changes only from strip to strip."""
         if idx != self._outlined_strip:
             self._outlined_strip = idx
-            self._repaint_label()
+            if self._pointer_step:
+                self._pointer_repaint = True        # with the step's other marks, at its end
+            else:
+                self._repaint_label()
 
     def set_stripe_read_map(self, read_map: "dict[int, bool]") -> None:
         """Which strips of the page on screen have been read.
@@ -4955,7 +4968,7 @@ class TiffPreview(QWidget):
         layout.addWidget(self._header_image_gap)
 
         # Image label
-        self._img_label = QLabel(tr("No preview"), self)
+        self._img_label = PageLabel(tr("No preview"), self)
         # The file tooltip on these three is shown through eventFilter, so a
         # tooltip carried over from another widget can never lend it its size.
         for _w in (self._caption_lbl, self._filename_lbl, self._img_label):
@@ -5243,8 +5256,12 @@ class TiffPreview(QWidget):
         return None
 
     def _update_ink_readout(self, event) -> None:
+        # Asked first: this runs at every step of the pointer, and the inks come from the chart's side file, which was
+        # read and parsed each time, for an RGB chart too, which has no ink row (20 pages: 6 ms a step).
+        if not self._ink_row.isVisible():
+            return
         codes = self._current_ink_codes()
-        if not codes or not self._ink_row.isVisible():
+        if not codes:
             return
         self._ensure_ink_page_data()
         if self._ink_page_data is None:
@@ -8008,22 +8025,13 @@ class TiffPreview(QWidget):
         self._point_at_strip(-1)
         super().hideEvent(event)
 
-    def mouseMoveEvent(self, event) -> None:  # type: ignore[override]
-        if self._panning:
-            now = event.position().toPoint()
-            d = now - self._pan_anchor
-            self._pan_dist += abs(d.x()) + abs(d.y())
-            self._pan_anchor = now
-            dx, dy = self._unturn_vector(d.x(), d.y(), self._view_rotation)
-            self._pan = QPointF(self._pan.x() + dx, self._pan.y() + dy)
-            self._repaint_label()
-            event.accept()
-            return
+    def _mark_under_pointer(self, pos: QPoint) -> None:
+        """The strip and the patch under the pointer: their marks change here, `mouseMoveEvent` paints them once."""
         if self._strip_link:
-            self._point_at_strip(self._strip_under(event.position().toPoint()))
+            self._point_at_strip(self._strip_under(pos))
         # #126: hovering a clickable strip
         if self._stripe_click_enabled:
-            idx = self._stripe_at(event.position().toPoint())
+            idx = self._stripe_at(pos)
             if idx != self._hover_stripe:
                 self._hover_stripe = idx
                 if idx >= 0:
@@ -8038,15 +8046,15 @@ class TiffPreview(QWidget):
                 else:
                     self.unsetCursor()
                     self.setToolTip("")
-                # Repaint the hover highlight NOW, not via the 80 ms debounce:
+                # Repaint the hover highlight at the end of this step, not via the 80 ms debounce:
                 # the highlight changes only when the pointer crosses into a new
                 # strip (not every pixel), and a full repaint is ~3 ms, so the
                 # jump-target highlight should track the pointer without lag
                 # (Basti). The debounce is kept for bulk changes elsewhere.
-                self._repaint_label()
+                self._pointer_repaint = True
         # #126 spot mode: hovering a clickable patch
         if self._patch_click_enabled:
-            hit = self._patch_at(event.position().toPoint())
+            hit = self._patch_at(pos)
             loc = hit[0] if hit else ""
             if loc != self._hover_patch_loc:
                 self._hover_patch_loc = loc
@@ -8057,6 +8065,26 @@ class TiffPreview(QWidget):
                 else:
                     self.unsetCursor()
                     self.setToolTip("")
+                self._pointer_repaint = True
+
+    def mouseMoveEvent(self, event) -> None:  # type: ignore[override]
+        if self._panning:
+            now = event.position().toPoint()
+            d = now - self._pan_anchor
+            self._pan_dist += abs(d.x()) + abs(d.y())
+            self._pan_anchor = now
+            dx, dy = self._unturn_vector(d.x(), d.y(), self._view_rotation)
+            self._pan = QPointF(self._pan.x() + dx, self._pan.y() + dy)
+            self._repaint_label()
+            event.accept()
+            return
+        self._pointer_step, self._pointer_repaint = True, False
+        try:
+            self._mark_under_pointer(event.position().toPoint())
+        finally:
+            self._pointer_step = False
+            if self._pointer_repaint:
+                self._pointer_repaint = False
                 self._repaint_label()
         self._update_ink_readout(event)   # per-ink cursor readout (#72)
         self._update_patch_tile(event.position().toPoint())  # hover value tile
@@ -8077,12 +8105,19 @@ class TiffPreview(QWidget):
             if self._cursor_overlay is not None:
                 self._cursor_overlay.show_cursor(None, None)
         self._hide_patch_tile()
-        self._point_at_strip(-1)
+        self._pointer_step, self._pointer_repaint = True, False
+        try:
+            self._point_at_strip(-1)
+        finally:
+            self._pointer_step = False
         if self._hover_patch_loc or self._hover_stripe >= 0:
             self._hover_patch_loc = ""
             self._hover_stripe = -1
             self.setToolTip("")
             self.unsetCursor()
+            self._pointer_repaint = True
+        if self._pointer_repaint:
+            self._pointer_repaint = False
             self._repaint_label()
         super().leaveEvent(event)
 
@@ -8150,7 +8185,16 @@ class TiffPreview(QWidget):
 
     def resizeEvent(self, event) -> None:  # type: ignore[override]
         super().resizeEvent(event)
-        self._repaint_label()
+        self._resized_to = self.size()
+        if self._painted_in_resize and self._painted_for == self._img_label.size():
+            # The layout gave the picture its new place just before this event and `eventFilter` painted the sheet for
+            # it: the same sheet a second time was half the work of every step of a resize. Those that stand beside
+            # the sheet still hear of it here, now that everything has its place.
+            if not self._interactive and self._pixmap:
+                self.page_painted.emit()
+        else:
+            self._repaint_label()
+        self._painted_in_resize = False
         self._place_print_chip()
         self._place_render_badge()
         self._fit_nav_to_width()

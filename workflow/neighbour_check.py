@@ -108,6 +108,19 @@ class NeighbourFinding:
         return len(self.compared) >= MIN_COMPARED
 
 
+def _distances(a, b):
+    """The distance of every row of *a* to every row of *b* (n x 3 arrays): the very numbers of
+    ``np.linalg.norm(a[:, None, :] - b[None, :, :], axis=2)``, bit for bit (tests/test_the_big_chart_does_not_freeze.py),
+    in a fifth of its time. The search over a whole chart grows with the square of the chart, and this was most of it."""
+    d = np.subtract.outer(a[:, 0], b[:, 0])
+    d *= d
+    for axis in (1, 2):
+        e = np.subtract.outer(a[:, axis], b[:, axis])
+        e *= e
+        d += e
+    return np.sqrt(d, out=d)
+
+
 class NeighbourCheck:
     """The readings of one measurement and their verdicts.
 
@@ -350,7 +363,7 @@ class NeighbourCheck:
                 for i in rr:
                     self._set_list(locs[i], ())
                 continue
-            d = np.linalg.norm(exp[rr, None, :] - exp[None, :, :], axis=2)
+            d = _distances(exp[rr], exp)
             ok = self._valid(d, st[rr, None], st[None, :], known[rr, None],
                              known[None, :])
             # never itself
