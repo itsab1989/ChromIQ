@@ -234,12 +234,17 @@ def test_only_the_selftest_uses_it_yet():
     # only), so that no install is offered for the table to an x64 ChromIQ on a Windows for ARM
     # computer (the ARM64 build there is offered it, 2026-11-18)
     assert sorted(set(users)) == ["core/selftest.py", "core/usb_driver_installer.py",
+                                  # 4.3.144: asks only `machine_is_arm64` (read only), below
+                                  "core/usb_signed_driver.py",
                                   "ui/i1io_table_window.py",
                                   "workflow/i1io/table/session_table.py",
                                   "workflow/i1io/table/usb_system.py",
                                   # 2026-12-04: the i1iSis drive opens the i1iSis through
                                   # the same library (a Beta sub-option, read at START)
                                   "workflow/isis/drive/transport.py"]
+    signed = ast.parse((ROOT / "core/usb_signed_driver.py").read_text(encoding="utf-8"))
+    assert [a.name for n in ast.walk(signed) if isinstance(n, ast.ImportFrom)
+            and n.module == "core.usb_library" for a in n.names] == ["machine_is_arm64"]
 
 
 def test_the_windows_driver_installer_never_targets_the_table_without_the_explicit_choice():
