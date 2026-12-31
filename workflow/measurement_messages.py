@@ -16012,8 +16012,8 @@ M_READ_FAILED_CONNECTION_LOST = _m(
     "If the instrument was unplugged or switched off, plug it in again, choose "
     "{save} and then press {go_on}. ChromIQ connects to the instrument afresh "
     "and goes on where you stopped.\n\n"
-    "{retry} only helps if the connection was never really gone. Once the cable "
-    "was out, it fails every time, because it still uses the old connection.",
+    "{retry} only helps if the connection was never really gone. After the "
+    "cable was out, it usually fails, because it still uses the old connection.",
     approved=False)
 
 # --- PROPOSED: the strip timed out and the USB driver is the older one (issue 226) --

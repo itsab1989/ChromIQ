@@ -39,7 +39,7 @@ def test_save_and_stop_is_the_main_button(tab, monkeypatch, engine):
     monkeypatch.setattr(type(tab._manager), "engine_active", property(lambda self: engine))
     seen, _ = _open(tab, monkeypatch)
     assert "The instrument lost communication with the computer" in seen["text"]
-    assert "Continue Measurement" in seen["text"] and "it fails every time" in seen["text"]
+    assert "Continue Measurement" in seen["text"] and "it usually fails" in seen["text"]
     (primary,) = seen["primary"]
     (default,) = seen["default"]
     assert primary == default and primary.startswith("Save")

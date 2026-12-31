@@ -13571,7 +13571,7 @@ alone.
 >
 > If it happens again straight away, check the USB cable (a port directly on the computer is best, not a hub) and that no other program is using the instrument. If it still does not work, choose {save}, unplug the instrument, plug it back in and press {go_on}. ChromIQ then connects to it afresh and goes on where you stopped.
 
-*The second paragraph was reworded 2026-12-31 (4.3.144): after the instrument was unplugged, Retry fails every time, see M-READ-FAILED-CONNECTION-LOST.*
+*The second paragraph was reworded 2026-12-31 (4.3.144): after the instrument was unplugged, Retry usually fails, see M-READ-FAILED-CONNECTION-LOST.*
 
 ### M-READ-FAILED-CONNECTION-LOST · PROPOSED · Strip Read Failed and Patch Read Failed when the connection to the instrument broke, Measure, 2026-12-31
 
@@ -13583,7 +13583,7 @@ alone.
 >
 > If the instrument was unplugged or switched off, plug it in again, choose {save} and then press {go_on}. ChromIQ connects to the instrument afresh and goes on where you stopped.
 >
-> {retry} only helps if the connection was never really gone. Once the cable was out, it fails every time, because it still uses the old connection.
+> {retry} only helps if the connection was never really gone. After the cable was out, it usually fails, because it still uses the old connection.
 
 ### M-STRIP-FAILED-OLD-USB-DRIVER · PROPOSED · Strip Read Failed after a USB timeout, on Windows, when the loaded libusb-win32 driver is one ChromIQ no longer installs, Measure, 2026-12-20
 
