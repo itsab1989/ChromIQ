@@ -226,7 +226,9 @@ Boot stays on.
 3. Your instrument is listed with "driver not installed". Click **Install Driver**
    and choose Yes when Windows asks for your permission. Windows names ChromIQ
    there, and may show its publisher as "Unknown". That is about ChromIQ's own
-   program file, not about the driver.
+   program file, not about the driver. If the blue window "Windows protected your
+   PC" comes first, as it did when you started ChromIQ for the first time, click
+   **More info** and then **Run anyway** once more.
 4. After a few seconds ChromIQ says that it worked. You can start measuring.
 
 **What we have tested, honestly.** An X-Rite i1Studio, on Windows 11 on ARM in a
@@ -405,14 +407,12 @@ If it does not work for you, or if it does, please
 
 <a name="windows-on-arm-an-early-test-of-an-easier-way"></a>
 
-#### Without ChromIQ: the script
+#### Without ChromIQ: a small program
 
-If you use ArgyllCMS without ChromIQ, for example with DisplayCAL, there is a small
-script that installs the same signed driver:
-[assign_libusb0_driver](https://github.com/itsab1989/ChromIQ/tree/assets/libusb0-assign).
-It is an early test, made for people who know how to use PowerShell as administrator.
-Please read that page to the end before you start. If you have ChromIQ, you don't
-need it.
+If you use ArgyllCMS without ChromIQ, for example with DisplayCAL, take our small
+program that installs the same signed driver and nothing else:
+[the USB driver for Windows 11 on ARM](usb_driver_for_windows_on_arm.md). That page
+goes through it step by step. If you have ChromIQ, you don't need it.
 
 #### What does not help with the older way
 

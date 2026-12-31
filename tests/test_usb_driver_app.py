@@ -173,5 +173,18 @@ def test_the_blue_window_is_announced_only_for_a_downloaded_copy(monkeypatch):
     assert "Run anyway" in app.explain("i1 Studio", look)
 
 
+def test_the_release_builds_it_for_arm64_only_and_never_in_a_dry_run():
+    import yaml
+    text = (ROOT / ".github" / "workflows" / "build-windows.yml").read_text(encoding="utf-8")
+    steps = yaml.safe_load(text)["jobs"]["build"]["steps"]
+    ours = [s for s in steps if "USB driver program" in s.get("name", "")]
+    assert [s["name"].split()[0] for s in ours] == ["Build", "Package", "Upload"]
+    assert all("matrix.arch == 'arm64'" in s["if"] for s in ours)
+    assert "!inputs.dry_run" in ours[2]["if"] and "--check" in ours[0]["run"]
+    names = [s.get("name", "") for s in steps]
+    assert names.index("Create GitHub Release (if not exists)") < names.index(ours[2]["name"])
+    compile(ours[0]["run"], "step", "exec")
+
+
 def test_no_em_dash_in_its_words():
     assert "\u2014" not in (ROOT / "usb_driver_app" / "main.py").read_text(encoding="utf-8")
