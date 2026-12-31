@@ -395,6 +395,37 @@ def _help_window():
     return _InfoDialog("t", "b", None), "set_appearance"
 
 
+# --- the 3D plots (4.3.143) -------------------------------------------
+# Built without a web view: the mode is what is asked here, and a Chromium
+# per case is not needed for it.
+
+def _without_web(make):
+    import sys
+    from unittest.mock import patch
+    with patch.dict(sys.modules, {"PyQt6.QtWebEngineWidgets": None}):
+        return make(), "set_appearance"
+
+
+def _patch_cube_panel():
+    from ui.patch_cube_panel import PatchCubePanel
+    return _without_web(PatchCubePanel)
+
+
+def _patch_cube_dialog():
+    from ui.dialogs.patch_cube_dialog import PatchCubeDialog
+    return _without_web(lambda: PatchCubeDialog([(0, 0, 0)]))
+
+
+def _drift_plot():
+    import tempfile
+    from types import SimpleNamespace
+    from ui.dialogs.drift_plot_dialog import DriftPlotDialog
+    page = pathlib.Path(tempfile.mkdtemp()) / "map.html"
+    page.write_text("<html><head></head><body></body></html>", encoding="utf-8")
+    settings = SimpleNamespace(get=lambda *_a: "dark")
+    return _without_web(lambda: DriftPlotDialog(page, settings))
+
+
 #: (name, builder, attribute the mode lands in or None for a no-op component)
 COMPONENTS = [
     ("ToolsPopup",           _tools_popup,           "_mode"),
@@ -458,6 +489,10 @@ COMPONENTS = [
     ("MeasurementReportDialog",
      _settings_only("measurement_report_dialog", "MeasurementReportDialog"), None),
     ("_InfoDialog",          _help_window,           None),
+    # 4.3.143: the plots follow a switch.
+    ("PatchCubePanel",       _patch_cube_panel,      "_mode"),
+    ("PatchCubeDialog",      _patch_cube_dialog,     None),
+    ("DriftPlotDialog",      _drift_plot,            "_mode"),
 ]
 
 _IDS = [c[0] for c in COMPONENTS]
