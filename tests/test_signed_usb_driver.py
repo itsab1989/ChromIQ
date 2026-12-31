@@ -19,7 +19,7 @@ import core.usb_driver_installer as inst
 import core.usb_library as ul
 import core.usb_signed_driver as sd
 from core.usb_driver_installer import ArmWay, InstallAttempt as A
-from core.usb_signed_driver import Ending as E, Installed, Node
+from core.usb_signed_driver import Ending as E, Installed, Node, User
 
 ROOT = Path(__file__).resolve().parent.parent
 PACK = sd.APPROVED_PACKAGES[0]
@@ -38,10 +38,11 @@ def node(service="", inf="", problem=28, present=True, ids=STUDIO, tail="1"):
 class FakeWindows:
     """The computer: its nodes, its packages, and what goes wrong (*fail*)."""
 
-    def __init__(self, *nodes, installed=(), admin=True, fits=True, fail=(), file=("", "")):
+    def __init__(self, *nodes, installed=(), admin=True, fits=True, fail=(), file=("", ""),
+                 users=()):
         self.nodes, self.installed = list(nodes), list(installed)
         self.admin, self._fits, self.fail, self.file = admin, fits, set(fail), file
-        self.changed, self.calls = False, []
+        self.changed, self.calls, self.users = False, [], list(users)
 
     def fits(self):
         return self._fits
@@ -57,6 +58,9 @@ class FakeWindows:
 
     def libusb0_packages(self):
         return list(self.installed)
+
+    def libusb0_users(self):
+        return [User(n.instance, n.inf) for n in self.nodes if n.service == "libusb0"] + self.users
 
     def service_file(self):
         return self.file
@@ -207,6 +211,46 @@ def test_a_left_over_driver_file_counts_only_while_a_device_is_on_it():
     for file in (("", ""), (path, approved)):
         win = FakeWindows(node(), absent, file=file)
         assert sd.look(*STUDIO, win).ending is E.READY and go(win) == (E.DONE, 0)
+
+
+@pytest.mark.parametrize("user", [User("USB\\VID_1234&PID_5678&MI_00\\1", "oem7.inf"),
+                                  User("{36fc9e60-c465-11cf-8056-444553540000}", "a filter")])
+def test_an_interface_or_a_filter_on_the_other_file_counts(user):
+    path = r"C:\x\libusb0.sys"
+    win = FakeWindows(node(), users=[user], file=(path, "e" * 64))
+    seen = sd.look(*STUDIO, win)
+    assert (seen.ending, seen.other) == (E.OTHER_PACKAGE, path)
+    assert go(win) == (E.OTHER_PACKAGE, 0) and win.calls == []
+
+
+def test_an_installation_says_when_it_moves_another_instrument():
+    other = node("libusb0", "oem6.inf", 0, ids=("0971", "2000"))
+    assert sd.look(*STUDIO, FakeWindows(node(), other, installed=[OLDER])).moves
+    assert not sd.look(*STUDIO, FakeWindows(node("libusb0", "oem6.inf", 0),
+                                            installed=[OLDER])).moves
+    other = other._replace(inf="oem12.inf")
+    assert not sd.look(*STUDIO, FakeWindows(node(), other, installed=[NEW, OLDER])).moves
+
+
+NEWER = NEW._replace(inf="oem20.inf", hash="d" * 64, version="1.6.0.0")
+
+
+@pytest.mark.parametrize("has", [NEW, OLDER, NEWER])
+@pytest.mark.parametrize("there, stop", [
+    ([], None), ([ARGYLL], E.OTHER_PACKAGE), ([OURS_OLD], E.OTHER_PACKAGE),
+    ([NEWER], E.NEWER_THERE)])
+def test_a_driver_that_could_not_come_back_is_not_taken_away(has, there, stop):
+    """Whatever would stop the next installation stops the removal too."""
+    if has is NEWER:
+        stop = stop or E.NEWER_THERE
+    win = FakeWindows(node("libusb0", has.inf, 0), installed=dict.fromkeys([has, *there]))
+    seen = sd.look(*STUDIO, win)
+    assert seen.stop is stop and seen.removable == (stop is None)
+    ending = sd.remove(*STUDIO, win)
+    if stop is None:
+        assert ending == (E.DONE, 0) and go(win) == (E.DONE, 0)       # there and back again
+    else:
+        assert ending == (stop, 0) and win.calls == [] and win.nodes[0].inf == has.inf
 
 
 @pytest.mark.parametrize("ids", [("1a86", "7523"), ("0765", "5001"), ("04d8", "fe17"),
@@ -469,11 +513,25 @@ def test_what_needs_no_driver_is_not_offered_one():
 def test_every_offered_id_is_in_argylls_source():
     """04D8:FE17 is in ArgyllCMS.inf and in no source file of ArgyllCMS 3.5.0."""
     src = (ROOT / "native/instlib/insttypes.c").read_text(encoding="latin-1").lower()
-    vids = set(re.findall(r"idvendor == 0x([0-9a-f]{4})", src))
-    pids = set(re.findall(r"idproduct == 0x([0-9a-f]{4})", src))
-    for vid, pid in inst.KNOWN_COLORIMETERS:
-        assert vid in vids and pid in pids, (vid, pid)
+    vendor, pairs = "", set()
+    for kind, number in re.findall(r"id(vendor|product) == 0x([0-9a-f]{4})", src):
+        if kind == "vendor":
+            vendor = number
+        else:
+            pairs.add((vendor, number))
+    assert ("0971", "2000") in pairs and ("0765", "2000") not in pairs
+    assert set(inst.KNOWN_COLORIMETERS) <= pairs
     assert "fe17" not in src
+
+
+def test_the_structures_have_the_sizes_of_64_bit_windows():
+    """Windows checks `cbSize`. A character has 2 bytes there and 4 on a Mac or on Linux."""
+    import ctypes
+    wide = ctypes.sizeof(ctypes.c_wchar) - 2
+    for struct, characters, size in ((sd._Guid, 0, 16), (sd._DevInfo, 0, 32),
+                                     (sd._Params, 260, 584), (sd._Drv, 3 * 256, 1568),
+                                     (sd._Signer, 3 * 260, 1564)):
+        assert ctypes.sizeof(struct) - characters * wide == size, struct.__name__
 
 
 def test_the_elevated_half_opens_no_log_file():

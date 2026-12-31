@@ -183,6 +183,13 @@ class Node(NamedTuple):
     present: bool
 
 
+class User(NamedTuple):
+    """One device that runs through the driver file libusb0.sys, as its driver or as a filter:
+    a USB device, or one interface of a composite one. *inf* is the package of the device."""
+    instance: str
+    inf: str
+
+
 class Installed(NamedTuple):
     """One package in Windows (C:\\Windows\\INF\\oem*.inf) that installs a service libusb0."""
     inf: str
@@ -201,6 +208,15 @@ class Look:
     installed: "list[Installed]" = field(default_factory=list)
     #: for the words: what else uses the name libusb0 ("ArgyllCMS", "libwdi", a file name...)
     other: str = ""
+    #: What would stop an installation at this moment (OTHER_PACKAGE, NEWER_THERE), None if nothing.
+    #: Then the driver of an instrument that has it is not taken away either: it could not come back.
+    stop: "Ending | None" = None
+    #: an installation moves another instrument to the newer driver file too
+    moves: bool = False
+
+    @property
+    def removable(self) -> bool:
+        return self.node is not None and self.has is not None and self.stop is None
 
     @property
     def other_is_argyll(self) -> bool:
@@ -254,7 +270,7 @@ def allowed(vid: str, pid: str) -> bool:
         or possible_isis(vid, pid))
 
 
-def _conflict(installed: "list[Installed]", nodes: "list[Node]", win) -> str:
+def _conflict(installed: "list[Installed]", users: "list[User]", win) -> str:
     """What else uses the name libusb0, "" if nothing does."""
     others = [p for p in installed if not p.official]
     for p in others:
@@ -263,16 +279,27 @@ def _conflict(installed: "list[Installed]", nodes: "list[Node]", win) -> str:
     if others:
         return others[0].provider
     # Without another package, only a driver FILE can be lost, and only one that a device is on,
-    # connected now or only remembered. Windows leaves the file behind when a package is removed,
+    # connected now or only remembered, as its driver or as a filter. Windows leaves the file behind when a package is removed,
     # and it remembers devices whose driver is long gone (met on the first real try, 2026-12-31).
     # So nothing is lost when no device is on it, when the file is gone, or when it is already
     # an approved one. A file that cannot be read counts as another one.
     ours = {p.inf.lower() for p in installed}
-    if not any(n.service.lower() == SERVICE and n.inf.lower() not in ours for n in nodes):
+    if all(u.inf.lower() in ours for u in users):
         return ""
     path, digest = win.service_file()
     approved = {p.files["arm64/libusb0.sys"] for p in APPROVED_PACKAGES}
     return "" if not path or digest in approved else path
+
+
+def _stop(installed: "list[Installed]", users: "list[User]", win,
+          package: ApprovedPackage) -> "tuple[Ending | None, str]":
+    """What speaks against adding *package* to this computer, whichever instrument it is for."""
+    other = _conflict(installed, users, win)
+    if other:
+        return Ending.OTHER_PACKAGE, other
+    if any(p.official and _version(p.version) > _version(package.version) for p in installed):
+        return Ending.NEWER_THERE, ""
+    return None, ""
 
 
 class Found(NamedTuple):
@@ -316,14 +343,15 @@ def look(vid: str, pid: str, win, package: "ApprovedPackage | None" = None) -> L
                       else Ending.OTHER_PACKAGE if node.service.lower() == SERVICE
                       else Ending.OTHER_DRIVER)
         return out
+    users = win.libusb0_users()
+    out.stop, out.other = _stop(installed, users, win, package)
     if has is not None and has.hash == package.inf_hash:
         out.ending = Ending.NOT_RUNNING if node.problem else Ending.ALREADY
         return out
-    out.other = _conflict(installed, nodes, win)
-    if out.other:
-        out.ending = Ending.OTHER_PACKAGE
-    elif any(p.official and _version(p.version) > _version(package.version) for p in installed):
-        out.ending = Ending.NEWER_THERE
+    out.ending = out.stop or Ending.READY
+    older = {p.inf.lower() for p in installed if p.official and p.hash != package.inf_hash}
+    out.moves = any(u.inf.lower() in older and u.instance.upper() != node.instance.upper()
+                    for u in users)
     return out
 
 
@@ -382,7 +410,8 @@ def assign(vid: str, pid: str, win, folder: Path, package: "ApprovedPackage | No
 
 def remove(vid: str, pid: str, win) -> "tuple[Ending, int]":
     """Take the signed driver away from the instrument again, and only that one. The package stays
-    in Windows: other instruments may use it, and alone it does nothing."""
+    in Windows: other instruments may use it, and alone it does nothing. Refused while something
+    would stop the next installation: a working driver would be gone for good."""
     if not win.is_admin():
         return Ending.NOT_ADMIN, 0
     seen = look(vid, pid, win)
@@ -390,6 +419,8 @@ def remove(vid: str, pid: str, win) -> "tuple[Ending, int]":
         return seen.ending, 0
     if seen.has is None:
         return Ending.NOTHING_TO_REMOVE, 0
+    if seen.stop is not None:
+        return seen.stop, 0
     try:
         if win.no_driver(seen.node.instance):
             return Ending.RESTART, 0
@@ -615,6 +646,57 @@ class Windows:
                 nodes.append(Node(instance, m.group(1).lower(), m.group(2).lower(), service, inf,
                                   version, problem or 0, problem is not None))
         return nodes
+
+    def libusb0_users(self) -> "list[User]":
+        """Everything that runs through libusb0.sys, connected or remembered: the devices and the
+        interfaces of composite ones whose driver it is, those that have it as an upper or lower
+        filter (alone or for their whole class), and what the service itself lists. *inf* is
+        "a filter" where the device's own package says nothing about the driver file."""
+        import winreg
+
+        def key(path):
+            """(the values, the names of the keys below); a key that cannot be read has none."""
+            values, below = {}, []
+            try:
+                with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, path) as k:
+                    n_keys, n_values, _ = winreg.QueryInfoKey(k)
+                    for i in range(n_values):
+                        name, value, _ = winreg.EnumValue(k, i)
+                        values[name.lower()] = value
+                    below = [winreg.EnumKey(k, i) for i in range(n_keys)]
+            except OSError:
+                pass
+            return values, below
+
+        def filtered(values):
+            names = []
+            for f in ("upperfilters", "lowerfilters"):
+                v = values.get(f) or []
+                names += [v] if isinstance(v, str) else v
+            return SERVICE in (str(n).strip().lower() for n in names)
+
+        enum = _ENUM.rsplit("\\", 1)[0]
+        users = {}
+
+        def ask(instance, listed=False):
+            values, _ = key(f"{enum}\\{instance}")
+            driver = str(values.get("driver") or "")
+            inf = str(key(f"{_CLASS}\\{driver}")[0].get("infpath") or "") if driver else ""
+            if str(values.get("service") or "").strip().lower() == SERVICE:
+                users[instance.upper()] = User(instance, inf)
+            elif listed or filtered(values):
+                users[instance.upper()] = User(instance, "a filter")
+
+        for combo in key(_ENUM)[1]:
+            for inst in key(f"{_ENUM}\\{combo}")[1]:
+                ask(f"USB\\{combo}\\{inst}")
+        for name, value in key(rf"SYSTEM\CurrentControlSet\Services\{SERVICE}\Enum")[0].items():
+            if name.isdigit():
+                ask(str(value), listed=True)
+        for cls in key(_CLASS)[1]:
+            if filtered(key(f"{_CLASS}\\{cls}")[0]):
+                users[cls] = User(cls, "a filter")
+        return list(users.values())
 
     def _signer(self, inf: Path) -> "str | None":
         info = _Signer()
