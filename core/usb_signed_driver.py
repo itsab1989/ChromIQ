@@ -257,14 +257,17 @@ def _conflict(installed: "list[Installed]", nodes: "list[Node]", win) -> str:
             return p.provider
     if others:
         return others[0].provider
-    # A driver file that belongs to no official package counts only while a device is on it, also
-    # one that is not connected now. Windows leaves such a file behind when a package is removed:
-    # alone it serves nobody, and it must not keep a person out for ever who followed our own
-    # advice to remove the old driver.
+    # Without another package, only a driver FILE can be lost, and only one that a device is on,
+    # connected now or only remembered. Windows leaves the file behind when a package is removed,
+    # and it remembers devices whose driver is long gone (met on the first real try, 2026-12-31).
+    # So nothing is lost when no device is on it, when the file is gone, or when it is already
+    # an approved one. A file that cannot be read counts as another one.
     ours = {p.inf.lower() for p in installed}
-    if any(n.service.lower() == SERVICE and n.inf.lower() not in ours for n in nodes):
-        return win.service_file() or SERVICE
-    return ""
+    if not any(n.service.lower() == SERVICE and n.inf.lower() not in ours for n in nodes):
+        return ""
+    path, digest = win.service_file()
+    approved = {p.files["arm64/libusb0.sys"] for p in APPROVED_PACKAGES}
+    return "" if not path or digest in approved else path
 
 
 def look(vid: str, pid: str, win, package: "ApprovedPackage | None" = None) -> Look:
@@ -570,12 +573,19 @@ class Windows:
                     out.append(found)
         return out
 
-    def service_file(self) -> str:
+    def service_file(self) -> "tuple[str, str]":
+        """The driver file the libusb0 service loads and its SHA-256: ("", "") when there is no
+        such file, and (path, "") when it is there and cannot be read."""
+        from core.usb_driver_report import libusb0_driver_file_now
+        path = libusb0_driver_file_now().path
+        if not path:
+            return "", ""
         try:
-            from core.usb_driver_report import libusb0_driver_file_now
-            return libusb0_driver_file_now().path
-        except Exception:      # noqa: BLE001 - only for the words
-            return ""
+            return path, hashlib.sha256(Path(path).read_bytes()).hexdigest()
+        except FileNotFoundError:
+            return "", ""
+        except OSError:
+            return path, ""
 
     # -- changes
     def add_package(self, files: "dict[str, bytes]", signer: str) -> str:

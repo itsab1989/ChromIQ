@@ -37,7 +37,7 @@ def node(service="", inf="", problem=28, present=True, ids=STUDIO, tail="1"):
 class FakeWindows:
     """The computer: its nodes, its packages, and what goes wrong (*fail*)."""
 
-    def __init__(self, *nodes, installed=(), admin=True, fits=True, fail=(), file=""):
+    def __init__(self, *nodes, installed=(), admin=True, fits=True, fail=(), file=("", "")):
         self.nodes, self.installed = list(nodes), list(installed)
         self.admin, self._fits, self.fail, self.file = admin, fits, set(fail), file
         self.changed, self.calls = False, []
@@ -194,11 +194,18 @@ def test_what_is_found(win, want, other):
 
 
 def test_a_left_over_driver_file_counts_only_while_a_device_is_on_it():
-    munki = ("0971", "2007")
-    absent = node("libusb0", "oem7.inf", 0, present=False, ids=munki)
-    win = FakeWindows(node(), absent, file=r"C:\x\libusb0.sys")
-    assert sd.look(*STUDIO, win).ending is E.OTHER_PACKAGE
-    assert sd.look(*STUDIO, FakeWindows(node(), file=r"C:\x\libusb0.sys")).ending is E.READY
+    path = r"C:\x\libusb0.sys"
+    absent = node("libusb0", "oem7.inf", 0, present=False, ids=("0971", "2007"))
+    for digest in ("e" * 64, ""):                       # another file, or one we cannot read
+        seen = sd.look(*STUDIO, FakeWindows(node(), absent, file=(path, digest)))
+        assert (seen.ending, seen.other) == (E.OTHER_PACKAGE, path)
+    assert sd.look(*STUDIO, FakeWindows(node(), file=(path, "e" * 64))).ending is E.READY
+    # remembered, and nothing to lose: the file is gone, or it is the signed one already (the
+    # virtual machine of 31 Dec 2026 remembered a device whose package had been removed)
+    approved = PACK.files["arm64/libusb0.sys"]
+    for file in (("", ""), (path, approved)):
+        win = FakeWindows(node(), absent, file=file)
+        assert sd.look(*STUDIO, win).ending is E.READY and go(win) == (E.DONE, 0)
 
 
 @pytest.mark.parametrize("ids", [("1a86", "7523"), ("0765", "5001"), ("04d8", "fe17"),

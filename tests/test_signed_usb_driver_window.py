@@ -103,12 +103,12 @@ def test_only_the_instruments_it_is_safe_for(monkeypatch, dialog, on_windows):
     assert asked == [PRO]
 
 
-@pytest.mark.parametrize("attempt, say, helps", [
-    (A.SIGNED_FAILED, "the driver was not installed", True),
-    (A.SIGNED_NOT_RESTORED, "cannot say for sure", False),
-    (A.RESTART_NEEDED, "Please restart the computer now", False),
-    (A.STOPPED_BEFORE, "stopped before it changed anything", False)])
-def test_every_ending_has_its_own_words(monkeypatch, dialog, on_windows, attempt, say, helps):
+@pytest.mark.parametrize("attempt, say", [
+    (A.SIGNED_FAILED, "the driver was not installed"),
+    (A.SIGNED_NOT_RESTORED, "cannot say for sure"),
+    (A.RESTART_NEEDED, "Please restart the computer now"),
+    (A.STOPPED_BEFORE, "stopped before it changed anything")])
+def test_every_ending_has_its_own_words(monkeypatch, dialog, on_windows, attempt, say):
     from PyQt6.QtWidgets import QPushButton
     _arm(monkeypatch, node(ids=I1PRO))
     buttons = []
@@ -119,7 +119,7 @@ def test_every_ending_has_its_own_words(monkeypatch, dialog, on_windows, attempt
     text = _open(monkeypatch, dialog, lambda w: _button(w, "Install Driver").click(), second,
                  attempt=attempt).text_of(1)
     assert say in text and "Zadig" not in text and "0x" not in text
-    assert ("What helps…" in buttons) is helps
+    assert sorted(buttons) == ["OK", "What helps…"]
 
 
 def test_with_test_mode_on_and_an_old_package_the_window_is_the_old_one(monkeypatch, dialog,

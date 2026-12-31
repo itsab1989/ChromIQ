@@ -10,7 +10,7 @@ import json
 import pytest
 
 from tests.test_4416_226_comm import (  # noqa: F401 - fixtures
-    DISCONNECT_EVENT, TIMEOUT_EVENT, qapp, tab,
+    DISCONNECT_EVENT, TIMEOUT_EVENT, qapp, settings, tab,
 )
 
 COMS = "Strip read failed due to communication problem"
@@ -47,7 +47,7 @@ def test_save_and_stop_is_the_main_button(tab, monkeypatch, engine):
 
 
 def test_a_timeout_and_a_misread_keep_retry(tab, monkeypatch):
-    for event, reason in ((TIMEOUT_EVENT, COMS), (None, "Too many patches")):
+    for event, reason in ((None, "Too many patches"), (TIMEOUT_EVENT, COMS)):
         if event:
             tab._manager._handle_engine_line(json.dumps(event), lambda _l: None)
         seen, _ = _open(tab, monkeypatch, reason)
