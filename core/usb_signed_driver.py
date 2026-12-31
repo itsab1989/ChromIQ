@@ -42,6 +42,9 @@ from typing import NamedTuple
 
 SERVICE = "libusb0"
 ARGUMENT = "--assign-signed-usb-driver"
+#: The same for taking it away again. ChromIQ itself has no button for it, the small driver
+#: program (usb_driver_app/) has.
+ARGUMENT_REMOVE = "--remove-signed-usb-driver"
 SIGNER = "Microsoft Windows Hardware Compatibility Publisher"
 PROVIDER = "libusb-win32"
 #: The one device the official .inf names: a package without it is somebody's own.
@@ -128,6 +131,7 @@ class Ending(Enum):
     FAILED_NOT_RESTORED = 17     # it failed and the instrument is NOT as it was before
     RESTART = 18                 # Windows finishes this only after a restart
     UNEXPECTED = 19              # an error of our own: nothing is known
+    NOTHING_TO_REMOVE = 20       # `remove`: the instrument is not on a signed package
 
 
 _CODE_BASE = 0x100
@@ -270,6 +274,23 @@ def _conflict(installed: "list[Installed]", nodes: "list[Node]", win) -> str:
     return "" if not path or digest in approved else path
 
 
+class Found(NamedTuple):
+    """One kind of connected instrument that ArgyllCMS reads through libusb0."""
+    vid: str
+    pid: str
+    name: str
+    look: Look
+
+
+def instruments(win) -> "list[Found]":
+    """The connected instruments that need the driver, and the state of each. Changes nothing.
+    Only what ArgyllCMS itself uses: the i1iO table and the i1iSis are ChromIQ's own Betas."""
+    from core.usb_driver_installer import KNOWN_COLORIMETERS
+    ids = dict.fromkeys((n.vid, n.pid) for n in win.usb_nodes()
+                        if n.present and (n.vid, n.pid) in KNOWN_COLORIMETERS)
+    return [Found(*i, KNOWN_COLORIMETERS[i], look(*i, win)) for i in ids]
+
+
 def look(vid: str, pid: str, win, package: "ApprovedPackage | None" = None) -> Look:
     """What the signed way would do for this instrument. Changes nothing."""
     package = package or APPROVED_PACKAGES[0]
@@ -358,6 +379,25 @@ def assign(vid: str, pid: str, win, folder: Path, package: "ApprovedPackage | No
     return (Ending.FAILED_RESTORED if restored else Ending.FAILED_NOT_RESTORED), error
 
 
+def remove(vid: str, pid: str, win) -> "tuple[Ending, int]":
+    """Take the signed driver away from the instrument again, and only that one. The package stays
+    in Windows: other instruments may use it, and alone it does nothing."""
+    if not win.is_admin():
+        return Ending.NOT_ADMIN, 0
+    seen = look(vid, pid, win)
+    if seen.node is None:
+        return seen.ending, 0
+    if seen.has is None:
+        return Ending.NOTHING_TO_REMOVE, 0
+    try:
+        if win.no_driver(seen.node.instance):
+            return Ending.RESTART, 0
+    except WindowsError_ as exc:
+        return Ending.FAILED_NOT_RESTORED, exc.code
+    gone = _wait(win, seen.node.instance, lambda n: n.inf.lower() != seen.has.inf.lower())
+    return (Ending.DONE if gone else Ending.FAILED_NOT_RESTORED), 0
+
+
 def _oem_of(installed: "list[Installed]", package: ApprovedPackage) -> str:
     return next((p.inf for p in installed if p.official and p.hash == package.inf_hash), "")
 
@@ -380,10 +420,11 @@ def _wait(win, instance: str, good, tries: int = 24, pause: float = 0.5) -> bool
 
 
 def run_if_asked(argv: "list[str] | None" = None) -> None:
-    """The elevated half: does nothing at all unless ChromIQ was started with `ARGUMENT`.
+    """The elevated half: does nothing at all unless the program was started with `ARGUMENT` or
+    `ARGUMENT_REMOVE`.
     Ends the process; writes no log (it may run as another user) and opens no window."""
     argv = sys.argv if argv is None else argv
-    if len(argv) != 3 or argv[1] != ARGUMENT:
+    if len(argv) != 3 or argv[1] not in (ARGUMENT, ARGUMENT_REMOVE):
         return
     ending, error = Ending.UNEXPECTED, 0
     try:
@@ -392,6 +433,8 @@ def run_if_asked(argv: "list[str] | None" = None) -> None:
             ending = Ending.NOT_ALLOWED
         elif sys.platform != "win32":
             ending = Ending.NOT_THIS_WINDOWS
+        elif argv[1] == ARGUMENT_REMOVE:
+            ending, error = remove(m.group(1).lower(), m.group(2).lower(), Windows())
         else:
             ending, error = assign(m.group(1).lower(), m.group(2).lower(), Windows(),
                                    package_dir())

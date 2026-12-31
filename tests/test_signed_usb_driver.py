@@ -113,7 +113,7 @@ def test_the_package_in_the_repository_is_exactly_the_approved_one():
     assert sd.package_problem(folder, PACK) == ""
     versions = [sd._version(p.version) for p in sd.APPROVED_PACKAGES]
     assert versions == sorted(versions, reverse=True)
-    assert "vendor/libusb-win32-signed/** -text" in (ROOT / ".gitattributes").read_text()
+    assert "vendor/libusb-win32-signed/** -text" in (ROOT / ".gitattributes").read_text(encoding="utf-8")
 
 
 def test_only_the_windows_build_carries_it_and_checks_it():
@@ -131,7 +131,7 @@ def test_only_the_windows_build_carries_it_and_checks_it():
     assert sorted((Path(src).name, dst) for src, dst in ns["_signed_driver_datas"]) == [
         ("libusb0.cat", base), ("libusb0.dll", base + "/arm64"), ("libusb0.inf", base),
         ("libusb0.sys", base + "/arm64")]
-    assert "package_problem(package_dir())" in (ROOT / "core/selftest.py").read_text()
+    assert "package_problem(package_dir())" in (ROOT / "core/selftest.py").read_text(encoding="utf-8")
     notices = (ROOT / "THIRD-PARTY-NOTICES.md").read_text(encoding="utf-8")
     assert f"libusb-win32/releases/tag/release_{PACK.version}" in notices
 
