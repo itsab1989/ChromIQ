@@ -25,8 +25,10 @@ signed.no_log_file()
 TITLE = "USB driver for measuring instruments"
 PAGE = "https://github.com/itsab1989/ChromIQ/blob/master/docs/usb_driver_for_windows_on_arm.md"
 INSTALL, REMOVE, AGAIN, CLOSE = 101, 102, 103, 2      # 2 = IDCANCEL: Esc and the X
-FOOTER = (f'<a href="{PAGE}">Help and questions</a> (opens your web browser). '
-          "From the makers of ChromIQ. Not made or checked by the authors of ArgyllCMS, "
+CHROMIQ = "https://itsab1989.github.io/ChromIQ/"
+FOOTER = (f'<a href="{PAGE}">Help and questions</a>. From the makers of '
+          f'<a href="{CHROMIQ}">ChromIQ</a>, a free app for making printer profiles with '
+          "ArgyllCMS. Not made or checked by the authors of ArgyllCMS, "
           "libusb-win32 or your instrument.")
 
 
@@ -224,13 +226,11 @@ class _Config(ctypes.Structure):                # TASKDIALOGCONFIG
 _RADIO = 1000
 
 
-def _set_icon(user32, hwnd) -> None:
-    """The program's own icon in the title bar and the taskbar, in the sizes this screen uses."""
-    load, dpi = user32.PrivateExtractIconsW, user32.GetDpiForWindow(ctypes.c_void_p(hwnd)) or 96
-    for which, size in ((0, 16), (1, 32)):                     # ICON_SMALL, ICON_BIG
-        icon, px = ctypes.c_void_p(), size * dpi // 96
-        if load(sys.executable, 0, px, px, ctypes.byref(icon), None, 1, 0) == 1:
-            user32.PostMessageW(hwnd, 0x80, which, icon.value)     # WM_SETICON
+def _own_icon(user32):
+    """The program's own icon, sharp for this screen, or None (then Windows shows a plain one)."""
+    icon, px = ctypes.c_void_p(), 32 * (user32.GetDpiForSystem() or 96) // 96
+    got = user32.PrivateExtractIconsW(sys.executable, 0, px, px, ctypes.byref(icon), None, 1, 0)
+    return icon.value if got == 1 else None
 
 
 def show(page: Page, chosen: int = 0, work=None) -> "tuple[int, int]":
@@ -257,8 +257,6 @@ def show(page: Page, chosen: int = 0, work=None) -> "tuple[int, int]":
             user32.PostMessageW(hwnd, 0x400 + 102, CLOSE, 0)   # TDM_CLICK_BUTTON
 
     def on_event(hwnd, what, wparam, lparam, _data):
-        if what == 0:
-            _set_icon(user32, hwnd)
         if what == 0 and busy[0]:                              # TDN_CREATED
             user32.PostMessageW(hwnd, 0x400 + 107, 1, 0)       # TDM_SET_PROGRESS_BAR_MARQUEE
             user32.PostMessageW(hwnd, 0x400 + 111, CLOSE, 0)
@@ -267,7 +265,9 @@ def show(page: Page, chosen: int = 0, work=None) -> "tuple[int, int]":
             return 1                                           # S_FALSE: stay open
         elif what == 3:                                          # TDN_HYPERLINK_CLICKED
             import webbrowser
-            webbrowser.open(PAGE)
+            url = ctypes.wstring_at(lparam)
+            if url in (PAGE, CHROMIQ):
+                webbrowser.open(url)
         elif what == 6 and wparam - _RADIO != picked[0]:       # TDN_RADIO_BUTTON_CLICKED
             picked[0], picked[1] = wparam - _RADIO, True
             user32.PostMessageW(hwnd, 0x400 + 102, CLOSE, 0)   # TDM_CLICK_BUTTON
@@ -280,6 +280,9 @@ def show(page: Page, chosen: int = 0, work=None) -> "tuple[int, int]":
     c = _Config()
     c.cbSize = ctypes.sizeof(_Config)
     c.flags = 0x0001 | 0x0008 | 0x01000000      # hyperlinks, Esc closes, size to content
+    c.icon = _own_icon(user32)
+    if c.icon:
+        c.flags |= 0x0002                       # TDF_USE_HICON_MAIN
     if work is not None:
         c.flags |= 0x0400                       # TDF_SHOW_MARQUEE_PROGRESS_BAR
     c.title, c.head, c.content, c.footer = TITLE, page.head, page.text, FOOTER
@@ -288,7 +291,7 @@ def show(page: Page, chosen: int = 0, work=None) -> "tuple[int, int]":
     if page.choices:
         c.n_radio, c.radio = len(page.choices), ctypes.addressof(radios)
         c.default_radio = _RADIO + chosen
-    c.callback, c.width = ctypes.cast(callback, ctypes.c_void_p).value, 300
+    c.callback, c.width = ctypes.cast(callback, ctypes.c_void_p).value, 320
     pressed = ctypes.c_int(0)
     dialog = ctypes.WinDLL("comctl32").TaskDialogIndirect
     dialog.argtypes = [ctypes.c_void_p] * 4
