@@ -149,7 +149,7 @@ you are changing, read it, and copy its pattern. Their names say the round they 
 
 <!-- BEGIN GENERATED: python scripts/make_tools_index.py -->
 
-Every file in `scripts/` (584 in all), by topic. TOOL: reusable, kept working. example: a one-off check kept as a worked pattern; it may need adapting, and one marked "maintainer's paths" will not run unchanged on another machine. "needs" is read from the source by a heuristic. Read a script before you run it, and set CHROMIQ_SETTINGS_FILE first (scripts/README.md).
+Every file in `scripts/` (583 in all), by topic. TOOL: reusable, kept working. example: a one-off check kept as a worked pattern; it may need adapting, and one marked "maintainer's paths" will not run unchanged on another machine. "needs" is read from the source by a heuristic. Read a script before you run it, and set CHROMIQ_SETTINGS_FILE first (scripts/README.md).
 
 ### Driven instruments and recordings (16)
 
@@ -251,7 +251,7 @@ Every file in `scripts/` (584 in all), by topic. TOOL: reusable, kept working. e
 | `scripts/drive_calibration_run_type.py` | example | Drive the REAL app through the #137 calibration Run type and check each step. | ArgyllCMS |
 | `scripts/mockup_calibration_run_type.py` | example | Mockups for the "Calibration as a Run type" design draft (#130). | ArgyllCMS |
 
-### Reports and verification (69)
+### Reports and verification (68)
 
 | file | kind | what it does | needs |
 |---|---|---|---|
@@ -274,7 +274,6 @@ Every file in `scripts/` (584 in all), by topic. TOOL: reusable, kept working. e
 | `scripts/drive_182_saved_reports_challenge.py` | example | The challenge round against B8-250: assume the Saved reports row broke something a user can see, in a REAL window. | display, settings sandbox, maintainer's paths: adapt first |
 | `scripts/drive_46_aiming_overlay_report.py` | example | Drive the REAL ChromIQ window for report 46 (aiming overlay design review). | - |
 | `scripts/drive_47_aiming_overlay_verify.py` | example | Adversarial on-screen verification of the CR30 aiming overlay (6b879c6e). | settings sandbox |
-| `scripts/drive_49_legend_hover_verify.py` | example | Adversarial on-screen verification of the legend hover-hide (29c1a7c6). | settings sandbox |
 | `scripts/drive_52_bt_report_verify.py` | example | Live verification of the in-app CR30 Bluetooth report (final beta-3 review). | display, settings sandbox |
 | `scripts/drive_b22_knuts_five_report_defects.py` | example | a maintainer's five Measurement Report defects, 2026-09-18, driven in a real window. | display, settings sandbox |
 | `scripts/drive_b29_report_review.py` | example | Drive a maintainer's beta-29 Measurement Report review ON SCREEN, in a real window. | display, settings sandbox |

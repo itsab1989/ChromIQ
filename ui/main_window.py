@@ -3162,6 +3162,11 @@ class MainWindow(QMainWindow):
             parent = log.parentWidget()
             if parent is not None and parent.objectName() == "log_container":
                 parent.setVisible(show)
+        # While a measurement runs the box decides whether the log has room.
+        from ui.reading_box import ReadingBox
+        for box in self.findChildren(ReadingBox):
+            if box.shown:
+                box._place(True)
 
     def _apply_calibration_mode(self) -> None:
         enabled = bool(self._settings.get("calibration_mode", False))

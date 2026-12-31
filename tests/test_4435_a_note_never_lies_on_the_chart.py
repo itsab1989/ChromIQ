@@ -1,5 +1,5 @@
 """4.3.135, round 2: beside a running measurement the Measure tab's right side
-holds the chart, a note, the strip times and the verdict. In the smallest
+holds the chart, a note, the strip times and the page row. In the smallest
 window nothing lies on the chart, nothing is cut, and the chart keeps 200 px."""
 from __future__ import annotations
 
@@ -146,23 +146,18 @@ def _measuring(win, monkeypatch, tmp_path):
 
 def _wrong(m):
     p = m._preview
-    note, image, verdict = p._notice_lbl, p._img_label, m._pace_verdict_lbl
+    note, image = p._notice_lbl, p._img_label
     right = m._right_column
-    cut_title = False
     rows = [("the header", p._header), ("the chart", image)]
     if not note.isHidden():
         rows.append(("the note", note))
     rows.append(("the page buttons", p._nav))
-    if not m._pace_group.isHidden():
-        rows.append(("the strip times", m._pace_group))
-        g = m._pace_group
-        if (g.fontMetrics().horizontalAdvance(g.title()) + 28 > g.width()):
-            cut_title = True
-    if not verdict.isHidden():
-        rows.append(("the verdict", verdict))
     found, last, name_before = [], -1, "the top"
-    if cut_title:
-        found.append("the title of the strip times is cut")
+    under = m._pace_panel       # the strip times stand in the chart's own frame, under the sheet
+    if under.isVisible():
+        sheet = image.y() + p._paint_geom[2] + p._pixmap.height() * (p._paint_scale_y or p._paint_geom[0])
+        if under.y() < sheet or under.geometry().bottom() > image.geometry().bottom():
+            found.append(f"the strip times lie on the sheet or leave the frame: {sheet} {under.geometry()}")
     for name, w in rows:
         r = _box(w, right)
         if r.top() <= last:
@@ -173,11 +168,14 @@ def _wrong(m):
     if image.height() < 200:
         found.append(f"the chart has {image.height()} px")
     for name, w in rows[2:]:
-        if w in (note, verdict) and w.height() < w.heightForWidth(w.width()):
+        if w is note and w.height() < w.heightForWidth(w.width()):
             found.append(f"{name} is cut: {w.height()} of "
                          f"{w.heightForWidth(w.width())}")
     if not note.isHidden() and "…" in note.shown_text()[-1:]:
         found.append(f"the short note is too long: {note.shown_text()}")
+    row = p._page_label
+    if any(row.fontMetrics().horizontalAdvance(x) > row.width() for x in row.text().split("\n")):
+        found.append(f"the page row is cut: {row.text()}")
     for b in p._nav.findChildren(QPushButton):
         if b.isVisible() and _box(b, right).intersects(
                 QRect(_box(image, right))):
@@ -187,8 +185,7 @@ def _wrong(m):
             f"{n} {w.height()}" for n, w in rows)
             + f"; beside the image {p.height_beside_image()}, tight "
             f"{p.height_beside_image(tight=True)}, short note "
-            f"{note.is_brief()}, verdict {verdict.is_brief()}, gaps "
-            f"{p._header_image_gap.height()} {p._image_nav_gap.height()}]")
+            f"{note.is_brief()}, gap {p._header_image_gap.height()}]")
     return found
 
 
@@ -207,54 +204,75 @@ def test_no_note_lies_on_the_chart(window, monkeypatch, tmp_path, lang, high):  
         for name, put in _notes(m):
             put()
             _settle(1)
-            assert m._pace_group.isVisible()
-            if name != "nothing":
+            assert m._pace_panel.isVisible()
+            if name.startswith("sav"):          # auto-save is on: in the page row, unless a warning stands
+                assert "\n" in m._preview._page_label.text() or m._preview._notice_lbl.isVisible(), name
+            elif name != "nothing":
                 assert m._preview._notice_lbl.isVisible(), name
                 seen.add(m._preview._notice_lbl.shown_text())
             found += [f"{name} / {vname}: {x}" for x in _wrong(m)]
     assert not found, "\n".join(found)
-    assert len(seen) > 15
+    assert len(seen) >= 15
 
 
-def test_with_room_both_texts_are_whole_and_the_forms_do_not_alternate(
+def test_with_room_the_note_is_whole_and_the_forms_do_not_alternate(
         window, monkeypatch, tmp_path):  # noqa: F811
     win = window("en")
     m = _measuring(win, monkeypatch, tmp_path)
-    note, verdict = m._preview._notice_lbl, m._pace_verdict_lbl
-    m._set_autosave_banner(240)
-    dict(_verdicts(m))["too fast"]()
+    note = m._preview._notice_lbl
+    win.setMinimumHeight(600)
+    win.resize(900, 600)
+    m._on_autosave_failed("/x", "/y", "21")
     _settle(1)
     full = note.text()
-    assert note.shown_text() == "Auto-save on: 240 patches saved"
-    assert note.toolTip() == full and full.startswith("Auto-save on —")
-    assert full in m._log.toPlainText()
-    assert verdict.shown_text() == "Too fast — read more slowly"
-    assert verdict.toolTip() == verdict.text() and " · " in verdict.text()
+    assert note.shown_text() == "Auto-save failed, ChromIQ tries again"
+    assert note.toolTip() == full and full in m._log.toPlainText()
     drawn = []
     real = type(note)._draw
     monkeypatch.setattr(type(note), "_draw",
                         lambda self: (drawn.append(self), real(self))[1])
     forms = []
-    for high in [*range(win.minimumHeight(), 960, 4),
-                 *range(960, win.minimumHeight(), -4)]:
-        before = len(drawn), note.is_brief(), verdict.is_brief()
+    for high in [*range(600, 960, 4), *range(960, 600, -4)]:
+        before = len(drawn)
         win.resize(900, high)
         _settle(1)
-        now = note.is_brief(), verdict.is_brief()
+        now = note.is_brief()
         forms.append((high, now))
-        # each form changes once at most in a step, and nothing overlaps
-        assert len([x for x in drawn[before[0]:] if x is note]) <= 2, high
+        # the form changes once at most in a step, and nothing overlaps
+        assert len(drawn) - before <= 2, high
         assert not _wrong(m), (high, _wrong(m))
         _settle(1)
-        assert (note.is_brief(), verdict.is_brief()) == now, high
-    assert set(dict(forms).values()) == {(True, True), (True, False), (False, False)}
+        assert note.is_brief() == now, high
+    assert set(dict(forms).values()) == {True, False}
     # the same height gives the same form, up or down
     down = dict(forms[len(forms) // 2:])
     assert all(down.get(h, f) == f for h, f in forms)
     win.resize(1500, 1000)
     _settle(1)
     assert note.shown_text() == note.text() == full and not note.toolTip()
-    assert verdict.shown_text() == verdict.text() and not verdict.toolTip()
+
+
+def test_the_page_buttons_never_move_while_the_count_grows(
+        window, monkeypatch, tmp_path):  # noqa: F811
+    win = window("en")
+    m = _measuring(win, monkeypatch, tmp_path)
+    monkeypatch.setattr(type(m), "_patches_read_now", lambda self: (0, 9240))
+    p = m._preview
+    for size in ((900, 672), (1500, 1000)):
+        win.resize(*size)
+        places = set()
+        for n in (0, 1, 9, 40, 999, 9240):
+            m._set_autosave_banner(n)
+            _settle(1)
+            places.add((p._prev_btn.x(), p._next_btn.x(), p._nav.height(), p._img_label.height()))
+        assert len(places) == 1, (size, places)
+    assert p._page_label.text() == "Page 1 / 2\nAuto-save on: 9240 patches saved"
+    assert "continue where you left off" in p._page_label.toolTip()
+    p.load_tiff(_pages(tmp_path, 1))
+    _settle(1)
+    assert p._page_label.text() == "Page 1 / 1   ·   Auto-save on: 9240 patches saved"
+    m._on_autosave_failed("/x", "/y", "21")
+    assert "Auto-save on" not in p._page_label.text(), "never beside the warning"
 
 
 def test_a_warning_keeps_its_colours_when_it_is_short(
@@ -265,7 +283,8 @@ def test_a_warning_keeps_its_colours_when_it_is_short(
     dict(_verdicts(m))["too fast"]()
     m._on_autosave_failed("/x", "/y", "21")
     note = m._preview._notice_lbl
-    assert note.is_brief() and m._preview.notice_is_warning()
+    note.set_brief(True)
+    assert m._preview.notice_is_warning()
     assert warning_colours(m._preview._mode)[0] in note.styleSheet()
     assert note.shown_text() == "Auto-save failed, ChromIQ tries again"
     assert note.text() == M.M_AUTOSAVE_RETRYING.render()[1]

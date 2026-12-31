@@ -178,6 +178,11 @@ def _preview(tiffs: "list[Path]") -> dict:
     app = _qapp()
     pv = TiffPreview()
     try:
+        # Since 4.3.141 the sheet keeps a small gap at the left and right of the preview
+        # (`TiffPreview.AT_REST`). The recorded pictures have none, so they are compared without
+        # it; `tests/test_i1io_4383_reference_set.py` holds the gap itself.
+        if hasattr(pv, "set_room"):
+            pv.set_room(0, 0, 0, 0)
         pv.resize(*PREVIEW_SIZE)
         pv.show()
         pv.load_tiff([Path(t) for t in tiffs])
@@ -476,7 +481,11 @@ def compare_record(name: str, want: dict, got: dict, env_ref: dict, env_now: dic
             wv.pop("rotation", None)
             if gv.pop("rotation", 0) != 0:
                 diffs.append(f"{name}: a landscape chart is turned again on screen")
-        if wv != gv:
+        # The line above the preview is slimmer since 4.3.141, so the picture area may be higher
+        # than the recorded one, by no more than that; the picture in it is compared to the pixel.
+        wl, gl = wv.pop("label", None), gv.pop("label", None)
+        area_ok = wl == gl or bool(wl and gl and wl[0] == gl[0] and 0 <= gl[1] - wl[1] <= 6)
+        if wv != gv or not area_ok:
             diffs.append(f"{name}: preview differs: {got['preview']} != {want['preview']}")
     elif want["preview"] is not None:
         skipped.append(f"{name}: preview (Qt {env_now['preview']} != {env_ref['preview']})")

@@ -80,6 +80,8 @@ class StripTimesPanel(QWidget):
 
     #: the pointer is in another strip's column (its place on the page, -1: none)
     strip_pointed = pyqtSignal(int)
+    #: other bars, or another one in full colour (ui/side_times_panel.py shows the same)
+    shown_changed = pyqtSignal()
 
     #: the panel's height, always the same
     HEIGHT = 58
@@ -89,7 +91,7 @@ class StripTimesPanel(QWidget):
     NUMBERS = 8             #: the middle of the numbers above the bars
     CROSS = 52              #: the middle of a failed strip's ✕
     WIDEST = 12             #: a bar's greatest width
-    HOLLOW = 7              #: from this width a too-fast bar is hollow
+    HOLLOW = 4              #: narrower, an outline has nothing inside: only then is a too-fast bar filled
     AIR = 4                 #: the least room between two numbers
     #: from this share of the limit on it counts as met (the clock's error)
     MET = 1.0 - PaceConfig.too_fast_tolerance_percent / 100.0
@@ -103,6 +105,10 @@ class StripTimesPanel(QWidget):
         self._bars: "list[Bar]" = []
         #: the strip read last
         self.newest: "int | None" = None
+        #: strips are being read and this page has no bar yet: its empty band
+        #: stands there, with the shortest good time if that is known already
+        self.waiting = False
+        self.expected: "float | None" = None
         self._pointed = -1                      # the column under the pointer
         self._lit: "int | None" = None          # the highlighted strip
         self.setMouseTracking(True)
@@ -148,6 +154,7 @@ class StripTimesPanel(QWidget):
         self.setMinimumHeight(self.sizeHint().height())
         self.updateGeometry()
         self.update()
+        self.shown_changed.emit()
 
     def clear(self) -> None:
         self.set_bars([])
@@ -160,6 +167,7 @@ class StripTimesPanel(QWidget):
         if lit != self._lit:
             self._lit = lit
             self.update()
+            self.shown_changed.emit()
 
     def strip_at(self, x: float) -> int:
         """The strip whose column *x* (this panel's own) is in, or -1."""
@@ -188,24 +196,29 @@ class StripTimesPanel(QWidget):
 
     def shared_limit(self) -> "float | None":
         """The shortest good time, where every strip on the page has the same."""
+        if not self._bars and self.waiting:
+            return self.expected
         known = [b.limit for b in self._bars if b.limit]
         return known[0] if known and max(known) - min(known) < 1e-6 else None
 
+    def least_words(self) -> str:
+        """What the thin line means, wherever that is written."""
+        common = self.shared_limit()
+        return tr("min {secs} s").format(secs=_tenths(common, up=True)) if common else tr("minimum")
+
     # ---- geometry ---------------------------------------------------------
     def sizeHint(self) -> QSize:      # noqa: N802
-        return QSize(200, self.HEIGHT if self._bars else 0)
+        return QSize(200, self.HEIGHT)      # also before the first bar: the chart does not move when it comes
 
     def minimumSizeHint(self) -> QSize:      # noqa: N802
         return self.sizeHint()
 
     def _font(self, *, bold: bool = False) -> QFont:
-        """The interface's normal size (Knut, #131 2026-07-27), as long as it
-        fits above the highest bar."""
+        """One size for every word and number round the bars, the page row's
+        (the owner, 2026-12-30: "a little big"); only the newest time is bold."""
         f = QFont(self.font())
+        f.setPixelSize(12)
         f.setBold(bold)
-        room = 2 * self.NUMBERS + 2
-        if QFontMetricsF(f).height() > room:
-            f.setPixelSize(12)
         return f
 
     def _ink(self, b: Bar, ground: QColor, dim: QColor, *,
@@ -239,6 +252,12 @@ class StripTimesPanel(QWidget):
         from ui.theme import ink_for
         return ink_for("#909090", level="dim")
 
+    def _word_ink(self) -> QColor:
+        """The quiet ink for words and numbers: darker in Light, where
+        `#909090` has only 2.7:1 on the preview's ground (this has 4.7:1)."""
+        from ui.theme import active_mode
+        return QColor("#6b6762" if active_mode() == "light" else self._muted_ink())
+
     def _offset(self) -> int:
         if self._reference is None:
             return 0
@@ -268,14 +287,14 @@ class StripTimesPanel(QWidget):
         """Everything the next paint draws. Decides nothing for the layout."""
         xs, pitch = self._columns()
         bars = [b for b in self._bars if 0 <= b.index < len(xs)]
-        if not bars:
+        if not bars and not (self.waiting and xs):
             return None
         across = sorted(xs)
         wide = max(2.0, min(pitch * .66, self.WIDEST))
         half = self.FULL / 2
-        limits = any(b.limit for b in bars)
         common = self.shared_limit()
-        longest = max(b.seconds for b in bars) or 1.0
+        limits = bool(common) or any(b.limit for b in bars)
+        longest = max((b.seconds for b in bars), default=0.0) or 1.0
         out = []
         for b in bars:
             limit = b.limit or common
@@ -299,8 +318,7 @@ class StripTimesPanel(QWidget):
             left = max(0.0, across[0] - pitch / 2 - 4)
             right = min(float(self.width()), across[-1] + pitch / 2 + 4)
             band = QRectF(left, self.BASE - half, right - left, half)
-            text = (tr("min {secs} s").format(secs=_tenths(common, up=True))
-                    if common else tr("minimum"))
+            text = self.least_words()
             fm = QFontMetricsF(self._font())
             w = fm.horizontalAdvance(text) + 1
             for x in (right + 5, left - 5 - w):
@@ -353,6 +371,16 @@ class StripTimesPanel(QWidget):
                 ] + ([lit] if lit else [])
 
     # ---- painting ---------------------------------------------------------
+    @staticmethod
+    def _draw_hollow(p: QPainter, r: QRectF, colour: QColor, ground: QColor) -> None:
+        """An outline, the inside almost the ground: read too fast, but kept. The same in both views; finer in a
+        narrow bar, so that its inside can still be seen."""
+        pen = 1.3 if min(r.width(), r.height()) >= 7 else 1.0
+        radius = min(r.width() / 2, 2.0) if pen > 1 else 1.0
+        p.setPen(QPen(colour, pen))
+        p.setBrush(_mix(ground, colour, .25 if pen > 1 else .1))
+        p.drawRoundedRect(r.adjusted(pen / 2, pen / 2, -pen / 2, -pen / 2), radius, radius)
+
     def paintEvent(self, _ev) -> None:      # noqa: N802
         d = self.drawing()
         if d is None:
@@ -369,9 +397,7 @@ class StripTimesPanel(QWidget):
             colour = self._ink(b, ground, dim, judged=d.band is not None)
             radius = min(r.width() / 2, 2.0)
             if hollow and d.band is not None:
-                p.setPen(QPen(colour, 1.3))
-                p.setBrush(_mix(ground, colour, .25))
-                p.drawRoundedRect(r.adjusted(.65, .65, -.65, -.65), radius, radius)
+                self._draw_hollow(p, r, colour, ground)
                 p.setPen(Qt.PenStyle.NoPen)
             else:
                 p.setBrush(colour)
@@ -398,10 +424,10 @@ class StripTimesPanel(QWidget):
         shown = self.newest if self._lit is None else self._lit
         for i, r, text in d.numbers:
             p.setFont(self._font(bold=i in (self.newest, self._lit)))
-            p.setPen(ink if i == shown else dim)
+            p.setPen(ink if i == shown else self._word_ink())
             p.drawText(r, flags, text)
         if d.label is not None:
             p.setFont(self._font())
-            p.setPen(dim)
+            p.setPen(self._word_ink())
             p.drawText(d.label[0], flags, d.label[1])
         p.end()

@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-4.3.140-7c5cff">
+  <img alt="Version" src="https://img.shields.io/badge/version-4.3.141-7c5cff">
   <img alt="Downloads" src="https://img.shields.io/endpoint?url=https://itsab1989.github.io/github-traffic-downloads-dashboard/assets/badges/itsab1989_ChromIQ-downloads.json">
   <img alt="Platforms: macOS, Windows, Linux" src="https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-2a9d8f">
   <img alt="License: AGPLv3" src="https://img.shields.io/badge/license-AGPLv3-blue">
@@ -100,9 +100,9 @@ The pictures follow your device: dark in dark mode, light in light mode.
     <td width="50%" valign="top">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/readme/3-measure-dark.png">
-        <img src="docs/readme/3-measure-light.png" alt="The Measure tab with a finished measurement">
+        <img src="docs/readme/3-measure-light.png" alt="The Measure tab while a chart is being read">
       </picture>
-      <br><sub><strong>Measure</strong>, with a finished measurement</sub>
+      <br><sub><strong>Measure</strong>, in the middle of a measurement</sub>
     </td>
   </tr>
   <tr>
@@ -387,8 +387,8 @@ Let the print dry for at least 1 hour before you measure it. With pigment inks, 
 ### 3. Measure
 
 Connect your instrument, press **Start Measurement** and follow the
-instructions. ChromIQ shows which strip comes next, and colours in what you have
-read. [More about this step](docs/guides/printer-profile.md#3-measure-it)
+instructions. A box names the strip to read next and tells you how the last one went, and
+the preview colours in what you have read. [More about this step](docs/guides/printer-profile.md#3-measure-it)
 
 You do not have to get it right in one go:
 
@@ -402,7 +402,7 @@ You do not have to get it right in one go:
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/3-measure-dark.png">
-    <img src="docs/readme/3-measure-light.png" alt="The Measure tab with a finished measurement: the settings on the left, the whole chart in the preview on the right" width="760">
+    <img src="docs/readme/3-measure-light.png" alt="The Measure tab during a measurement: a box at the top left names the strip to read next and says how the last one went; the chart on the right shows the strips read so far, with the reading times below them" width="760">
   </picture>
 </p>
 

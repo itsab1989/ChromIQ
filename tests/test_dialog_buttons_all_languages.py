@@ -56,7 +56,7 @@ _POPUP_BUTTONS = [
     "Re-read Strip",
     "Continue Anyway",
     "Re-read Individual Strips",
-    "Save Partial && Quit",      # && is a literal ampersand on a button
+    "Save and stop",
     "Save Partial",
     "Skip Strip",
     "Go to {tab} Tab →",

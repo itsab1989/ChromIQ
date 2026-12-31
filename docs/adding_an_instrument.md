@@ -1603,6 +1603,10 @@ the simulators keep their own copies of the steps). Run them all with
   never over the preview, built with the app's shared helpers
   (`ui/default_button.py::mark_destructive`, `ui/widgets.py::tint_dialog_primary`) and the same
   page builders as the panel, so the words and the hands-off logic are one.
+- **The box at the top left says what to do now** (`ui/reading_box.py`). It needs one call from
+  the device's route for each strip, patch or row, `ui/tabs/tab_measure.py::_say_now`, and one
+  for how it went, `ui/tabs/tab_measure.py::_say_last`; the words are in
+  `workflow/reading_now.py`. Without them it says "Measuring" and counts the patches.
 - **A choice that is not needed every time is asked once and remembered**, changeable in
   Preferences (on the table: where the i1Pro 2 is calibrated).
 - **The preview**: the current row or patch marked strongly, rows already read calmly (a small

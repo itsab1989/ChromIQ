@@ -1,5 +1,5 @@
 """4.3.135 (Basti, 2026-12-29): the Measure tab's round button hides the strip
-reading times, the reading-speed verdict and the auto-save note, as Create
+reading times and the auto-save note (the verdict stands in the box on the left), as Create
 Chart's hides its two boxes. It has one place, the preview's lower right
 corner, and a click never reaches the instrument."""
 from __future__ import annotations
@@ -25,7 +25,7 @@ HARMLESS = {"saved", "saved one", "saving"}
 @pytest.fixture(autouse=True)
 def _open_again():
     from core.settings import AppSettings
-    keys = {"measure_details_collapsed": False, "pace_hint_enabled": True,
+    keys = {"measure_strip_times_hidden": False, "pace_hint_enabled": True,
             "chartread_engine": "chromiq"}
     for k, v in keys.items():
         AppSettings().set(k, v)
@@ -47,8 +47,8 @@ def _click(w):
 
 
 def _in_the_corner(m, where=""):
-    """7 px from both edges of the chart's area, the badge right beside it,
-    as on Create Chart and as the round button at the top right."""
+    """7 px from both edges of the preview, whether the strip times stand in it or not, the badge beside it, as on Create
+    Chart and as the round button at the top right."""
     b, image = m._details_fold.button, m._preview._img_label.geometry()
     assert b.isVisible(), where
     g = b.geometry()
@@ -69,9 +69,9 @@ def test_only_the_harmless_goes_and_nothing_lies_on_the_chart(
     win.setMinimumHeight(high)
     win.resize(900, high)
     _settle(1)
-    before = m._preview._img_label.height()
+    before = m._preview._room[3]
     _click(fold.button)
-    assert fold.is_collapsed() and m._preview._img_label.height() > before + 60
+    assert fold.is_collapsed() and before >= 60 and m._preview._room[3] == 0, "the sheet has the room now"
     note, found = m._preview._notice_lbl, []
     for vname, put_verdict in _verdicts(m):
         put_verdict()
@@ -80,7 +80,7 @@ def test_only_the_harmless_goes_and_nothing_lies_on_the_chart(
             m._dual_ended_text = m._dual_model_notice = ""
             put()
             _settle(1)
-            assert m._pace_group.isHidden() and m._pace_verdict_lbl.isHidden()
+            assert m._pace_panel.isHidden()
             if name != "nothing":
                 assert note.isHidden() == (name in HARMLESS), name
             _in_the_corner(m, name)
@@ -96,7 +96,7 @@ def test_open_costs_no_pixel_and_unfolding_brings_everything_back(
     m._set_autosave_banner(240)
     _settle(1)
     parts = (m._preview._img_label, m._preview._nav, m._preview._notice_lbl,
-             m._pace_group, m._pace_verdict_lbl)
+             m._pace_panel, m._preview._page_label)
 
     def places():
         return [(w.isVisible(), w.mapTo(win, QPoint(0, 0)), w.size()) for w in parts]
@@ -112,36 +112,66 @@ def test_open_costs_no_pixel_and_unfolding_brings_everything_back(
     assert places() == with_button
 
 
-def test_the_badge_says_how_the_last_strip_went(
+def test_only_the_times_go_and_everything_else_stays(
         window, monkeypatch, tmp_path):  # noqa: F811
-    from ui.styles import SPEC_AMBER, SPEC_GREEN, SPEC_MAGENTA
+    """The owner, 2026-12-30: nothing on the left, not the auto-save note, and
+    no badge: the verdict stands in the box."""
     win, m, fold = _tab(window, monkeypatch, tmp_path)
-    v = dict(_verdicts(m))
-    _click(fold.button)
-    assert not fold.badge.isVisible(), "nothing before the first strip"
-    looks = {"good": ("✓", SPEC_GREEN), "close": ("!", SPEC_AMBER),
-             "too fast": ("⚠", SPEC_MAGENTA), "both passes": ("✓", SPEC_GREEN),
-             "second pass too fast": ("⚠", SPEC_MAGENTA)}
-    for name, (glyph, ground) in looks.items():
-        v[name]()
-        _settle(1)
-        assert fold.badge.isVisible(), name
-        assert (fold.badge.text(), ground in fold.badge.styleSheet()) == (glyph, True), name
-        assert fold.badge.toolTip() == m._pace_verdict != ""
-        from ui.preview_details_fold import verdict_text_ink
-        assert verdict_text_ink(m._pace_verdict_kind) in \
-            m._pace_verdict_lbl.styleSheet(), "the line's colour"
-    assert "ms per patch" in (v["good"]() or fold.badge.toolTip())
-    _click(fold.badge)
-    assert not fold.is_collapsed() and not fold.badge.isVisible()
-    assert m._pace_verdict_lbl.isVisible()
-    # a new measurement starts from nothing, also after turning the page
-    _click(fold.button)
-    m._clear_pace_readout()
-    assert not fold.badge.isVisible()
-    m._preview._next_btn.click()
+    m._set_autosave_banner(240)
+    stay = (m._log, m._stop_btn, m._preview._page_label, m._left_panel)
+    was = [w.isVisible() for w in stay]
+    for name, put in _verdicts(m):
+        put()
+        _click(fold.button)
+        assert m._pace_panel.isHidden() and not fold.badge.isVisible(), name
+        assert [w.isVisible() for w in stay] == was, name
+        assert "Auto-save on" in m._preview._page_label.text(), name
+        _click(fold.button)
+        assert m._pace_panel.isVisible(), name
+
+
+def test_what_was_hidden_up_to_4_3_140_is_there_again(
+        window, monkeypatch, tmp_path):  # noqa: F811
+    from core.settings import AppSettings
+    AppSettings().set("measure_details_collapsed", True)
+    win, m, fold = _tab(window, monkeypatch, tmp_path)
+    dict(_verdicts(m))["good"]()
+    m._set_autosave_banner(240)
     _settle(1)
-    assert not fold.badge.isVisible()
+    assert not fold.is_collapsed() and m._pace_panel.isVisible()
+    assert "Auto-save on" in m._preview._page_label.text()
+
+
+def test_the_chevron_points_where_the_times_go(qtbot):
+    from ui.preview_details_fold import PreviewDetailsFold
+    fold = PreviewDetailsFold(None)
+    qtbot.addWidget(fold.button)
+    fold.set_has_chart(True)
+
+    def tip():
+        """The side of the button where the chevron has its point: the side
+        whose outer rows hold the fewest dark pixels."""
+        im = fold.button.grab().toImage()
+        k, c = im.width() / fold.button.width(), fold.button.width() / 2
+        ink = im.pixelColor(im.width() // 2, 0)
+        pts = [(x / k - c, y / k - c) for x in range(im.width()) for y in range(im.height())
+               if im.pixelColor(x, y).lightness() < 90 and im.pixelColor(x, y).alpha() > 200
+               and max(abs(x / k - c), abs(y / k - c)) < 8]
+        assert pts, ink
+        wide = max(p[0] for p in pts) - min(p[0] for p in pts)
+        high = max(p[1] for p in pts) - min(p[1] for p in pts)
+        axis = 1 if wide > high else 0
+        # the point lies on the middle line
+        mid = [p[axis] for p in pts if abs(p[1 - axis]) < 1]
+        side = sum(mid) / len(mid) > 0
+        return {(1, True): "down", (1, False): "up", (0, True): "right", (0, False): "left"}[axis, side]
+    seen = []
+    for sideways in (False, True):
+        fold.set_sideways(sideways)
+        for hidden in (False, True):
+            fold.set_collapsed(hidden)
+            seen.append(tip())
+    assert seen == ["down", "up", "right", "left"]
 
 
 def test_the_badges_glyph_is_readable(qtbot):
@@ -169,7 +199,7 @@ def test_one_place_in_every_state(window, monkeypatch, tmp_path):  # noqa: F811
         folder.mkdir()
         m._preview.load_tiff(_pages(folder, n))
         _settle(1)
-        _in_the_corner(m, f"{n} pages, before")
+        assert not m._details_fold.button.isVisible(), "nothing to hide yet"
     m = _measuring(win, monkeypatch, tmp_path)
     dict(_verdicts(m))["good"]()
     for turn in range(2):
@@ -179,16 +209,16 @@ def test_one_place_in_every_state(window, monkeypatch, tmp_path):  # noqa: F811
             _in_the_corner(m, (turn, w, h))
             m._preview._next_btn.click()
             _settle(1)
-            _in_the_corner(m, (turn, w, h, "page"))
+            assert not m._details_fold.button.isVisible(), "no bars on this page"
             win._tabs.setCurrentIndex(0)
             _settle(1)
             win._tabs.setCurrentWidget(m)
             _settle(1)
-            _in_the_corner(m, (turn, w, h, "tab"))
-            _click(m._details_fold.button)
-            _in_the_corner(m, (turn, w, h, "clicked"))
             m._preview._prev_btn.click()
             _settle(1)
+            _in_the_corner(m, (turn, w, h, "back"))
+            _click(m._details_fold.button)
+            _in_the_corner(m, (turn, w, h, "clicked"))
         _click(m._details_fold.button)
     # the same distance as Create Chart's own button
     c = win._tab_chart
@@ -268,7 +298,7 @@ def test_remembered_for_the_window_and_only_there(
     win, m, fold = _tab(window, monkeypatch, tmp_path)
     assert not fold.is_collapsed(), "open by default"
     _click(fold.button)
-    assert AppSettings().get("measure_details_collapsed") is True
+    assert AppSettings().get("measure_strip_times_hidden") is True
     assert not win._tab_chart._preview_fold.is_collapsed()
     again = window("en")._tab_measure
     assert again._details_fold.is_collapsed()
@@ -299,10 +329,10 @@ def test_the_same_in_every_run_type(window, monkeypatch, tmp_path, kind):  # noq
     assert ctl.target.is_calibration() == (kind == "CALIBRATION")
     dict(_verdicts(m))["good"]()
     _click(fold.button)
-    assert m._pace_group.isHidden() and fold.badge.isVisible()
+    assert m._pace_panel.isHidden()
     _in_the_corner(m, kind)
-    _click(fold.badge)
-    assert m._pace_verdict_lbl.isVisible()
+    _click(fold.button)
+    assert m._pace_panel.isVisible()
 
 
 @pytest.mark.parametrize("folded", [False, True])
@@ -331,35 +361,18 @@ def test_a_button_only_with_something_to_hide(
         win._tab_measure.refresh_details_preference()      # Preferences closed
         _settle(1)
         where = (pace, engine, folded, note, read)
-        assert fold.button.isVisible() == (pace or note == "auto-save"), where
-        assert fold.badge.isVisible() == (folded and pace and read), where
-        # the hint and the name say what is really there to hide
-        from ui.preview_details_fold import (measure_fold_tooltip,
-                                             note_fold_tooltip)
-        assert fold.button.toolTip() == (
-            measure_fold_tooltip() if pace else note_fold_tooltip()), where
-        assert fold.button.accessibleName() == (
-            "Hide or show the strip reading times and the reading speed"
-            if pace else "Hide or show the auto-save note"), where
+        assert fold.button.isVisible() == (pace and read), where
+        assert not fold.badge.isVisible(), where
         shown = pace and read and not folded
-        assert (not m._pace_group.isHidden()) == shown, where
-        assert (not m._pace_verdict_lbl.isHidden()) == shown, where
-        assert note_lbl.isHidden() == (
-            note == "none" or (note == "auto-save" and folded)), where
+        assert (not m._pace_panel.isHidden()) == shown, where
+        assert note_lbl.isHidden() == (note != "warning"), where
+        assert ("Auto-save on" in p._page_label.text()) == (note == "auto-save"), where
         assert fold.is_collapsed() == folded, where
-        assert bool(s.get("measure_details_collapsed")) == folded, where
+        assert bool(s.get("measure_strip_times_hidden")) == folded, where
         if fold.button.isVisible():
             _in_the_corner(m, where)
     for pace, engine in ((False, True), (True, True), (False, False), (True, False)):
         check(pace, engine)
-    # the note comes and goes while the reading speed is switched off
-    check(False, True)
-    p.set_notice(None)
-    assert not fold.button.isVisible()
-    m._set_autosave_banner(241)
-    assert fold.button.isVisible() and note_lbl.isHidden() == folded
-    m._on_autosave_failed("/x", "/y", "21")
-    assert not fold.button.isVisible() and note_lbl.isVisible()
 
 
 def test_import_has_no_button_unless_something_is_there(
@@ -370,8 +383,8 @@ def test_import_has_no_button_unless_something_is_there(
     m._preview.set_notice(None)
     m._switch_mode("import")
     assert not fold.button.isVisible()
-    m._switch_mode("manual")
-    assert fold.button.isVisible()
+    dict(_verdicts(m))["good"]()
+    assert fold.button.isVisible(), "the bars of the strips read before"
 
 
 @pytest.mark.parametrize("folded", [False, True])
@@ -400,52 +413,6 @@ def test_create_chart_does_the_same(window, tmp_path, folded):  # noqa: F811
         for k in keys:
             s.set(k, True)
         s.set("preview_details_collapsed", False)
-
-
-@pytest.mark.parametrize("folded", [False, True])
-@pytest.mark.parametrize("page", [(1600, 1150), (1150, 1600), (1500, 1500)])
-@pytest.mark.parametrize("lang", ["en", "de", "ja"])
-def test_the_legend_stands_beside_the_button(
-        window, monkeypatch, tmp_path, lang, page, folded):  # noqa: F811
-    """Where the page reaches into the corner the legend makes way, with its
-    short words where the long ones have no room there (the badge and the
-    button lay on "approximate")."""
-    from PIL import Image
-    from PyQt6.QtGui import QColor
-    win, m, fold = _tab(window, monkeypatch, tmp_path, lang)
-    p = m._preview
-    tif = tmp_path / "page.tif"
-    Image.new("RGB", page, "white").save(tif, dpi=(144, 144))
-    p.load_tiff([tif])
-    across, down = (page[0] - 100) // 100, (page[1] - 150) // 100
-    boxes = [QRect(60 + 100 * c, 60 + 100 * r, 90, 90)
-             for c in range(across) for r in range(down)]
-    p.set_stripe_rects([QRect(60 + 100 * c, 60, 90, 100 * down - 10)
-                        for c in range(across)], "base")
-    p.set_patch_overlay(0, [(b, QColor(200, 30, 30), QColor(190, 40, 30), False)
-                            for b in boxes])
-    p.set_legend_enabled(True)
-    dict(_verdicts(m))["too fast"]()
-    if folded:
-        _click(fold.button)
-    met = 0
-    for size in ((900, 650), (900, 672), (900, 760), (1000, 700), (1300, 850)):
-        win.resize(*size)
-        _settle(2)
-        assert p._legend_rect is not None, size
-        image = p._img_label.geometry()
-        pm = p._img_label.pixmap().deviceIndependentSize()
-        r = p._legend_rect.translated(
-            int(image.x() + (image.width() - pm.width()) / 2),
-            int(image.y() + (image.height() - pm.height()) / 2))
-        assert image.contains(r), size
-        for w in (fold.button, fold.badge):
-            if w.isVisible():
-                g = w.geometry()
-                assert not r.intersects(g), (size, r, g, p._legend_paint)
-                met += r.bottom() >= g.top() and r.top() <= g.bottom()
-    # (folded, a wide page ends far above the corner)
-    assert met or (folded and page[0] > page[1]), "they stood side by side"
 
 
 def test_the_button_says_what_it_does_in_every_language():

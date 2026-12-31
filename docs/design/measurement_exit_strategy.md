@@ -107,10 +107,10 @@ whether the handler works.**
 | | *a double or triple press of the button* (Instrument button shortcuts on; **note 13**, ⏳ awaiting confirmation) | the window closes as Skip Strip does: `{"cmd":"ok"}`, then `back` / `forward` / `next_unread` | the reader moves; nothing is read or written | ✅ not an exit |
 | | Skip Strip | `skip_current_strip()` | | ✅ not an exit |
 | | Keep M0 Only (i1Pro 2 dual scan, from the second time the two passes of the same strip could not be lined up; **note 17**, ⏳ awaiting confirmation) | `{"cmd":"keep_m0"}` | the strip is filed from its good first pass, without M1 and M2, and the next strip is offered | ✅ not an exit |
-| | Save Partial & Quit | `send_save_partial_and_quit()` | the two-`q` chain | ⚠️ as note 1 |
+| | Save and stop | `send_save_partial_and_quit()` | the two-`q` chain | ⚠️ as note 1 |
 | **Patch Read Failed** | Retry | `retry` | | ✅ not an exit |
 | | Skip Patch | `skip` | | ✅ not an exit |
-| | Save Partial & Quit | `send_save_partial_and_quit()` | the two-`q` chain | ⚠️ **note 1 — left as it is, by his ruling** |
+| | Save and stop | `send_save_partial_and_quit()` | the two-`q` chain | ⚠️ **note 1 — left as it is, by his ruling** |
 | **Some patches are still not read** (M-UNREAD-NEXT-OR-JUMP-STRIP / -PATCH, #182 5958921500, confirmed by Knut 5962907586) | Continue to next | `{"cmd":"goto","strip":N}`, or nothing in patch mode | the reader goes to the strip or patch after the one just read; the answer is kept for the measurement | ✅ not an exit |
 | | Jump to unread | `{"cmd":"goto","strip":U}` or `{"cmd":"goto","patch":U}` | the reader goes to the next unread strip or patch; kept for the measurement | ✅ not an exit |
 | | *dismissed — the X, Esc* | — | the engine's own move stands, nothing is stored, and the next read where it matters asks again | ✅ not an exit |
@@ -148,6 +148,11 @@ button that says to jump to build profile tab."* So the table was not stale — 
 was read against the wrong button, and a message written from that reading would
 have told users to press something that does not do what it says.
 
+**Two wordings since 4.3.141. Confirmed by:** Sebastian, 2026-12-30, these two only. The button of *Strip Read Failed* and
+*Patch Read Failed* that saves and ends is **Save and stop**, the words of the ending window ("Save Partial & Quit"
+before); the window that asks after Esc is titled **Stop measuring?** ("Confirm Abort" before), and that line no longer
+stands in it a second time. The keys sent and what the buttons do are unchanged.
+
 ## Table 2 — stock ArgyllCMS chartread
 
 Same windows, same buttons; three differences, all in what the key means.
@@ -155,7 +160,7 @@ Same windows, same buttons; three differences, all in what the key means.
 | Window | Button | Sends | Difference from the engine |
 |---|---|---|---|
 | **Keep what you have measured so far?** | Save and stop | the strip-menu route: retry → `d` → `y` | the two-`q` chain would **throw the readings away** here: stock `q` at a misread prompt is "give up" and never writes |
-| **Patch Read Failed** | Save Partial & Quit | same | same reason |
+| **Patch Read Failed** | Save and stop | same | same reason |
 | **Instrument Error / Wrong Strip / Interrupted** | Give Up | `\x1b` written to stdin | on the engine it is `{"cmd":"quit"}`; the meaning is the same |
 | **K** (no window) | — | **nothing**: a log line says calibrating during a measurement needs ChromIQ's engine. Not forwarded: stock strip mode reads an unknown key as "start reading", and stock patch mode's own `k` ends the program on a Cancel with no `.ti3` written (note 9) | on the engine K opens "Calibrate the Instrument" |
 | **Esc / q** (no window) | — | **nothing** since 4.3.126: the ending opens, as after Stop (note 2a, ⏳ awaiting confirmation) | on the engine the key goes out as `quit` and the ending follows the helper's answer |
@@ -182,7 +187,7 @@ swallowed by the guard that stops the user being asked twice.
 The first three were put to Knut and he ruled on each (beta.155); the
 fourth is new in beta.160 and its open half is with him.
 
-**Note 1 · "Save Partial & Quit" on the Patch Read Failed window** calls
+**Note 1 · "Save and stop" on the Patch Read Failed window** calls
 `send_save_partial_and_quit()` directly rather than going through
 `_confirm_end_of_session`, so it never offers Discard or Keep measuring. **His
 ruling: leave it.** *"As long as 'Save Partial & Quit' calls the save chain
@@ -573,13 +578,15 @@ and goes, and with nothing extra when that note is switched off.)
   not read*) comes next and keeps its own buttons. A re-read made from that
   pause holds *All Strips Read* back until the pause's own Continue, so the
   finishing window never opens over a strip being read again.
-* **The note.** *"Show a note when it pauses"* (on by default, greyed while the
-  pause is off and keeping its value) fades in a see-through note over the
-  lower part of the chart preview (the legend chip's look and fast fade), with
-  Continue and Re-read buttons and the page's strips worth a second look; it
-  fades out once there has been time to read it (8 to 30 s, scaled to its
-  words), at the first click elsewhere or key, or at the instrument's button. Switched off, the pause shows nothing on screen but a
-  line in the measurement log; Return, space and the button still continue.
+* **Where it is said** (4.3.141; Basti, 2026-12-30). The box on the left of
+  the Measure tab names the page, what to do and the strips worth a second
+  look, with Continue and Re-read buttons, and stays until the pause ends. It
+  takes no keyboard focus, so Return and the space bar continue wherever the
+  keyboard is. Open settings close, so that its buttons are there. After the
+  last strip it speaks of all pages. The whole list goes to the measurement
+  log. The see-through note over the preview and its option *"Show a note when
+  it pauses"* are gone; a stored value of the option is ignored. Only the FD-9
+  still has a note there, its own.
 * **No scan arrow in the pause.** The engine arms no strip while it holds,
   so the preview keeps the page just read on screen (to look it over) with
   no "read this strip" arrow on it, and none on any page turned to by hand.

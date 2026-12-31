@@ -1,5 +1,43 @@
 # Changelog
 
+## v4.3.141
+
+**The Measure tab is new: while you measure, a box tells you what to do now and how the last reading went, for every instrument. And you can turn the chart on screen, so that it lies as the sheet lies in front of you.**
+
+### New
+
+- **Measure tab, the box at the top left:** from Start Measurement on, it names the strip or patch to read now and tells you how the last one went. When its edge is coloured, it tells you something to do. During the calibration it says what to leave alone, for example "Keep the instrument on its white tile". The icon at its top right makes the box large, so that you can read it from a distance.
+- **Turn the chart on Measure and Create Chart:** a small round button in the lower right corner of the preview turns the chart by a quarter turn, so that its strips lie across. In most windows a portrait chart is then clearly larger.
+  - The button is there for charts whose strips you read by hand, for example with an i1Pro or a ColorMunki. Charts for the CR30, the SpectroScan, the i1iSis and the i1iO table look as before.
+  - Only the picture on screen turns. The file, the print and the measurement stay as they are, and you can turn it at any time, also while you measure.
+  - On Create Chart the edges of the turned page carry their names (Top, Bottom, Left, Right), because the margins and warnings always mean the page when it is not turned.
+  - ChromIQ remembers your choice for each of the two tabs, separately for portrait and landscape pages. The usual view stays the default.
+
+### Changed
+
+- **Settings while you measure:** they are now behind one line below the box. Click it to see them, locked as before. Guided, Manual and Import come back when the measurement has ended.
+- **Strip reading times:** they now stand inside the preview, right beside their strips, with the shortest good time next to them. Their place comes when ChromIQ asks for the first strip, so the chart no longer moves after that.
+- **The button that hides the strip reading times** now hides only them. Everything else always stays in view. If you had hidden them before, please click it once more.
+- **Pause after each page:** the box says that the page is done and which strips are worth a second look, and it has the buttons to go on or to read a strip again. Nothing covers the chart any more, so the option "Show a note when it pauses" is gone.
+- **A failed strip:** ChromIQ now says "probably" where it cannot know the reason, and it mentions your speed only when the time you took supports it.
+- **Stopping:** the button that saves and ends is now called "Save and stop" everywhere ("Save Partial & Quit" before).
+- **Line above the preview:** it looks the same on every tab. The legend for expected and measured colours stands there and no longer lies on the chart.
+- **Wide sheets** no longer touch both sides of the preview. This is only on screen, the print is unchanged.
+- **Faster:** the window follows much more smoothly when you change its size, and measurements with many pages appear sooner.
+
+### Fixed
+
+- **Instrument disconnected while you measure:** ChromIQ now tells you which readings are saved, and Continue Measurement goes on from there. Before, it asked you to start a new measurement.
+- **A continued measurement** says at once how many patches are saved, not only after the next reading.
+- **Profiles made with ChromIQ's own engine (beta)** now name the system they were made on (Windows, macOS or Linux). Before, every one of them named Apple. The colours are not affected.
+- **ArgyllCMS's own reader, patch by patch:** ChromIQ now names the patch by its place on the sheet, for example A1, not by its number in the chart file.
+- **i1iO table:** the table's window no longer covers the Stop button and the line about the power switch when it shows a longer page. And when a measurement you continued is complete, the button says Start Measurement again.
+- At some window heights ChromIQ kept redrawing the Measure tab without a pause, which only cost power.
+
+### Good to know
+
+- The new Measure tab was checked with simulated instruments, not yet with real ones. If something is unclear or looks wrong while you measure, please tell us.
+
 ## v4.3.140
 
 **The space bar reads a patch with the i1Pro and the ColorMunki too, a sound tells you that the first pass of a dual scan was read, and Quit on a Mac also works while a window that only shows something is open.**

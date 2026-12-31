@@ -94,36 +94,185 @@ def test_the_tab_asks_the_rule_for_strips_read_and_refused(m, name, spot, whole)
     want = name in HAND and not spot and not whole
     fold = m._details_fold
     fold.set_collapsed(True)
-    assert fold.button.isVisible() == want, "a button without anything to hide"
+    assert not fold.button.isVisible(), "a button without anything to hide"
     _read(m, "S1")
     assert m.heard == [False], "the strip still sounds as read"
     assert set(m._pace_times) == ({"S1"} if want else set())
     _fail(m, "S2")
     assert set(m._pace_times) == ({"S1", "S2"} if want else set())
     assert m._scan_started_at is None
-    assert bool(m._pace_verdict) == want == fold.badge.isVisible()
-    # the auto-save note alone still has its button, which then says so
+    assert bool(m._pace_verdict) == want
     m._set_autosave_banner(44)
-    assert fold.button.isVisible()
-    assert ("strip reading times" in fold.button.accessibleName()) == want
+    assert fold.button.isVisible() == want, "it hides the times and nothing else"
     fold.set_collapsed(False)
     m._refresh_pace_panel(m._pace_verdict, getattr(m, "_pace_verdict_kind", ""))
-    assert (not m._pace_group.isHidden()) == want
+    assert (not m._pace_panel.isHidden()) == want
     assert not fold.badge.isVisible()
 
 
-def test_the_button_follows_the_patch_by_patch_box_before_start(m, monkeypatch):  # noqa: F811
-    m._session_live = False
+@pytest.mark.parametrize("name", ["X-Rite i1 Pro 2", "CR30"])
+@pytest.mark.parametrize("spot", [False, True])
+def test_from_the_first_strip_asked_for_on_the_bars_have_their_room(m, monkeypatch, name, spot):  # noqa: F811
+    """The chart does not move when the first strip is read, and the button never stands there without a purpose."""
+    from unittest.mock import MagicMock
     m._preview.set_notice(None)
-    for spot in (True, False):
-        for cb in (m._pbp_cb, m._m_pbp_cb):
-            cb.setChecked(spot)
+    fold, chart = m._details_fold, m._preview._img_label
+    assert not fold.button.isVisible(), "before START there is nothing to hide"
+    monkeypatch.setattr(type(m._manager), "engine_active", True, raising=False)
+    _session(m, name, spot=spot)
+    m._started_with = MagicMock(patch_by_patch=spot, external_values=False, engine_dual_args=[])
+    before = chart.size(), m._preview._room
+    m._strip_asked = False
+    m._reading_box.begin()
+    m._sync_pace_area_visible()
+    _settle(2)
+    assert (chart.size(), m._preview._room) == before and m._pace_panel.isHidden(), \
+        "START, connecting and calibrating do not move the chart"
+    m._on_stripe_changed("S1")
+    want = name != "CR30" and not spot
+    assert fold.button.isVisible() == want == (m._preview._room[3] > 0)
+    was = chart.size(), m._preview._room
+    if want:            # the empty place says what it is for
+        panel = m._pace_panel
+        assert panel.isVisible() and panel.waiting and not panel._bars and panel.words == ["Reading times"]
+        assert panel.shared_limit() is None and "No strip read yet" in panel.toolTip()
+        m._manager.steps_per_pass = 22
+        m._sync_pace_area_visible()
+        assert panel.shared_limit() == pytest.approx(m._pace_tracker().config.strip_target_seconds(22))
+        assert "The thin line marks" in panel.toolTip() and "22 patches per strip" in panel.toolTip()
+        m._dual_live = True
+        for due, words in ((False, "Pass 1 (lamp)"), (True, "Pass 2 (UV light)")):
+            m._dual_second_due = due
+            m._sync_pace_area_visible()
+            assert panel.words == [words] and words[1:] in panel.toolTip().split("\n")[0]
+        m._dual_live = m._dual_second_due = False
+        fold.toggle()
+        _settle(1)
+        assert not panel.isVisible() and m._preview._room[3] == 0, "hidden: no place is kept"
+        fold.toggle()
+        _settle(1)
+        assert (chart.size(), m._preview._room) == was
+    _read(m, "S1")
+    _settle(2)
+    assert (chart.size(), m._preview._room) == was and fold.button.isVisible() == want
+    assert not m._pace_panel.waiting and "No strip read yet" not in m._pace_panel.toolTip()
+    if want:
+        fold.toggle()
         _settle(2)
-        assert m._details_fold.button.isVisible() == (not spot)
-    # and the chart's own instrument
-    m._chart_named_instrument = "GretagMacbeth SpectroScan"
-    m._on_details_pages_shown(1)
-    assert not m._details_fold.button.isVisible()
+        assert m._preview._room[3] == 0 and fold.button.isVisible()
+
+
+def test_ended_without_a_strip_the_place_goes_with_the_box(m, monkeypatch):  # noqa: F811
+    from unittest.mock import MagicMock
+    monkeypatch.setattr(type(m._manager), "engine_active", True, raising=False)
+    _session(m, "X-Rite i1 Pro 2")
+    m._started_with = MagicMock(patch_by_patch=False, external_values=False, engine_dual_args=[])
+    m._strip_asked = False
+    m._reading_box.begin()
+    m._on_stripe_changed("S1")
+    assert m._preview._room[3] > 0
+    m._reading_box.end()
+    m._session_live = False
+    monkeypatch.setattr(type(m._manager), "engine_active", False, raising=False)
+    m._sync_pace_area_visible()
+    assert m._reading_box.shown and m._preview._room[3] > 0, "one step, not two"
+    m._reading_box._place(False)
+    assert m._preview._room[3] == 0
+
+
+@pytest.mark.parametrize("read, stays", [((22, 44), True), ((44, 44), False), (None, False)])
+def test_the_bars_of_a_stopped_measurement_are_there_when_it_goes_on(m, monkeypatch, read, stays):  # noqa: F811
+    """The rest of a chart read in part; a chart read in full is refined: without bars, as before."""
+    monkeypatch.setattr(m, "_patches_read_now", lambda: read)
+    assert m._goes_on_where_it_stopped() is stays
+
+
+def _again(m, *, goes_on=True):
+    """What START does with the bars (the same call as in `_on_start`)."""
+    m._clear_pace_readout(keep_bars=bool(m._pace_times and goes_on))
+    return {b.index for b in m._pace_panel._bars}
+
+
+def test_a_chart_continued_after_a_restart_begins_without_bars(m, monkeypatch):  # noqa: F811
+    """Nothing is made up: the times of a measurement are not in its file."""
+    monkeypatch.setattr(m, "_patches_read_now", lambda: (22, 44))
+    assert m._goes_on_where_it_stopped() and not m._pace_times
+    assert _again(m) == set() and not m._pace_panel._bars
+
+
+def test_discarded_readings_leave_no_bar_when_the_chart_goes_on(m):  # noqa: F811
+    _session(m, "X-Rite i1 Pro 2")
+    _read(m, "S1", 6.0)
+    assert _again(m) == {1}
+    _read(m, "S1", 9.0)
+    _read(m, "S2")
+    m._pace_discarded = True                    # "Discard and stop": the file holds S1 as it was before
+    assert _again(m) == {1} and m._pace_times["S1"][0] == pytest.approx(6.0, abs=.2)
+    _read(m, "S2")
+    assert _again(m) == {1, 2}, "a session that was saved adds its strips"
+
+
+def test_a_first_session_that_was_discarded_leaves_none(m):  # noqa: F811
+    _session(m, "X-Rite i1 Pro 2")
+    m._clear_pace_readout()
+    _read(m, "S1")
+    m._pace_discarded = True
+    assert _again(m) == set() and not m._pace_times
+
+
+def test_the_ending_says_that_it_was_discarded(m):  # noqa: F811
+    from types import SimpleNamespace
+    m._session_guard = SimpleNamespace(finish=lambda **k: None, file_written=lambda: False)
+    m._discard_chosen = True
+    try:
+        m._finish_session_guard()
+    except Exception:      # noqa: BLE001 - the stand-in has no outcome to show
+        pass
+    assert m._pace_discarded is True
+
+
+def test_another_chart_or_another_date_never_shows_them(m, monkeypatch):  # noqa: F811
+    _session(m, "X-Rite i1 Pro 2")
+    _read(m, "S1")
+    m._session_live = False
+    monkeypatch.setattr(m, "_chart_identity", lambda: ("another run's chart", 1))
+    m._discard_stale_overlay()
+    assert not m._pace_times and not m._pace_panel._bars
+    _session(m, "X-Rite i1 Pro 2")
+    _read(m, "S1")
+    m._session_live = False
+    monkeypatch.setattr(m, "_reset_progress", lambda **k: None)
+    monkeypatch.setattr(m, "_update_resume_availability", lambda: None)
+    m._settled_selection = ("the same chart", "first date")
+    monkeypatch.setattr(m, "_selection_key", lambda: ("the same chart", "second date"))
+    m._settle_after_selection_change()
+    assert not m._pace_times and not m._pace_panel._bars
+
+
+def test_a_dual_scan_that_goes_on_keeps_both_passes(m):  # noqa: F811
+    _dual(m)
+    _passes(m, "S0", lamp_s=3.4, uv_s=4.3)
+    m._report_strip_pace({"strip": "S0", "patches": [1] * 22})
+    tip = _tip(m)
+    assert _again(m) == {0}
+    m._dual_reset()
+    m._refresh_pace_panel()
+    assert _tip(m) == tip and m._times_words() == ["Pass 2 (UV light)"]
+
+
+def test_the_pace_summary_counts_only_the_new_strips(m):  # noqa: F811
+    _session(m, "X-Rite i1 Pro 2")
+    _read(m, "S1")
+    _read(m, "S2")
+    m._clear_pace_readout(keep_bars=True)
+    assert set(m._pace_times) == {"S1", "S2"}
+    assert m._measurement_summary() == ""
+    m._measure_started_at = time.monotonic() - 60
+    _read(m, "S2", 7.0)
+    _read(m, "S3", 8.0)
+    before = m._pace_times_kept
+    assert {k for k, v in m._pace_times.items() if before.get(k) is not v} == {"S2", "S3"}
+    assert m._measurement_summary()
 
 
 @pytest.mark.parametrize("spot, resume", [(True, True), (True, False), (False, True)])
@@ -150,8 +299,8 @@ def test_the_bars_stay_when_the_measurement_goes_on_patch_by_patch(
     assert shown == ["stop here"]
     stay = spot and resume
     assert set(m._pace_times) == ({"S1", "S2"} if stay else set())
-    assert (not m._pace_group.isHidden()) == stay
-    assert not m._pace_verdict and m._pace_verdict_lbl.isHidden()
+    assert (not m._pace_panel.isHidden()) == stay
+    assert not m._pace_verdict
     if stay:
         assert [b.index for b, _r, _h in m._pace_panel.drawing().bars] == [1, 2]
         _session(m, "X-Rite i1 Pro 2", spot=True)
@@ -159,7 +308,7 @@ def test_the_bars_stay_when_the_measurement_goes_on_patch_by_patch(
         assert m._pace_times["S1"][0] == pytest.approx(6.0, abs=.2)
         m._details_fold.set_collapsed(True)
         m.refresh_details_fold()
-        assert m._details_fold.button.isVisible() and not m._details_fold.badge.isVisible()
+        assert m._details_fold.button.isVisible()
     # the closing window sums up only what this session read
     m._measure_started_at = time.monotonic()
     assert m._measurement_summary() == ""
@@ -183,8 +332,13 @@ def _passes(m, strip, lamp_ok=True, **ev):
         m._on_dual_pass_result({"what": "strip", "strip": strip, "ok": False, "why": "lamp"})
 
 
+def _title(m):
+    """The hint's first line: what the bars show."""
+    return m._pace_panel.toolTip().split("\n")[0]
+
+
 def _tip(m):
-    return m._pace_group.toolTip().rsplit("\n\n", 1)[1].split("\n")
+    return m._pace_panel.toolTip().rsplit("\n\n", 1)[1].split("\n")
 
 
 UNLINED = dict(ok=False, why="uv_pass_not_lined_up", lamp_s=5.3, uv_s=4.6)
@@ -197,24 +351,26 @@ def test_a_dual_strips_bar_is_its_second_pass_and_the_hint_has_both(m):  # noqa:
     b, _r = _bar(m, "S0")
     assert (b.seconds, b.first, b.failed) == (4.3, False, False)
     assert m._pace_panel.drawing().ones == []
-    assert m._pace_title == ("Strip reading times, pass 2 (UV light), "
-                               "22 patches per strip")
+    assert _title(m) == "Strip reading times, pass 2 (UV light), 22 patches per strip"
+    assert m._times_words() == ["Pass 2 (UV light)"]
     assert "readings per patch, 4.3 seconds" in m._pace_verdict
-    assert "a bar shows the time of the second pass" in m._pace_group.toolTip()
+    assert "a bar shows the time of the second pass" in m._pace_panel.toolTip()
     assert _tip(m) == ["Strip S0, pass 1: 3.4 s, pass 2: 4.3 s"]
 
 
-def test_the_heading_names_no_pass_while_a_bar_shows_the_first(m):  # noqa: F811
-    """review S2: "pass 2 (UV light)" stood above a bar of pass 1"""
+def test_the_heading_always_says_which_pass_the_bars_show(m):  # noqa: F811
+    """review S2: "pass 2 (UV light)" alone stood above a bar of pass 1; then it named none, and a tester did not
+    notice which pass he saw (the owner, 30 December 2026). So it explains the small 1 as well."""
     _dual(m)
     _passes(m, "S0", lamp_s=5.3, uv_s=6.3)
     m._report_strip_pace({"strip": "S0", "patches": [1] * 22})
-    assert "pass 2 (UV light)" in m._pace_title
+    assert "pass 2 (UV light)" in _title(m) and "1 =" not in _title(m)
+    assert m._times_words() == ["Pass 2 (UV light)"]
     _passes(m, "S1", lamp_s=2.0, uv_s=6.3)
     m._report_strip_pace({"strip": "S1", "patches": [1] * 22})
     assert _bar(m, "S1")[0].first and _bar(m, "S1")[0].kind == "close"
-    assert m._pace_title == "Strip reading times (22 patches per strip)"
-    assert m._pace_title_short == "Strip reading times"
+    assert "pass 2 (UV light)" in _title(m) and _title(m).endswith(" · 1 = pass 1 (lamp)")
+    assert m._times_words() == ["Pass 2 (UV light)", "1 = pass 1 (lamp)"]
     assert m._pace_verdict.startswith("Strip S1: good, but pass 1 (lamp) was quick")
 
 
@@ -228,7 +384,7 @@ def test_a_refused_first_pass_has_the_bar_and_a_one(m):  # noqa: F811
     assert i == 1 and one.left() > r.center().x() + 2.5, "beside the ✕"
     assert _tip(m) == ["Strip S1, pass 1: 2.5 s ✕, pass 2: not read"]
     assert m._pace_verdict.startswith(_tip(m)[0] + " · Too fast"), m._pace_verdict
-    assert "pass 2" not in m._pace_group.title()
+    assert _title(m) == "Strip reading times, pass 1 (lamp)" and m._times_words() == ["Pass 1 (lamp)"]
 
 
 @pytest.mark.parametrize("why, text", [("uv_pass_too_fast", True),
@@ -312,8 +468,8 @@ def test_strips_with_one_pass_only_need_no_word_of_two(m):  # noqa: F811
         _session(m, "X-Rite i1 Pro 2")
         m._dual_started = started           # it ended before its first strip
         _read(m, "S1")
-        assert m._pace_group.title() == "Strip reading times (22 patches per strip)"
-        assert "pass" not in _tip(m)[0] and "Dual scan:" not in m._pace_group.toolTip()
+        assert _title(m) == "Strip reading times (22 patches per strip)"
+        assert "pass" not in _tip(m)[0] and "Dual scan:" not in m._pace_panel.toolTip()
         assert m._pace_panel.drawing().ones == []
 
 

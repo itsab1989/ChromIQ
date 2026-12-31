@@ -250,16 +250,30 @@ def test_scanner_hint_lines_are_readable_in_neutral():
 # ======================================================================
 
 def test_strip_time_verdict_keeps_its_severity_without_the_hue():
-    """CASE 2, not case 1. Red / amber / green was saying the severity at a
-    glance while you swipe an instrument. In Neutral the WEIGHT says it —
-    bold when the strip must be read again — and Light and Dark keep all three
-    hues and their normal weight."""
-    from ui.tabs.tab_measure import TabMeasure
-    src = inspect.getsource(TabMeasure._ink_pace_verdict)
-    assert "set_ink" in src
-    assert 'font-weight: 700' in src
-    assert 'APPEARANCE_NEUTRAL' in src
-    assert 'kind in ("fast", "close")' in src        # which two mean "act"
+    """CASE 2, not case 1. Red / amber / green says the severity at a glance
+    while you swipe an instrument. In Neutral the box says it with its sign, a
+    tick or an exclamation mark, in the text's own ink; Light and Dark have the
+    hue as well (4.3.141, before it a line under the chart)."""
+    from ui.reading_card import ReadingCard
+    from workflow.reading_now import Now, strip_read
+    card = ReadingCard()
+    card.resize(500, card.height())
+    signs = []
+    real = card._mark
+    card._mark = lambda p, r, good, ink: (signs.append((good, ink.name())), real(p, r, good, ink))
+    try:
+        for mode in (APPEARANCE_NEUTRAL, APPEARANCE_LIGHT, APPEARANCE_DARK):
+            _in_appearance(mode)
+            signs.clear()
+            for verdict in ("ok", "close", "fast"):
+                card.say(Now(), strip_read("A", verdict))
+                card.grab()
+            good, hues = [g for g, _ in signs], {ink for _, ink in signs}
+            assert good == [True, False, False]
+            assert len(hues) == (1 if mode == APPEARANCE_NEUTRAL else 3), (mode, hues)
+    finally:
+        _in_appearance(APPEARANCE_DARK)
+        card.deleteLater()
 
 
 def test_strip_times_are_not_mistaken_for_disabled_in_neutral():

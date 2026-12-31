@@ -38,6 +38,7 @@ from core.i18n import tr
 from core.keep_awake import keep_awake
 from core.logger import get_logger
 from core.thread_stack import roomy
+from workflow import reading_now
 
 log = get_logger(__name__)
 
@@ -568,7 +569,19 @@ class FD9MeasureMixin:
         from ui.widgets import keep_message_box_inside_the_work_area
         keep_message_box_inside_the_work_area(box, widen_when_it_fits=False)
         self._fd9_insert_box = box
+        self._fd9_say(reading_now.sheet_wanted(title))
         box.show()
+
+    def _fd9_say(self, want):
+        """What the Measure tab's box says: nothing is measured while the FD-9
+        waits for a sheet, or once the measurement has stopped."""
+        say = getattr(self, "_say_now", None)
+        if say is not None:
+            say(want)
+            self._box_again()               # (the note about the next page begins or ends)
+
+    def _fd9_say_it_waits_to_be_saved(self):
+        self._fd9_say(reading_now.paused_unsaved(self._start_button_name(), self._stop_btn.text()))
 
     def _fd9_close_insert_window(self):
         box = self._fd9_insert_box
@@ -1149,6 +1162,7 @@ class FD9MeasureMixin:
         elif stage in ("sheet_in", "measuring"):
             self._fd9_close_insert_window()
             self._fd9_sheet_in = True
+            self._fd9_say(reading_now.Want("measuring"))
         elif stage == "done":
             self._fd9_sheet_in = False
         self._fd9_log(line)
@@ -1167,7 +1181,7 @@ class FD9MeasureMixin:
         self._page_pause_effect.setOpacity(1.0)
         self._place_page_pause_note()
         self._page_pause_panel.show()
-        self._preview_legend_makes_way(True)
+        self._fd9_say(reading_now.sheet_wanted(title))
         self._fd9_log(f"[{title}]\n{body}")
         self._fd9_wait_timer().start(FD9_STILL_WAITING_MS)
 
@@ -1313,7 +1327,6 @@ class FD9MeasureMixin:
             return
         self._hide_page_pause()
         self._page_pause_panel.hide()
-        self._preview_legend_makes_way(False)
         self._page_pause_continue_btn.show()
         self._page_pause_reread_btn.show()
         self._page_pause_help_btn.show()
@@ -1522,6 +1535,7 @@ class FD9MeasureMixin:
         self._fd9_panel.setEnabled(False)
         self._stop_btn.setEnabled(True)
         self.measurement_active.emit(True)
+        self._fd9_say_it_waits_to_be_saved()
         if result.get("acquisition_error"):
             self._fd9_log("[ERROR] " + result["acquisition_error"])
             self._fd9_log(
@@ -1631,6 +1645,7 @@ class FD9MeasureMixin:
             self._fd9_panel.setEnabled(False)
             self._stop_btn.setEnabled(True)
             self.measurement_active.emit(True)
+            self._fd9_say_it_waits_to_be_saved()
         self._fd9_settle()
         self._fd9_explain_error(message, cancelled, kind)
 

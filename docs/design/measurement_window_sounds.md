@@ -115,7 +115,7 @@ read ended at start-up and the user has to change a setting. The value is ours.
 | A patch was read and looks off | Patch by patch | Patch reading looks off |
 | A strip was accepted | Strip reading | Strip read OK |
 | A strip was accepted but read quickly | Strip reading | Slow down |
-| The first pass of a dual scan strip did not read (i1Pro 2) *(awaiting confirmation, 4l)* | Strip reading | Strip read failed |
+| The first pass of a dual scan strip was not read (i1Pro 2) *(awaiting confirmation, 4l)* | Strip reading | Strip read failed |
 | The first pass of a dual scan strip was read (i1Pro 2) *(awaiting confirmation, 4n)* | Strip reading | First pass read (dual scan) |
 | The measurement finished | Both | Measurement finished |
 | A profile finished building | — | Profile build finished |
@@ -162,7 +162,7 @@ name**, and that is the open question here.
 **The window that is NOT here, on purpose.** *"Keep what you have measured so
 far?"* (M-END) has no row, and it plays nothing. Until 2026-09-18 it cued
 *Strip read failed* on **every** ending: Stop, Cmd-Q, Give Up, a disconnection,
-a CR30 loss, the magnet warning, No Instrument Found, Confirm Abort and
+a CR30 loss, the magnet warning, No Instrument Found, Stop measuring? ("Confirm Abort" until 4.3.141) and
 *"Patches still unread"*. Two things were wrong with that.
 
 * It said *Strip read failed* when no strip had failed. On the Stop and Cmd-Q
@@ -397,7 +397,7 @@ on the quiet mode's pop-up windows (awaiting confirmation there), and comes from
 `ui/i1io_table_window.py::POPUP_SOUND`, whose names are checked against `core.sound` (W-4) by
 `tests/i1io_table/test_last_review14_fixes.py::test_note_every_pop_up_sound_is_a_real_sound`.
 
-## 4l. A dual scan's first pass that did not read plays Strip read failed at once (4.3.52)
+## 4l. A dual scan's first pass that was not read plays Strip read failed at once (4.3.52)
 
 ### ⏳ Awaiting confirmation
 
@@ -407,7 +407,7 @@ The X-Rite i1Pro 2 dual scan (Preferences > Measurement), strips by hand. When A
 recognise a strip's first pass (the lamp pass), the engine still asks for the second pass,
 because that pass closes the instrument's position reading. A tester (pharmacist, thread 17593)
 asked to be told at once. The Measure tab now plays **Strip read failed** once, as the second
-pass is asked for, and the status line headline says "pass 1 did not read" (M-DUAL-PASS-TWO-UNREAD).
+pass is asked for, and the status line headline says "pass 1 was not read" (M-DUAL-PASS-TWO-UNREAD).
 After the second pass, "Strip read failed" opens as before, with its own sound. A first pass that
 read plays **First pass read (dual scan)** since 4.3.140 (section 4n); before, it played nothing at
 that moment. Nothing is sent to the instrument's lights for this:

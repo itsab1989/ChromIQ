@@ -9,7 +9,7 @@ from typing import Optional
 
 from PIL import Image
 from PyQt6 import sip
-from PyQt6.QtCore import (QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt,
+from PyQt6.QtCore import (QMargins, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt,
                           QTimer, pyqtSignal)
 from PyQt6.QtGui import (QColor, QFont, QFontMetrics, QFontMetricsF, QImage, QPainter,
                          QPainterPath, QPixmap, QRegion, qGray)
@@ -26,7 +26,9 @@ from PyQt6.QtWidgets import (
 from workflow.layout_engine import hexagon
 from core.i18n import tr
 from core.logger import get_logger
-from ui import neutral_styles, styles
+from ui import neutral_styles, preview_line, styles
+from ui.page_label import PageLabel
+from ui.preview_line import PreviewLine
 from ui.status_colours import BAR_GROUND, BAR_INK
 from ui.styles import SPEC_GREEN, SPEC_MAGENTA
 from core.i18n import decimal_text
@@ -90,7 +92,7 @@ _TOOLTIP_QSS = _TOOLTIP_QSS_DARK
 # step down in value. Dark's #111111 hole in a light-grey page is the thing
 # being fixed.
 _PREVIEW_LIGHT = {
-    "caption":  "#7a7570", "filename": "#7a7570", "page": "#7a7570",
+    "page": "#7a7570",
     "img_bg":   "#efebe6", "img_border": "#d0ccc6", "img_text": "#a8a4a0",
     # #808080 in BOTH shipped appearances, not the light theme's #7a7570: the
     # ink readout was styled once in __init__ and never re-themed, so this is
@@ -102,7 +104,7 @@ _PREVIEW_LIGHT = {
     "tip_swatch_border": "#b8b3ad",
 }
 _PREVIEW_DARK = {
-    "caption":  "#808080", "filename": "#b8b8b8", "page": "#909090",
+    "page": "#909090",
     "img_bg":   "#111111", "img_border": "#333", "img_text": "#606060",
     "readout":  "#808080",
     "banner_bg": BAR_GROUND, "banner_border": BAR_GROUND, "banner_text": BAR_INK,
@@ -111,8 +113,6 @@ _PREVIEW_DARK = {
     "tip_swatch_border": "#5a5a5a",
 }
 _PREVIEW_NEUTRAL = {
-    "caption":  neutral_styles.NM_TEXT_DIM,
-    "filename": neutral_styles.NM_TEXT_MAIN,
     "page":     neutral_styles.NM_TEXT_DIM,
     # The well, the owner's value — see the note above.
     "img_bg":     neutral_styles.NM_BG_PANEL,
@@ -1937,24 +1937,22 @@ class _PatchInfoTile(QWidget):
 # Widget
 # ---------------------------------------------------------------------------
 
-class _ProgressHeader(QWidget):
-    """The strip above the preview, doubling as a measurement progress bar.
+class _ProgressHeader(PreviewLine):
+    """The line above the preview, doubling as a measurement progress bar.
 
     Knut asked for the header to be *"repurposed for dual use"* (#153): the
-    caption and file name it already carries stay exactly where they are, and a
-    coloured fill grows across it from the left as patches are measured, with
-    ``Progress: 42.5%`` pinned to the left edge.
+    caption and file name it already carries stay, and a coloured fill grows
+    across it from the left as patches are measured, with the percentage pinned
+    to the left edge, above the word "Progress" (the same two lines as the name
+    over "Chart preview", Basti 2026-12-30).
 
-    Both the fill and the label are painted rather than added as widgets, so the
-    header keeps its existing height and the caption stays centred where it has
-    always been — a progress readout must not push the preview down the screen.
+    The fill and the percentage are painted rather than added as widgets: a
+    progress readout must not push the preview down the screen.
 
     The fill is the Measure tab's own accent from the shared palette, not a
     colour copied in here, so the bar always matches the coloured step header
-    beside it. It is drawn at reduced opacity for one reason: the caption and
-    file name sit ON the fill, and ChromIQ runs in light and dark mode. A tint
-    reads unmistakably as the accent in both, while a solid block turns the grey
-    caption to mush in one of them.
+    beside it. It is drawn at reduced opacity because the texts sit ON the
+    fill, and ChromIQ runs in light and dark mode.
     """
 
     #: How much of the fill's colour lands on the header. Enough to read as the
@@ -1965,7 +1963,6 @@ class _ProgressHeader(QWidget):
         super().__init__(parent)
         self._fraction: "float | None" = None
         self._accent = QColor(SPEC_GREEN)
-        self.middle: tuple = ()     # the caption and the file name (labels)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, False)
 
     def set_progress(self, percent: "float | None") -> None:
@@ -1974,12 +1971,13 @@ class _ProgressHeader(QWidget):
         ``None`` is not the same as 0. It means ChromIQ has nothing it can
         honestly say about this measurement — no file, or one it would refuse to
         resume — and Knut's rule is that the bar disappears while the label
-        stays, reading ``Progress: 0.0%``.
+        stays, reading 0.0%.
         """
         frac = None if percent is None else max(0.0, min(100.0, float(percent)))
         if frac == self._fraction:
             return
         self._fraction = frac
+        self._name_for_the_reader()
         self.update()
 
     def progress(self) -> "float | None":
@@ -2023,51 +2021,46 @@ class _ProgressHeader(QWidget):
             fill.setAlpha(self.FILL_ALPHA)
             w = int(round(self.width() * self._fraction / 100.0))
             if w > 0:
-                p.fillRect(0, 0, w, self.height(), fill)
+                p.fillRect(0, 0, w, self.line_height(), fill)
         if self._show_label():
-            p.setFont(self._label_font())
-            p.setPen(self.palette().color(self.foregroundRole()))
-            p.drawText(QRect(8, 0, self.width() - 16, self.height()),
-                       int(Qt.AlignmentFlag.AlignLeft
-                           | Qt.AlignmentFlag.AlignVCenter),
-                       self.label_text())
+            number, word = self.label_lines()
+            first, second = self.baselines()
+            p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
+            for text, px, baseline, alpha in (
+                    (number, preview_line.MAIN, first, 255),
+                    (word, preview_line.SUB, second, preview_line.SOFT)):
+                p.setFont(preview_line.line_font(px, number=True))
+                p.setPen(QColor(*preview_line.INK.get(
+                    self._mode, preview_line.INK["dark"]), alpha))
+                p.drawText(preview_line.EDGE, baseline, text)
         p.end()
 
-    #: The least free room between the progress and the text in the middle.
-    LABEL_GAP = 12
-
     @staticmethod
-    def _label_font() -> QFont:
-        f = QFont("Menlo")
-        f.setPointSize(10)
-        return f
+    def _lines(percent: float) -> "tuple[str, str]":
+        number = decimal_text(percent, 1)
+        # the sign as the language writes it ("42,5 %")
+        sign = tr("Progress: {pct}%").format(pct=number).partition(number)[2]
+        return number + sign, tr("Progress")
 
-    def _label_end(self, words: bool) -> int:
-        """Where the label ends at its longest, "100.0%": asked of that one, so
-        it does not change its form while the number grows."""
-        text = f"{decimal_text(100.0, 1)}%"
-        if words:
-            text = tr("Progress: {pct}%").format(pct=decimal_text(100.0, 1))
-        return 8 + QFontMetrics(self._label_font()).horizontalAdvance(text)
+    def label_lines(self) -> "tuple[str, str]":
+        """The two lines on the left: the percentage, and the word under it."""
+        return self._lines(self._fraction or 0.0)
 
     def label_text(self) -> str:
-        """The words and the number, or the number alone where the words would
-        come closer than LABEL_GAP to the caption or the file name (a narrow
-        window; 4.3.135: "Progress: 100.0%" touched "CHART PREVIEW")."""
-        pct = decimal_text(0.0 if self._fraction is None else self._fraction, 1)
-        middle = max((w.fontMetrics().horizontalAdvance(w.text())
-                      for w in self.middle if w.text() and not w.isHidden()),
-                     default=0)
-        if (self._label_end(True) + self.LABEL_GAP
-                > (self.width() - middle) / 2):
-            return f"{pct}%"
-        return tr("Progress: {pct}%").format(pct=pct)
+        """The same in one sentence, for the screen reader."""
+        return tr("Progress: {pct}%").format(
+            pct=decimal_text(self._fraction or 0.0, 1))
 
-    def room_in_the_middle(self) -> int:
-        """How wide a text in the middle may be beside the number."""
-        side = (self._label_end(False) + self.LABEL_GAP
-                if self._show_label() else 8)
-        return self.width() - 2 * side
+    def _name_for_the_reader(self) -> None:
+        self.setAccessibleName(self.label_text() if self._show_label() else "")
+
+    def left_room(self) -> int:
+        """Asked of "100.0%", so nothing moves while the number grows."""
+        if not self._show_label():
+            return 0
+        number, word = self._lines(100.0)
+        return max(preview_line.text_width(number, preview_line.MAIN, True),
+                   preview_line.text_width(word, preview_line.SUB, True))
 
     # The label shows whenever progress is being tracked at all, including at
     # 0.0% — it is how the user knows the feature is on and simply has nothing
@@ -2076,7 +2069,11 @@ class _ProgressHeader(QWidget):
         return getattr(self, "_label_on", False)
 
     def set_label_visible(self, on: bool) -> None:
+        if bool(on) == self._show_label():
+            return
         self._label_on = bool(on)
+        self._name_for_the_reader()
+        self.place()
         self.update()
 
 
@@ -2184,8 +2181,10 @@ class TiffPreview(QWidget):
     #: The number of pages the page line now describes (0: no chart), after
     #: every load, clear and page turn.
     pages_shown = pyqtSignal(int)
-    #: a notice that may be hidden (`set_notice(quiet=True)`) came or went
-    quiet_notice_changed = pyqtSignal()
+    #: the round button of `add_corner_extras` has its place or its colours anew
+    corner_placed = pyqtSignal()
+    #: the page stands on screen again: another size, place, page or turn
+    page_painted = pyqtSignal()
     # #126: user clicked a strip in the preview (page index, local stripe
     # index on that page). Only emitted while set_stripe_click_enabled(True).
     stripe_clicked = pyqtSignal(int, int)
@@ -2237,6 +2236,10 @@ class TiffPreview(QWidget):
         self._strip_link: bool = False
         self._pointed_strip: int = -1       # the strip under the pointer
         self._outlined_strip: int = -1      # the strip with the fine outline
+        #: While one step of the pointer is worked off, its marks (the strip's outline, the hover highlight, the
+        #: patch's ring) ask for ONE repaint at its end. Each used to paint the sheet for itself: twice per strip.
+        self._pointer_step = False
+        self._pointer_repaint = False
         self._pan_dist: int = 0
         self._patch_overlay: dict[int, list] = {}
         self._scan_grid = None
@@ -2378,6 +2381,7 @@ class TiffPreview(QWidget):
         # keep their default (visible + enabled) look on a freshly-opened tab
         # until the first load/clear, so they appear active with no file loaded.
         self._update_nav()
+        self.set_room(*self.AT_REST)
 
     # ------------------------------------------------------------------
     def set_appearance(self, mode: str) -> None:
@@ -2403,14 +2407,11 @@ class TiffPreview(QWidget):
     def _apply_mode_styles(self) -> None:
         pal = _PREVIEW_BY_MODE.get(self._mode, _PREVIEW_DARK)
         tooltip        = _TOOLTIP_QSS_BY_MODE.get(self._mode, _TOOLTIP_QSS_DARK)
-        caption_color  = pal["caption"]
-        filename_color = pal["filename"]
         page_color     = pal["page"]
         img_bg         = pal["img_bg"]
         img_border     = pal["img_border"]
         img_text       = pal["img_text"]
-        self._caption_look = (caption_color, filename_color, tooltip)
-        self._style_caption()
+        self._header.set_look(self._mode, tooltip)
         self._img_label.setStyleSheet(
             f"QLabel {{ background: {img_bg};"
             f" border: 1px solid {img_border};"
@@ -2426,7 +2427,7 @@ class TiffPreview(QWidget):
         self._banner_lbl.setStyleSheet(
             f"QLabel {{ color: {pal['banner_text']}; background: {pal['banner_bg']};"
             f" border: 1px solid {pal['banner_border']}; border-radius: 4px;"
-            " padding: 6px 10px; margin: 6px 4px 0 4px;"
+            " padding: 6px 10px; margin: 4px;"
             " font-size: 11px; }")
         badge_qss = (
             f"QLabel {{ background: {pal['badge_bg']}; color: {pal['badge_text']};"
@@ -2513,38 +2514,17 @@ class TiffPreview(QWidget):
         control suggests (#73)."""
         return len(self._pages)
 
-    def _style_caption(self) -> None:
-        """The colours of the caption and the file name, and the air around them.
-
-        With a file name under it the two lines share the air: 3 px above, 1 px
-        between, 4 px under the name, so the tails of g, p and y do not touch the
-        edge of the bar. The bar is as high as it was with 4 px around the caption
-        and none under the name. Alone, the caption keeps its 4 px on every side,
-        and a name without a caption keeps none, so no bar changes its height.
-        """
-        colour, name_colour, tooltip = getattr(
-            self, "_caption_look", ("#808080", "#b8b8b8", _TOOLTIP_QSS))
-        both = bool(self._filename_lbl.text() and self._caption_lbl.text())
-        air = "3px 4px 1px 4px" if both else "4px"
-        below = "4px" if both else "0"
-        self._caption_lbl.setStyleSheet(
-            f"QLabel {{ color: {colour}; background: transparent; padding: {air};"
-            " font-family: Menlo; font-size: 9px; font-weight: 300; }"
-            + tooltip
-        )
-        self._filename_lbl.setStyleSheet(
-            f"QLabel {{ color: {name_colour}; background: transparent; padding: 0 8px {below} 8px;"
-            " font-family: Menlo; font-size: 11px; }"
-            + tooltip
-        )
-
     def set_caption(self, text: str) -> None:
-        """Set the small ALL-CAPS caption above the preview (e.g. 'PRINT PREVIEW')."""
-        had = bool(self._caption_lbl.text())
-        self._caption_lbl.setText(text)
-        self._caption_lbl.setVisible(bool(text))
-        if had != bool(text):
-            self._style_caption()
+        """What kind of preview this is, on the second line (e.g. 'Print
+        preview'). With a caption the line above the picture is always there
+        and reaches down to it, so the picture starts at one height, whether a
+        chart is open or not."""
+        self._header.set_caption(text)
+        self._show_header_gap()
+
+    def _show_header_gap(self) -> None:
+        self._header_image_gap.setVisible(
+            self._header.line_height() > 0 and not self._header.caption.text())
 
     def set_scan_grid(self, rows, completed=(), active=None) -> None:
         """Acquisition cells in image pixels; separate from colorimetric flags."""
@@ -2566,177 +2546,6 @@ class TiffPreview(QWidget):
         if self._table_rows != state:
             self._table_rows = state
             self._schedule_refresh()
-
-    def set_legend_keepout(self, by_page: "dict | None",
-                           ink: "dict | None" = None) -> None:
-        """Places on the paper the legend chip must never cover, in image pixels,
-        ``{page index: [QRectF, ...]}`` (review 11, S-1: an i1iO chart prints its
-        row letters, its marks and its wordmark line in the band the chip used to
-        take). *ink*: ``{page index: [QRectF, ...]}`` regions where only what is
-        really printed is kept out (the bounding box of the ink found in the
-        page image, e.g. a text column that is mostly empty paper). None or
-        empty: the chip is placed as it always was."""
-        self._legend_keepout = dict(by_page or {})
-        self._legend_ink = dict(ink or {})
-        self._legend_ink_cache = {}
-        self._schedule_refresh()
-
-    def _legend_keepout_now(self) -> list:
-        ko = getattr(self, "_legend_keepout", None) or {}
-        out = list(ko.get(self._current, ()))
-        for r in (getattr(self, "_legend_ink", None) or {}).get(self._current, ()):
-            box = self._ink_box(r)
-            if box is not None:
-                out.append(box)
-        return out
-
-    def _ink_box(self, r):
-        """The bounding box of the printed (non-white) pixels of the page image
-        inside *r*, or None when it holds none. Cached per page image."""
-        from PyQt6.QtCore import QRect, QRectF
-        pm = self._pixmap
-        if pm is None:
-            return None
-        key = (self._current, pm.cacheKey(), round(r.x()), round(r.y()),
-               round(r.width()), round(r.height()))
-        cache = getattr(self, "_legend_ink_cache", None)
-        if cache is None:
-            cache = self._legend_ink_cache = {}
-        if key in cache:
-            return cache[key]
-        box = None
-        try:
-            import numpy as np
-            from PyQt6.QtGui import QImage
-            rr = QRect(int(r.x()), int(r.y()), int(r.width()) + 1,
-                       int(r.height()) + 1).intersected(pm.rect())
-            if not rr.isEmpty():
-                img = pm.copy(rr).toImage().convertToFormat(
-                    QImage.Format.Format_Grayscale8)
-                w, h, bpl = img.width(), img.height(), img.bytesPerLine()
-                ptr = img.constBits()
-                ptr.setsize(bpl * h)
-                a = np.frombuffer(ptr, np.uint8).reshape(h, bpl)[:, :w]
-                ys, xs = np.nonzero(a < 200)
-                if len(xs):
-                    box = QRectF(rr.x() + xs.min() - 2, rr.y() + ys.min() - 2,
-                                 xs.max() - xs.min() + 5, ys.max() - ys.min() + 5)
-        except Exception:      # noqa: BLE001 - keep the whole region out then
-            box = QRectF(r)
-        cache[key] = box
-        return box
-
-    def _legend_short(self) -> str:
-        """The chip's words where the page is narrow."""
-        if self._overlay_mode == "expected":
-            return tr("expected colours")
-        if self._overlay_mode == "measured":
-            return tr("measured colours")
-        return tr("expected ◤ · measured ◢")
-
-    #: The chip's type sizes, against the usual one, and its height's padding.
-    _LEGEND_SIZES = ((1.0, 8), (0.85, 5), (0.72, 5))
-
-    def _small_legend_place(self, painter, texts: "list[str]", paper, sheet,
-                            patch_bottom: float):
-        """``(x, y, w, h, text, font)`` for the chip on a small page: the first
-        of *texts*, largest first, that stands whole under *patch_bottom*, on
-        the *paper* or at least on the *sheet* with its frame. Where none can,
-        the short text rests at the very bottom, as large as fits the width."""
-        base = QFont(painter.font())
-        centre = (paper[0] + paper[2]) / 2
-        fallback = None
-        for txt in texts:
-            for k, pad in self._LEGEND_SIZES:
-                f = QFont(base)
-                if base.pointSizeF() > 0:
-                    f.setPointSizeF(base.pointSizeF() * k)
-                else:
-                    f.setPixelSize(max(6, int(base.pixelSize() * k)))
-                fm = QFontMetrics(f)
-                tw, th = fm.horizontalAdvance(txt) + 16, fm.height() + pad
-                font = None if k == 1.0 else f
-                for x0, _y0, x1, y1 in (paper, sheet):
-                    if tw > x1 - x0:
-                        continue
-                    x = int(max(x0, min(centre - tw / 2, x1 - tw)))
-                    y = int(min(patch_bottom + 6, y1 - th - 1))
-                    if y >= patch_bottom + 1:
-                        return x, y, tw, th, txt, font
-                    if txt is texts[-1] and (fallback is None
-                                             or y > fallback[1]):
-                        fallback = (x, y, tw, th, txt, font)
-        if fallback is not None:
-            return fallback
-        # narrower than the short text in the smallest type: a stamp of a page
-        txt = fm.elidedText(texts[-1], Qt.TextElideMode.ElideRight,
-                            max(20, int(sheet[2] - sheet[0]) - 16))
-        tw = fm.horizontalAdvance(txt) + 16
-        return (int(max(sheet[0], centre - tw / 2)), int(sheet[3] - th - 1),
-                tw, th, txt, font)
-
-    def _legend_clear_place(self, painter, texts: "list[str]", obstacles: list,
-                            img_l: float, img_t: float, img_r: float,
-                            img_b: float, floor_room: float, below_y: float):
-        """Where the chip goes on a page with keep-out places (S-1), in the
-        coordinates of *obstacles* (screen rectangles: the chart's print and its
-        patches). A free place of the paper, the nearest below *below_y* (the
-        print's lowest edge) first, then anywhere on the paper, at the normal
-        size or smaller; None when there is none (the chip is then not drawn: a
-        chip over the chart's own print says nothing either)."""
-        from PyQt6.QtCore import QRectF
-        from PyQt6.QtGui import QFont, QFontMetrics
-        if isinstance(texts, str):
-            texts = [texts]
-        base = QFont(painter.font())
-        left, right = img_l + 2, img_r - 2
-        top, bottom = img_t + 2, img_b - 2 - floor_room
-        # (the short text before a cut one, 4.3.135)
-        for txt, k in [(t, k) for t in texts for k in (1.0, 0.85, 0.72)]:
-            f = QFont(base)
-            if base.pointSizeF() > 0:
-                f.setPointSizeF(base.pointSizeF() * k)
-            else:
-                f.setPixelSize(max(6, int(base.pixelSize() * k)))
-            fm = QFontMetrics(f)
-            th = fm.height() + (8 if k == 1.0 else 5)
-            tw = fm.horizontalAdvance(txt) + 16
-            t = txt
-            if tw > right - left > 0:
-                if txt is not texts[-1] or k != 0.72:
-                    continue
-                t = fm.elidedText(t, Qt.TextElideMode.ElideRight, int(right - left) - 16)
-                tw = fm.horizontalAdvance(t) + 16
-            ys = {top, bottom - th}
-            for o in obstacles:
-                ys.add(o.bottom() + 2)
-                ys.add(o.top() - th - 2)
-            best = None
-            for y in sorted(ys):
-                if y < top or y + th > bottom:
-                    continue
-                blocked = sorted((o.left(), o.right()) for o in obstacles
-                                 if o.top() < y + th and o.bottom() > y)
-                x, free = left, []
-                for a, b in blocked:
-                    if a > x:
-                        free.append((x, min(a, right)))
-                    x = max(x, b)
-                if x < right:
-                    free.append((x, right))
-                for a, b in free:
-                    if b - a < tw + 4:
-                        continue
-                    centre = (img_l + img_r) / 2
-                    cx = min(max(centre - tw / 2, a + 2), b - 2 - tw)
-                    # below the print first, then the nearest to it; centred
-                    score = (0 if y >= below_y - 1 else 1, abs(y - below_y),
-                             abs(cx + tw / 2 - centre))
-                    if best is None or score < best[0]:
-                        best = (score, int(cx), int(y))
-            if best is not None:
-                return best[1], best[2], tw, th, t, (None if k == 1.0 else f)
-        return None
 
     def set_table_ring(self, on: bool) -> None:
         if self._table_ring != bool(on):
@@ -2797,7 +2606,7 @@ class TiffPreview(QWidget):
     def _ink_profile(self, rect, horizontal: bool):
         """Which image-pixel columns (*horizontal*) or rows of *rect* on the page image hold
         printed ink (grey < 200), as a numpy bool array from ``rect``'s left / top, or None.
-        Cached per page image, like `_ink_box`."""
+        Cached per page image."""
         from PyQt6.QtCore import QRect
         pm = self._pixmap
         if pm is None:
@@ -2808,9 +2617,7 @@ class TiffPreview(QWidget):
             return None
         key = ("profile", self._current, pm.cacheKey(), rr.x(), rr.y(), rr.width(),
                rr.height(), horizontal)
-        cache = getattr(self, "_legend_ink_cache", None)
-        if cache is None:
-            cache = self._legend_ink_cache = {}
+        cache = self._ink_cache
         if key in cache:
             return cache[key]
         prof = None
@@ -3174,7 +2981,7 @@ class TiffPreview(QWidget):
         """Drive the progress bar in the header (#153).
 
         *percent* 0-100 draws the fill; ``None`` draws no fill while the label
-        still reads ``Progress: 0.0%``. *tracking* False removes the label as
+        still reads 0.0%. *tracking* False removes the label as
         well, for when the user has switched the feature off entirely — then the
         header looks exactly as it always did.
         """
@@ -3183,7 +2990,6 @@ class TiffPreview(QWidget):
             return
         hdr.set_label_visible(tracking)
         hdr.set_progress(percent if tracking else None)
-        self._fit_file_name()
 
     def measurement_progress(self) -> "float | None":
         """What the bar is showing, for tests and for the Measure tab."""
@@ -3198,6 +3004,9 @@ class TiffPreview(QWidget):
 
     #: The image area's size the page was last drawn for.
     _painted_for = None
+    #: the size of this widget at its last resizeEvent, and whether the sheet was painted since for the next one
+    _resized_to = None
+    _painted_in_resize = False
 
     #: Set by a tab with more lines below the preview (Measure): it decides
     #: about all of them together and calls `set_notice_brief`.
@@ -3208,10 +3017,17 @@ class TiffPreview(QWidget):
     GAP, TIGHT_GAP = 12, 4
 
     def set_tight(self, on: bool) -> None:
+        self._header.set_tight(on)
         high = self.TIGHT_GAP if on else self.GAP
         for gap in (self._header_image_gap, self._image_nav_gap):
             if gap.minimumHeight() != high:
                 gap.setFixedHeight(high)
+        if self._row_has_note and self._nav.layout().contentsMargins().top() != self._row_top(on):
+            self._nav.layout().setContentsMargins(12, self._row_top(on), 12, 0)
+
+    @staticmethod
+    def _row_top(tight: bool) -> int:
+        return 4 if tight else 8
 
     def height_beside_image(self, *, tight: bool = False) -> int:
         """What the preview's other rows take, the notice not counted."""
@@ -3220,12 +3036,61 @@ class TiffPreview(QWidget):
         def high(w) -> int:
             if w in gaps:
                 return self.TIGHT_GAP if tight else self.GAP
-            if w is self._header and w.layout().hasHeightForWidth():
-                return w.layout().heightForWidth(self.width())
-            return max(w.minimumHeight(), w.sizeHint().height())
+            more = 0                        # (as it would be, not as it is)
+            if w is self._header:
+                if w.caption.text():
+                    more = w.height_when(tight) - w.line_height()
+                if w.layout().hasHeightForWidth():
+                    return w.layout().heightForWidth(self.width()) + more
+            if w is self._nav and self._row_has_note:
+                more = self._row_top(tight) - w.layout().contentsMargins().top()
+            return max(w.minimumHeight(), w.sizeHint().height() + more)
         return sum(high(w) for w in (
             self._header, self._header_image_gap, self._ink_row,
             self._image_nav_gap, self._nav) if not w.isHidden())
+
+    #: The page row stands below more rows of the tab (`page_row_below`), and
+    #: a *quiet* notice has its place in it, in its short form.
+    _row_has_note = False
+    _row_note = ""
+    #: The longest notes the row will hold: it keeps their width, so that the
+    #: page buttons never move while a count grows.
+    widest_row_notes: tuple = ()
+
+    def page_row_below(self) -> QWidget:
+        """The page row, for a tab that has more to show between the chart and
+        it (Measure: the bars stand right under their strips)."""
+        self._row_has_note = True
+        self._image_nav_gap.hide()
+        self._nav.layout().setContentsMargins(12, 8, 12, 0)
+        return self._nav
+
+    def _say_page_row(self) -> None:
+        """The page's number and the note in the row: one line, or two where
+        there are page buttons or one line has no room."""
+        page, width = self._page_text
+        note = self._row_note
+        lab = self._page_label
+        two = False
+        if note:
+            fm = lab.fontMetrics()
+            many = len(self._pages) > 1
+            room = self.width() - 24 - (2 * (self._NAV_COMPACT_W + 10) if many else 0)
+            wide = max(fm.horizontalAdvance(t) for t in (note, *self.widest_row_notes)) + 4
+            one = width + fm.horizontalAdvance("   ·   ") + wide
+            two = bool(page) and (many or one > room)
+            wide = min(wide, max(60, room))
+            note = fm.elidedText(note, Qt.TextElideMode.ElideRight, wide)
+            width = (max(width, wide) if two else one) if page else wide
+            page = page + ("\n" if two else "   ·   ") + note if page else note
+        lab.setText(page)
+        lab.setToolTip(self._notice_whole if note else "")
+        lab.setMinimumWidth(width)
+        lab.setVisible(bool(page))
+
+    #: (the page's number, the width it keeps)
+    _page_text = ("", 0)
+    _notice_whole = ""
 
     def set_notice_brief(self, on: bool) -> None:
         self._notice_lbl.set_brief(on)
@@ -3241,25 +3106,11 @@ class TiffPreview(QWidget):
         self.set_notice_brief(
             self._notice_lbl.height_for(self.width(), brief=False) > room)
 
-    def hide_quiet_notices(self, on: bool) -> None:
-        """Measure's fold: a notice that only reassures (`set_notice` with
-        *quiet*) is not shown. Every other notice is."""
-        self._hide_quiet = bool(on)
-        self._show_notice()
-
-    def has_quiet_notice(self) -> bool:
-        """There is one, shown or hidden by `hide_quiet_notices`."""
-        return bool(self._notice_lbl.text()) and bool(
-            getattr(self, "_notice_quiet", False))
-
     def _show_notice(self) -> None:
-        quiet = self.has_quiet_notice()
-        want = bool(self._notice_lbl.text()) and not (
-            quiet and getattr(self, "_hide_quiet", False))
+        want = bool(self._notice_lbl.text())
         self._notice_lbl.setVisible(want)
-        if quiet != getattr(self, "_had_quiet", False):
-            self._had_quiet = quiet
-            self.quiet_notice_changed.emit()
+        if self._row_has_note:
+            self._fit_nav_to_width()
         if want:
             self._fit_notice()
 
@@ -3276,12 +3127,16 @@ class TiffPreview(QWidget):
         *short*: what one line says where the whole text would lie on the
         chart (4.3.135); without it, the text's first sentence.
 
-        *quiet*: nothing to act on and nothing that changes the result, so
-        the person may hide it (`hide_quiet_notices`). A warning never is."""
+        *quiet*: nothing to act on and nothing that changes the result: it
+        stands in the row of the page number, where there is one. A warning
+        never does."""
         self._notice_warn = bool(text) and warn
         self._notice_quiet = bool(quiet) and not warn
         self._style_notice()
-        if text:
+        in_the_row = bool(text) and self._notice_quiet and self._row_has_note
+        self._row_note = (short or text) if in_the_row else ""
+        self._notice_whole = text if in_the_row else ""
+        if text and not in_the_row:
             self._notice_lbl.set_texts(text, short)
         else:
             self._notice_lbl.clear()
@@ -3503,16 +3358,11 @@ class TiffPreview(QWidget):
         k = 25.4 / dpi
         return ix * k, iy * k
 
-    def add_corner_extras(self, button, badge, *,
-                          legend_gives_way: bool = False) -> None:
+    def add_corner_extras(self, button, badge) -> None:
         """A round button in the image area's bottom-right corner and a
         badge to its left, in the style of the top-right chip (Create
         Chart's fold, 2026-11-14). They float over the image area, so
-        nothing in the preview's layout moves for them.
-
-        *legend_gives_way* (the Measure tab): the legend stands beside them
-        where it would lie under them."""
-        self._legend_gives_way = legend_gives_way
+        nothing in the preview's layout moves for them."""
         button.setParent(self)
         badge.setParent(self)
         self._corner_extras = (button, badge)
@@ -3529,6 +3379,7 @@ class TiffPreview(QWidget):
                else extra["text"])
         ex[0].set_colours(extra["ground"], ink, extra["focus_ring"],
                           extra["badge_edge"])
+        self.corner_placed.emit()
 
     def _place_corner_extras(self) -> None:
         ex = getattr(self, "_corner_extras", None)
@@ -3544,34 +3395,13 @@ class TiffPreview(QWidget):
         badge.move(max(0, x - badge.width() - 4),
                    y + (button.height() - badge.height()) // 2)
         badge.raise_()
-
-    def _extras_on_canvas(self, painter, turned) -> "QRectF | None":
-        """What the corner button and its badge cover, in the coordinates the
-        legend is placed in; None where the legend does not care."""
-        ex = getattr(self, "_corner_extras", None)
-        if not ex or not getattr(self, "_legend_gives_way", False) \
-                or sip.isdeleted(ex[0]) or ex[0].isHidden():
-            return None
-        button, badge = ex
-        w, h = self._img_label.width(), self._img_label.height()
-        right, bottom = w - 7, h - 7
-        left = right - button.width()
-        if not badge.isHidden():
-            left -= badge.sizeHint().width() + 4
-        if turned is not None:
-            dx, dy = turned[3], turned[4]
-        else:
-            dev = painter.device()
-            r = dev.devicePixelRatio()
-            dx, dy = (w - dev.width() / r) / 2, (h - dev.height() / r) / 2
-        return QRectF(left - dx, bottom - button.height() - dy,
-                      right - left, button.height())
+        self.corner_placed.emit()
 
     def set_navigation_visible(self, visible: bool) -> None:
         """Hide the page count + Prev/Next bar for single-image use (e.g. the
         soft-proof tool, which only ever shows one image at a time)."""
         self._nav.setVisible(visible)
-        self._image_nav_gap.setVisible(visible)
+        self._image_nav_gap.setVisible(visible and not self._row_has_note)
 
     # ------------------------------------------------------------------
     # Zoom / pan (opt-in) — wheel zoom, middle-drag pan, keyboard (#65)
@@ -3579,6 +3409,7 @@ class TiffPreview(QWidget):
     def set_interactive(self, on: bool) -> None:
         """Enable wheel-zoom + drag-pan + keyboard zoom/pan on the image."""
         self._interactive = on
+        self.set_room(*((0, 0, 0, 0) if on else self.AT_REST))      # a picture to zoom into has the whole area
         if on:
             self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
             self._img_label.setMouseTracking(True)
@@ -3598,6 +3429,40 @@ class TiffPreview(QWidget):
         means 0."""
         self._rotation_rule = rule
         self.refresh_view_rotation()
+
+    #: The free room between a sheet and the picture area's left and right edge: one rule for every tab that shows a
+    #: chart, so that a wide sheet never touches both sides (the owner, 2026-12-31).
+    GAP = 10
+    AT_REST = (GAP, 0, GAP, 0)
+    #: Room (left, top, right, bottom) that the page leaves free in the picture area.
+    _room = (0, 0, 0, 0)
+    FRAME_LINE = (0, 1, 1, 1)       #: the frame's own line (`_apply_mode_styles`), always left free
+
+    def set_room(self, left: int = 0, top: int = 0, right: int = 0, bottom: int = 0) -> bool:
+        """Leave that much free around the page: a small gap, or something that belongs to the page (the reading times
+        at its strips, the names of its edges). True when the page was painted again for it."""
+        room = (left, top, right, bottom)
+        if room == self._room:
+            return False
+        self._room = room
+        self._img_label.ensurePolished()        # (the style adds its line to margins set before)
+        self._img_label.setContentsMargins(*map(max, room, self.FRAME_LINE))
+        if self._pixmap is None:
+            return False
+        self._repaint_label()
+        return True
+
+    def turned_page_rect(self) -> "QRectF | None":
+        """Where a page turned by a quarter stands, in this widget; None for any other view."""
+        if self._rot_frame is None or self._view_rotation not in (90, 270):
+            return None
+        _rot, cw, ch, x, y, _vx, _vy = self._rot_frame
+        o = self._img_label.pos()
+        return QRectF(o.x() + x, o.y() + y, ch, cw)
+
+    def rotation_rule(self):
+        """The host's rule now installed, or None."""
+        return self._rotation_rule
 
     def _rule_rotation(self, paths) -> int:
         rule = self._rotation_rule
@@ -3643,7 +3508,7 @@ class TiffPreview(QWidget):
 
     def _virtual_label_size(self) -> QSize:
         """The size of the label the UNTURNED canvas is laid out for."""
-        size = self._img_label.size()
+        size = self._img_label.size().shrunkBy(QMargins(*self._room))
         if self._view_rotation in (90, 270):
             return QSize(size.height(), size.width())
         return QSize(size)
@@ -3857,18 +3722,6 @@ class TiffPreview(QWidget):
         self._zoom = new_zoom
         self._repaint_label()
 
-    def _fit_file_name(self) -> None:
-        """A long name loses its middle in a narrow preview: centred, it lost
-        both its ends and ran under the progress (4.3.135)."""
-        full = getattr(self, "_file_stem", "")
-        if not full or not self._filename_lbl.text() or not self.isVisible():
-            return
-        room = max(40, self._header.room_in_the_middle())
-        shown = self._filename_lbl.fontMetrics().elidedText(
-            full, Qt.TextElideMode.ElideMiddle, room)
-        if shown != self._filename_lbl.text():
-            self._filename_lbl.setText(shown)
-
     def set_banner(self, text: str | None) -> None:
         """Show an advisory banner above the image, or hide it (text=None/empty)."""
         if text:
@@ -3886,10 +3739,8 @@ class TiffPreview(QWidget):
         wherever they happen to point at.
         """
         if not paths:
-            self._filename_lbl.clear()
-            self._filename_lbl.setVisible(False)
-            self._style_caption()
-            self._header_image_gap.setVisible(False)
+            self._header.set_name("")
+            self._show_header_gap()
             self._file_tooltip = ""
             for w in (self._caption_lbl, self._filename_lbl, self._img_label):
                 w.setToolTip("")
@@ -3899,8 +3750,7 @@ class TiffPreview(QWidget):
         from core.file_manager import beside_the_chart
         # (a printed sheet of pieces is named as its chart)
         stem = re.sub(r"_(\d{1,3})$", "", beside_the_chart(first).stem)
-        self._file_stem = self._elide_middle(stem, 60)
-        self._filename_lbl.setText(self._file_stem)
+        self._header.set_name(stem)
         try:
             folder = first.resolve().parent
         except Exception:
@@ -3912,10 +3762,7 @@ class TiffPreview(QWidget):
         # its arrow cursor so it doesn't suggest the dark area itself is clickable.
         self._caption_lbl.setCursor(Qt.CursorShape.WhatsThisCursor)
         self._filename_lbl.setCursor(Qt.CursorShape.WhatsThisCursor)
-        self._filename_lbl.setVisible(True)
-        self._style_caption()
-        self._fit_file_name()
-        self._header_image_gap.setVisible(True)
+        self._show_header_gap()
 
     def eventFilter(self, obj, ev):  # noqa: N802
         """Show the chart-file tooltip in a tip label of OUR OWN.
@@ -3949,6 +3796,8 @@ class TiffPreview(QWidget):
             if ev.type() == _QEvent.Type.Resize \
                     and self._img_label.size() != self._painted_for:
                 self._repaint_label()
+                # inside a resize of this widget (the layout comes before its resizeEvent): painted, not again there
+                self._painted_in_resize = self.size() != self._resized_to
         if obj in (self._caption_lbl, self._filename_lbl, self._img_label):
             t = ev.type()
             if t == _QEvent.Type.ToolTip:
@@ -4038,15 +3887,6 @@ class TiffPreview(QWidget):
             self._suppress_file_tooltip = on
             self._apply_file_tooltip()
 
-    @staticmethod
-    def _elide_middle(text: str, max_len: int) -> str:
-        if len(text) <= max_len:
-            return text
-        keep = max_len - 1
-        head = keep // 2
-        tail = keep - head
-        return f"{text[:head]}…{text[-tail:]}"
-
     def highlight_stripe(self, stripe_index: int) -> None:
         """Highlight a strip (0-based) in the current preview page.
 
@@ -4130,7 +3970,10 @@ class TiffPreview(QWidget):
         for none. Painted at once: it changes only from strip to strip."""
         if idx != self._outlined_strip:
             self._outlined_strip = idx
-            self._repaint_label()
+            if self._pointer_step:
+                self._pointer_repaint = True        # with the step's other marks, at its end
+            else:
+                self._repaint_label()
 
     def set_stripe_read_map(self, read_map: "dict[int, bool]") -> None:
         """Which strips of the page on screen have been read.
@@ -4815,40 +4658,60 @@ class TiffPreview(QWidget):
     #: The shortest lower arrow worth drawing below the patches; with less
     #: paper than this under them it uses the frame below the sheet as well.
     _BOTTOM_ARROW_MIN = 8
+    #: ...and the arrow the sheet makes room for (`_arrow_band_px`).
+    _BOTTOM_ARROW_ROOM = 11
 
     def _lowest_print_px(self) -> float:
         """Where the print of the lowest strip ends, in image px, its edge
-        spacer band included. (A staggered strip's last patch can hang below
-        its strip.)"""
-        return self._edge_spacer_px + max(
-            r.y() + r.height() for r in (
-                *self._stripe_rects,
-                *self._page_patch_boxes.get(self._current, ())))
+        spacer band included: from the patches where the chart records them (a
+        staggered one can hang below its strip), else from the picture. The
+        strips' own lower end says it only there where neither does: strips
+        found in the picture run down to the lowest ink of the sheet, which can
+        be a helper mark or the logo at the paper's edge."""
+        boxes = self._page_patch_boxes.get(self._current, ())
+        if boxes:
+            return self._edge_spacer_px + max(r.y() + r.height() for r in boxes)
+        ink = self._last_ink_row()
+        return ink if ink is not None else self._edge_spacer_px + max(
+            r.y() + r.height() for r in self._stripe_rects)
 
-    def _smallest_legend_height(self) -> int:
-        """How high the "expected / measured" legend is in its smallest type."""
-        k, pad = self._LEGEND_SIZES[-1]
-        f = QFont(QApplication.font())
-        if f.pointSizeF() > 0:
-            f.setPointSizeF(f.pointSizeF() * k)
-        else:
-            f.setPixelSize(max(6, int(f.pixelSize() * k)))
-        return QFontMetrics(f).height() + pad
+    def _last_ink_row(self) -> "float | None":
+        """Below the last row that is printed across a strip, over all strips
+        of the page (one strip can be short, or end in white patches): the
+        counterpart of `_first_ink_row`. A thin line, a mark or a letter does
+        not count. Looked up once per page."""
+        rects, pm = self._stripe_rects, self._pixmap
+        key = (self._current, pm.cacheKey(), len(rects),
+               rects[0].getRect(), rects[-1].getRect())
+        if self.__dict__.get("_last_ink_for") != key:
+            lowest = 0
+            for r in rects:
+                xs = [r.x() + r.width() * k // 8 for k in range(1, 8)]
+                thick, run = max(2, r.width() // 12), 0
+                for y in range(r.y() + r.height() - 1, r.y() - 1, -1):
+                    if y + run < lowest:
+                        break               # another strip ends lower
+                    if all(min(c.red(), c.green(), c.blue()) <= 247
+                           for c in (self._page_colour_at(x, y) for x in xs)):
+                        run += 1
+                        if run >= thick:
+                            lowest = y + run
+                            break
+                    else:
+                        run = 0
+            self._last_ink_for, self._last_ink = key, lowest or None
+        return self._last_ink
 
     def _arrow_band_px(self, border: float, scale: float) -> int:
-        """White to add under the sheet, so that the lower scan arrow AND the
-        legend under it stand below the patches (4.3.138): 0 where the margin
-        and the frame hold both. In a small window they hold only one, and the
-        legend covered the arrow. Asked for as long as strips are read both
-        ways, not only while an arrow or a legend is up, so that the sheet
-        keeps its size while it is measured."""
+        """White to add under the sheet, so that the lower scan arrow stands
+        below the patches (4.3.138): 0 where the margin and the frame hold it.
+        Asked for as long as strips are read both ways, not only while an arrow
+        is up, so that the sheet keeps its size while it is measured."""
         if (not self._bidirectional or not self._stripe_rects
                 or self._hex_zigzag or self._no_swipe
-                or self._scan_grid is not None or self._legend_keepout_now()):
+                or self._scan_grid is not None):
             return 0
-        need = self._BOTTOM_ARROW_GAP + self._BOTTOM_ARROW_MIN + 1
-        if getattr(self, "_legend_enabled", True):
-            need += self._smallest_legend_height() + 4
+        need = self._BOTTOM_ARROW_GAP + self._BOTTOM_ARROW_ROOM + 1
         below = border + (self._pixmap.height() - self._lowest_print_px()) * scale
         import math
         return max(0, math.ceil(need - below))
@@ -4875,7 +4738,7 @@ class TiffPreview(QWidget):
         a small window. Now it runs on into the frame below the sheet: the
         less white a sheet has of its own, the wider that frame
         (`_border_px`), so there is room for a short arrow at any size, and
-        `_arrow_band_px` adds what the legend under it needs.
+        `_arrow_band_px` adds what is missing.
         *scale_y* is logical pixels per image pixel, *top* the sheet's top
         in the painter (the frame).
         """
@@ -4884,17 +4747,9 @@ class TiffPreview(QWidget):
         printed = top + self._lowest_print_px() * scale_y
         tip = printed + self._BOTTOM_ARROW_GAP
         room = (paper_bottom - 1) - tip
-        if room >= self._BOTTOM_ARROW_MIN:
-            # The legend stands under this arrow (4.3.136). Where the margin
-            # is too low for both at full height the arrow is the shorter one.
-            chip = getattr(self, "_chip_under_arrow", 0)
-            if chip:
-                room = max(float(self._BOTTOM_ARROW_MIN), room - chip - 3)
+        if room >= self._BOTTOM_ARROW_ROOM:
             return tip, tip + min(float(arrow_h), room)
         end = paper_bottom + self._paint_border + self._arrow_band - 1
-        if getattr(self, "_chip_under_arrow", 0):
-            arrow_h = min(arrow_h, max(float(self._BOTTOM_ARROW_MIN),
-                                       end - tip - self._smallest_legend_height() - 3))
         if end - tip < self._BOTTOM_ARROW_MIN:
             tip = max(printed + 1, end - self._BOTTOM_ARROW_MIN)
         return tip, max(tip + 1, min(tip + arrow_h, end))
@@ -4985,8 +4840,7 @@ class TiffPreview(QWidget):
         strips DETECTED from the page image instead, and that detector can
         return a rect reaching past the paper: measured 3516 px on a 3508 px
         page (2026-08-13). Everything anchored to a strip inherits the error —
-        the scan arrow, the measured-patch blanking, and the overlay legend,
-        which is where it surfaced. Clamping here covers all of them, because
+        the scan arrow and the measured-patch blanking. Clamping here covers all of them, because
         this is the one door every source comes through.
         """
         self._stripe_rects = rects
@@ -5057,21 +4911,9 @@ class TiffPreview(QWidget):
         # AND THE SPLIT PATCHES. `_patch_info` (the hover numbers) was cleared
         # and `_patch_overlay` (the colours actually painted) was not, so after
         # clear() and a new chart the PREVIOUS chart's measured patches carried
-        # on painting over it -- somebody else's readings, on your chart, with
-        # the legend chip pinned to the top because the new chart's strip
-        # geometry had not arrived yet. Found by the review that was only
-        # looking at where the legend sits.
+        # on painting over it -- somebody else's readings, on your chart.
         self._patch_overlay = {}
-        self._legend_rect = None
-        self._legend_geom = None
-        # …AND THE HOVER STATE. Clearing while the pointer sat on the chip left
-        # `_legend_hidden` True and the opacity at 0, so the NEXT chart opened
-        # with no legend at all and nothing to bring it back.
-        self._legend_pointer = None
-        self._legend_hidden = False
-        self._legend_opacity = 1.0
-        if self._legend_fade is not None:
-            self._legend_fade.stop()
+        self._ink_cache = {}
         self._hide_patch_tile()
         self._pixmap = None
         self._ink_channels = None
@@ -5079,8 +4921,8 @@ class TiffPreview(QWidget):
         self._scale_upright = False
         self._view_rotation = 0
         self._rot_frame = None
-        self._legend_label_off = None
         self._img_label.setText(tr("No preview"))
+        self._show_key()
         self._update_nav()
         self._update_filename_label([])
 
@@ -5093,36 +4935,14 @@ class TiffPreview(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
 
-        # Header: caption (set by parent tab) + active filename (auto-updated).
-        # Spacers below are explicit so the header→image gap only appears when
-        # a filename is showing — caption alone hugs the image like the
-        # pre-load layout did.
+        # The line above the picture: progress, name, legend (ui.preview_line).
         header = _ProgressHeader(self)
         self._header = header
+        self._caption_lbl, self._filename_lbl = header.caption, header.name
+        header.set_look(self._mode, _TOOLTIP_QSS)
         hl = QVBoxLayout(header)
         hl.setContentsMargins(0, 0, 0, 0)
         hl.setSpacing(0)
-
-        self._caption_lbl = QLabel("", header)
-        self._caption_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._caption_lbl.setStyleSheet(
-            "QLabel { color: #808080; background: transparent; padding: 4px;"
-            " font-family: Menlo; font-size: 9px; font-weight: 300; }"
-            + _TOOLTIP_QSS
-        )
-        self._caption_lbl.setVisible(False)
-        hl.addWidget(self._caption_lbl)
-
-        self._filename_lbl = QLabel("", header)
-        self._filename_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._filename_lbl.setStyleSheet(
-            "QLabel { color: #b8b8b8; background: transparent; padding: 0 8px 0 8px;"
-            " font-family: Menlo; font-size: 11px; }"
-            + _TOOLTIP_QSS
-        )
-        self._filename_lbl.setVisible(False)
-        hl.addWidget(self._filename_lbl)
-        header.middle = (self._caption_lbl, self._filename_lbl)
 
         # Advisory banner — shown only when something noteworthy needs to be
         # communicated about the preview.
@@ -5133,7 +4953,7 @@ class TiffPreview(QWidget):
         self._banner_lbl.setStyleSheet(
             f"QLabel {{ color: {BAR_INK}; background: {BAR_GROUND};"
             f" border: 1px solid {BAR_GROUND}; border-radius: 4px;"
-            " padding: 6px 10px; margin: 6px 4px 0 4px;"
+            " padding: 6px 10px; margin: 4px;"
             " font-size: 11px; }"
         )
         self._banner_lbl.setVisible(False)
@@ -5141,14 +4961,14 @@ class TiffPreview(QWidget):
 
         layout.addWidget(header)
 
-        # Gap between header and image — only shown when a filename is present
+        # Gap between header and image, shown with the line above it
         self._header_image_gap = QWidget(self)
         self._header_image_gap.setFixedHeight(self.GAP)
         self._header_image_gap.setVisible(False)
         layout.addWidget(self._header_image_gap)
 
         # Image label
-        self._img_label = QLabel(tr("No preview"), self)
+        self._img_label = PageLabel(tr("No preview"), self)
         # The file tooltip on these three is shown through eventFilter, so a
         # tooltip carried over from another widget can never lend it its size.
         for _w in (self._caption_lbl, self._filename_lbl, self._img_label):
@@ -5204,42 +5024,19 @@ class TiffPreview(QWidget):
         #: (rot, canvas w, canvas h, real off x, real off y, virtual off x,
         #: virtual off y) of the last turned paint, or None when unturned.
         self._rot_frame = None
-        #: Where the turned canvas sits in the label, for the legend hover test.
-        self._legend_label_off = None
         #: Cache for `_exposed_for_page`, keyed by page and patch count.
         self._exposed_cache: dict = {}
         #: The page as a QImage, built on demand so a split sliver can read the
         #: colour of the spacer it is about to sit next to. Dropped whenever the
         #: page changes.
         self._page_qimage = None
-        #: The legend chip, in the (ox, oy) frame it was last painted in, so a
-        #: pointer test can be done without recomputing the placement. Kept
-        #: even while the chip is HIDDEN -- that is the whole point: the chip
-        #: vanishes the instant the pointer enters it, and without a remembered
-        #: rectangle there would be nothing left to test against, so it would
-        #: reappear immediately and flicker at the boundary.
-        self._legend_rect = None        # QRect in canvas coords, or None
-        self._legend_paint = None       # (x, y, w, h, text) placed, to paint (K1)
-        self._legend_geom = None        # the (ox, oy) that rect was drawn in
-        self._legend_pointer = None     # last pointer position, label coords
-        self._legend_hidden = False
-        #: Something else is shown over the preview and the chip makes way for
-        #: it (the Measure tab's pause note, Basti 2026-10-23: "both labels
-        #: should not get in each other's way"). Hidden by the same fade as
-        #: the hover, and back once it is cleared.
-        self._legend_suppressed = False
-        #: Preferences ▸ Measurement ▸ "Show the expected · measured label on
-        #: the chart preview" (Basti, 2026-10-23; on by default). Off, the chip
-        #: is neither drawn nor placed, so hovering does nothing there and the
-        #: pause note's give-way and come-back cannot bring it back. Only the
-        #: LABEL: how the patches are drawn ("Each patch shows") is unchanged.
+        #: Preferences ▸ Measurement: the label that explains the two halves of
+        #: a read patch (Basti, 2026-10-23; on by default). It stands in the
+        #: line above the picture. Only the LABEL: how the patches are drawn
+        #: ("Each patch shows") is unchanged.
         self._legend_enabled = True
-        #: 1.0 fully visible, 0.0 fully gone. Basti asked for a fade rather
-        #: than a switch -- *"can be a really fast one just not this completely
-        #: instant on off"* -- so the chip is drawn at this opacity and the
-        #: value is animated between the two states.
-        self._legend_opacity = 1.0
-        self._legend_fade = None        # QVariantAnimation while one is running
+        #: Printed ink found in the page picture (`_ink_profile`).
+        self._ink_cache: dict = {}
         self._ink_row = QWidget(self)
         _ink_l = QHBoxLayout(self._ink_row)
         _ink_l.setContentsMargins(8, 2, 8, 2)
@@ -5459,8 +5256,12 @@ class TiffPreview(QWidget):
         return None
 
     def _update_ink_readout(self, event) -> None:
+        # Asked first: this runs at every step of the pointer, and the inks come from the chart's side file, which was
+        # read and parsed each time, for an RGB chart too, which has no ink row (20 pages: 6 ms a step).
+        if not self._ink_row.isVisible():
+            return
         codes = self._current_ink_codes()
-        if not codes or not self._ink_row.isVisible():
+        if not codes:
             return
         self._ensure_ink_page_data()
         if self._ink_page_data is None:
@@ -5487,14 +5288,12 @@ class TiffPreview(QWidget):
                                   self._current < n - 1)
         self._prev_btn.setVisible(visible)
         self._next_btn.setVisible(visible)
-        self._page_label.setVisible(n > 0)
         if n > 0:
             names = getattr(self, "_page_names", None) or []
             if len(names) != n:
                 names = []
-            self._page_label.setText(
-                names[self._current] if names else
-                tr("Page {page} / {total}").format(page=self._current + 1, total=n))
+            text = (names[self._current] if names else
+                    tr("Page {page} / {total}").format(page=self._current + 1, total=n))
             # The widest this chart's page text can be, so the buttons
             # beside it never move as the page number changes.
             fm = self._page_label.fontMetrics()
@@ -5504,10 +5303,10 @@ class TiffPreview(QWidget):
                 fm.horizontalAdvance(tr("Page {page} / {total}").format(
                     page=d * digits, total=n))
                 for d in "0123456789")
-            self._page_label.setMinimumWidth(widest + 4)
+            self._page_text = (text, widest + 4)
         else:
-            self._page_label.setText("")
-            self._page_label.setMinimumWidth(0)
+            self._page_text = ("", 0)
+        self._say_page_row()
         self._prev_btn.setEnabled(self._current > 0)
         self._next_btn.setEnabled(self._current < n - 1)
         self._fit_nav_to_width()
@@ -5536,6 +5335,8 @@ class TiffPreview(QWidget):
             # (its minimum width and padding) is in the number
             self._nav_full_w = max(prev.sizeHint().width(),
                                    nxt.sizeHint().width(), 84)
+        if self._row_has_note:
+            self._say_page_row()
         lay = nav.layout()
         m = lay.contentsMargins()
         need = (2 * getattr(self, "_nav_full_w", 84)
@@ -6133,11 +5934,10 @@ class TiffPreview(QWidget):
         """The page scaled to *w* x *h* device pixels (aspect kept, smooth),
         REUSED while neither the page nor the size changed.
 
-        A repaint that only changes what is drawn OVER the page (the legend
-        chip's fade, a hover outline) used to scale the whole TIFF again, with
+        A repaint that only changes what is drawn OVER the page (a hover
+        outline) used to scale the whole TIFF again, with
         smooth filtering, on every step: about 11 ms of a 16 ms frame on a
-        300 dpi card, measured on screen during the chip's fade (Basti,
-        2026-10-23: "the fade ... sometimes does not look smooth"). The
+        300 dpi card, measured on screen (2026-10-23). The
         pixmap's cacheKey changes whenever its pixels do, so a new or
         repainted page is always scaled afresh."""
         upright = bool(getattr(self, "_scale_upright", False))
@@ -6171,6 +5971,7 @@ class TiffPreview(QWidget):
             return
         if self._img_label is None or sip.isdeleted(self._img_label):
             return                          # torn down before a deferred repaint
+        self._show_key()
         if self._interactive:
             self._painted_for = self._img_label.size()
             self._repaint_interactive()
@@ -6208,7 +6009,7 @@ class TiffPreview(QWidget):
             # sideways or upside down. The only charts a host turns are ones
             # that never show helper markers (4.3.25, F11).
             cap_h = 0
-        band = 0 if rot or cap_h else self._arrow_band_px(B, _fit)
+        band = 0 if cap_h else self._arrow_band_px(B, _fit)
         self._arrow_band = band
         # Scale to device pixels so the preview is sharp on HiDPI/Retina displays
         avail = QSize(
@@ -6242,16 +6043,16 @@ class TiffPreview(QWidget):
         self._paint_scale_y = (scaled.height() / dpr) / max(
             1, self._pixmap.height())
         self._paint_geom = (_s,
-                            (label_size.width() - _cw) / 2 + B,
-                            (label_size.height() - _ch) / 2 + B)
+                            (label_size.width() - _cw) / 2 + B + (0 if rot else self._room[0]),
+                            (label_size.height() - _ch) / 2 + B + (0 if rot else self._room[1]))
         if rot:
             # The canvas (cw x ch, unturned) sits centred in the virtual label
             # and, once turned, centred in the real one.
             _rw, _rh = (_ch, _cw) if rot in (90, 270) else (_cw, _ch)
-            real = self._img_label.size()
+            real = self._img_label.rect().marginsRemoved(QMargins(*self._room))
             self._rot_frame = (rot, _cw, _ch,
-                               (real.width() - _rw) / 2,
-                               (real.height() - _rh) / 2,
+                               real.x() + (real.width() - _rw) / 2,
+                               real.y() + (real.height() - _rh) / 2,
                                (label_size.width() - _cw) / 2,
                                (label_size.height() - _ch) / 2)
         else:
@@ -6269,25 +6070,15 @@ class TiffPreview(QWidget):
                 painter, B, scaled.width() / dpr,
                 B + scaled.height() / dpr, cap_h)
 
-        # #126 engine overlays (split patches, hover outline, legend). BOTH
+        # #126 engine overlays (split patches, hover outline). BOTH
         # scales, because `scaled` is a whole number of device pixels on each
         # axis and `KeepAspectRatio` cannot make the two ratios equal.
         self._draw_cq_overlay(painter,
                               (scaled.width() / dpr) / max(1, self._pixmap.width()),
                               B, B,
-                              (scaled.height() / dpr) / max(1, self._pixmap.height()),
-                              legend=False)
+                              (scaled.height() / dpr) / max(1, self._pixmap.height()))
 
-        # THE SCAN ARROWS GO OVER THE OVERLAY AND UNDER THE LEGEND CHIP (K1).
-        # Knut, 2026-10-20: the lower arrow now sits just under the last row
-        # of patches (Basti, #182 6001610646), which is the very band the
-        # "expected / measured" chip is placed in, and the chip's dark panel
-        # hid it. The first fix painted the arrow over the chip, and then the
-        # arrow covered the chip's words. Basti, 2026-10-21, as Knut asked:
-        # the arrow goes UNDER the chip, the chip's panel is see-through
-        # enough for the arrow to show clearly, and only its TEXT stays on
-        # top, outlined so it reads on paper, on a dark patch and over the
-        # arrow alike (`_paint_legend_chip`).
+        # The scan arrows go over the overlay.
         if self.scan_arrows_shown():
             # sx/sy: device pixels per original image pixel
             sx = scaled.width()  / self._pixmap.width()
@@ -6328,15 +6119,11 @@ class TiffPreview(QWidget):
                     bot.closeSubpath()
                     self._fill_scan_arrow(painter, bot)
 
-        # The chip last of all: over the arrows, but see-through (K1).
-        if not rot:
-            self._paint_legend_chip(painter)
-
         painter.end()
         if rot:
             canvas = self._turn_canvas(canvas, dpr)
-            self._paint_turned_legend(canvas)
         self._img_label.setPixmap(canvas)
+        self.page_painted.emit()
         # The coordinate cross-hair lives in its own overlay (drawn on mouse
         # move, not baked into the canvas) — keep it covering the label (#29).
         if self._cursor_overlay is not None and self._coord_readout:
@@ -6384,10 +6171,8 @@ class TiffPreview(QWidget):
     def _fill_scan_arrow(self, painter: QPainter, path: QPainterPath) -> None:
         """Fill one scan arrow in the overlay accent, with a thin light halo.
 
-        The halo is paper-white, so on the sheet it cannot be seen; over the
-        legend chip's dark panel (where the lower arrow sits on a chart with a
-        tight bottom margin, K1) it outlines the arrow, which in Neutral is
-        near-black and would otherwise all but vanish into the chip.
+        The halo is paper-white, so on the sheet it cannot be seen; over print
+        it outlines the arrow, which in Neutral is near-black.
         """
         from PyQt6.QtGui import QPen
         painter.save()
@@ -6404,12 +6189,11 @@ class TiffPreview(QWidget):
 
     def _draw_cq_overlay(self, painter: QPainter,
                          s: float, ox: float, oy: float,
-                         sy: "float | None" = None,
-                         legend: bool = True) -> None:
+                         sy: "float | None" = None) -> None:
         """#126 chart-reading engine overlays, drawn in canvas coordinates
-        (image px × scale + offset). Three layers: the split-patch results for
-        the current page, a hover outline for click-to-jump, and a small
-        expected/measured legend once any patches are shown.
+        (image px × scale + offset). Two layers: the split-patch results for
+        the current page, and a hover outline for click-to-jump. What the two
+        halves mean stands above the picture (`_key_words`).
 
         **THE PAGE IS NOT SCALED BY THE SAME FACTOR ON BOTH AXES, AND THIS
         OVERLAY USED ONE.** `QPixmap.scaled(..., KeepAspectRatio)` returns a
@@ -6439,16 +6223,11 @@ class TiffPreview(QWidget):
         any of this both used the same number and the mismatch was exactly
         zero, so that one was introduced by the fix and is not a pre-existing
         rounding. Re-measured after: every one of 1,539,163 logical pixels
-        inside a patch and under its own overlay box named the right patch.
-
-        `legend=False` places the chip (its rectangle is still recorded for
-        the hover test) but leaves the painting to `_paint_legend_chip`, so a
-        caller can draw the scan arrows in between (K1)."""
+        inside a patch and under its own overlay box named the right patch."""
         if self._scan_grid is not None:
             self._draw_scan_grid(painter, s, s if sy is None else sy, ox, oy)
             return
         sy = s if sy is None else sy
-        self._legend_paint = None
         from PyQt6.QtGui import QPen, QPainterPath as _QP
 
         # Device-pixel snapping: see the split-patch block below. Read once —
@@ -7904,258 +7683,6 @@ class TiffPreview(QWidget):
                 painter.setPen(pen)
                 painter.drawPath(path)
 
-        chip = bool(getattr(self, "_legend_enabled", True))
-        self._chip_under_arrow = 0
-        if not (items and self._pixmap is not None and chip):
-            self._legend_rect = None
-            self._legend_geom = None
-            self._legend_paint = None
-            self._legend_label_off = None
-        if items and self._pixmap is not None and chip:
-            # Legend chip — text reflects the current view (Knut). No split
-            # wording unless the split is actually shown; in Measured view the
-            # not-yet-read patches still show their expected colour, so say so.
-            if self._overlay_mode == "expected":
-                txt = tr("Showing expected colours (screen colours approximate)")
-            elif self._overlay_mode == "measured":
-                txt = tr("Showing measured colours, unread patches show expected "
-                         "colours (screen colours approximate)")
-            else:
-                txt = tr("expected ◤ · measured ◢ (screen colours approximate)")
-            fm = painter.fontMetrics()
-            tw = fm.horizontalAdvance(txt) + 16
-            th = fm.height() + 8
-            img_l = ox
-            img_r = ox + self._pixmap.width() * s
-            img_t = oy
-            img_b = oy + self._pixmap.height() * sy
-            # A TURNED VIEW PLACES THE CHIP ON THE SCREEN, NOT ON THE PAPER.
-            # The patches follow the turn; the chip's words must stay upright
-            # and readable, so it is placed by the same rules as below, but
-            # under the lowest patch AS SHOWN, in the turned canvas, and it is
-            # painted after the canvas is turned (`_paint_turned_legend`).
-            _turned = self._rot_frame
-            if _turned is not None:
-                _rot, _cw, _ch = _turned[0], _turned[1], _turned[2]
-
-                def _tbox(x0, y0, x1, y1):
-                    a = self._turn(x0, y0, _cw, _ch, _rot)
-                    b = self._turn(x1, y1, _cw, _ch, _rot)
-                    return (min(a[0], b[0]), min(a[1], b[1]),
-                            max(a[0], b[0]), max(a[1], b[1]))
-                img_l, img_t, img_r, img_b = _tbox(img_l, img_t, img_r, img_b)
-                patch_bottom = img_t
-                for r in list(self._stripe_rects) + [it[0] for it in items]:
-                    patch_bottom = max(patch_bottom, _tbox(
-                        ox + r.x() * s, oy + r.y() * sy,
-                        ox + (r.x() + r.width()) * s,
-                        oy + (r.y() + r.height()) * sy)[3])
-            # Sit in the bottom paper margin, below the lowest patch, so it
-            # never covers patches even on charts that reach near the edge
-            # (Knut). Fall back to just above the paper edge if the margin is
-            # tight.
-            if _turned is None:
-                patch_bottom = oy
-            for r in (self._stripe_rects if _turned is None else ()):
-                patch_bottom = max(patch_bottom, oy + (r.y() + r.height()) * sy)
-            # THE OVERLAY ITEMS COUNT TOO. `_stripe_rects` is the strip
-            # geometry, and it can be empty while patches are plainly on screen
-            # -- an imported chart, a sidecar whose page count does not match
-            # (the strip reader is all-or-nothing where the patch reader
-            # tolerates partial pages), a chart cleared and reloaded. Then
-            # `patch_bottom` stayed at the TOP of the sheet and the chip was
-            # clamped there, over the column letters and the first row of
-            # patches: the very complaint this placement exists to prevent,
-            # in its worst form, every time rather than sometimes.
-            for rect, _e, _m, _w in (items if _turned is None else ()):
-                patch_bottom = max(
-                    patch_bottom, oy + (rect.y() + rect.height()) * sy)
-            # THE STRIP DOES NOT END AT ITS LAST PATCH. A chart with edge
-            # spacers draws one more band below it — the recorded geometry
-            # stops at the patch (see edge_spacer_px_from_sidecar: they
-            # "aren't in the recorded patch geometry"), so a chip placed 6 px
-            # under the patches lands ON the trailing spacer. Sebastian's
-            # ColorMunki verification chart has 12 px of it, which is why the
-            # legend looked as if it were touching (2026-08-13). The strip
-            # HOVER frame already grows over these; this makes the legend
-            # agree with it instead of holding a second opinion.
-            if _turned is None:
-                patch_bottom += self._edge_spacer_px * sy
-            cx = int((img_l + img_r) / 2 - tw / 2)
-            # Keep the whole chip within the paper width so it never clips.
-            cx = max(int(img_l), min(cx, int(img_r - tw)))
-            # …AND OUT OF THE SCAN ARROW'S BAND. Reading both ways mirrors an
-            # arrow at the very bottom of the sheet (`chart_bottom - 5`, 20 px
-            # tall), which is exactly where the fall-back position below puts
-            # the chip on a densely filled chart — the two would sit on top of
-            # each other (Sebastian). Reserve that band while it is in use.
-            floor = img_b - th - 4 - (25 if self._bidirectional else 0)
-            # …BUT UNDER IT, NOT ON IT, where that arrow stands just below the
-            # patches (4.3.136: the chip covered it). For any strip the same,
-            # so the chip does not move while the chart is read.
-            _band = None
-            if (_turned is None and self._bidirectional
-                    and self.scan_arrows_shown()):
-                if not self._legend_keepout_now():
-                    self._chip_under_arrow = th
-                _tip, _base = self._bottom_arrow_span(sy, oy, img_b, 20)
-                if _tip >= patch_bottom:
-                    _band = QRectF(img_l, _tip, img_r - img_l, _base - _tip)
-                    if self._chip_under_arrow:
-                        patch_bottom = _base - 1
-                        floor = img_b - th - 4
-                else:
-                    self._chip_under_arrow = 0
-            cy = int(min(floor, patch_bottom + 6))
-            cy = max(cy, int(patch_bottom + 2))
-            # …AND KEEP THE WHOLE CHIP ON THE PAPER, like the width above.
-            # The line before prefers "below the last patch", which on a chart
-            # whose patches run close to the bottom edge pushes the chip past
-            # the paper and the pane, so it is drawn half cut off (Sebastian
-            # spotted it in the overlay screenshot, 2026-08-13). When the
-            # bottom margin cannot hold it, resting on the last row is the
-            # lesser evil: the chip is semi-transparent and readable, whereas
-            # a clipped one says nothing at all.
-            cy = max(int(img_t), min(cy, int(floor)))
-            # …AND KEEP IT ON THE PAPER AT BOTH ENDS. The clamp above is
-            # left-only, so the widest of the three wordings ("measured", 70 %
-            # wider than the split one) ran past the right edge on a narrow
-            # pane and was cut off mid-word. A chip that cannot fit is elided
-            # with an ellipsis, which at least reads as deliberate.
-            avail = int(img_r - img_l)
-            _font = None
-            if not self._legend_keepout_now() and (
-                    tw > avail > 0 or cy < patch_bottom + 1):
-                # A SMALL PAGE (4.3.135): only what the two colours mean, small
-                # if it must be, under the last patch as long as there is any
-                # room, for which it may use the frame around the paper too.
-                sheet = ((0.0, 0.0, float(ox + ox + self._pixmap.width() * s),
-                          float(oy + oy + self._pixmap.height() * sy
-                                + self._arrow_band))
-                         if _turned is None else
-                         (0.0, 0.0) + ((_ch, _cw) if _rot in (90, 270)
-                                       else (_cw, _ch)))
-                cx, cy, tw, th, txt, _font = self._small_legend_place(
-                    painter, [txt, self._legend_short()],
-                    (img_l, img_t, img_r, img_b), sheet, patch_bottom)
-            elif tw > avail > 0:
-                txt = fm.elidedText(txt, Qt.TextElideMode.ElideRight, avail - 16)
-                tw = fm.horizontalAdvance(txt) + 16
-                cx = max(int(img_l), min(cx, int(img_r - tw)))
-
-            # NEVER OVER THE CHART'S OWN PRINT (review 11, S-1): a page with
-            # keep-out places (an i1iO chart: its wordmark line, marks and row
-            # letters) gets the chip in a free band of the paper, smaller if it
-            # must be, or not at all. Every other chart is placed as before.
-            _ko = self._legend_keepout_now()
-            _corner = self._extras_on_canvas(painter, _turned)
-            if not _ko and _corner is not None and _corner.intersects(
-                    QRectF(cx, cy, tw, th)):
-                # beside the round button; where the page has no room for the
-                # long text there, only what the two colours mean
-                if _corner.left() - tw - 2 < img_l:
-                    txt, was = self._legend_short(), tw
-                    tw = (fm if _font is None else QFontMetrics(_font)
-                          ).horizontalAdvance(txt) + 16
-                    cx += max(0, (was - tw) // 2)
-                cx = max(int(img_l), min(cx, int(_corner.left() - tw - 2)))
-            if _ko:
-                _full = (tr("Showing expected colours (screen colours approximate)")
-                         if self._overlay_mode == "expected" else
-                         tr("Showing measured colours, unread patches show expected "
-                            "colours (screen colours approximate)")
-                         if self._overlay_mode == "measured" else
-                         tr("expected ◤ · measured ◢ (screen colours approximate)"))
-                _obs = []
-                for r in list(_ko) + list(self._stripe_rects) + [it[0] for it in items]:
-                    x0, y0 = ox + r.x() * s, oy + r.y() * sy
-                    x1, y1 = ox + (r.x() + r.width()) * s, oy + (r.y() + r.height()) * sy
-                    if _turned is not None:
-                        x0, y0, x1, y1 = _tbox(x0, y0, x1, y1)
-                    _obs.append(QRectF(x0, y0, x1 - x0, y1 - y0))
-                _low = max((o.bottom() for o in _obs), default=img_t)
-                if _corner is not None:
-                    _obs.append(_corner)
-                for _more in (([_band],) if _band is not None else ()) + ([],):
-                    placed = self._legend_clear_place(
-                        painter, [_full, self._legend_short()], _obs + _more,
-                        img_l, img_t, img_r, img_b,
-                        25 if self._bidirectional else 0,
-                        _low)
-                    if placed is not None:
-                        break
-                if placed is None:
-                    self._legend_rect = None
-                    self._legend_geom = None
-                    self._legend_paint = None
-                    self._legend_label_off = None
-                    return
-                cx, cy, tw, th, txt, _font = placed
-
-            # PLACED ALWAYS, DRAWN CONDITIONALLY. The rectangle is remembered
-            # even on the paint where the chip is hidden: the pointer is then
-            # over the PATCHES, not the chip, so a test against a rectangle
-            # computed only when drawing would immediately say "not hovering",
-            # bring the chip back, and flicker at the boundary.
-            self._legend_rect = QRect(cx, cy, tw, th)
-            self._legend_geom = (ox, oy)
-            # Turned: the rectangle is in the TURNED canvas, which sits here
-            # in the label (`_legend_is_hidden`).
-            self._legend_label_off = (None if _turned is None
-                                      else (_turned[3], _turned[4]))
-            # Drawn at the CURRENT opacity, not switched. Both the panel and
-            # its text fade together, so it dims away rather than blinking.
-            self._legend_paint = ((cx, cy, tw, th, txt) if _font is None
-                                  else (cx, cy, tw, th, txt, _font))
-            if legend and _turned is None:
-                self._paint_legend_chip(painter)
-
-    #: The chip's panel alpha at full opacity (of 255). It was 190, a nearly
-    #: solid dark panel that hid the scan arrow below the last row (K1). At
-    #: 80 the arrow, the paper and the patches all show through; the words do
-    #: not depend on the panel any more, because each glyph carries its own
-    #: dark outline.
-    _LEGEND_PANEL_ALPHA = 80          # == ui.see_through.PANEL_ALPHA
-    #: Width of that outline, logical px (half of it falls outside the glyph).
-    _LEGEND_TEXT_OUTLINE = 2.2        # == ui.see_through.TEXT_OUTLINE
-
-    def _paint_turned_legend(self, canvas: QPixmap) -> None:
-        """The legend chip of a turned view, upright on the turned canvas
-        (its place was worked out there, in `_draw_cq_overlay`)."""
-        if getattr(self, "_legend_paint", None) is None:
-            return
-        painter = QPainter(canvas)
-        try:
-            self._paint_legend_chip(painter)
-        finally:
-            painter.end()
-
-    def _paint_legend_chip(self, painter: QPainter) -> None:
-        """Paint the legend chip `_draw_cq_overlay` placed, if any.
-
-        A see-through panel, then the text in the chip's light colour over a
-        dark outline (Basti, 2026-10-21, K1). Measured on screen on Knut's
-        run 1 chart (light, dark, neutral): the text against the darkest pixel
-        beside it is 12.8:1 (median, 12.1:1 at the 10th percentile), where the
-        old solid panel gave 7.2:1, and the number of text pixels is the same
-        whichever strip's arrow is under the chip, so the arrow never covers a
-        letter.
-        """
-        geom = getattr(self, "_legend_paint", None)
-        op = self._legend_opacity
-        if geom is None or op <= 0.01 or not getattr(self, "_legend_enabled", True):
-            return
-        cx, cy, tw, th, txt = geom[:5]
-        font = geom[5] if len(geom) > 5 and geom[5] is not None else painter.font()
-        # The look is `ui.see_through`'s, shared with the Measure tab's pause
-        # note (Basti, 2026-10-23), so the two cannot drift apart.
-        from ui import see_through
-        painter.save()
-        see_through.paint_panel(painter, QRect(cx, cy, tw, th), op)
-        see_through.paint_halo_text_cached(painter, int(cx + 8), int(cy + th - 6),
-                                           font, txt, op)
-        painter.restore()
-
     def _draw_margin_guides(
         self, painter: QPainter, border: float, disp_w: float, disp_h: float
     ) -> None:
@@ -8417,12 +7944,9 @@ class TiffPreview(QWidget):
         painter.drawPixmap(ix, iy, scaled)
         self._draw_paper_edge(painter, ix, iy, scaled.width() / dpr,
                               scaled.height() / dpr, B)
-        # The canvas IS the (virtual) viewport, so nothing is centred. Set
-        # BEFORE the overlay, as the fit path does: the overlay places the
-        # legend chip through it, and a frame left from the last paint (an
-        # older size) put the chip, and its hover test, in the wrong place.
+        # The canvas IS the (virtual) viewport, so nothing is centred.
         self._rot_frame = (rot, W, H, 0.0, 0.0, 0.0, 0.0) if rot else None
-        # #126 engine overlays (split patches, hover outline, legend)
+        # #126 engine overlays (split patches, hover outline)
         self._draw_cq_overlay(painter,
                               (scaled.width() / dpr) / max(1, pw),
                               ix, iy,
@@ -8432,7 +7956,6 @@ class TiffPreview(QWidget):
         painter.end()
         if rot:
             canvas = self._turn_canvas(canvas, dpr)
-            self._paint_turned_legend(canvas)
         self._img_label.setPixmap(canvas)
         if self._cursor_overlay is not None and self._coord_readout:
             self._sync_cursor_overlay_geometry()
@@ -8459,196 +7982,56 @@ class TiffPreview(QWidget):
             return
         super().mousePressEvent(event)
 
-    def _legend_is_hidden(self) -> bool:
-        """Is the pointer sitting on the legend chip right now?
+    # ------------------------------------------------------------------ the legend, in the line above the picture
+    def _key_words(self) -> "tuple[str, str, str]":
+        """What the colours on the page mean: (first line, second line, the
+        whole sentence); empty where no read patch is drawn."""
+        if (not self._legend_enabled or self._pixmap is None
+                or self._scan_grid is not None
+                or not self._patch_overlay.get(self._current)):
+            return "", "", ""
+        screen = tr("screen colours approximate")
+        if self._overlay_mode == "expected":
+            return (tr("expected colours"), screen,
+                    tr("Showing expected colours (screen colours approximate)"))
+        if self._overlay_mode == "measured":
+            if self._show_only_measured:
+                return (tr("measured colours"), screen,
+                        tr("Showing measured colours, unread patches are "
+                           "white (screen colours approximate)"))
+            # said on the line, not only on hover: they look measured otherwise
+            return (tr("measured colours"), tr("unread patches: expected"),
+                    tr("Showing measured colours, unread patches show expected "
+                       "colours (screen colours approximate)"))
+        return (tr("◤ expected   ◢ measured"), screen,
+                tr("expected ◤ · measured ◢ (screen colours approximate)"))
 
-        Basti asked for it: *"the legend … sometimes is over the patches. can
-        we make it so it disappears when the mouse hovers over it so the user
-        can see what is underneath?"* The chip is placed in the bottom paper
-        margin, but the code has always conceded that on a chart whose patches
-        run to the edge it lands on the last row instead -- "the lesser evil",
-        against a chip clipped off the page.
-
-        The rectangle is the one from the LAST paint, in the (ox, oy) it was
-        painted in, translated to wherever the image sits now. Panning or
-        resizing between paints therefore cannot strand it.
-        """
-        if getattr(self, "_legend_suppressed", False):
-            return True
-        if self._legend_rect is None or self._legend_pointer is None:
-            return False
-        if self._paint_geom is None or self._legend_geom is None:
-            return False
-        if self._legend_label_off is not None:
-            # A turned view: the rectangle is in the turned canvas.
-            dx, dy = self._legend_label_off
-            return self._legend_rect.translated(int(dx), int(dy)).contains(
-                self._legend_pointer)
-        _s, ox, oy = self._paint_geom
-        lox, loy = self._legend_geom
-        r = self._legend_rect.translated(int(ox - lox), int(oy - loy))
-        return r.contains(self._legend_pointer)
-
-    def _note_legend_pointer(self, event) -> None:
-        """Track the pointer for the chip, and repaint only when it matters."""
-        try:
-            pos = event.position().toPoint()
-        except Exception:            # noqa: BLE001 — a drawing aid, never fatal
-            return
-        # The overlay is painted on the image label, which does not start at
-        # the widget's own origin; testing the raw widget position against a
-        # canvas rectangle is off by that offset (measured at 25 px here) plus
-        # the centring.
-        label = getattr(self, "_img_label", None)
-        self._apply_legend_pointer(
-            label.mapFrom(self, pos) if label is not None else pos)
-
-    def _apply_legend_pointer(self, pos) -> None:
-        """The state machine, in label coordinates. Separated from the event so
-        it can be driven directly — by a test, and by anything else that learns
-        where the pointer is without a move event."""
-        self._legend_pointer = pos
-        hidden = self._legend_is_hidden()
-        if hidden != self._legend_hidden:
-            self._legend_hidden = hidden
-            self._start_legend_fade(0.0 if hidden else 1.0)
-
-    #: How long the chip takes to fade, in ms. Short on purpose: this is a
-    #: control getting out of the way, not an effect. Long enough that the eye
-    #: reads it as movement rather than a blink. The fade itself is
-    #: `ui.fade.Fade`, shared with the Measure tab's pause note (2026-10-23).
-    LEGEND_FADE_MS = 110
-
-    def _start_legend_fade(self, target: float) -> None:
-        """Fade the chip towards `target` (1.0 visible, 0.0 gone).
-
-        ONE animation object, retargeted -- never stopped and replaced. The
-        first version created a fresh QVariantAnimation each time and stopped
-        the old one, and sweeping the pointer on and off across the chip's edge
-        SEGFAULTED: the reversal happens inside the running animation's own
-        callback chain, and tearing that object down from under itself takes
-        the process with it. `ui.fade.Fade` keeps one, and it STOPS FIRST,
-        THEN DECIDES: a re-hide requested while a SHOW fade was just starting
-        (opacity ~0.005, target 0.0, "close enough") used to return without
-        stopping it, and that show fade carried on to 1.0 -- the chip then sat
-        fully drawn under the pointer with `_legend_hidden` already True.
-        """
-        fader = getattr(self, "_legend_fader", None)
-        if fader is None:
-            if abs(self._legend_opacity - target) < 0.01:
-                self._legend_opacity = float(target)   # settle exactly
-                self._repaint_label()
-                return
-            from ui.fade import Fade
-            fader = Fade(self, self._on_legend_fade_step, self.LEGEND_FADE_MS)
-            self._legend_fader = fader
-            self._legend_fade = fader.animation
-        fader.run(self._legend_opacity, target)
-
-    def _on_legend_fade_step(self, value) -> None:
-        self._legend_opacity = float(value)
-        self._repaint_label()
-
-    def _reconcile_legend_hover(self) -> None:
-        """Re-decide hidden/shown after something MOVED the chip under a still
-        pointer.
-
-        Resizing the window (a tiling shortcut, say) or loading another chart
-        re-places the chip, but nothing re-evaluated the pointer against it --
-        so the legend could vanish while the pointer was over where it USED to
-        be, and stay gone until the mouse left the widget entirely.
-        """
-        if self._legend_pointer is None:
-            return
-        hidden = self._legend_is_hidden()
-        if hidden != self._legend_hidden:
-            self._legend_hidden = hidden
-            self._start_legend_fade(0.0 if hidden else 1.0)
-
-    def set_legend_suppressed(self, on: bool) -> None:
-        """Make the chip give way to something shown over the preview (the
-        Measure tab's pause note), with its own fast fade, and bring it back
-        when that is gone. Coming back, the pointer still decides: a chip the
-        pointer sits on stays hidden until it leaves, as always."""
-        on = bool(on)
-        if on == getattr(self, "_legend_suppressed", False):
-            return
-        self._legend_suppressed = on
-        hidden = self._legend_is_hidden()
-        if hidden != self._legend_hidden:
-            self._legend_hidden = hidden
-            self._start_legend_fade(0.0 if hidden else 1.0)
+    def _show_key(self) -> None:
+        self._header.set_key(*self._key_words())
 
     def set_legend_enabled(self, on: bool) -> None:
-        """Show or leave out the expected · measured label (the chip) on this
-        preview, at once. Off: no label, no hover behaviour, and nothing that
-        fades the chip in (the pause note's come-back included) can show it.
-        Back on: it is drawn at full strength, unless the pointer sits on it
-        or the pause note is up, as always."""
-        on = bool(on)
-        if on == getattr(self, "_legend_enabled", True):
-            return
-        self._legend_enabled = on
-        if self._legend_fade is not None:
-            self._legend_fade.stop()
-        if on:
-            self._legend_hidden = bool(getattr(self, "_legend_suppressed", False))
-            self._legend_opacity = 0.0 if self._legend_hidden else 1.0
-        if self._pixmap is not None:
-            self._repaint_label()
+        """Show or leave out the expected · measured label above the picture,
+        at once."""
+        self._legend_enabled = bool(on)
+        self._show_key()
 
     def legend_enabled(self) -> bool:
-        return bool(getattr(self, "_legend_enabled", True))
-
-    def legend_suppressed(self) -> bool:
-        return bool(getattr(self, "_legend_suppressed", False))
-
-    def _forget_legend_pointer(self) -> None:
-        """The pointer has gone; the chip comes back (unless something shown
-        over the preview still holds it away)."""
-        self._legend_pointer = None
-        if getattr(self, "_legend_suppressed", False):
-            return
-        if self._legend_hidden:
-            self._legend_hidden = False
-            self._start_legend_fade(1.0)
+        return self._legend_enabled
 
     def hideEvent(self, event) -> None:  # type: ignore[override]
         # The patch card floats on the window: hidden with the preview (a
         # tab switch while the pointer is on a patch sends no leaveEvent).
         self._hide_patch_tile()
         self._point_at_strip(-1)
-        # A widget hidden while the pointer sat on the chip gets no leaveEvent,
-        # so without this the chip would still be hidden when it came back.
-        # The fade is stopped rather than left running into a hidden widget.
-        if self._legend_fade is not None:
-            self._legend_fade.stop()
-        self._legend_pointer = None
-        # held away by the pause note: it stays away while the tab is hidden
-        held = bool(getattr(self, "_legend_suppressed", False))
-        self._legend_hidden = held
-        self._legend_opacity = 0.0 if held else 1.0
         super().hideEvent(event)
 
-    def mouseMoveEvent(self, event) -> None:  # type: ignore[override]
-        # BEFORE the panning early-return below: a drag that starts on the chip
-        # would otherwise leave it hidden for the rest of the drag.
-        self._note_legend_pointer(event)
-        if self._panning:
-            now = event.position().toPoint()
-            d = now - self._pan_anchor
-            self._pan_dist += abs(d.x()) + abs(d.y())
-            self._pan_anchor = now
-            dx, dy = self._unturn_vector(d.x(), d.y(), self._view_rotation)
-            self._pan = QPointF(self._pan.x() + dx, self._pan.y() + dy)
-            self._repaint_label()
-            event.accept()
-            return
+    def _mark_under_pointer(self, pos: QPoint) -> None:
+        """The strip and the patch under the pointer: their marks change here, `mouseMoveEvent` paints them once."""
         if self._strip_link:
-            self._point_at_strip(self._strip_under(event.position().toPoint()))
+            self._point_at_strip(self._strip_under(pos))
         # #126: hovering a clickable strip
         if self._stripe_click_enabled:
-            idx = self._stripe_at(event.position().toPoint())
+            idx = self._stripe_at(pos)
             if idx != self._hover_stripe:
                 self._hover_stripe = idx
                 if idx >= 0:
@@ -8663,15 +8046,15 @@ class TiffPreview(QWidget):
                 else:
                     self.unsetCursor()
                     self.setToolTip("")
-                # Repaint the hover highlight NOW, not via the 80 ms debounce:
+                # Repaint the hover highlight at the end of this step, not via the 80 ms debounce:
                 # the highlight changes only when the pointer crosses into a new
                 # strip (not every pixel), and a full repaint is ~3 ms, so the
                 # jump-target highlight should track the pointer without lag
                 # (Basti). The debounce is kept for bulk changes elsewhere.
-                self._repaint_label()
+                self._pointer_repaint = True
         # #126 spot mode: hovering a clickable patch
         if self._patch_click_enabled:
-            hit = self._patch_at(event.position().toPoint())
+            hit = self._patch_at(pos)
             loc = hit[0] if hit else ""
             if loc != self._hover_patch_loc:
                 self._hover_patch_loc = loc
@@ -8682,6 +8065,26 @@ class TiffPreview(QWidget):
                 else:
                     self.unsetCursor()
                     self.setToolTip("")
+                self._pointer_repaint = True
+
+    def mouseMoveEvent(self, event) -> None:  # type: ignore[override]
+        if self._panning:
+            now = event.position().toPoint()
+            d = now - self._pan_anchor
+            self._pan_dist += abs(d.x()) + abs(d.y())
+            self._pan_anchor = now
+            dx, dy = self._unturn_vector(d.x(), d.y(), self._view_rotation)
+            self._pan = QPointF(self._pan.x() + dx, self._pan.y() + dy)
+            self._repaint_label()
+            event.accept()
+            return
+        self._pointer_step, self._pointer_repaint = True, False
+        try:
+            self._mark_under_pointer(event.position().toPoint())
+        finally:
+            self._pointer_step = False
+            if self._pointer_repaint:
+                self._pointer_repaint = False
                 self._repaint_label()
         self._update_ink_readout(event)   # per-ink cursor readout (#72)
         self._update_patch_tile(event.position().toPoint())  # hover value tile
@@ -8702,13 +8105,19 @@ class TiffPreview(QWidget):
             if self._cursor_overlay is not None:
                 self._cursor_overlay.show_cursor(None, None)
         self._hide_patch_tile()
-        self._forget_legend_pointer()
-        self._point_at_strip(-1)
+        self._pointer_step, self._pointer_repaint = True, False
+        try:
+            self._point_at_strip(-1)
+        finally:
+            self._pointer_step = False
         if self._hover_patch_loc or self._hover_stripe >= 0:
             self._hover_patch_loc = ""
             self._hover_stripe = -1
             self.setToolTip("")
             self.unsetCursor()
+            self._pointer_repaint = True
+        if self._pointer_repaint:
+            self._pointer_repaint = False
             self._repaint_label()
         super().leaveEvent(event)
 
@@ -8776,23 +8185,24 @@ class TiffPreview(QWidget):
 
     def resizeEvent(self, event) -> None:  # type: ignore[override]
         super().resizeEvent(event)
-        self._repaint_label()
-        # The chip has just moved under a pointer that did not; re-decide.
-        # Queued, not immediate: the rectangle it must be tested against is
-        # written by the repaint above, which has only been scheduled here.
-        from PyQt6.QtCore import QTimer
-        QTimer.singleShot(0, self._reconcile_legend_hover)
+        self._resized_to = self.size()
+        if self._painted_in_resize and self._painted_for == self._img_label.size():
+            # The layout gave the picture its new place just before this event and `eventFilter` painted the sheet for
+            # it: the same sheet a second time was half the work of every step of a resize. Those that stand beside
+            # the sheet still hear of it here, now that everything has its place.
+            if not self._interactive and self._pixmap:
+                self.page_painted.emit()
+        else:
+            self._repaint_label()
+        self._painted_in_resize = False
         self._place_print_chip()
         self._place_render_badge()
         self._fit_nav_to_width()
-        self._header.resize(self.width(), self._header.height())
-        self._fit_file_name()
 
     def showEvent(self, event) -> None:  # type: ignore[override]
         super().showEvent(event)
         # the buttons get their real width when they are first shown (4.3.135)
         self._fit_nav_to_width()
-        self._fit_file_name()
         if getattr(self, "_print_view_stale", False):
             self._print_view_stale = False
             QTimer.singleShot(0, self._update_display)

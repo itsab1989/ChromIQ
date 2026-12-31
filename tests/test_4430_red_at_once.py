@@ -787,7 +787,7 @@ def test_the_tab_asks_to_wait_for_the_red_only_when_it_comes(qapp, tmp_path, mon
     tab._dual_pass_one("A")
     tab._on_dual_pass(ev)
     assert tab._status_bar_lbl.text() == (
-        "Strip A: pass 1 did not read. Wait until the red light has flashed twice, then press "
+        "Strip A: pass 1 was not read. Wait until the red light has flashed twice, then press "
         "the button once")
     # the misread that follows is answered as always
     tab._on_dual_pass_result({"what": "strip", "strip": "A", "ok": False, "why": "lamp"})

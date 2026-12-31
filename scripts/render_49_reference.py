@@ -75,7 +75,7 @@ def main() -> int:
     for _ in range(20):
         app.processEvents()
     pv._img_label.grab().save(str(out))
-    print(f"{out}  legend_rect={pv._legend_rect} "
+    print(f"{out}  legend={pv._header.key.text()!r} "
           f"stripe_rects={len(pv._stripe_rects)} items={len(items)}")
     return 0
 

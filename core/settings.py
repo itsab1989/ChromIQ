@@ -717,9 +717,6 @@ DEFAULTS: dict[str, Any] = {
     # reading engine waits so the page can be checked. Off by default, so a
     # measurement goes on exactly as before unless this is switched on.
     "measure_page_pause":        False,
-    # ...and the note shown at each such pause (on by default; greyed in
-    # Preferences while the pause is off, keeping its value).
-    "measure_page_pause_note":   True,
     # Instrument button shortcuts (Basti, 2026-10-25; jctay, forum 149841):
     # a double or triple press of an i1Pro's or ColorMunki's button moves the
     # reader. OFF by default, and off means the engine is started exactly as
@@ -832,10 +829,20 @@ DEFAULTS: dict[str, Any] = {
     # choice of the window:
     # not per target, not in a preset. Open by default.
     "preview_details_collapsed": False,
-    # The same button under the Measure tab's preview (Basti, 2026-12-29): the
-    # strip reading times, the reading-speed verdict and the auto-save note.
-    # A view choice of the window too, the same for every module and run type.
-    "measure_details_collapsed": False,
+    # The same button on the Measure tab hides the strip reading times and
+    # nothing else (the owner, 2026-12-30), under the upright and beside the
+    # turned chart. A view choice of the window too, the same for every module
+    # and run type. (Up to 4.3.140 "measure_details_collapsed" also hid the
+    # verdict and the auto-save note; it is not read any more, so that nothing
+    # stays hidden from then.)
+    "measure_strip_times_hidden": False,
+    # The chart is shown turned, its strips lying across (ui/turned_view.py):
+    # for each tab, and separately for portrait and landscape pages. View
+    # choices of the window as well.
+    "measure_chart_turned_portrait":  False,
+    "measure_chart_turned_landscape": False,
+    "create_chart_turned_portrait":   False,
+    "create_chart_turned_landscape":  False,
     "margin_guides_show":        False,   # dotted threshold guide lines on preview
     "margin_measured_guides_show": False,  # long dotted lines at the measured margins
     "margin_coords_show":         False,   # cross-hair + paper-mm/inch readout on pointer (#29)

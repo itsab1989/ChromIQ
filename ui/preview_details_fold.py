@@ -21,12 +21,12 @@ inside "Measured from Preview" (`margin_warnings_expanded`): stored in the
 app's settings (`preview_details_collapsed`), the same in Guided and Manual,
 never part of a target or a preset (per_target_settings §1.1).
 
-The Measure tab has the same button for what stands under its preview (Basti,
-2026-12-29, 4.3.135): the strip reading times, the reading-speed verdict and
-the auto-save note. Its texts are its own (`measure_fold_tooltip`), its badge
-says how the last strip was read ("ok", "close" or "fast", with the verdict's
-words), and a click never takes the keyboard, which belongs to the instrument
-while a chart is read.
+The Measure tab has the same button for its strip reading times and for nothing
+else (the owner, 2026-12-30): its tooltip is its own (`measure_fold_tooltip`),
+it has no badge, because the verdict stays in the box on the left, its chevron
+points to the right where the bars stand beside the turned chart
+(`set_sideways`), and a click never takes the keyboard, which belongs to the
+instrument while a chart is read.
 """
 from __future__ import annotations
 
@@ -92,32 +92,17 @@ def fold_tooltip() -> str:
         "ChromIQ remembers your choice, also after a restart.")
 
 
-def note_fold_tooltip() -> str:
-    """Measure's hint while the auto-save note is all the button hides."""
-    return tr(
-        "Hide or show the note under the chart preview that auto-save is "
-        "on.\n\n"
-        "Hidden, the chart gets its room. Warnings and everything you need "
-        "to act on still appear.\n\n"
-        "You can do this at any time, also while you are measuring. ChromIQ "
-        "remembers your choice, also after a restart.")
-
-
 def measure_fold_tooltip() -> str:
     return tr(
-        "Hide or show what stands under the chart preview: the strip reading "
-        "times, the line about your reading speed, and the note that "
-        "auto-save is on.\n\n"
-        "Hidden, the chart gets their room. Warnings and everything you need "
-        "to act on still appear. Once you have read a strip, a small badge "
-        "beside this button tells you how the last one went: a green tick "
-        "when your speed was good, an amber exclamation mark when you should "
-        "have a look, and a magenta warning sign when you were too fast or, in a "
-        "dual scan, the two passes did not match. Point at the badge to read the "
-        "details, and click this button or the badge to see everything "
-        "again.\n\n"
+        "Hide or show the strip reading times: the bars that show how long "
+        "you took for each strip.\n\n"
+        "When they are hidden, the chart uses their space. Nothing else is "
+        "hidden: during a measurement, the box on the left still tells you "
+        "after every strip "
+        "how your speed was.\n\n"
         "You can do this at any time, also while you are measuring. ChromIQ "
-        "remembers your choice, also after a restart.")
+        "remembers your choice, for the upright and the turned chart alike, "
+        "also after a restart.")
 
 
 def verdict_words(kind: str, n: int) -> str:
@@ -135,7 +120,8 @@ def verdict_words(kind: str, n: int) -> str:
 
 class CornerFoldButton(QAbstractButton):
     """The round button: a chevron down hides the frames below, up shows
-    them again. Clicked by mouse, Space or Return; takes the keyboard."""
+    them again; for what stands at the right (`set_sideways`) it is right and
+    left. Clicked by mouse, Space or Return; takes the keyboard."""
 
     def __init__(self, fold: "PreviewDetailsFold", parent=None) -> None:
         super().__init__(parent)
@@ -175,6 +161,10 @@ class CornerFoldButton(QAbstractButton):
         p.setBrush(ground)
         p.drawEllipse(r.adjusted(0.5, 0.5, -0.5, -0.5))
         c = r.center()
+        if self._fold.is_sideways():        # down becomes right, up becomes left
+            p.translate(c)
+            p.rotate(-90)
+            p.translate(-c)
         path = QPainterPath()
         if self._fold.is_collapsed():                  # up: show them again
             path.moveTo(c.x() - 5, c.y() + 2.5)
@@ -263,6 +253,7 @@ class PreviewDetailsFold(QObject):
         self._collapsed = bool(collapsed)
         self._verdict: "tuple[str, int, str]" = ("none", 0, "")
         self._available = True
+        self._sideways = False
         self._has_chart = False
         self.button = CornerFoldButton(self)
         self.badge = VerdictBadge(self)
@@ -291,10 +282,15 @@ class PreviewDetailsFold(QObject):
     def toggle(self) -> None:
         self.set_collapsed(not self._collapsed, emit=True)
 
-    def set_words(self, tooltip: str, name: str) -> None:
-        """The button's hint and its name for a screen reader."""
-        self.button.setToolTip(tooltip)
-        self.button.setAccessibleName(name)
+    def is_sideways(self) -> bool:
+        return self._sideways
+
+    def set_sideways(self, on: bool) -> None:
+        """What the button hides stands at the right of the chart, not under
+        it: the chevron points there."""
+        if bool(on) != self._sideways:
+            self._sideways = bool(on)
+            self.button.update()
 
     def set_verdict(self, kind: str, count: int = 0, words: str = "") -> None:
         """What the frames say, as `MarginInspectorPanel.verdict` gives it;

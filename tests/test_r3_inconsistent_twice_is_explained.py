@@ -100,7 +100,7 @@ def test_on_the_last_strip_it_names_save_partial(tab, monkeypatch):
     _open(tab, monkeypatch, INCONS, False)
     seen = _open(tab, monkeypatch, INCONS, False)
     i = seen["text"].index("refused again")
-    assert "(or Save Partial &amp; Quit when it is the last strip)" in \
+    assert "(or Save and stop when it is the last strip)" in \
         seen["text"][i:]
 
 

@@ -289,6 +289,9 @@ HOOKED_FILES = {
     # 2026-12-29: no reading-time bars for an instrument that moves by itself; it asks the
     # name only and changes no chart, file or argument
     "workflow/hand_strips.py",
+    # 2026-12-30: the box of a running measurement says "No row read yet" while the drive of an
+    # i1iSis exists (only with the drive sub-option on); it reads no chart and no file
+    "ui/reading_box.py",
 }
 
 

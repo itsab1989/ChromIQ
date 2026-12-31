@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """On-screen gate checks for v4.1.5-beta.3.
 
-Same sandboxing as scripts/drive_49_legend_hover_verify.py: the plist is backed
+Sandboxed: the plist is backed
 up and compared, core.settings.QSettings is redirected to a sandbox .ini,
 CHROMIQ_PRESETS_DIR and custom_output_path are sandboxed, ~/ChromIQ is never
 written.

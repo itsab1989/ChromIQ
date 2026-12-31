@@ -26,7 +26,7 @@ def test_rouli16s_well_paced_passes_are_not_called_too_quick(secs, patches):
     advice = failure_advice("Not enough patches", CFG, mean)
     assert "too quick" not in advice
     assert "Aim for at least" not in advice
-    assert "does not look like a speed problem" in advice
+    assert "The speed was probably not the problem" in advice
 
 
 def test_a_hurried_not_enough_patches_is_still_too_quick():
@@ -60,6 +60,6 @@ def test_the_sound_and_the_sentence_use_the_same_judgement():
     from ui.tabs.tab_measure import TabMeasure
     hint = inspect.getsource(TabMeasure._report_failed_strip_pace)
     sound = inspect.getsource(TabMeasure._on_strip_error_sound)
-    assert "paced_failure_kind(reason, tracker.config, _mean)" in hint
+    assert "failed_strip_case(reason, tracker.config, _mean)" in hint
     assert "failure_advice(reason, tracker.config, _mean)" in hint
     assert "paced_failure_kind(" in sound

@@ -1,7 +1,7 @@
 """A line of text with a short form, for places that can run out of room.
 
 The Measure tab's right side holds the chart, the note under it, the strip
-times and the reading-speed verdict. In the smallest window a long note lay
+times and the page row. In the smallest window a long note lay
 over the chart (4.3.135). Such a line says everything where there is room and
 one short sentence where there is not; the whole text is then its tooltip.
 
@@ -30,16 +30,15 @@ def first_sentence(text: str) -> str:
 class BriefLabel(QLabel):
     """`text()` is always the whole text; `shown_text()` is what is drawn.
 
-    *one_line*: a short form written for the purpose is one line, with an
-    ellipsis if even that is too wide. Otherwise, and where the short form is
-    only the text's first sentence, it wraps like the whole text."""
+    A short form written for the purpose is one line, with an ellipsis if even
+    that is too wide. Where the short form is only the text's first sentence,
+    it wraps like the whole text."""
 
-    def __init__(self, text: str = "", parent=None, *, one_line: bool = True) -> None:
+    def __init__(self, text: str = "", parent=None) -> None:
         super().__init__("", parent)
         self._whole = self._short = self._own_tip = ""
         self._short_is_written = False
         self._brief = False
-        self._one_line = one_line
         self._probe: QLabel | None = None
         self._heights: dict = {}
         self.setWordWrap(True)
@@ -73,26 +72,13 @@ class BriefLabel(QLabel):
             self._brief = on
             self._draw()
 
-    def set_one_line(self, on: bool) -> None:
-        """The short form in one line at any price."""
-        if on != self._one_line:
-            self._one_line = on
-            self._draw()
-
-    def one_line_height(self) -> int:
-        self.ensurePolished()
-        probe = self._probed()
-        probe.setText("x")
-        return probe.sizeHint().height()
-
     def height_for(self, width: int, *, brief: bool) -> int:
         """The height either form needs at *width*, whichever is on screen."""
         text = self._short if brief else self._whole
         if not text:
             return 0
         self.ensurePolished()
-        key = (text, width, brief, self._one_line, self.styleSheet(),
-               self.font().key())
+        key = (text, width, brief, self.styleSheet(), self.font().key())
         if key not in self._heights:
             if len(self._heights) > 200:
                 self._heights.clear()
@@ -113,7 +99,7 @@ class BriefLabel(QLabel):
         return self._probe
 
     def _fitted(self, text: str, width: int) -> str:
-        if not self._one_line or not self._short_is_written:
+        if not self._short_is_written:
             return text
         probe = self._probed()
         probe.setText("x")

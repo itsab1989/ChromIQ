@@ -83,7 +83,8 @@ def test_the_entry_names_things_as_the_app_shows_them():
             continue        # the row was removed on 2026-12-01; 4.3.52's entry still names it
         assert label in src, label
     assert M.M_I1IO_DRIVE_HOME_AT_START.title in text
-    assert M.M_DUAL_PASS_TWO_UNREAD.title.format(strip="A") in text
+    # reworded on 2026-12-30 ("was not read"); a released entry keeps what its version said
+    assert "Strip A: pass 1 did not read. Read pass 2 anyway" in text
     for s in ("Bring the arm home, my hands are away", "Not now", "X-Rite i1iO support",
               "Play sounds during measurement", "Patch-by-patch mode (-p)"):
         assert s in text, s

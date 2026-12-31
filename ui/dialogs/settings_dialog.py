@@ -5816,30 +5816,12 @@ class SettingsDialog(QDialog):
         pp_row.addStretch()
         pp_row.addWidget(page_pause_tip)
         opts.addLayout(pp_row)
-        # ...and its note, a dependent option: indented under it, ON by
-        # default, greyed (keeping its value) while the pause is off (Basti,
-        # 2026-10-23).
-        self._page_pause_note_cb = QCheckBox(
-            tr("Show a note when it pauses"), self)
-        self._page_pause_note_cb.setChecked(
-            bool(self._settings.get("measure_page_pause_note", True)))
-        page_pause_note_tip = TooltipButton(
-            tr("Show a Note When It Pauses"), page_pause_note_help(), self)
-        ppn_row = QHBoxLayout()
-        ppn_row.setContentsMargins(28, 0, 0, 0)
-        ppn_row.addWidget(self._page_pause_note_cb)
-        ppn_row.addStretch()
-        ppn_row.addWidget(page_pause_note_tip)
-        opts.addLayout(ppn_row)
-        self._page_pause_note_cb.setEnabled(self._page_pause_cb.isChecked())
-        self._page_pause_cb.toggled.connect(self._page_pause_note_cb.setEnabled)
-
         # The expected · measured label on the chart preview (Basti,
         # 2026-10-23: "add an option ... to show the measured vs expected
         # overlay ... on by default"). The LABEL only: how each patch is drawn
         # stays with the Measure tab's own "Each patch shows".
         self._preview_legend_cb = QCheckBox(
-            tr("Show the “expected · measured” label on the chart preview"), self)
+            tr("Show the “◤ expected ◢ measured” label above the chart preview"), self)
         self._preview_legend_cb.setChecked(
             bool(self._settings.get("measure_preview_legend", True)))
         preview_legend_tip = TooltipButton(
@@ -10076,9 +10058,6 @@ class SettingsDialog(QDialog):
         if hasattr(self, "_button_shortcuts"):
             # stored whether greyed or not: greyed keeps the values
             self._button_shortcuts.save(s)
-        if hasattr(self, "_page_pause_note_cb"):
-            # stored whether greyed or not: greyed keeps the value
-            s.set("measure_page_pause_note", self._page_pause_note_cb.isChecked())
         if hasattr(self, "_pace_enable"):
             s.set("pace_hint_enabled", self._pace_enable.isChecked())
             # Only the rows that HAVE a rate box. The CR30 is deliberately
@@ -11310,12 +11289,11 @@ def page_pause_help() -> str:
         "button on the instrument once. That press only continues, it never "
         "starts reading a strip, so the next strip is read with the next "
         "press, as always. Stop works as it always does.\n\n"
-        "THE NOTE\n"
-        "With “Show a note when it pauses” on, a see-through note fades in "
-        "over the chart preview each time, says why nothing moves and what "
-        "to do, and names the strips of the page that are worth a second "
-        "look. It has its own Continue and Re-read buttons, and fades away "
-        "after a few seconds.\n\n"
+        "WHERE IT SAYS SO\n"
+        "The box on the left of the Measure tab says which page is done, "
+        "what to do now, and which strips are worth a second look. It has "
+        "its own Continue and Re-read buttons, and it stays until you go "
+        "on.\n\n"
         "WHEN IT DOES NOT STOP\n"
         "Patch-by-patch reading, guided re-measurement, instruments that "
         "read a whole sheet at once, and measuring with ArgyllCMS chartread "
@@ -11325,29 +11303,24 @@ def page_pause_help() -> str:
 
 def preview_legend_help() -> str:
     """The ⓘ of Preferences ▸ Measurement ▸ "Show the “expected · measured”
-    label on the chart preview" (Basti, 2026-10-23)."""
+    label above the chart preview" (Basti, 2026-10-23)."""
     return tr(
         "While you measure, and when you look at a measurement afterwards, "
         "the chart preview on the Measure tab draws each patch you have read "
         "split in two: the top-left half (◤) in the colour "
         "the patch should have, the bottom-right half (◢) in the colour the "
-        "instrument measured. A small see-through label below the patches "
-        "explains this: “expected ◤ · measured ◢ (screen colours "
-        "approximate)”. If you choose to see only the expected or only the "
+        "instrument measured. A small label above the preview, on the right, "
+        "explains this: “◤ expected ◢ measured”. If you choose to see only the expected or only the "
         "measured colours, the label says that instead.\n\n"
         "WHAT THIS OPTION CHANGES\n"
-        "Only whether that label is shown. Switched off, the preview has no "
-        "label at all, so nothing covers the bottom of the page. The change "
-        "is visible at once, also in the middle of a measurement.\n\n"
+        "Only whether that label is shown. The change is visible at "
+        "once, also in the middle of a measurement.\n\n"
         "WHAT IT DOES NOT CHANGE\n"
         "How the patches are drawn: they are still split into expected and "
         "measured colours, or shown whole, exactly as “Each patch shows” on "
         "the Measure tab says. The red outlines on readings that look wrong, "
         "the patch values when you hover over a patch, and the measurement "
         "itself stay as they are.\n\n"
-        "Tip: you do not have to switch the label off to see what is under "
-        "it. Move the mouse onto it and it fades away until the mouse leaves "
-        "again.\n\n"
         "**Default:** on.")
 
 
@@ -11605,7 +11578,7 @@ def i1pro2_lights_quiet_help() -> str:
 
 def red_at_once_label() -> str:
     """The box of the opt-in red (4.3.130), named in the lights' help too."""
-    return tr("Dual scan, red light at once when the first pass did not read "
+    return tr("Dual scan, red light at once when the first pass was not read "
               "(new version, not tried yet)")
 
 
@@ -11616,7 +11589,7 @@ def i1pro2_red_at_once_help() -> str:
     ``cq_red_over`` and cq_i1pro2_red.h."""
     return "\n\n".join((
         tr("In an i1Pro 2 dual scan, the light stays as it is when the first "
-           "pass of a strip did not read: red comes only after you have pressed "
+           "pass of a strip was not read: red comes only after you have pressed "
            "the button once. With this on, the instrument flashes red twice "
            "right away, about half a second after the pass. Its light then stays "
            "dark until the next one."),
@@ -12181,34 +12154,6 @@ def fd9_rotation_help() -> str:
         "If you have only just turned FD-9 support on, it shows after the "
         "restart that FD-9 support needs.\n\n"
         "**Default:** off.")
-
-
-def page_pause_note_help() -> str:
-    """The ⓘ of the dependent option "Show a note when it pauses"."""
-    return tr(
-        "Shows a note each time the measurement pauses after a page, so you "
-        "always know why nothing moves. It fades in over the lower part of "
-        "the chart preview, where you are looking anyway. It is see-through, "
-        "so the page you have just read still shows under it, and it fades "
-        "away again on its own, so nothing on the page stays hidden.\n\n"
-        "WHAT THE NOTE SAYS\n"
-        "Which page is done and which one comes next (or that this was the "
-        "last strip of the chart), which strips of the page are worth a "
-        "second look, and what to do now. It has a Continue button and a "
-        "button to read a strip again.\n\n"
-        "HOW LONG IT STAYS\n"
-        "Long enough to read it, between 8 and 30 seconds depending on how "
-        "much it says, or until you do something: click anywhere, press "
-        "a key, or press the button on the instrument. Once it has gone the "
-        "measurement still waits: Return, the space bar or the instrument's "
-        "button carry on.\n\n"
-        "SWITCHED OFF\n"
-        "ChromIQ waits silently at the end of each page, with nothing on "
-        "screen to say so apart from a line in the measurement log. Carry on "
-        "with Return, the space bar or the instrument's button, as above.\n\n"
-        "This option is only available while “Pause after each page so I "
-        "can check it” is on.\n\n"
-        "**Default:** on.")
 
 
 # ---- X-Rite i1iO support (Beta) --------------------------------------------

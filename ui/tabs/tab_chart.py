@@ -7561,7 +7561,7 @@ class TabChart(QWidget):
         # the indicator's icon carries this tab's own accent (Basti)
         from ui.styles import SPEC_MAGENTA as _chip_accent
         self._preview.set_chip_accent(_chip_accent)
-        self._preview.set_caption(tr("CHART PREVIEW"))
+        self._preview.set_caption(tr("Chart preview"))
         # FD-9 (Beta): an FD-9 chart may be shown turned (Preferences > Beta,
         # display only). No rule at all while FD-9 support is off, so every
         # chart is shown exactly as before.
@@ -7676,6 +7676,8 @@ class TabChart(QWidget):
                 "preview_details_collapsed", False)))
         self._preview.add_corner_extras(self._preview_fold.button,
                                         self._preview_fold.badge)
+        from ui import turned_view
+        self._turned_view = turned_view.install_on_create_chart(self)
         right_layout.addWidget(self._info_scroll)
         self._info_scroll.setVisible(not self._preview_fold.is_collapsed())
         self._preview_fold.toggled.connect(self._on_preview_details_toggled)

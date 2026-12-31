@@ -490,7 +490,7 @@ FD-9 data.*
   the printed top-left corner, Chart layout information); and anything whose
   meaning is a direction on screen: the expected half of a split patch is
   the top-left triangle on screen at every angle, as the legend says, and
-  the legend chip stays upright, placed under the lowest patch as shown.
+  the legend stays upright, in the line above the preview (4.3.141).
 * **90° and 270°** lay the sheet out sideways and fit it to the preview as
   a landscape page.
 
@@ -729,3 +729,35 @@ pixel for pixel. (Once, by hand: 204 charts, every paper Guided offers.)
   are handed its upright page. A chart made by 4.3.84 or earlier loads and is shown as
   before, and its `.ti2` is never rewritten in place. Details:
   `i1io_table_support.md`, "the i1iO chart on the standard layout".
+
+## ⏳ Awaiting confirmation: the chart shown turned on Measure and Create Chart (2026-12-30)
+
+**Confirmed by:** *nobody yet.*
+
+* **Display only.** The TIFF pages, the PDF, the `.ti2`, the print, the
+  measurement and every number stay as they are. Print Chart is always upright
+  and has no button.
+* **Which charts have the button:** charts whose strips are read by hand in one
+  movement (i1Pro family, ColorMunki). None for i1iO table charts, the i1iSis,
+  the FD-9 (it has its own Beta option, see above), the Spectro 100xy, the CR30,
+  the SpectroScan, and none while no chart is shown.
+* **Which way:** the clip border goes to the top, as on the ruler board:
+  clockwise, and anticlockwise for a chart with its clip border on the right.
+  The same rule as the turned i1Profiler files
+  (`workflow/i1profiler_turned.py::turn_for`).
+* **Measure:** strips, arrows, live colours, the patch under the pointer and the
+  click on a strip follow the turn. The strip reading times stand beside the
+  chart, each bar at its strip. Up and Down go to the previous and the next
+  strip as they lie on screen; Left and Right keep their meaning (previous and
+  next). Turning sends nothing to the instrument, also during a measurement,
+  and leaves the keyboard where it is.
+* **Left, right, top and bottom always mean the page when it is not turned.**
+  On Create Chart, while the view is turned, each edge of the page carries its
+  name ("Top" at the edge that is at the top of the printed page), and one line
+  in "Measured from Preview" says so. The pointer's distances count from the
+  upper left corner of the page when it is not turned.
+* While it is turned, a little space stays free around the page (10 px on
+  Measure, 17 px with the names of the edges on Create Chart). The usual view
+  stands exactly where it stood without the turned view.
+
+Tests: `tests/test_the_turned_view_of_a_chart.py`.

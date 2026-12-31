@@ -1086,8 +1086,20 @@ def fit_log_height(log, lines: "int | None" = None) -> None:
     try:
         was = log.height()
         h = log_height_for_lines(log, lines)
+        changed = log.minimumHeight() != h
         log.setMinimumHeight(h)
         log.setMaximumHeight(h)
+        # THE COLUMN COUNTS THE NEW HEIGHT AT ONCE (4.3.141). Qt tells the log's
+        # own `log_container`; the column around it went on answering with the
+        # least height it had kept from before, until its next pass. The rules
+        # that share a column read that number together with the log's own
+        # height and got it wrong by the difference: "Keep calm!" on the
+        # Measure tab went and came back with every pass, and the whole window
+        # was painted without end (German and French, 850 to 885 px high).
+        holder = log.parentWidget()
+        if (changed and holder is not None
+                and holder.objectName() == "log_container"):
+            holder.updateGeometry()
     except Exception:      # noqa: BLE001 — sizing must never raise
         return
     _tell_the_owner(log, lines, was)

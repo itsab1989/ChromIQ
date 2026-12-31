@@ -1,11 +1,9 @@
-"""Preferences ▸ Measurement ▸ "Show the “expected · measured” label on the
-chart preview" (Basti, 2026-10-23: "add an option to Preferences measure tab
-to show the measured vs expected overlay ... this one on by default").
+"""What the two halves of a read patch mean ("◤ expected ◢ measured"), in the line above the preview, and the option
+that leaves it out (Preferences > Measurement; Basti, 2026-10-23: "this one on by default").
 
-The option is the LABEL (the legend chip), not the split drawing of the
-patches, which stays with the Measure tab's "Each patch shows"
-(`TiffPreview.set_overlay_mode`). Off, nothing brings the chip back: not the
-hover, not the pause note giving way and coming back.
+Until 2026-12-30 it was a see-through label on the chart, which had to look for a free place, make way for the pointer
+and for the pause note, and was left out where an i1iO chart had no room. Above the chart it covers nothing.
+The option is the LABEL only, not how the patches are drawn (`TiffPreview.set_overlay_mode`).
 """
 from __future__ import annotations
 
@@ -16,13 +14,39 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtCore import QRect  # noqa: E402
-from PyQt6.QtGui import QColor, QImage, QPixmap  # noqa: E402
-from PyQt6.QtWidgets import QApplication  # noqa: E402
+from PyQt6.QtGui import QColor  # noqa: E402
+
+from core.i18n import set_language, tr  # noqa: E402
+from ui import preview_line as PL  # noqa: E402
+
+LANGS = ["en", "de", "fr", "es", "it", "nl", "pt", "sv", "no", "pl", "ru", "uk",
+         "ja", "zh_CN"]
 
 
-@pytest.fixture(scope="module")
-def app():
-    return QApplication.instance() or QApplication([])
+@pytest.fixture
+def preview(qtbot, tmp_path):
+    from PIL import Image
+
+    from ui.tiff_preview import TiffPreview
+    p = TiffPreview()
+    qtbot.addWidget(p)
+    p.set_caption(tr("Chart preview"))
+    p.resize(700, 700)
+    tif = tmp_path / "sheet.tif"
+    Image.new("RGB", (600, 600), (245, 245, 245)).save(tif)
+    p.load_tiff([tif])
+    p.items = [(QRect(60 + 90 * c, 60 + 90 * r, 80, 80), QColor("#3050ff"), QColor("#20c060"), False)
+               for r in range(6) for c in range(6)]
+    p.show()
+    qtbot.waitExposed(p)
+    p._repaint_label()
+    return p
+
+
+def _read(p):
+    p.set_patch_overlay(0, p.items, replace_page=True)
+    p._repaint_label()
+    return p._header
 
 
 def test_on_by_default_so_everybody_keeps_it():
@@ -30,94 +54,75 @@ def test_on_by_default_so_everybody_keeps_it():
     assert DEFAULTS["measure_preview_legend"] is True
 
 
-def _preview():
-    from ui.tiff_preview import TiffPreview
-    pv = TiffPreview()
-    pv.resize(500, 700)
-    img = QImage(600, 900, QImage.Format.Format_RGB32)
-    img.fill(QColor(255, 255, 255))
-    pv._pixmap = QPixmap.fromImage(img)
-    return pv
+def test_it_comes_with_the_first_reading_and_goes_with_the_chart(preview):
+    line = preview._header
+    assert not line.key.isVisible()                 # nothing read: nothing to explain
+    _read(preview)
+    assert line.key.isVisible() and line.key.text() == "◤ expected   ◢ measured"
+    assert line.key_note.text() == "screen colours approximate"
+    assert line.key.toolTip() == "expected ◤ · measured ◢ (screen colours approximate)"
+    preview.clear()
+    assert not line.key.isVisible()
+    assert preview._patch_overlay == {}, "the previous chart's readings would paint over the next one"
 
 
-def test_off_the_chip_is_neither_drawn_nor_placed(app, monkeypatch):
-    pv = _preview()
-    drawn = []
-    from ui import see_through
-    monkeypatch.setattr(see_through, "paint_panel",
-                        lambda *a, **k: drawn.append(1))
-    pv.set_legend_enabled(False)
-    assert not pv.legend_enabled()
-    pv._legend_paint = (10, 10, 100, 20, "expected ◤ · measured ◢")
-    pv._legend_opacity = 1.0
-    from PyQt6.QtGui import QPainter
-    canvas = QPixmap(200, 200)
-    p = QPainter(canvas)
-    pv._paint_legend_chip(p)
-    p.end()
-    assert drawn == []
-    pv.set_legend_enabled(True)
-    canvas = QPixmap(200, 200)
-    p = QPainter(canvas)
-    pv._legend_paint = (10, 10, 100, 20, "expected ◤ · measured ◢")
-    pv._paint_legend_chip(p)
-    p.end()
-    assert drawn == [1]
+def test_the_words_follow_what_the_patches_show(preview):
+    line = _read(preview)
+    said = {}
+    for mode in ("expected", "measured", "both"):
+        preview.set_overlay_mode(mode)
+        preview._repaint_label()
+        said[mode] = (line.key.text(), line.key_note.text())
+    assert said == {"expected": ("expected colours", "screen colours approximate"),
+                    "measured": ("measured colours", "unread patches: expected"),
+                    "both": ("◤ expected   ◢ measured", "screen colours approximate")}
+    preview.set_overlay_mode("measured")
+    preview.set_show_only_measured(True)            # unread patches are white then
+    preview._repaint_label()
+    assert line.key_note.text() == "screen colours approximate" and "white" in line.key.toolTip()
 
 
-def test_the_pause_note_never_brings_a_switched_off_chip_back(app):
-    pv = _preview()
-    pv.set_legend_enabled(False)
-    pv.set_legend_suppressed(True)       # the note fades in: chip gives way
-    pv.set_legend_suppressed(False)      # the note goes: chip "comes back"
-    if pv._legend_fade is not None:
-        pv._legend_fade.setCurrentTime(pv._legend_fade.duration())
-    pv._legend_paint = (10, 10, 100, 20, "x")
-    from ui import see_through
-    calls = []
-    real = see_through.paint_panel
-    see_through.paint_panel = lambda *a, **k: calls.append(1)
+@pytest.mark.parametrize("lang", LANGS)
+def test_unread_patches_never_look_measured_for_want_of_room(preview, lang):
+    """Its second line gives way to a long name, but the tooltip and the screen reader always have the sentence."""
+    set_language(lang)
     try:
-        from PyQt6.QtGui import QPainter
-        canvas = QPixmap(200, 200)
-        p = QPainter(canvas)
-        pv._paint_legend_chip(p)
-        p.end()
+        preview.set_caption(tr("Chart preview"))
+        line = _read(preview)
+        for mode in ("both", "measured", "expected"):
+            preview.set_overlay_mode(mode)
+            for wide in (316, 420, 560, 900):
+                preview.resize(wide, 500)
+                preview._repaint_label()
+                assert line.key.isVisible(), (lang, mode, wide)
+                right = line.key.x() + PL.text_width(line.key.text(), PL.MAIN)
+                assert right <= line.width() - PL.EDGE + 1
+                assert line.key.toolTip() == line.key.accessibleName() != ""
     finally:
-        see_through.paint_panel = real
-    assert calls == []
+        set_language("en")
 
 
-def test_back_on_while_the_note_is_up_it_waits_for_the_note(app):
-    pv = _preview()
-    pv.set_legend_enabled(False)
-    pv.set_legend_suppressed(True)
-    pv.set_legend_enabled(True)
-    assert pv._legend_opacity == 0.0 and pv._legend_hidden
-    pv2 = _preview()
-    pv2.set_legend_enabled(False)
-    pv2.set_legend_enabled(True)
-    assert pv2._legend_opacity == 1.0 and not pv2._legend_hidden
+def test_off_it_is_gone_and_the_patches_stay(preview):
+    line = _read(preview)
+    preview.set_overlay_mode("measured")
+    preview.set_legend_enabled(False)
+    assert not line.key.isVisible() and not preview.legend_enabled()
+    _read(preview)
+    assert not line.key.isVisible() and preview.overlay_mode() == "measured"
+    preview.set_legend_enabled(True)
+    assert line.key.isVisible()
 
 
-def test_switching_it_leaves_the_patch_drawing_alone(app):
-    pv = _preview()
-    pv.set_overlay_mode("measured")
-    pv.set_legend_enabled(False)
-    assert pv.overlay_mode() == "measured"
-    pv.set_legend_enabled(True)
-    assert pv.overlay_mode() == "measured"
+def test_nothing_of_it_lies_on_the_chart(preview):
+    """The page's picture is the same with the label and without it."""
+    _read(preview)
+    a = preview._img_label.pixmap().toImage()
+    preview.set_legend_enabled(False)
+    preview._repaint_label()
+    assert preview._img_label.pixmap().toImage() == a
 
 
-def test_off_hovering_where_it_was_does_nothing(app):
-    pv = _preview()
-    pv._legend_rect = QRect(0, 0, 100, 20)
-    pv.set_legend_enabled(False)
-    pv._repaint_label()
-    assert pv._legend_rect is None
-
-
-def test_preferences_has_the_option_and_saves_it(app, tmp_path, monkeypatch):
+def test_preferences_has_the_option_and_saves_it(qapp):
     from core.settings import AppSettings
     from ui.dialogs.settings_dialog import SettingsDialog, preview_legend_help
     s = AppSettings()
@@ -130,7 +135,7 @@ def test_preferences_has_the_option_and_saves_it(app, tmp_path, monkeypatch):
     s.set("measure_preview_legend", True)
     dlg.deleteLater()
     help_ = preview_legend_help()
-    for words in ("Each patch shows", "**Default:** on.", "at once",
+    for words in ("Each patch shows", "**Default:** on.", "at once", "above the preview",
                   "Only whether that label is shown"):
         assert words in help_, words
 

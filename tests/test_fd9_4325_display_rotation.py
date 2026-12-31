@@ -172,6 +172,7 @@ def test_the_turned_view_is_the_off_view_turned_pixel_for_pixel(
     on = _preview(qapp, W, H, angle, r.tiff_paths)
     try:
         for pv in (off, on):
+            pv.set_room()       # (the gap stands left and right on SCREEN: at other edges of the page once it is turned)
             _settle(qapp, pv)
             _dress(pv, boxes)
             _settle(qapp, pv)
@@ -269,42 +270,6 @@ def test_expected_is_the_top_left_triangle_on_screen_at_every_angle(
                                       int(y0 + fy * (y1 - y0) - dy))
             assert at(0.22, 0.22) == QColor(255, 0, 0), (angle, b)
             assert at(0.78, 0.78) == QColor(0, 0, 255), (angle, b)
-    finally:
-        pv.deleteLater()
-
-
-@pytest.mark.parametrize("angle", ANGLES)
-def test_the_legend_stays_upright_under_the_lowest_patch_as_shown(
-        qapp, chart, angle):
-    r, pages, _ = chart
-    boxes = list(_boxes(pages[0]).values())
-    pv = _preview(qapp, 640, 520, angle, r.tiff_paths)
-    try:
-        pv.set_legend_enabled(True)
-        _settle(qapp, pv)
-        pv.set_patch_overlay(0, [(b, QColor(255, 0, 0), QColor(0, 0, 255), False)
-                                 for b in boxes], replace_page=True)
-        pv.set_overlay_mode("both")
-        _settle(qapp, pv)
-        cx, cy, tw, th, txt = pv._legend_paint
-        assert "expected ◤" in txt
-        assert tw > th                       # a row of text, not a column
-        pm = pv._img_label.pixmap()
-        assert 0 <= cx and cx + tw <= pm.width() + 1
-        assert 0 <= cy and cy + th <= pm.height() + 1
-        # Below every patch as shown (on A4 there is room under them).
-        s, ox, oy = pv._paint_geom
-        sy = pv._paint_scale_y
-        lowest = max(pv._virtual_to_label(QPointF(x * s + ox, y * sy + oy)).y()
-                     for b in boxes for x, y in ((b.left(), b.top()),
-                                                 (b.right(), b.bottom())))
-        centre = _label_point(pv, (cx + tw / 2, cy + th / 2))
-        assert centre.y() > lowest
-        # Pointing at the chip hides it, as at Off.
-        pv._apply_legend_pointer(centre.toPoint())
-        assert pv._legend_hidden
-        pv._apply_legend_pointer(QPoint(0, 0))
-        assert not pv._legend_hidden
     finally:
         pv.deleteLater()
 
@@ -460,8 +425,8 @@ def test_with_fd9_support_off_the_tabs_have_no_rule(qapp, qtbot, tmp_path,
     c = TabChart(ArgyllRunner(s), FileManager(s), s)
     m = TabMeasure(ArgyllRunner(s), s)
     try:
-        assert c._preview._rotation_rule is None
-        assert m._preview._rotation_rule is None
+        assert c._turned_view._other is None
+        assert m._turned_view._other is None        # (the Measure tab's own rule, ui/turned_view.py, found none)
     finally:
         c.deleteLater()
         m.deleteLater()
@@ -600,9 +565,8 @@ def test_measured_from_preview_and_the_guides_describe_the_paper_at_every_angle(
 def test_the_first_paint_after_a_resize_is_already_right(
         qapp, chart, angle, interactive):
     """Review r1, R1: the zoom path recorded the turned frame AFTER drawing
-    the overlays, so the first paint after a resize placed the legend chip
-    (and the hover-to-hide test) by the previous size. The first paint after
-    a resize must equal the second."""
+    the overlays, so the first paint after a resize placed what stood on it by
+    the previous size. The first paint after a resize must equal the second."""
     r, pages, _ = chart
     boxes = list(_boxes(pages[0]).values())
     pv = _preview(qapp, 640, 520, angle, r.tiff_paths)
@@ -624,13 +588,11 @@ def test_the_first_paint_after_a_resize_is_already_right(
 
         def paint():
             pv._repaint_label()
-            return (pv._legend_paint, pv._legend_label_off, pv._rot_frame,
-                    QRect(pv._legend_rect), _shown(pv))
+            return pv._rot_frame, pv._paint_geom, _shown(pv)
         first = paint()
         second = paint()
-        assert first[:4] == second[:4]
-        assert first[4] == second[4]
+        assert first == second
         if angle == 0:
-            assert first[1] is None and first[2] is None
+            assert first[0] is None
     finally:
         pv.deleteLater()

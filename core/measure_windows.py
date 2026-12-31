@@ -95,8 +95,8 @@ EVENT_ROWS = [
     (tr("A strip was accepted"), tr("Strip reading"), tr("Strip read OK")),
     (tr("A strip was accepted but read quickly"), tr("Strip reading"), tr("Slow down")),
     # 4.3.52 (pharmacist, thread 17593; awaiting confirmation): the i1Pro 2
-    # dual scan's first pass did not read; said at once, before pass 2.
-    (tr("The first pass of a dual scan strip did not read (i1Pro 2)"),
+    # dual scan's first pass was not read; said at once, before pass 2.
+    (tr("The first pass of a dual scan strip was not read (i1Pro 2)"),
      tr("Strip reading"), tr("Strip read failed")),
     # 4.3.140 (awaiting confirmation): ...and when it did read.
     (tr("The first pass of a dual scan strip was read (i1Pro 2)"),

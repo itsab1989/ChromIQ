@@ -122,34 +122,114 @@ setting is asked, so nobody who measures with another instrument gets the key.*
 
 **Confirmed by:** *nobody yet.*
 
-The round button in the lower right corner of the preview hides what stands
-under it: on Create Chart "Measured from Preview" and "Chart layout
-information" (`preview_details_collapsed`, since 4.3.36), on Measure the strip
-reading times, the reading-speed verdict and the auto-save note
-(`measure_details_collapsed`). Both are a view choice of the window: open by
-default, remembered in the app's settings, the same for every module and run
-type, never part of a target, a preset or Save as Defaults.
+On Create Chart the round button in the lower right corner of the preview
+hides "Measured from Preview" and "Chart layout information"
+(`preview_details_collapsed`, since 4.3.36). On Measure it hides the strip
+reading times and nothing else (`measure_strip_times_hidden`, the owner,
+2026-12-30). Both are a view choice of the window: open by default, remembered
+in the app's settings, the same for every module and run type, never part of a
+target, a preset or Save as Defaults.
 
 On Measure:
 
-* the page buttons, every warning and every instruction stay in view, folded
-  or not; only the auto-save note is hidden with the rest;
-* folded, a badge beside the button says how the last strip was read: a green
-  tick, an amber "!" (close to the limit, or a strip that failed for another
-  reason than speed) or a magenta warning sign (too fast), with the verdict as
-  its tooltip; none before the first strip, or with the pace hint off;
+* the box on the left, the settings line, "Live preview", the log, the page
+  row with the auto-save note and every warning stay in view either way;
+* one choice for the upright and the turned chart. The chevron points where the
+  times go: down and up while they stand under the chart, right and left while
+  they stand beside the turned one;
+* the button is there while it has something to hide: from the moment the
+  first strip is asked for where strips are read by hand (the bars have their
+  room from then, so the chart does not move with the first strip), and as long as bars stand on the page.
+  Never before that, patch by patch, for the instruments without bars, in
+  Import without bars, or with the reading speed switched off in Preferences;
+* where the two round buttons stand: the confirmed section below;
+* no badge: the verdict on the last strip stands in the box;
 * a click sends nothing to the instrument and leaves the keyboard where it is;
-* the button is there while it has something to hide: with the reading speed
-  switched on in Preferences always, except in Import; switched off, only while
-  the auto-save note is there. The strip times and the verdict go as soon as
-  the preference is switched off, also during a measurement, and come back with
-  it. The stored choice survives both.
+* up to 4.3.140 the button also hid the verdict and the auto-save note
+  (`measure_details_collapsed`). That value is no longer read, so nothing stays
+  hidden from then.
 
-The badge has the app's accents in both tabs: green (Create Chart: "Margins:
-OK"), amber, magenta (Create Chart: the number of warnings); the grey badge
-for notes stays grey. Neutral has no hues and says it with the glyph.
+Create Chart's badge has the app's accents: green ("Margins: OK") and magenta
+(the number of warnings); the grey badge for notes stays grey. Neutral has no hues and says it with the glyph.
 
 Tests: `tests/test_4435_measure_fold.py`, `tests/test_preview_details_fold.py`.
+
+#### ⏳ Awaiting confirmation: the chart shown turned is a view choice (2026-12-30)
+
+**Confirmed by:** *nobody yet.*
+
+A second round button in the corner of the preview, on Measure and on Create
+Chart, shows the chart turned by a quarter turn, and back. The choice is kept
+in the app's settings, four values, all off by default (upright, as before):
+`measure_chart_turned_portrait`, `measure_chart_turned_landscape`,
+`create_chart_turned_portrait`, `create_chart_turned_landscape`. The page's
+format decides which one applies. Like the round button that hides the
+details, it is never part of a target, a preset or Save as Defaults. What the
+turned view shows: `chart_load_and_generate_paths.md`.
+
+Tests: `tests/test_the_turned_view_of_a_chart.py`.
+
+#### ✅ Confirmed behaviour: where the strip reading times stand, and their words (2026-12-30, 2026-12-31)
+
+**Confirmed by:** Sebastian, 2026-12-30; the places of the words and the gap
+beside the sheet: Sebastian, 2026-12-31.
+
+The bars stand inside the preview, without a frame: under the upright sheet,
+beside the turned one. Beside them, or in a line of their own where the sheet
+is too wide, stand short words: "Reading times"; in a dual scan which pass the
+bars show ("Pass 2 (UV light)") and what the small 1 means ("1 = pass 1
+(lamp)"). How many patches a strip has is in the hint.
+
+* Under the upright sheet the newest time has 6 pt of air below the sheet, and
+  the lowest sign (the small 1, the ✕) stays 3 pt above the preview's lower
+  line. The chart gives up nothing for it.
+* The shortest good time ("min 4.4 s") stands right of its thin line. Where a
+  wide sheet leaves no room for it or for the title, both stand in the line of
+  their own under the bars ("Reading times · min 4.4 s"): it is never left out.
+* Beside the turned sheet the words, the shortest good time and the bars start
+  at one left edge; a line that is too long starts further left. The times end
+  at one right edge, so that their decimal points stand in a column; the " s"
+  of the bold one stands outside it.
+* The sheet keeps the same small gap (10 pt) left and right in every state,
+  with and without bars, upright and turned. The same gap stands on Create
+  Chart and Print Chart (`TiffPreview.GAP`, the one place; Sebastian,
+  2026-12-31): only the picture on screen, never the file or the print. The
+  turned sheet on Create Chart keeps its larger room for the names of the
+  edges; a picture to zoom into (soft proof) uses the whole area.
+
+* The round buttons stand in the lower right corner of the preview, as far
+  from both edges as the button at the top right from its own, on Measure and
+  on Create Chart, in both views, with the times shown, hidden or not there:
+  they never move. The button that turns the chart is the outer one, the one
+  that hides something stands left of it, a badge left of both (Sebastian,
+  2026-12-31). Nothing lies under them: on a wide sheet the bars stand above
+  them and the line of words beside them, for which the sheet gives up a
+  little of its height.
+
+#### ✅ Confirmed behaviour: when the place for the reading times comes, and which bars stay (2026-12-31)
+
+**Confirmed by:** Sebastian, 2026-12-31.
+
+* The place comes when the first strip is asked for, together with "Read strip"
+  in the box, not at START: connecting and calibrating do not move the chart. It
+  stays until the bars go. Until a strip of the page is read it shows what it is
+  for: the empty grey band, its thin line and the shortest good time if the
+  number of patches in a strip is known, and the words; in a dual scan those of
+  the pass that is being read. No time is made up, and the hint says "No strip
+  read yet". With the bars hidden no place is kept.
+* When a chart read in part is continued, with the strips that are left or patch
+  by patch, the bars of the strips read before stay, from START on; a dual scan
+  keeps both passes. This changes the older rule (Knut, #131: every start of a
+  measurement clears the reading times) for continued measurements only. START
+  over, and a chart read in full, also when it is refined, still begin without
+  bars.
+* Never a bar that is not this measurement's: the times are kept in memory only,
+  so after a restart of ChromIQ there are none; another chart, run, run type or
+  dated verification clears them; the times of a session that ended with
+  "Discard and stop" are gone when the chart is continued.
+* The pace summary at the end counts the strips of its own session only.
+
+Tests: `tests/test_4435_bars_by_hand_only.py`.
 
 #### ⏳ Awaiting confirmation: the strip reading times are bars (2026-12-29, 4.3.135)
 
@@ -172,16 +252,23 @@ strip it belongs to:
 * Neutral has no hues: dark bars for the newest strip and for one that was
   too fast or failed, quiet ones for the rest, and the hint names no colours;
 * an ✕ under a bar, and nothing else, says that reading the strip failed. A
-  strip that was too fast but kept is a hollow bar where there is the width;
+  strip that was too fast but kept is a hollow bar, under the upright and
+  beside the turned chart (up to 4.3.140 it was filled where the bars were
+  narrower than 7 px; now only below 4 px, where an outline has no inside);
+* where the bars stand and what is written beside them: the confirmed section
+  above. Every word and number round the bars has one size (12 px) and one
+  quiet ink with at least 4.5:1; only the newest time is bold. A long word
+  group breaks before its bracket, never inside it
+  (`tests/test_the_words_beside_the_strip_times.py`);
 * the newest strip's time stands above its bar, always; the others' too where
   all of them have room. The hint lists the time of every strip;
 * the panel always has the same height, so nothing in it can change the size
   of the chart;
 * only strips read by hand have bars (`workflow/hand_strips.py`, the one place
   that decides). Never the i1iO table, the SpectroScan, the i1iSis, the
-  Barbieri, the CR30 or the FD-9, nor patch by patch. When a measurement goes
-  on patch by patch, the bars of its strips stay. Where there is neither a bar
-  nor an auto-save note to hide, there is no round button;
+  Barbieri, the CR30 or the FD-9, nor patch by patch. Which bars stay when a
+  measurement goes on: the confirmed section above. Where there is no bar to
+  hide, there is no round button;
 * the dual scan: `i1pro2_dual_scan.md` 31.10.
 * a strip and its bar highlight each other (4.3.138). Pointer over a strip in
   the chart, or anywhere in a bar's column: that bar is in full colour with its

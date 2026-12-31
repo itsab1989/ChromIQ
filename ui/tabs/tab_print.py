@@ -1169,7 +1169,7 @@ class TabPrint(QWidget):
         # the indicator's icon carries this tab's own accent (Basti)
         from ui.styles import SPEC_AMBER as _chip_accent
         self._preview.set_chip_accent(_chip_accent)
-        self._preview.set_caption(tr("PRINT PREVIEW"))
+        self._preview.set_caption(tr("Print preview"))
         rl.addWidget(self._preview, stretch=1)
         splitter.addWidget(right)
         # THE PREVIEW GIVES WAY, as on Create Chart and Check & Refine: the left

@@ -105,8 +105,14 @@ def is_colormunki(name: str | None) -> bool:
 
     Single source of truth for the ColorMunki check used both by the chartread
     -B decision and by the option-gating in the Build-Profile / Check-Refine tabs.
+
+    ArgyllCMS gives all of them one name, "X-Rite ColorMunki": it knows them by
+    their USB numbers (765:2007, and 765:6008 for the i1Studio and the
+    ColorChecker Studio, `native/instlib/insttypes.c`). The names on the boxes
+    are recognised too, for a text that did not come from ArgyllCMS.
     """
-    return bool(name) and "colormunki" in name.lower()
+    plain = "".join((name or "").lower().split())
+    return any(x in plain for x in ("colormunki", "i1studio", "colorcheckerstudio"))
 
 
 def is_spectroscan(name: str | None) -> bool:
@@ -337,7 +343,7 @@ def measurement_instructions_html(family: "str | None") -> str:
     if family == "i1pro":
         return tr(
             "Take the i1Pro off its base. Place it flat at the <b>start of the "
-            "strip</b> (on the lead-in, just before the first patch), press and "
+            "strip</b> (on the white paper just before the first patch), press and "
             "<b>hold the button</b>, and slide it smoothly along the whole strip "
             "at an even speed.") + "<br><br>" + _WAIT_FOR_THE_BEEP()
     return tr(
@@ -421,9 +427,9 @@ def patch_measurement_instructions_html(family: "str | None") -> str:
             "sliding in this mode.")
     if family == "cr30":
         return tr(
-            "Take the <b>magnetic cap off</b> the measuring end first. With "
-            "the cap on, the CR30 reads its own white tile instead of your "
-            "print.<br><br>Rest the instrument flat on the highlighted patch "
+            "<b>Take the magnetic cap off first.</b> With the cap (or any "
+            "magnet) near the instrument, the CR30 does not measure at all."
+            "<br><br>Rest the instrument flat on the highlighted patch "
             "with the aperture fully inside it, hold it still, and <b>press "
             "the button on the instrument</b>. ChromIQ collects the reading by "
             "itself and moves on to the next patch. There is nothing to press "

@@ -111,6 +111,6 @@ def test_the_window_still_sounds_when_it_opens():
 
 def test_the_window_is_shown_at_the_end_of_the_run():
     src = inspect.getsource(TabMeasure._on_measure_done)
-    assert "_show_instrument_disconnected_window()" in src
+    assert "_show_instrument_disconnected_window(" in src
     assert "_instrument_window_shown" not in src, \
         "the 2-second suppression should be gone with the rest of it"

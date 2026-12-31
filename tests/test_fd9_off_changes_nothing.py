@@ -291,6 +291,12 @@ HOOKED_FILES = {
     # 2026-12-29: no reading-time bars for an instrument that moves by itself; it asks the
     # name only and changes no chart, file or argument
     "workflow/hand_strips.py",
+    # 2026-12-30: the box of a running measurement: what it says while an FD-9 (measured only with its Beta on)
+    # waits for a sheet; asks the name only and changes no chart, file or argument
+    "ui/reading_box.py",
+    # 2026-12-30: the chart shown turned: names it in two comments only (it keeps its own view)
+    "ui/turned_view.py",
+    "workflow/reading_now.py",
 }
 
 

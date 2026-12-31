@@ -12,8 +12,6 @@ from PyQt6.QtWidgets import (QAbstractSpinBox, QApplication, QComboBox, QLabel,
 from core.i18n import set_language
 from core.measure_pace import PaceConfig
 from tests.test_182_check_refine_redesign import RUN3, _open, _texts
-from tests.test_4435_arrow_and_legend_leave_the_patches import (  # noqa: F401
-    FIRST, PH, ROWS, _overlay, preview)
 from tests.test_editor_recipe_persistence import _chart_tab
 
 LANGS = ["en", "de", "fr", "es", "it", "nl", "pt", "sv", "no", "pl", "ru", "uk",
@@ -324,28 +322,6 @@ def test_the_names_of_the_boxes_go_before_the_room_for_an_order(bar, language, l
 
 
 # ---- 4: the legend under the lower arrow ------------------------------------
-
-@pytest.mark.parametrize("mode", ["both", "expected", "measured"])
-@pytest.mark.parametrize("size", [(316, 330), (420, 560), (700, 1000), (900, 1100)])
-def test_the_legend_stands_under_the_lower_arrow(preview, size, mode):  # noqa: F811
-    p = preview(size)
-    p.set_overlay_mode(mode)
-    p.set_bidirectional(True)
-    spots = set()
-    for strip in range(4):
-        p.highlight_stripe(strip)
-        x, y, w, h, *_ = _overlay(p)
-        spots.add((x, y, w, h))
-    assert len(spots) == 1, "the legend moves from strip to strip"
-    border, sy = p._paint_border, p._paint_scale_y
-    canvas = p._img_label.pixmap().deviceIndependentSize().height()
-    tip, base = p._bottom_arrow_span(sy, border, canvas - border, 20)
-    last = border + (FIRST + ROWS * PH) * sy
-    assert tip >= last and base - tip >= p._BOTTOM_ARROW_MIN - .01
-    if canvas - last >= h + p._BOTTOM_ARROW_GAP + p._BOTTOM_ARROW_MIN + 1:
-        assert y >= base - 1, (y, base)
-    assert y >= last and y + h <= canvas + .5
-
 
 # ---- 5: a column title of a language without spaces -------------------------
 

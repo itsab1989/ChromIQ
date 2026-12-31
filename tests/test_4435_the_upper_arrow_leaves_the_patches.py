@@ -1,15 +1,12 @@
 """4.3.135, round 2: on a small page the upper scan arrow ends above the first
-patch and the "expected / measured" legend is whole and under the last one."""
+patch."""
 from __future__ import annotations
 
 import time
 
 import pytest
 from PyQt6.QtCore import QRect
-from PyQt6.QtGui import QColor, QFont, QFontMetrics
 from PyQt6.QtWidgets import QApplication
-
-from core.i18n import set_language, tr
 
 W, H = 1240, 1754           # A4 at 150 dpi
 FIRST, ROWS, PH = 170, 14, 100
@@ -140,63 +137,3 @@ def test_a_turned_sheet_and_a_honeycomb(preview):
     p.set_hex_zigzag(True)
     assert not p.scan_arrows_shown()
     assert p._first_patch_top(p._stripe_rects[1]) < FIRST
-
-
-def _overlay(p):
-    p.set_patch_overlay(0, [(b, QColor("#3366aa"), QColor("#3a6cb0"), False)
-                            for b in p.boxes], replace_page=True)
-    _frame(p)
-    return p._legend_paint
-
-
-LANGS = ["en", "de", "fr", "es", "it", "nl", "pt", "sv", "no", "pl", "ru", "uk",
-         "ja", "zh_CN"]
-
-
-@pytest.mark.parametrize("lang", LANGS)
-@pytest.mark.parametrize("mode", ["both", "expected", "measured"])
-def test_the_legend_is_whole_and_off_the_patches(preview, lang, mode):
-    set_language(lang)
-    try:
-        for size in ((316, 260), (316, 288), (316, 330), (316, 420), (316, 700)):
-            p = preview(size)
-            p.set_overlay_mode(mode)
-            for both_ways in (False, True):
-                p.set_bidirectional(both_ways)
-                x, y, w, h, text, *_font = _overlay(p)
-                canvas = p._img_label.pixmap().deviceIndependentSize()
-                assert "…" not in text, (size, text)
-                assert x >= 0 and x + w <= canvas.width() + .5, (size, x, w)
-                assert y + h <= canvas.height() + .5
-                last = p._paint_border + (FIRST + ROWS * PH) * p._paint_scale_y
-                room = canvas.height() - last
-                if room >= h + 3:
-                    assert y >= last, (size, both_ways, y, last)
-            p.hide()
-    finally:
-        set_language("en")
-
-
-def test_a_wide_page_keeps_the_whole_legend(preview):
-    p = preview((900, 1100))
-    p.set_overlay_mode("both")
-    x, y, w, h, text, *font = _overlay(p)
-    assert text == tr("expected ◤ · measured ◢ (screen colours approximate)")
-    assert not font or font[0] is None
-    last = p._paint_border + (FIRST + ROWS * PH) * p._paint_scale_y
-    assert y == int(last + 6)
-
-
-@pytest.mark.parametrize("lang", LANGS)
-def test_the_short_legend_fits_the_smallest_page(qapp, lang):
-    """125 px of paper and its frame, in the smallest type."""
-    set_language(lang)
-    try:
-        f = QFont(qapp.font())
-        f.setPointSizeF(f.pointSizeF() * .72)
-        for text in ("expected ◤ · measured ◢", "expected colours",
-                     "measured colours"):
-            wide = QFontMetrics(f).horizontalAdvance(tr(text)) + 16
-            assert wide <= 145, (tr(text), wide)
-    finally:
-        set_language("en")

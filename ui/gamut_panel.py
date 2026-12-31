@@ -26,6 +26,7 @@ from core.logger import get_logger
 from core.webengine_shutdown import drain_web_view
 from ui import neutral_styles
 from ui.fade_scroll import FadeScrollArea
+from ui.preview_line import HIGH, PreviewLine
 from ui.styles import SPEC_VIOLET, TEXT_DIM
 from ui.tooltip_button import InfoDialog, TooltipButton
 from ui.widgets import (ElidingComboBox, NoScrollDoubleSpinBox,
@@ -65,19 +66,17 @@ _ACCENT = SPEC_VIOLET
 #: here.
 _PALETTE_LIGHT = {
     "frame_bg": "#efebe6", "frame_border": "#d0ccc6",
-    "hdr": "#7a7570", "profile": "#7a7570", "placeholder": "#7a7570",
+    "placeholder": "#7a7570",
     "groove": "#1c1b18", "accent": SPEC_VIOLET,
 }
 _PALETTE_DARK = {
     "frame_bg": "#111111", "frame_border": "#333",
-    "hdr": TEXT_DIM, "profile": "#b8b8b8", "placeholder": TEXT_DIM,
+    "placeholder": TEXT_DIM,
     "groove": "#333333", "accent": SPEC_VIOLET,
 }
 _PALETTE_NEUTRAL = {
     "frame_bg":     neutral_styles.NM_BG_PANEL,
     "frame_border": neutral_styles.NM_BORDER,
-    "hdr":          neutral_styles.NM_TEXT_DIM,
-    "profile":      neutral_styles.NM_TEXT_MAIN,
     # Nothing that works is allowed to be faint: the "run gamut analysis" line
     # is tertiary ink at 8.13:1, not a pale grey.
     "placeholder":  neutral_styles.NM_TEXT_FAINT,
@@ -162,20 +161,13 @@ class GamutPanel(QWidget):
 
         self._build_ui()
         self._load_defaults()
-        # THE HEADER AND THE PROFILE LINE ARE STYLED INLINE WHILE _build_ui
-        # RUNS, WITH THE DARK VALUES, and `set_appearance` early-returns when
-        # the mode it is handed is the one the panel was born with — so a panel
-        # BORN in an appearance never runs `_apply_mode_styles` at all and
-        # keeps those dark values for ever. That is why "GAMUT VOLUME" is
-        # #8a8a8a and the profile line #b8b8b8 in Light, where the light
-        # palette says #7a7570.
-        #
-        # IT IS A FAULT IN LIGHT TOO, AND IT IS DELIBERATELY LEFT THERE. This
-        # change may not move Light or Dark by a pixel — that is proved by
-        # hashing every grab in both — and calling this unconditionally moves
-        # 633 of them. Fixing Light belongs in a commit that is allowed to.
-        # Neutral is new, has no pixels to preserve, and gets its values from
-        # the start.
+        # `set_appearance` early-returns when the mode it is handed is the one
+        # the panel was born with, so what is styled inline while _build_ui
+        # runs keeps its dark values in a panel BORN in another appearance.
+        # Neutral gets all its values here. Light and Dark keep what they
+        # shipped with, except the line above the picture, which sets its own
+        # look at once (4.3.140 wrote the profile's name in Light in the pale
+        # grey meant for Dark).
         if self._mode not in ("light", "dark"):
             self._apply_mode_styles()
 
@@ -292,8 +284,6 @@ class GamutPanel(QWidget):
         pal = self._palette()
         frame_bg         = pal["frame_bg"]
         frame_border     = pal["frame_border"]
-        hdr_color        = pal["hdr"]
-        profile_color    = pal["profile"]
         placeholder_text = pal["placeholder"]
 
         viewer_frame = self.findChild(QWidget, "gamutViewerFrame")
@@ -325,13 +315,7 @@ class GamutPanel(QWidget):
                 self._load_html(current_html)
             else:
                 self._show_placeholder()
-        self._hdr_colour = hdr_color
-        self._style_header()
-        self._profile_lbl.setStyleSheet(
-            f"color: {profile_color}; background: transparent; padding: 0 8px 4px 8px;"
-            " font-family: Menlo, Consolas, 'Courier New', monospace;"
-            " font-size: 11px;"
-        )
+        self._line.set_look(self._mode, "")
         self._placeholder_text_color = placeholder_text
         # Re-tint the opacity / saturation slider grooves to match the
         # new mode's wordmark colour.
@@ -368,62 +352,37 @@ class GamutPanel(QWidget):
         self._reset_results()
         self._update_profile_header()
 
-    def _style_header(self) -> None:
-        """The section title's colour and the air around it, as in
-        ``TiffPreview._style_caption``: with the profile names under it the two
-        lines share the air, alone it keeps 4 px on every side."""
-        air = "3px 4px 1px 4px" if self._profile_lbl.text() else "4px"
-        look = (
-            f"color: {getattr(self, '_hdr_colour', TEXT_DIM)};"
-            f" background: transparent; padding: {air};"
-            " font-family: Menlo, Consolas, 'Courier New', monospace;"
-            " font-size: 9px; font-weight: 300;"
-        )
-        if look != self._hdr_lbl.styleSheet():
-            self._hdr_lbl.setStyleSheet(look)
-
     def _update_profile_header(self) -> None:
-        """Show 'A: <stem>   B: <stem>' under the header, full paths on hover.
-
-        Mirrors TiffPreview's caption+filename pattern. The header→viewer gap
-        is hidden when no profile is loaded so the section title hugs the
-        viewer like it did before the change.
-        """
+        """Show 'A: <stem>   B: <stem>' in the line above the viewer, full
+        paths on hover, as the other tabs show the chart's name."""
         primary = self._icc_path
         compare = self._compare_path
+        spots = (self._hdr_lbl, self._profile_lbl, self._viewer_widget)
         if not primary and not compare:
-            self._profile_lbl.clear()
-            self._profile_lbl.setVisible(False)
-            self._style_header()
-            self._profile_gap.setVisible(False)
-            for w in (self._hdr_lbl, self._profile_lbl, self._viewer_widget):
+            self._line.set_name("")
+            for w in spots:
                 w.setToolTip("")
                 w.unsetCursor()
             return
-        parts: list[str] = []
-        tooltip_lines: list[str] = []
         # The letters in each profile's colour, as at the start of the slider
         # rows (K3), so the two say which gamut is which in the same way.
         import html as _html
-        col_a, col_b = self.letter_colours()
-        if primary:
-            parts.append(f"<b style='color:{col_a}'>A:</b> "
-                         f"{_html.escape(self._elide_middle(primary.stem, 28))}")
-            tooltip_lines.append(f"A: {primary}")
-        if compare:
-            parts.append(f"<b style='color:{col_b}'>B:</b> "
-                         f"{_html.escape(self._elide_middle(compare.stem, 28))}")
-            tooltip_lines.append(f"B: {compare}")
-        self._profile_lbl.setTextFormat(Qt.TextFormat.RichText)
-        self._profile_lbl.setText("&nbsp;&nbsp;&nbsp;".join(parts))
-        tooltip = "\n".join(tooltip_lines)
-        for w in (self._hdr_lbl, self._profile_lbl, self._viewer_widget):
+        named = [(k, p, c) for k, p, c in zip(
+            "AB", (primary, compare), self.letter_colours()) if p]
+
+        def names(n: int) -> "tuple[str, str]":
+            short = [(k, self._elide_middle(p.stem, min(n, 28)), c)
+                     for k, p, c in named]
+            return ("   ".join(f"{k}: {t}" for k, t, _c in short),
+                    "&nbsp;&nbsp;&nbsp;".join(
+                        f"<span style='color:{c}'>{k}:</span> {_html.escape(t)}"
+                        for k, t, c in short))
+        self._line.set_name(names(28)[0], names)
+        tooltip = "\n".join(f"{k}: {p}" for k, p, _c in named)
+        for w in spots:
             w.setToolTip(tooltip)
         self._hdr_lbl.setCursor(Qt.CursorShape.WhatsThisCursor)
         self._profile_lbl.setCursor(Qt.CursorShape.WhatsThisCursor)
-        self._profile_lbl.setVisible(True)
-        self._style_header()
-        self._profile_gap.setVisible(True)
 
     @staticmethod
     def _elide_middle(text: str, max_len: int) -> str:
@@ -443,31 +402,14 @@ class GamutPanel(QWidget):
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
 
-        # Section header — caption + loaded-profile names (auto-updated)
-        self._hdr_lbl = QLabel(tr("GAMUT VOLUME"), self)
-        self._hdr_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._hdr_lbl.setStyleSheet(
-            f"color: {TEXT_DIM}; background: transparent; padding: 4px;"
-            " font-family: Menlo, Consolas, 'Courier New', monospace;"
-            " font-size: 9px; font-weight: 300;"
-        )
-        root.addWidget(self._hdr_lbl)
-
-        self._profile_lbl = QLabel("", self)
-        self._profile_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._profile_lbl.setStyleSheet(
-            "color: #b8b8b8; background: transparent; padding: 0 8px 4px 8px;"
-            " font-family: Menlo, Consolas, 'Courier New', monospace;"
-            " font-size: 11px;"
-        )
-        self._profile_lbl.setVisible(False)
-        root.addWidget(self._profile_lbl)
-
-        # Gap below the profile row — only shown when a profile is loaded
-        self._profile_gap = QWidget(self)
-        self._profile_gap.setFixedHeight(12)
-        self._profile_gap.setVisible(False)
-        root.addWidget(self._profile_gap)
+        # The line above the picture, the same as on the other tabs: the
+        # profiles' names, and what is shown (ui.preview_line).
+        self._line = PreviewLine(self)
+        self._line.setFixedHeight(HIGH)
+        self._line.set_look(self._mode, "")
+        self._line.set_caption(tr("Gamut volume"))
+        self._hdr_lbl, self._profile_lbl = self._line.caption, self._line.name
+        root.addWidget(self._line)
 
         # 3D viewer
         self._viewer_widget = self._make_viewer_widget()

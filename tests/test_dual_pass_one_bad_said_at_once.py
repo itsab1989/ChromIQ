@@ -1,4 +1,4 @@
-"""4.3.52: a dual scan's first pass that did not read is said at once.
+"""4.3.52: a dual scan's first pass that was not read is said at once.
 
 pharmacist (thread 17593, posts 150398 / 150400) asked for the i1Pro 2 to
 blink red as soon as the first pass of a dual scan was bad. i1Profiler does
@@ -49,7 +49,7 @@ def test_a_bad_first_pass_has_its_own_headline_and_the_failure_sound(qapp, tmp_p
     # 4.3.58 (item 17): the headline is M-DUAL-PASS-ONE-REFUSED now (no
     # second pass is asked for; tests/test_dual_refused_pass_one_asks_no_second.py)
     assert tab._status_bar_lbl.text() == (
-        "Strip A: pass 1 did not read. The instrument is waiting: press its button once, then read pass 1 again")
+        "Strip A: pass 1 was not read. The instrument is waiting: press its button once, then read pass 1 again")
     assert "does not ask for its second pass" in tab._log.toPlainText()
     tab.close()
 
@@ -67,7 +67,7 @@ def test_without_the_sound_object_nothing_fails(qapp, tmp_path):
     tab = _live_tab(tmp_path)
     tab._sound = None
     tab._on_dual_pass({"strip": "A", "pass": "uv", "of": 2, "lamp_ok": False})
-    assert "did not read" in tab._status_bar_lbl.text()
+    assert "was not read" in tab._status_bar_lbl.text()
     tab.close()
 
 
@@ -76,7 +76,7 @@ def test_the_two_headlines_differ_and_carry_no_em_dash():
     good = M.M_DUAL_PASS_TWO.render(strip="A")[0]
     bad = M.M_DUAL_PASS_TWO_UNREAD.render(strip="A")[0]
     assert good != bad
-    assert "pass 1 did not read" in bad
+    assert "pass 1 was not read" in bad
     assert "—" not in bad
     assert not M.M_DUAL_PASS_TWO_UNREAD.approved, "stays PROPOSED (§M)"
 
@@ -102,6 +102,6 @@ def test_both_new_texts_are_translated(code):
     from pathlib import Path
     d = json.loads((Path(__file__).resolve().parent.parent / "data" / "i18n"
                     / f"{code}.json").read_text(encoding="utf-8"))
-    head = d["Strip {strip}: pass 1 did not read. Read pass 2 anyway"]
+    head = d["Strip {strip}: pass 1 was not read. Read pass 2 anyway"]
     assert "{strip}" in head
-    assert d["The first pass of a dual scan strip did not read (i1Pro 2)"]
+    assert d["The first pass of a dual scan strip was not read (i1Pro 2)"]

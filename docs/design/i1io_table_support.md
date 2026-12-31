@@ -616,10 +616,8 @@ and an unknown one gets "ChromIQ could not do this step. The diagnostics file of
 measurement has the details." The report after a row that could not be read says so. Stop,
 Report a problem and the switch-off line appear when the USB is opened, not on the pages
 before. At a row's end the ring goes, so the row's dot shows; the next patch is ringed when the
-arm goes there. The legend chip of the preview never covers what an i1iO chart prints around
-its patches (row letters, column numbers, marks, the wordmark and name line, the text column):
-it takes a free band of the paper, smaller when it must, or is not drawn; every other chart's
-chip is placed as before. App-level in-use markers are removed one month after they were
+arm goes there. The legend stands in the line above the preview, never on the chart (4.3.141).
+App-level in-use markers are removed one month after they were
 answered. The question's text gets the room the rest of the panel leaves, never less than three
 lines and never under the answers; in a panel too low for six lines the true-state box moves
 into the scrolling area under the text; the visible part of a long text ends on a whole line,
@@ -4565,3 +4563,16 @@ answers seen until then, and it was too narrow for the second time.
 * A value outside B0..C6 is written to the session log and the app log in plain words, once per session and value.
 * The commands, their order, limits and timing are unchanged. Single scan, both passes of the dual scan and the
   first i1Pro follow the same rule.
+
+## ⏳ Awaiting confirmation: the table's window leaves Stop free; a complete measurement is not continued (4.3.141)
+
+**Confirmed by:** *nobody yet.*
+
+* **The place of the table's windows.** Each one ends above the line "To stop the arm at once, switch the table off at
+  its power switch.", so this line, Report a problem and the tab's Stop stay in view. A short page opens in the left
+  column's corner, as before; a longer one opens higher, over the locked bar and tabs. Size, texts, answers and the
+  order of the pages are unchanged. Two places stay as they were: where the person moved the window, and an aiming
+  window beside its target. To give the room, the log shows three lines while the table is open.
+* **A complete measurement.** When the table has read the last missing patch, "Refine / resume existing measurement
+  (-r)" is unticked and the button says Start Measurement, as after a chart read in one sitting. Start asks before it
+  replaces the readings. A partial measurement and a refinement keep the tick.

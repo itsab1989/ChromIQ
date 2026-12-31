@@ -103,6 +103,7 @@ def test_the_span_shortens_to_the_margin_and_counts_the_edge_spacer(qtbot, tmp_p
     # too little paper: on into the frame below it (it was (83, 103))
     assert tip == 103.0
     assert base == min(123.0, 108.0 + p._paint_border + p._arrow_band - 1)
+    p.set_page_patch_boxes({0: [QRect(0, 0, 10, 100)]})
     p._edge_spacer_px = 12
     tip, _base = p._bottom_arrow_span(1.0, 0.0, 200.0, 20)
     assert tip == 115.0

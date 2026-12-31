@@ -439,3 +439,10 @@ def test_xy_place_sheet_event_emits_signal():
     mgr, _r, sigs = _make_manager()
     _feed_engine(mgr, '{"event":"xy_place_sheet","sheet":2,"total":3}')
     assert sigs["xy_place_sheet"] == [(2, 3)]
+
+
+def test_a_patch_is_named_by_its_place_on_the_sheet():
+    """The number in the prompt is the chart file's own and printed nowhere (box of the Measure tab, 30 Dec 2026)."""
+    mgr, _, sigs = _make_manager()
+    _feed(mgr, "Ready to read patch '136' at 'C6'")
+    assert sigs.get("spot_ready") == [("C6",)]

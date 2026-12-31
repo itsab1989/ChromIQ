@@ -361,16 +361,17 @@ never on a real instrument. Code: `workflow/dual_scan/session.py` (the rules),
   the ruler needed (without it only M0), the condition chosen, a first try
   (M-DUAL-BEFORE-START). It follows the row and Preferences and goes while a session runs.
 * **Calibration.** The calibration window of a dual session (startup and on request) adds "keep
-  the instrument on its white tile ..." (M-DUAL-CAL-TILE); from Start Calibration that sentence
-  stays under the chart (amber) and in the status line until the engine's `cal_done` (or a
-  requested calibration's result), which come after the tile's UV reading (safety review S5).
+  the instrument on its white tile ..." (M-DUAL-CAL-TILE); from Start Calibration the
+  same words stand in the box at the top left, and in the log, until the engine's `cal_done` (or a
+  requested calibration's result), which come after the tile's UV reading (safety review S5). They
+  no longer stand under the chart or in the status line (2026-12-31).
   Calibration Complete then says the tile was read with the UV light too and the instrument can be
   lifted (M-DUAL-CAL-DONE), or why this calibration gives no M1 / M2 (M-DUAL-CAL-REFUSED).
 * **Each strip, two passes.** In the same status line, as a variant of the strip prompt (a
   flashed line shows for its time and then gives it back): "Strip A, pass 1 of 2
   (lamp)" at every strip prompt, "Strip A, pass 2 of 2 (UV light)" when the engine's `dual_pass`
   asks for the second (M-DUAL-PASS-ONE / -TWO; after a first pass ArgyllCMS did not recognise,
-  M-DUAL-PASS-TWO-UNREAD, with its own headline "Strip A: pass 1 did not read. Read pass 2 anyway"
+  M-DUAL-PASS-TWO-UNREAD, with its own headline "Strip A: pass 1 was not read. Read pass 2 anyway"
   and the "Strip read failed" sound at that moment, 4.3.52). (Section 18, awaiting confirmation, replaces
   M-DUAL-PASS-TWO-UNREAD with M-DUAL-PASS-ONE-REFUSED: no second pass after a refused first one.) The strip stays highlighted as for any
   strip.
@@ -1049,7 +1050,7 @@ says about the UV pass's window.
   reading before the UV pass, the UV trigger and its end (`lamp_off_ms`, `uv_dark_ms`,
   `uv_trigger_ms`, `uv_done_ms`, after the lamp pass's readings). No speed in mm/s: the ruler's mm
   scale is not measured for the i1Pro 2.
-  * Accepted strip: the Measure log and the reading-speed line under the chart say both passes'
+  * Accepted strip: the Measure log and the box on the left (4.3.141) say both passes'
     seconds of reading and the emptiest patch's readings against the 3 needed (M-DUAL-PASS-PACE,
     since 4.3.129 as section 27 says, until then green from 5; M-DUAL-PASS-PACE-CLOSE, amber, at 3 or 4); the time under the strip is the
     second pass's seconds of reading, the same number.
@@ -1106,7 +1107,7 @@ after a lamp pass ArgyllCMS did not recognise" (M-DUAL-PASS-TWO-UNREAD, "Read pa
   "wrong strip" / "unexpected value" question (Use Anyway) and ChromIQ's slip check (Keep it) all
   come after both passes, so a first pass that was accepted, doubtful or not, still gets its
   second pass, and those choices are unchanged.
-* **What the person sees.** At once: the status line says "Strip A: pass 1 did not read. Press
+* **What the person sees.** At once: the status line says "Strip A: pass 1 was not read. Press
   the button once, then read pass 1 again" (M-DUAL-PASS-ONE-REFUSED, the whole sentence on hover
   and in the log), with the "Strip read failed" sound as since 4.3.52. No second pass is asked
   for. After the press, no "Strip Read Failed" window: the tab answers the misread with Retry
@@ -1144,7 +1145,7 @@ after a lamp pass ArgyllCMS did not recognise" (M-DUAL-PASS-TWO-UNREAD, "Read pa
   press. On 2026-12-25 a red at that moment was looked at and not built as normal behaviour,
   because no recording covers it. The same day Basti asked for a way in which one tester can try
   it "without any regression for others". So: Preferences > Beta, "Dual scan, red light at once
-  when the first pass did not read (new version, not tried yet)" (`i1pro2_red_short_at_once`),
+  when the first pass was not read (new version, not tried yet)" (`i1pro2_red_short_at_once`),
   under the lights option
   with the other dual scan rows, greyed unless the lights with result signals and the dual scan
   are on. Off, the command line and every request sent are those of 4.3.129.
@@ -1544,12 +1545,12 @@ what was built for it, and awaits confirmation.
 * **The window.** For a hand strip whose second pass could not be read (the helper's
   `dual_uv_read_failed` for that strip, or `uv_pass_missing` with no UV-LED trigger), the Strip
   Read Failed window shows M-DUAL-RESTART in place of M-DUAL-PASS-FAILED, with the buttons Restart
-  Instrument (the default, and what the instrument's button does) and Save Partial & Quit. Retry and
+  Instrument (the default, and what the instrument's button does) and Save and stop. Retry and
   Skip Strip are not offered: both read on with the ruler given up. Closing the window (Escape, the
   close box) is Restart Instrument too, never Retry: the first on-screen drive saw Escape send the
   Retry key and end M1 and M2. A pass that was read and refused
   (too fast, shifted, ...) keeps the Retry of section 0 (a).
-* **Restart Instrument.** The readings are saved as Save Partial & Quit saves them (the strips read
+* **Restart Instrument.** The readings are saved as Save and stop saves them (the strips read
   keep M0, M1 and M2: section 12). The i1Pro 2 lights marker is cleared, because the window asked for
   the replug its question asks for. When the reader has ended and the windows of its ending are
   closed (it waits for as long as a window is open; a start of the person's own takes it over),
@@ -1707,7 +1708,7 @@ adds only the opt-in red at once of section 18).
     `pace.near_limit`): M-DUAL-PASS-FEW-STEADY, a few patches got too few steady readings, a slightly
     slower pass helps. A pass refused by its offset, by the flatness, or by more harm keeps
     M-DUAL-PASS-SHIFTED.
-  * *A first pass that did not read* (M-DUAL-PASS-ONE-REFUSED, M-DUAL-PASS-ONE-AGAIN): both now say
+  * *A first pass that was not read* (M-DUAL-PASS-ONE-REFUSED, M-DUAL-PASS-ONE-AGAIN): both now say
     where to start, on the white paper just before the first patch, not at the edge of the paper.
   * *"Not enough patches"* is no longer called simply too fast in the table of windows and sounds.
     The sound itself has followed the measured speed since 4.3.118.
@@ -1899,7 +1900,7 @@ every refused pass: both passes again (section 0a). **Strips too dark for the pa
   exactly as they are, and that Keep M0 Only replaces them with M0 only. Whether the strip has them is read from the
   files, which the reader writes after every strip. Nothing in the reader or the stored form changed for this: a
   refused strip was never written, so the earlier reading is kept simply by moving on. Where the strip is the
-  only one not completely read there is no Skip Strip, and Save Partial & Quit is named.
+  only one not completely read there is no Skip Strip, and Save and stop is named.
 * **Keep M0 Only:** `{"cmd":"keep_m0"}`. The helper files the strip from its good lamp pass, without M1 and M2
   (event `dual_strip_m0`); the record goes on, the other strips keep all three, the files become the partial
   pair of section 12. **The way to complete such a strip is Continue Measurement PATCH BY PATCH:** one press reads a
@@ -1964,10 +1965,11 @@ The i1Pro 3 option, the i1Pro 2's lights, the ruler check, the margin tolerance 
 
 A strip has ONE bar also in a dual scan (Basti chose this over two bars, 2026-12-29):
 
-* The bar is the second pass (UV light). The title over the bars says so: "Strip reading times, pass 2 (UV light), 22 patches per strip".
+* The bar is the second pass (UV light). The words beside the bars say so: "Pass 2 (UV light)" (the hint: "Strip reading times, pass 2 (UV light), 22 patches per strip").
 * It is the first pass (lamp), with a small 1 under it, when the first pass was refused, when only M0 was kept for
   the strip, or when the strip was read with one pass because M1 and M2 had ended.
-* The line under the bars names both times of the last strip, also after a refusal. The hint has one line per strip
+* The box on the left of the Measure tab names both times of the last strip, also after a refusal (since 2026-12-30; before,
+  a line under the bars). The hint has one line per strip
   with both.
 * Without a second pass in any strip, the title and the hint are those of every other measurement.
 * Which measurements have bars at all: `per_target_settings.md`, "the strip reading times are bars".

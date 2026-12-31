@@ -29,7 +29,8 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from workflow import measurement_messages as M          # noqa: E402
+from workflow import measurement_messages as M
+from workflow import reading_now as R          # noqa: E402
 from workflow.dual_scan import instrument_model as IM   # noqa: E402
 from workflow.dual_scan import session as D             # noqa: E402
 from workflow.dual_scan import storage                  # noqa: E402
@@ -127,23 +128,24 @@ def test_keep_it_on_the_tile_stays_until_calibration_complete(qapp, tmp_path):
     fake, logged, notices, flashes = _fake(tmp_path)
     TabMeasure._dual_reset(fake)
     fake._dual_live = True
+    box = fake._reading_box = SimpleNamespace(want=R.Want("ready"))
+    box.say_now = lambda want: setattr(box, "want", want)
     TabMeasure._dual_calibrating(fake)
-    tile = M.M_DUAL_CAL_TILE.render()
+    title, body = M.M_DUAL_CAL_TILE.render()
     assert fake._dual_tile_wait is True
-    assert notices[-1] == tile[1]
-    assert flashes[-1] == tile[0]
-    # the autosave line may not take its place while the tile is read
-    assert TabMeasure._dual_notice_shown(fake) is True
+    # in the box, in the same words in the log, and nowhere else (2026-12-31)
+    assert (box.want.kind, box.want.name, box.want.how) == ("calibrating", title, body)
+    assert f"[{title}]\n{body}" in logged
+    assert not notices and not flashes
     # the tile's UV reading came back; still nothing released
     TabMeasure._on_dual_calibration(fake, {"ok": True, "lamp_clocks": 139,
                                            "uv_clocks": 139})
-    assert fake._dual_tile_wait is True
+    assert fake._dual_tile_wait is True and box.want.name == title
     # Calibration Complete releases it
     from PyQt6.QtWidgets import QDialog, QVBoxLayout
     dlg = QDialog()
     TabMeasure._dual_calibration_done(fake, QVBoxLayout(dlg), dlg)
     assert fake._dual_tile_wait is False
-    assert notices[-1] == "autosave"
     dlg.deleteLater()
 
 

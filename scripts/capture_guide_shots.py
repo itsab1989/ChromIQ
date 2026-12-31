@@ -91,7 +91,12 @@ def _start(d, name, instrument, smudged=""):
 def _swipe(d, seen, **how):
     """One strip. Waits until the engine asks for the next one, or a window opens."""
     before = len(seen)
-    d.win._tab_measure._manager.send_command({"cmd": "swipe", **how})
+    mt = d.win._tab_measure
+    if not how:                     # a hand takes a few seconds for a strip, never the same twice
+        mt._manager.scan_started.emit()
+        mt._manager.scan_ready.emit()
+        mt._scan_started_at = time.monotonic() - 4.4 - .3 * (before * 7 % 5)
+    mt._manager.send_command({"cmd": "swipe", **how})
     for _ in range(100):
         yield 60
         if d.modal() is not None or "strip_ready" in seen[before:]:

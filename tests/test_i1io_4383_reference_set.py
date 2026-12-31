@@ -62,6 +62,20 @@ def test_the_table_lines_kept_are_the_digests():
         assert hashlib.sha256("\n".join(received).encode("utf-8")).hexdigest() == t["sha256"]
 
 
+def test_the_gap_beside_the_sheet_is_the_only_thing_left_out(qapp):
+    """The recorded previews are compared without the gap of 4.3.141 (`_preview`): a preview
+    opens with exactly that gap, left and right only, and taking it away is all the tool does."""
+    from ui.tiff_preview import TiffPreview
+    pv = TiffPreview()
+    try:
+        assert pv._room == TiffPreview.AT_REST == (10, 0, 10, 0)
+        pv.set_room(0, 0, 0, 0)
+        m = pv._img_label.contentsMargins()
+        assert (m.left(), m.top(), m.right(), m.bottom()) == TiffPreview.FRAME_LINE
+    finally:
+        pv.deleteLater()
+
+
 def test_a_tenth_of_a_millimetre_is_seen(qapp):
     """The comparison can fail: one margin 0.1 mm larger moves the side file and the
     pages. (The table is sent the same lines: its targets are worked out from the three
