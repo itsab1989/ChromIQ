@@ -6,8 +6,9 @@
 
 ### New
 
-- **Measure tab, the box at the top left:** from Start Measurement on, it names the strip or patch to read now and tells you how the last one went. When its edge is coloured, it is your turn. During the calibration it says what to leave alone, for example "Keep the instrument on its white tile". The icon at its top right makes the box large, so that you can read it from a distance.
+- **Measure tab, the box at the top left:** from Start Measurement on, it names the strip or patch to read now and tells you how the last one went. When its edge is coloured, it tells you something to do. During the calibration it says what to leave alone, for example "Keep the instrument on its white tile". The icon at its top right makes the box large, so that you can read it from a distance.
 - **Turn the chart on Measure and Create Chart:** a small round button in the lower right corner of the preview turns the chart by a quarter turn, so that its strips lie across. In most windows a portrait chart is then clearly larger.
+  - The button is there for charts whose strips you read by hand, for example with an i1Pro or a ColorMunki. Charts for the CR30, the SpectroScan, the i1iSis and the i1iO table look as before.
   - Only the picture on screen turns. The file, the print and the measurement stay as they are, and you can turn it at any time, also while you measure.
   - On Create Chart the edges of the turned page carry their names (Top, Bottom, Left, Right), because the margins and warnings always mean the page when it is not turned.
   - ChromIQ remembers your choice for each of the two tabs, separately for portrait and landscape pages. The usual view stays the default.
