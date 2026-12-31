@@ -387,7 +387,9 @@ def test_the_picker_and_the_name_box_resolve_their_accent(mode, expected, qapp):
                 assert "#9f82ff" not in qss
                 assert N.NM_ON_ACTION in qss
             else:
-                assert "#0a0a0a" in qss, "the shipped on-accent moved"
+                # Basti, 2026-12-31: white in Light, near-black in Dark
+                want = {"light": "#ffffff", "dark": "#0a0a0a"}[mode]
+                assert f"color: {want}" in qss, "the text on the accent moved"
     finally:
         qapp.setPalette(original)
 

@@ -201,11 +201,9 @@ class DeviceLinkDialog(_ToolDialogBase):
         enabled, and — when the required fields aren't filled — a muted fill with
         a cyan accent border so it reads as inactive but on-brand."""
         mode = mode or resolve_mode(self._settings.get("appearance", "auto"))
-        light = mode == "light"
         c = accent_for(SPEC_CYAN, mode)
         hover = primary_hover(c, mode)
-        # White on cyan in Light, near-black in Dark, ON_ACTION in Neutral.
-        text = "#ffffff" if light else primary_label(mode)
+        text = primary_label(mode)
         self._run_btn.setStyleSheet(
             f"QPushButton {{ background: {c}; border: 1px solid {c}; color: {text};"
             f" font-weight: 700; }}"

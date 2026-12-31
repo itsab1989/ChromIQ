@@ -258,8 +258,9 @@ def test_the_combo_popup_highlight_did_not_move(mode):
 def test_a_primary_button_label_is_on_action_in_neutral():
     from ui.widgets import primary_label
     assert primary_label(APPEARANCE_NEUTRAL) == nm.NM_ON_ACTION
-    for mode in (APPEARANCE_LIGHT, APPEARANCE_DARK):
-        assert primary_label(mode) == "#0a0a0a"
+    # Basti, 2026-12-31: white in Light, near-black in Dark, in every window
+    assert primary_label(APPEARANCE_LIGHT) == "#ffffff"
+    assert primary_label(APPEARANCE_DARK) == "#0a0a0a"
 
 
 def test_a_primary_button_never_brightens_under_the_pointer():

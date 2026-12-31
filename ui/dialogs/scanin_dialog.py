@@ -95,6 +95,18 @@ def _command_qss(mode: "str | None" = None) -> str:
             f" padding: 6px 10px; font-family: Menlo, monospace; font-size: 11px; }}")
 
 
+def _done_button_qss(mode: "str | None" = None) -> str:
+    """"Done" of the picture's own window, for `ui.widgets.styled_for_mode`."""
+    bg = accent_for(SPEC_GREEN, mode)
+    return (
+        "QPushButton {"
+        f"  background: {bg}; color: {primary_label(mode)}; border: none;"
+        "   border-radius: 6px; padding: 3px 22px; min-height: 0;"
+        "   font-size: 11px; font-weight: 600; }"
+        f"QPushButton:hover {{ background: {primary_hover(bg, mode, 0.86)}; }}"
+        f"QPushButton:pressed {{ background: {primary_hover(bg, mode, 0.72)}; }}")
+
+
 class _PendingFlank(str):
     """A verdict line Check alignment finishes once the patch fit behind
     its corner advice is done (off the GUI thread: about a second on a
@@ -8916,14 +8928,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # The pop-out is its own window, so it doesn't inherit the dialog's green
         # accent — the global "primary" style would make Done blue. Paint it green
         # (the scanner/measure family colour) explicitly.
-        _done_bg = accent_for(SPEC_GREEN)
-        done.setStyleSheet(
-            "QPushButton {"
-            f"  background: {_done_bg}; color: {primary_label()}; border: none;"
-            "   border-radius: 6px; padding: 3px 22px; min-height: 0;"
-            "   font-size: 11px; font-weight: 600; }"
-            f"QPushButton:hover {{ background: {primary_hover(_done_bg, None, 0.86)}; }}"
-            f"QPushButton:pressed {{ background: {primary_hover(_done_bg, None, 0.72)}; }}")
+        styled_for_mode(done, _done_button_qss)
         bar.addWidget(rot)
         bar.addWidget(rst)
         bar.addStretch(1)

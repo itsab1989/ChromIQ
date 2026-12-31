@@ -707,7 +707,18 @@ def _charts(d, picture):
             break
     dlg.resize(1400, 900)
     yield 4000
+    for place in (126, 127, 128):  # with patches selected, so that the tools are active
+        dlg._grid.item(place).setSelected(True)
+    yield 500
     picture(dlg, "6-patch-set-editor")
+    dark = d.shots / "6-patch-set-editor-dark.png"
+    if dark.exists():              # the landing page's one: the same, without the title bar
+        from PIL import Image
+        out = d.shots.parent / "landing"
+        out.mkdir(exist_ok=True)
+        with Image.open(dark) as im:
+            bar = im.height - round(im.width * dlg.height() / dlg.width())
+            im.crop((0, bar, im.width, im.height)).save(out / dark.name, optimize=True)
     dlg.reject()
     yield 800
 

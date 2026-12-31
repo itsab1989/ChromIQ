@@ -47,7 +47,9 @@ class RunOrderDialog(QDialog):
         if accent:
             # The colour of the tab it was opened from (Basti, 2026-12-28).
             from ui.dialogs.tools_dialogs import neutral_controls_qss
-            self.setStyleSheet(neutral_controls_qss(accent, popup=accent))
+            from ui.widgets import styled_for_mode
+            styled_for_mode(self, lambda mode: neutral_controls_qss(
+                accent, popup=accent, mode=mode))
         self.setObjectName("run_order_dialog")
         self.setWindowTitle(tr("Change Order"))
         self.setModal(True)

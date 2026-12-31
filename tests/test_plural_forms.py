@@ -131,10 +131,6 @@ _EXPECT = {
         25: "Вилучено 25 патчів."},
     ("pl", "Removed {n} patches."): {
         21: "Usunięto 21 pól.", 22: "Usunięto 22 pola.", 25: "Usunięto 25 pól."},
-    ("ru", " across {pages} pages"): {
-        2: " на 2 страницах", 21: " на 21 странице", 22: " на 22 страницах"},
-    ("pl", " across {pages} pages"): {
-        2: " na 2 stronach", 21: " na 21 stronach"},
     ("ru", "{n} strips"): {
         21: "21 полоса", 22: "22 полосы", 25: "25 полос", 12: "12 полос"},
     ("pl", "{n} strips"): {

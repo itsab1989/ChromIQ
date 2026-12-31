@@ -1026,6 +1026,8 @@ class MainWindow(QMainWindow):
         r, g, b = int(color[1:3], 16), int(color[3:5], 16), int(color[5:7], 16)
         color_hover = "#{:02x}{:02x}{:02x}".format(int(r * 0.82), int(g * 0.82), int(b * 0.82))
         is_light = _mode == "light"
+        from ui.widgets import primary_label
+        primary_text = primary_label(_mode)
 
         if is_light:
             # Light theme — keep the colored chip readable on a light bg.
@@ -1035,7 +1037,6 @@ class MainWindow(QMainWindow):
             mode_hover_bg        = "#e4e0da"
             mode_hover_border    = "#b0aba4"
             mode_hover_text      = "#22211f"
-            primary_text         = "#ffffff"
             primary_disabled_bg  = "#e8e6e1"
             primary_disabled_fg  = "#a8a4a0"
             # A box that is disabled BECAUSE it is forced on: muted accent, so
@@ -1056,7 +1057,6 @@ class MainWindow(QMainWindow):
             mode_hover_bg        = "#383838"
             mode_hover_border    = "#5a5a5a"
             mode_hover_text      = "#e6e6e6"
-            primary_text         = "#0a0a0a"
             primary_disabled_bg  = "#1e1e1e"
             primary_disabled_fg  = "#484848"
             # …the dark sheet's grey (4.3.11; the muted accent was 1.9 : 1 on

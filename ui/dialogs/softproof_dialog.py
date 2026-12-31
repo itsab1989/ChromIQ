@@ -60,7 +60,7 @@ from ui.tiff_preview import TiffPreview
 from ui.tooltip_button import InfoDialog, TooltipButton
 from ui.widgets import (
     NoScrollComboBox, NoScrollDoubleSpinBox, WrappingCheckBox, make_browse_button,
-    open_file_dialog, save_file_dialog, tint_dialog_primary,
+    open_file_dialog, primary_label, save_file_dialog, tint_dialog_primary,
 )
 from ui.window_place import open_centred
 from workflow.icc_info import is_v4
@@ -98,14 +98,14 @@ _NOTICE_LIGHT, _NOTICE_DARK = notice_colours("light"), notice_colours("dark")
 _PALETTE_LIGHT = {
     "bg": "#efebe6", "border": "#d0ccc6", "placeholder": "#7a7570",
     "toggle_bg": "#ffffff", "toggle_fg": "#1c1b18", "toggle_bd": "#cfcac3",
-    "on_accent": "white", "groove": "#555", "dim": TEXT_DIM,
+    "groove": "#555", "dim": TEXT_DIM,
     "warn_bg": _NOTICE_LIGHT.ground, "warn_fg": _NOTICE_LIGHT.body,
     "warn_bd": _NOTICE_LIGHT.frame, "accent": SPEC_VIOLET,
 }
 _PALETTE_DARK = {
     "bg": "#111111", "border": "#333", "placeholder": TEXT_DIM,
     "toggle_bg": "#2a2a28", "toggle_fg": "#d0d0d0", "toggle_bd": "#454340",
-    "on_accent": "white", "groove": "#555", "dim": TEXT_DIM,
+    "groove": "#555", "dim": TEXT_DIM,
     "warn_bg": _NOTICE_DARK.ground, "warn_fg": _NOTICE_DARK.body,
     "warn_bd": _NOTICE_DARK.frame, "accent": SPEC_VIOLET,
 }
@@ -115,12 +115,11 @@ _PALETTE_NEUTRAL = {
     # Nothing that works is faint: the empty-well line is tertiary ink.
     "placeholder": neutral_styles.NM_TEXT_FAINT,
     # An unchecked toggle is an enabled control, so it keeps a fill and a solid
-    # edge; the checked one is an ACTION fill with ON_ACTION on it — the one
-    # sanctioned light-on-dark pairing, and it is a fill.
+    # edge; the checked one is an ACTION fill with ON_ACTION on it
+    # (`ui.widgets.primary_label`).
     "toggle_bg": neutral_styles.NM_BG_SURFACE,
     "toggle_fg": neutral_styles.NM_TEXT_MAIN,
     "toggle_bd": neutral_styles.NM_BORDER,
-    "on_accent": neutral_styles.NM_ON_ACTION,
     # Rule 1 — the unfilled groove is a step DOWN from the panel, never up.
     "groove": neutral_styles.NM_BORDER,
     "dim":    neutral_styles.NM_TEXT_DIM,
@@ -300,7 +299,7 @@ class SoftproofDialog(QDialog):
             + (f"QPushButton#view_toggle {{ background: {t_bg}; color: {t_fg};"
                f" border: 1px solid {t_bd}; border-radius: 4px; padding: 6px 10px; }}"
                f"QPushButton#view_toggle:checked {{ background: {accent};"
-               f" color: {pal['on_accent']}; border: 1px solid {accent};"
+               f" color: {primary_label(self._mode)}; border: 1px solid {accent};"
                " font-weight: bold; }"
                # A disabled QLabel keeps the app-wide QSS text colour (QSS beats
                # the disabled palette), so grey the option names explicitly.

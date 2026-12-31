@@ -1329,46 +1329,41 @@ def accent_message_box_button(btn) -> None:
 
     It reproduces `QPushButton#primary` as the Create Chart tab paints it
     (``ui/main_window.py`` — the per-tab QSS injector): the tab's own accent
-    from ``TAB_COLORS[0]`` (magenta), the same 0.82x hover, and the same
-    per-theme label colour — WHITE on light, near-black on dark. The label
-    flips because the app flips it; magenta is dark enough for white in light
-    mode's surroundings and light enough for near-black in dark mode's.
+    from ``TAB_COLORS[0]`` (magenta), the same 0.82x hover, and the app's one
+    label colour for a filled button (:func:`primary_label`).
 
     A message-box button cannot simply be given ``objectName("primary")``:
     that QSS is injected into the tab pane, and this button lives in a
     top-level dialog that never sees it.
     """
     from core.settings import AppSettings
-    from ui import neutral_styles
     from ui.styles import TAB_COLORS
-    from ui.theme import (
-        APPEARANCE_LIGHT, APPEARANCE_NEUTRAL, accent_for, resolve_mode,
-    )
+    from ui.theme import resolve_mode
 
-    mode = resolve_mode(AppSettings().get("appearance", "auto"))
-    accent = accent_for(TAB_COLORS[0], mode)    # Create Chart's magenta
-    r, g, b = (int(accent[i:i + 2], 16) for i in (1, 3, 5))
-    if mode == APPEARANCE_NEUTRAL:
-        # THE ONE SANCTIONED LIGHT-ON-DARK PAIRING, and it is a FILL: an
-        # ON_ACTION label on an ACTION button, 15.53:1. Hover steps sideways
-        # rather than 0.82x darker — ACTION has almost no room left below it.
-        label = neutral_styles.NM_ON_ACTION
-        hover = neutral_styles.NM_TEXT_DIM
-    else:
-        hover = "#{:02x}{:02x}{:02x}".format(int(r * 0.82), int(g * 0.82),
-                                             int(b * 0.82))
-        label = "#ffffff" if mode == APPEARANCE_LIGHT else "#0a0a0a"
+    btn._cq_tint = TAB_COLORS[0]                # Create Chart's magenta
+    btn._cq_tint_qss = _message_box_button_qss
     btn.setStyleSheet(
-        f"QPushButton {{ background: {accent}; color: {label};"
+        _TINT_START + _message_box_button_qss(
+            TAB_COLORS[0], resolve_mode(AppSettings().get("appearance", "auto")))
+        + _TINT_END)
+    # K44: a window with a coloured button keeps it as it is, and gains no
+    # second fill on its default (Basti, 2026-09-25).
+    from ui.default_button import mark_coloured
+    mark_coloured(btn)
+
+
+def _message_box_button_qss(colour: str, mode: str) -> str:
+    """The rules of :func:`accent_message_box_button`, for one appearance."""
+    from ui.theme import accent_for
+    accent = accent_for(colour, mode)
+    hover = primary_hover(accent, mode)
+    return (
+        f"QPushButton {{ background: {accent}; color: {primary_label(mode)};"
         f" border: 1px solid {accent}; border-radius: 4px;"
         f" padding: 6px 14px; font-weight: 700; }}"
         f"QPushButton:hover {{ background: {hover}; border-color: {hover}; }}"
         f"QPushButton:pressed {{ background: {hover}; }}"
     )
-    # K44: a window with a coloured button keeps it as it is, and gains no
-    # second fill on its default (Basti, 2026-09-25).
-    from ui.default_button import mark_coloured
-    mark_coloured(btn)
 
 
 def widen_message_box(box, px: int = 660) -> None:
@@ -2027,8 +2022,10 @@ def fit_message_box_buttons(box, stack_when_too_wide: bool = False) -> None:
 # windows (`ui.ti2_loader._choice_box`) and the Guided question
 # M-GUIDED-SET-PAGES (`ui.tabs.tab_chart`).
 
-#: Space between the buttons of a wrapped row, in both directions.
+#: Space between the buttons of a wrapped row, in both directions, and the
+#: least space side by side where that saves a row.
 LONG_BUTTON_GAP = 12
+LONG_BUTTON_LEAST_GAP = 8
 
 
 def long_buttons_work_area(box):
@@ -2056,7 +2053,10 @@ def _long_buttons_room(box) -> int:
     macOS less the icon's column, as Qt puts a message box's buttons under
     its text only (measured on screen, the Guided question: the row starts
     86 px in, after its question-mark icon; the same allowance as
-    `_stack_buttons_when_too_wide`)."""
+    `_stack_buttons_when_too_wide`). The 14 px between the two columns are
+    there without an icon as well: they were left out, so the last button of a
+    row in "Some of these colours are too close" ran out of the German window
+    (4.3.142)."""
     import sys as _sys
     m = box.contentsMargins()
     lay = box.layout()
@@ -2064,7 +2064,7 @@ def _long_buttons_room(box) -> int:
     room = (long_buttons_width_limit(box) - m.left() - m.right()
             - lm.left() - lm.right())
     if _sys.platform == "darwin":
-        icon_w = 0
+        icon_w = 14
         for lbl in box.findChildren(QLabel):
             pm = lbl.pixmap()
             if pm is not None and not pm.isNull():
@@ -2141,13 +2141,16 @@ def arrange_message_box_buttons(box, ordered, default) -> int:
                 twin.setAutoDefault(False)
                 shown.append(twin)
             width = max(_button_need(b) for b in shown)
-            per_row = max(1, min(len(shown), (room + LONG_BUTTON_GAP)
-                                 // (width + LONG_BUTTON_GAP)))
+            per_row = max(1, min(len(shown), (room + LONG_BUTTON_LEAST_GAP)
+                                 // (width + LONG_BUTTON_LEAST_GAP)))
+            gap = LONG_BUTTON_GAP
+            if per_row > 1:
+                gap = min(gap, (room - per_row * width) // (per_row - 1))
             holder = QWidget(box)
             holder.setObjectName("long_buttons")
             grid = QGridLayout(holder)
             grid.setContentsMargins(0, 0, 0, 0)
-            grid.setHorizontalSpacing(LONG_BUTTON_GAP)
+            grid.setHorizontalSpacing(gap)
             grid.setVerticalSpacing(LONG_BUTTON_GAP)
             # ONE WIDTH FOR ALL: the columns carry it and the buttons fill
             # their column (the button-font filter re-fits a button's own
@@ -6292,12 +6295,11 @@ def tint_dialog_primary(dlg: "QWidget", color: str) -> None:
 
     Safe to call on any dialog — no-op if no primary buttons are present.
 
-    **One accent under Neutral, and the label flips with it.** This is the
-    single busiest accent site in the app — sixty-odd call sites across every
-    tab — so it is also the one place where getting the pair wrong is loudest:
-    ``#0a0a0a`` on an ACTION fill is black on black. Neutral gets ON_ACTION
-    (15.53:1), the theme's one sanctioned light-on-dark pairing, and it is a
-    fill rather than inverted page text. Light and Dark are untouched.
+    **One accent under Neutral, and the label goes with the appearance.** This
+    is the single busiest accent site in the app — sixty-odd call sites across
+    every tab. The label comes from :func:`primary_label`, the one rule for
+    every filled button: white in Light, near-black in Dark, ON_ACTION in
+    Neutral.
 
     The colour is kept on each button, so :func:`restyle_for_mode` writes it
     again when the look is switched while the window is open (4.3.138: "Start
@@ -6313,11 +6315,9 @@ def _tint_primary(btn: QPushButton, mode: "str | None" = None, *,
                   in_place: bool = False) -> None:
     """*in_place*: rules added to the button's sheet after the tint (a button
     that is not ready yet) stay after it."""
-    from ui.theme import accent_for, active_mode
+    from ui.theme import active_mode
     mode = mode or active_mode()
-    color = accent_for(btn._cq_tint, mode)
-    label = primary_label(mode)
-    hover = primary_hover(color, mode)
+    rules = getattr(btn, "_cq_tint_qss", _tint_qss)(btn._cq_tint, mode)
     # APPEND, never replace. fit_button_width writes a min-width rule
     # into the button's own style sheet — the only thing the application
     # sheet's own min-width respects — and replacing the sheet here threw
@@ -6331,9 +6331,7 @@ def _tint_primary(btn: QPushButton, mode: "str | None" = None, *,
         existing, after = existing + after, ""
     btn.setStyleSheet(
         existing
-        + f"\n{_TINT_START}QPushButton {{ background: {color}; border: 1px solid {color};"
-        f" color: {label}; font-weight: 700; }}"
-        f"QPushButton:hover {{ background: {hover}; border-color: {hover}; }}{_TINT_END}"
+        + f"\n{_TINT_START}{rules}{_TINT_END}"
         + after
     )
     # …and re-assert the width afterwards, so the order of the two never
@@ -6343,19 +6341,48 @@ def _tint_primary(btn: QPushButton, mode: "str | None" = None, *,
         fit_button_width(btn)
 
 
-def primary_label(mode: "str | None" = None) -> str:
-    """The label colour on an accent-FILLED primary button.
+def _tint_qss(colour: str, mode: str) -> str:
+    """The rules :func:`tint_dialog_primary` gives a button."""
+    from ui.theme import accent_for
+    color = accent_for(colour, mode)
+    hover = primary_hover(color, mode)
+    return (
+        f"QPushButton {{ background: {color}; border: 1px solid {color};"
+        f" color: {primary_label(mode)}; font-weight: 700; }}"
+        # Greyed, a tinted button keeps its fill, so it keeps the dark label it
+        # always had: white is for a button that can be pressed.
+        f"QPushButton:disabled {{ color: {_greyed_tint_label(mode)}; }}"
+        f"QPushButton:hover {{ background: {hover}; border-color: {hover}; }}")
 
-    Near-black on the coloured accents, which are all light enough to carry it.
-    ACTION is not: Neutral's label is ON_ACTION at 15.53:1 — the one
-    light-on-dark pairing the theme allows, and it is a fill, not inverted
-    page text.
+
+#: The two labels a button filled in one of the five accents can have.
+_ACCENT_LABEL_LIGHT, _ACCENT_LABEL_DARK = "#ffffff", "#0a0a0a"
+
+
+def primary_label(mode: "str | None" = None) -> str:
+    """The text colour on anything FILLED in the window's accent: a main
+    button, the default button, the chosen side of a switch.
+
+    THE ONE PLACE THIS IS DECIDED (Basti, 2026-12-31, for every window): white
+    in Light, near-black in Dark, whatever the accent. Neutral has ON_ACTION on
+    ACTION, 15.53:1, the one light-on-dark pairing that theme allows.
+
+    Not for a fill that is no accent: the application's own black and white
+    buttons have ``FALLBACK_LABEL``, the highlighted line of a drop-down list
+    ``POPUP_HL_TEXT``. ``tests/test_text_on_an_accent_fill.py`` finds a label
+    colour written down anywhere else.
     """
-    from ui.theme import APPEARANCE_NEUTRAL, active_mode
-    if (mode or active_mode()) == APPEARANCE_NEUTRAL:
-        from ui import neutral_styles
-        return neutral_styles.NM_ON_ACTION
-    return "#0a0a0a"
+    from ui import neutral_styles
+    from ui.theme import by_mode
+    return by_mode(_ACCENT_LABEL_LIGHT, _ACCENT_LABEL_DARK,
+                   neutral_styles.NM_ON_ACTION, mode)
+
+
+def _greyed_tint_label(mode: "str | None" = None) -> str:
+    from ui import neutral_styles
+    from ui.theme import by_mode
+    return by_mode(_ACCENT_LABEL_DARK, _ACCENT_LABEL_DARK,
+                   neutral_styles.NM_ON_ACTION, mode)
 
 
 def primary_hover(accent: str, mode: "str | None" = None,

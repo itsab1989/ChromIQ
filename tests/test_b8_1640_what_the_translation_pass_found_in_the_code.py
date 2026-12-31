@@ -70,9 +70,9 @@ def test_no_counted_noun_follows_a_number_in_the_report_window():
 
 # ---- B8-1642 --------------------------------------------------------------
 def test_the_gap_letters_read_h_and_v_in_english():
-    from ui.dialogs.ti2_relayout_dialog import _gap_letter
-    assert _gap_letter("H (horizontal gap)", "H (horizontal gap)", "H") == "H"
-    assert _gap_letter("Horiz.", "H (horizontal gap)", "H") == "Horiz."
+    from ui.dialogs.ti2_relayout_dialog import _own_label
+    assert _own_label("H (horizontal gap)", "H (horizontal gap)", "H") == "H"
+    assert _own_label("Horiz.", "H (horizontal gap)", "H") == "Horiz."
 
 
 def test_the_gap_labels_do_not_share_the_height_key():

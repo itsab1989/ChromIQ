@@ -1,5 +1,29 @@
 # Changelog
 
+## v4.3.142
+
+**The patch set editor has a new, clearer layout with more room for your patches. And coloured buttons now look the same in every window.**
+
+### Changed
+
+- **Patch set editor** (Create Chart or Tools, "Edit / create chart patch set"):
+  - The patches have more room, and the buttons beside them are grouped by what they do: Colour, Order and Patch set.
+  - Selected patches keep their true colour. Only their frame shows that they are selected.
+  - The line above the patches says how many there are and how many you have selected. If none is selected, it tells you how to begin.
+  - "Up" and "Down" are now called **Earlier** and **Later**, because they move a patch in the reading order and not up or down on the sheet.
+  - The windows opened from the editor now use its magenta, for example "Save chart as".
+  - With large patch sets, moving or removing many patches at once is much faster.
+- **Coloured buttons:** their text is now the same in every window: white in Light, black in Dark. Before, many pop-ups and tools differed from the main window. Neutral stays as it was.
+
+### Fixed
+
+- **Patch set editor:**
+  - After First, Up, Down or Last, the moved patches kept their old numbers, and the total could be too low. The order itself was right.
+  - Enlarged patches shrank when you changed their colour.
+  - After every change, a line about spacers covered the real message.
+  - After loading a .ti1 file, the number of patches was shown twice.
+  - The title of the colour window was in English in every language. In German, a button was cut off in the question about colours that are too close together.
+
 ## v4.3.141
 
 **The Measure tab is new: while you measure, a box tells you what to do now and how the last reading went, for every instrument. And you can turn the chart on screen, so that it lies as the sheet lies in front of you.**
@@ -7,7 +31,7 @@
 ### New
 
 - **Measure tab, the box at the top left:** from Start Measurement on, it names the strip or patch to read now and tells you how the last one went. When its edge is coloured, it tells you something to do. During the calibration it says what to leave alone, for example "Keep the instrument on its white tile". The icon at its top right makes the box large, so that you can read it from a distance.
-- **Turn the chart on Measure and Create Chart:** a small round button in the lower right corner of the preview turns the chart by a quarter turn, so that its strips lie across. In most windows a portrait chart is then clearly larger.
+- **Turn the chart on Measure and Create Chart:** a small round button in the lower right corner of the preview turns the chart by a quarter turn, so that its strips lie across. In most windows a portrait chart is then clearly larger. The idea came from Pharmacist, who measures with the chart lying like this.
   - The button is there for charts whose strips you read by hand, for example with an i1Pro or a ColorMunki. Charts for the CR30, the SpectroScan, the i1iSis and the i1iO table look as before.
   - Only the picture on screen turns. The file, the print and the measurement stay as they are, and you can turn it at any time, also while you measure.
   - On Create Chart the edges of the turned page carry their names (Top, Bottom, Left, Right), because the margins and warnings always mean the page when it is not turned.
