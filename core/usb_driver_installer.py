@@ -24,9 +24,10 @@ log = get_logger(__name__)
 
 # VID/PID → display name for every instrument that needs ArgyllCMS's WinUSB /
 # libusb0 driver. This table mirrors the *active* device lines in the
-# usb/ArgyllCMS.inf shipped with ArgyllCMS 3.5.0 — i.e. exactly the devices
-# Argyll's own driver binds to. Keeping it equal to the inf means ChromIQ
-# offers to install the driver for precisely the devices Argyll can then use.
+# usb/ArgyllCMS.inf shipped with ArgyllCMS 3.5.0, without the ones that need no
+# such driver (`HID_COLORIMETERS`) and without 04D8:FE17 (HCFR V4.0), which the
+# inf names but no source file of ArgyllCMS 3.5.0 knows: it could not be read
+# with any driver.
 # VID/PID are lower-case hex to match enumerate_connected(), which lower-cases
 # what it reads from the registry.
 #
@@ -46,14 +47,11 @@ KNOWN_COLORIMETERS: dict[tuple[str, str], str] = {
     ("0971", "2000"): "GretagMacbeth i1 Pro / i1 Pro 2",
     ("0971", "2001"): "GretagMacbeth Eye-One Monitor",
     ("0971", "2003"): "GretagMacbeth Eye-One Display 2",
-    ("0971", "2005"): "GretagMacbeth Huey",
     ("0971", "2007"): "X-Rite ColorMunki Photo/Design",
     # --- X-Rite (VID 0765) ---
     ("0765", "6009"): "X-Rite i1 Pro 3 / i1 Pro 3+",
     ("0765", "6008"): "X-Rite i1 Studio",
     ("0765", "6003"): "X-Rite ColorMunki Smile",
-    ("0765", "5001"): "X-Rite Huey (HueyL)",
-    ("0765", "5010"): "X-Rite Huey (HueyL)",
     ("0765", "d020"): "X-Rite DTP20 (Pulse)",
     ("0765", "d092"): "X-Rite DTP92Q",
     ("0765", "d094"): "X-Rite DTP94",
@@ -68,15 +66,22 @@ KNOWN_COLORIMETERS: dict[tuple[str, str], str] = {
     ("085c", "0a0b"): "Datacolor Spyder 2024",
     # --- Sequel Imaging (VID 0670) ---
     ("0670", "0001"): "Eye-One Display 1",
-    # --- HCFR Association (VID 04DB / 04D8) ---
+    # --- HCFR Association (VID 04DB) ---
     ("04db", "005b"): "HCFR Colorimeter V3.1",
-    ("04d8", "fe17"): "HCFR Colorimeter V4.0",
-    # --- Hughski (VID 273F / 04D8) ---
+    # --- Image Engineering (VID 2457) ---
+    ("2457", "4000"): "Image Engineering EX1",
+}
+
+#: IN THE INF, AND STILL NOT OFFERED (4.3.144): ArgyllCMS reads these through Windows' own HID
+#: driver, which every Windows has, so they need no driver and are not listed for one. Known by
+#: name all the same, for the app log and so that none is ever taken for an i1iSis.
+HID_COLORIMETERS: dict[tuple[str, str], str] = {
+    ("0971", "2005"): "GretagMacbeth Huey",
+    ("0765", "5001"): "X-Rite Huey (HueyL)",
+    ("0765", "5010"): "X-Rite Huey (HueyL)",
     ("273f", "1004"): "Hughski ColorHug 2",
     ("273f", "1001"): "Hughski ColorHug",
     ("04d8", "f8da"): "Hughski ColorHug",
-    # --- Image Engineering (VID 2457) ---
-    ("2457", "4000"): "Image Engineering EX1",
 }
 
 
@@ -356,7 +361,7 @@ def _known_not_isis() -> "set[tuple[str, str]]":
     drivers window (`KNOWN_COLORIMETERS`), the i1iO table, and every X-Rite id ArgyllCMS knows
     (`core.argyll_instruments.ARGYLL_USB_IDS`, the list the drive itself excludes,
     `workflow.isis.drive.transport.NOT_ISIS_IDS`)."""
-    out = set(KNOWN_COLORIMETERS) | set(TABLE_DEVICE)
+    out = set(KNOWN_COLORIMETERS) | set(HID_COLORIMETERS) | set(TABLE_DEVICE)
     try:
         from core.argyll_instruments import ARGYLL_USB_IDS
         out |= {(f"{v:04x}", f"{p:04x}") for (v, p) in ARGYLL_USB_IDS}
