@@ -94,6 +94,14 @@ def test_placeholders_match_source(code):
     assert not bad, f"[{code}] placeholder mismatch in: {bad[:5]}"
 
 
+#: Longer than the rule, each with the reason why it cannot be cut.
+_LONGER_AND_MEASURED = {
+    # The patch set editor's head gives Undo and Redo the width of the wider
+    # label. "Ongedaan" alone is half a phrase (text check, 2026-12-31).
+    ("nl", "Undo"),
+}
+
+
 @pytest.mark.parametrize("code", _catalog_codes())
 def test_short_labels_stay_compact(code):
     """Button/label-sized strings must not balloon in translation
@@ -102,6 +110,8 @@ def test_short_labels_stay_compact(code):
     offenders = []
     for src, dst in _load_catalog(code).items():
         if "\n" in src or len(src) > 24 or "{" in src:
+            continue
+        if (code, src) in _LONGER_AND_MEASURED:
             continue
         if len(dst) > int(len(src) * 1.6) + 6:
             offenders.append((src, dst))

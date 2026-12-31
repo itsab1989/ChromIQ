@@ -18,13 +18,15 @@ import json
 import sys
 import tempfile
 from collections import OrderedDict
+from contextlib import contextmanager
 from dataclasses import astuple, dataclass, field
 from pathlib import Path
 
 from core.stem_paths import artefact, without_ext
 
 from PyQt6.QtCore import (
-    QEvent, QPoint, QRect, QSize, Qt, QThread, QTimer, pyqtSignal,
+    QEvent, QItemSelectionModel, QPoint, QRect, QSignalBlocker, QSize, Qt,
+    QThread, QTimer, pyqtSignal,
 )
 from PyQt6.QtGui import (
     QColor, QFont, QFontMetrics, QIcon, QKeySequence, QPainter, QPen, QPixmap,
@@ -35,7 +37,7 @@ from PyQt6.QtWidgets import (
     QDialog, QDialogButtonBox,
     QDoubleSpinBox, QFrame, QGridLayout, QGroupBox, QHBoxLayout, QLabel,
     QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit,
-    QPushButton, QRadioButton, QScrollArea, QSizePolicy, QSlider, QSplitter,
+    QPushButton, QRadioButton, QScrollArea, QSizePolicy, QSlider,
     QStyle, QStyledItemDelegate, QVBoxLayout, QWidget,
 )
 
@@ -384,14 +386,9 @@ class _AutoHideLabel(QLabel):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__("", parent)
-        # The status line lives in the left pane of a horizontal QSplitter. A
-        # plain QLabel reports its full (unwrapped) text width as its minimum,
-        # so a long message would force the splitter to widen this pane and
-        # shrink the preview — then snap back when the text auto-clears 4 s
-        # later (a Windows-only jitter, where the system font renders the text
-        # wider than the pane's share). Ignored horizontal policy means the
-        # text never dictates the pane width; the label just takes whatever the
-        # layout gives it and clips an over-long message.
+        # The line at the foot of the patch set editor. It takes the width it
+        # is given and wraps a long message there (`said_line`): Ignored, so
+        # that no message ever widens the window while it is shown.
         self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self._clear_timer = QTimer(self)
         self._clear_timer.setSingleShot(True)
@@ -415,6 +412,46 @@ class _AutoHideLabel(QLabel):
             self._clear_timer.start()
         else:
             self._clear_timer.stop()
+
+
+class _CountLine(QLabel):
+    """"484 patches total", and behind it how to begin where there is room for
+    all of it. The hint gives way: it is never cut and never asks for width."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__("", parent)
+        self._count = self._hint = ""
+
+    def say(self, count: str, hint: str = "") -> None:
+        if (count, hint) != (self._count, self._hint):
+            self._count, self._hint = count, hint
+            self._fit()
+            self.updateGeometry()
+
+    def _width(self, text: str) -> int:
+        m = self.contentsMargins()
+        return (self.fontMetrics().horizontalAdvance(text) + 2 * self.margin()
+                + m.left() + m.right() + 4)
+
+    def _fit(self) -> None:
+        whole = self._count + ("  ·  " + self._hint if self._hint else "")
+        self.setText(whole if self._width(whole) <= self.width()
+                     else self._count)
+
+    def resizeEvent(self, ev) -> None:  # noqa: N802 (Qt override)
+        super().resizeEvent(ev)
+        self._fit()
+
+    def changeEvent(self, ev) -> None:  # noqa: N802 (Qt override)
+        super().changeEvent(ev)
+        if ev.type() in (QEvent.Type.FontChange, QEvent.Type.StyleChange):
+            self._fit()
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 (Qt override)
+        return QSize(self._width(self._count), super().minimumSizeHint().height())
+
+    def sizeHint(self) -> QSize:  # noqa: N802 (Qt override)
+        return self.minimumSizeHint()
 
 
 def _uniform_button_width(buttons, *, pad: int = 0) -> None:
@@ -611,9 +648,11 @@ def _mod_keys() -> dict[str, str]:
     Ctrl / Alt. Built at call time so the language (restart-applied) is set."""
     shift = tr("Shift")
     if _IS_MAC:
-        return {"ext": "⌘", "add": f"⌘/{shift}", "remove": "⌥"}
+        return {"ext": "⌘", "add": f"⌘/{shift}", "remove": "⌥",
+                "alt": "Alt (⌥)"}
     ctrl = tr("Ctrl")
-    return {"ext": ctrl, "add": f"{ctrl}/{shift}", "remove": tr("Alt")}
+    return {"ext": ctrl, "add": f"{ctrl}/{shift}", "remove": tr("Alt"),
+            "alt": tr("Alt")}
 _PAPER_ORDER = ("A2", "594x420", "329x483", "483x329", "A3", "420x297",
                 "11x17", "Legal", "A4", "A4R", "Letter", "LetterR",
                 "203x254", "127x178", "4x6", "10x15cm", "postcard", "custom")
@@ -931,6 +970,19 @@ class _ReorderListWidget(QListWidget):
         m = self.viewportMargins()
         if (m.left(), m.top(), m.right(), m.bottom()) != want:
             self.setViewportMargins(*want)
+
+    @contextmanager
+    def laid_out_once(self):
+        """Changes to the size of the cells: one layout and one painting at the
+        end. The new margins of :meth:`fit_air` lay out and paint by
+        themselves, so each step of the size slider drew every patch twice."""
+        self.setUpdatesEnabled(False)
+        try:
+            yield
+            self.fit_air()
+            self.doItemsLayout()
+        finally:
+            self.setUpdatesEnabled(True)
 
     def resizeEvent(self, ev) -> None:  # noqa: N802
         super().resizeEvent(ev)
@@ -5451,6 +5503,8 @@ class _EditorSnapshot:
 class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
     QUIT_CLOSES_IT = ALWAYS          # `core.macos_quit`: closeEvent asks
 
+    _holding = False       # inside `_one_change`
+
     def __init__(self, runner, settings, parent: QWidget | None = None,
                  on_apply: "Callable[[Path, str], bool | None] | None" = None,
                  initial_chart: "Path | None" = None,
@@ -5686,6 +5740,8 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         self._size_slider.setRange(8, 96)
         self._size_slider.setValue(_SWATCH)
         self._size_slider.valueChanged.connect(self._set_swatch_size)
+        self._size_slider.setToolTip(tr("Swatch size"))
+        self._size_slider.setAccessibleName(tr("Swatch size"))
         # Same recipe as the Gamut viewer's opacity / saturation sliders
         # (slim groove, filled sub-page, round handle) but with the magenta
         # accent so it harmonises with the rest of this dialog's accent.
@@ -5710,8 +5766,8 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             "spot. A magenta line shows where it will land when you let go. "
             "The buttons under “Order” do the same: “Earlier” and “Later” move "
             "the selected patches by one place, “First” and “Last” send them to "
-            "the start or the end of the set. The keys for it are Alt with the "
-            "arrow keys, F for “First” and L for “Last”.\n\n"
+            "the start or the end of the set. The keys for it are {alt} "
+            "with the arrow keys, F for “First” and L for “Last”.\n\n"
             "**Pick patches:** click a square to select it, hold Shift or {ext} "
             "to select more, or drag a box around several.\n\n"
             "**Change a colour:** select one or more patches, then use the "
@@ -5721,7 +5777,8 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             "**The printed order can differ:** Create Chart normally shuffles "
             "the patches when it lays out the chart. The controls above the "
             "grid (size of the squares, patch numbers, gaps) only change this "
-            "view, never the printed chart.").format(ext=_mod_keys()["ext"]),
+            "view, never the printed chart.").format(
+                ext=_mod_keys()["ext"], alt=_mod_keys()["alt"]),
             self, min_width=520)
         # They wrap where the two names are wider than the grid (4.3.131).
         self._show_numbers_check = RowWrappingCheckBox(tr("Numbers"), self)
@@ -5740,15 +5797,18 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         self._gap_v_lbl = QLabel(_own_label(
             tr("V (vertical gap)"), "V (vertical gap)", "V"), self)
         self._gap_v_spin = NoScrollSpinBox(self)
-        for spin in (self._gap_h_spin, self._gap_v_spin):
+        for spin, name in (
+                (self._gap_h_spin, tr("Horizontal gap between patches, in pixels")),
+                (self._gap_v_spin, tr("Vertical gap between patches, in pixels"))):
             spin.setRange(1, 30)
             spin.setValue(3)
-            spin.setToolTip(tr("Show gap between patches"))
+            spin.setToolTip(name)
+            spin.setAccessibleName(name)
             spin.valueChanged.connect(self._set_gap_sizes)
 
     def _make_grid(self) -> None:
         self._grid = _ReorderListWidget(self)
-        self._grid.empty_text = tr("Start a new patch set, or load one.")
+        self._grid.setAccessibleName(tr("Patch grid"))
         # ListMode + LeftToRight + Wrapping is the canonical Qt pattern for a
         # wrap-list reorder. The custom delegate puts the icon ABOVE the label
         # so the visual still looks IconMode-style.
@@ -5778,6 +5838,8 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         # always picked up. _schedule_auto_refresh is debounced, so double
         # firing during a single drop is harmless.
         def _after_drag(*_a):
+            if self._holding:       # `_one_change` does both once at its end
+                return
             self._renumber()
             self._schedule_auto_refresh()
         self._grid.model().rowsMoved.connect(_after_drag)
@@ -5800,7 +5862,7 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         # How many patches there are and how many are selected, above the grid
         # (`PatchEditorLayout.refresh`), so nobody has to scroll to the last
         # number (Knut).
-        self._grid_count_lbl = QLabel("", self)
+        self._grid_count_lbl = _CountLine(self)
         # THE FRAME FOR CAMERA PHOTOS AND THE CENTRE CROSS (a Beta) are not
         # among the patches above: one line says how many the layout adds by
         # itself (4.3.106, Basti's option 1). Hidden for every other chart.
@@ -6883,9 +6945,9 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             self._regenerate()
 
     def _refresh_undo_enabled(self) -> None:
-        self._undo_btn.setEnabled(self._undo_index > 0)
-        self._redo_btn.setEnabled(
-            0 <= self._undo_index < len(self._undo_stack) - 1)
+        self._layout_parts.switch(self._undo_btn, self._undo_index > 0)
+        self._layout_parts.switch(
+            self._redo_btn, 0 <= self._undo_index < len(self._undo_stack) - 1)
 
     def _confirm_discard(self) -> bool:
         """Ask before throwing away unsaved edits. Returns True to proceed
@@ -6960,6 +7022,20 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             self._grid.addItem(it)
         self._layout_parts.refresh()
 
+    @contextmanager
+    def _one_change(self):
+        """Several steps on the grid that are ONE change for the user: numbers,
+        count and tools follow once, at the end. In between the moved patches
+        are out of the grid and nothing is selected; a tool switched off for
+        that moment would lose the keyboard to the button after it."""
+        self._holding = True
+        try:
+            yield
+        finally:
+            self._holding = False
+        self._renumber()
+        self._schedule_auto_refresh()
+
     def _renumber(self) -> None:
         """Refresh #1..#N labels + tooltips (after drag-reorder or add/remove)."""
         for i in range(self._grid.count()):
@@ -7009,15 +7085,18 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         """Resize the grid swatches; rebuild icons + delegate cell so the
         layout stays crisp and items keep their icon-above-label proportions."""
         self._swatch_size = size
-        self._grid.setIconSize(QSize(size, size))
         self._delegate.swatch_size = size
-        self._grid.setGridSize(self._delegate.sizeHint(None, None))
-        self._grid.fit_air()
-        for i in range(self._grid.count()):
-            it = self._grid.item(i)
-            it.setIcon(_swatch_icon(
-                self._display_rgb(it.data(Qt.ItemDataRole.UserRole)), size))
-        self._grid.scheduleDelayedItemsLayout()
+        with self._grid.laid_out_once():
+            self._grid.setIconSize(QSize(size, size))
+            # The view reads every icon again at the end: it need not be told
+            # about each of them.
+            with QSignalBlocker(self._grid.model()):
+                for i in range(self._grid.count()):
+                    it = self._grid.item(i)
+                    it.setIcon(_swatch_icon(
+                        self._display_rgb(it.data(Qt.ItemDataRole.UserRole)),
+                        size))
+            self._grid.setGridSize(self._delegate.sizeHint(None, None))
 
     def _set_show_numbers(self, on: bool) -> None:
         """Toggle the patch-number label under each swatch (Knut #93)."""
@@ -7044,10 +7123,8 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         self._reflow_grid()
 
     def _reflow_grid(self) -> None:
-        self._grid.setGridSize(self._delegate.sizeHint(None, None))
-        self._grid.fit_air()
-        self._grid.scheduleDelayedItemsLayout()
-        self._grid.viewport().update()
+        with self._grid.laid_out_once():
+            self._grid.setGridSize(self._delegate.sizeHint(None, None))
 
     def _grid_item(self, dev: tuple) -> QListWidgetItem:
         """Build a grid item for one patch (icon + UserRole device payload)."""
@@ -7344,9 +7421,16 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         if not rows:
             self._status.setText(tr("Select one or more patches first."))
             return
-        for r in rows:
-            self._grid.takeItem(r)
-        self._renumber()
+        with self._grid.laid_out_once(), self._one_change():
+            for r in rows:
+                self._grid.takeItem(r)
+            # The next patch is the current one, not selected, so the keyboard
+            # goes on from there (the button hands it to the grid: `switch`).
+            nxt = min(rows[-1], self._grid.count() - 1)
+            self._grid.clearSelection()
+            if nxt >= 0:
+                self._grid.setCurrentRow(
+                    nxt, QItemSelectionModel.SelectionFlag.NoUpdate)
         n_removed = len(rows)
         self._status.setText(
             tr("Removed 1 patch.") if n_removed == 1
@@ -7564,14 +7648,19 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
     def _move(self, rows: list[int], dest: int) -> None:
         if not rows:
             return
-        taken = [self._grid.takeItem(r) for r in reversed(rows)][::-1]
-        for off, it in enumerate(taken):
-            self._grid.insertItem(dest + off, it)
-        for off in range(len(taken)):
-            self._grid.item(dest + off).setSelected(True)
-        # Taking them out renumbered the rest; with them back in, once more:
-        # they kept their old numbers, and the head counted without them.
-        self._renumber()
+        with self._grid.laid_out_once(), self._one_change():
+            taken = [self._grid.takeItem(r) for r in reversed(rows)][::-1]
+            for off, it in enumerate(taken):
+                self._grid.insertItem(dest + off, it)
+            self._grid.clearSelection()
+            for it in taken:
+                it.setSelected(True)
+            # The arrow keys go on from the moved patch. The view stays where it
+            # is: whoever sends patches to the end works on at this place.
+            self._grid.setAutoScroll(False)
+            self._grid.setCurrentItem(
+                taken[0], QItemSelectionModel.SelectionFlag.NoUpdate)
+            self._grid.setAutoScroll(True)
 
     def _move_up(self) -> None:
         rows = self._selected_rows()
