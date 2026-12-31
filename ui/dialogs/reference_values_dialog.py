@@ -46,8 +46,9 @@ from PyQt6.QtWidgets import (QApplication, QDialog, QFrame, QHBoxLayout,
 from core.i18n import tr
 from core.macos_quit import UNTOUCHED
 from ui.styles import SPEC_GREEN
-from ui.theme import panel_border_qss
+from ui.theme import note_ink, panel_border_qss
 from ui.tooltip_button import TooltipButton
+from ui.widgets import styled_for_mode
 
 #: How a control in here is made short, and it is NOT ``setFixedHeight``.
 #:
@@ -587,7 +588,7 @@ class ReferenceValuesDialog(QDialog):
         # Fusion draws a bare StyledPanel square; every other panel in ChromIQ
         # opts into a rounded one explicitly (B8-650) — see
         # `ui.theme.panel_border_qss`.
-        box.setStyleSheet(panel_border_qss())
+        styled_for_mode(box, lambda mode=None: panel_border_qss(mode=mode))
         col = QVBoxLayout(box)
         col.setContentsMargins(12, 10, 12, 10)
         col.setSpacing(6)
@@ -678,8 +679,8 @@ class ReferenceValuesDialog(QDialog):
                 sub = QLabel(it.detail, parent)
                 sub.setWordWrap(False)
                 sub.setIndent(16)
-                from ui.theme import note_ink
-                sub.setStyleSheet(f"color: {note_ink()};")
+                styled_for_mode(sub, lambda mode=None: (
+                    f"color: {note_ink(mode)};"))
                 sub.setTextInteractionFlags(
                     Qt.TextInteractionFlag.TextSelectableByMouse)
                 box.addWidget(sub)

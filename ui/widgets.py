@@ -6604,6 +6604,19 @@ def styled_for_mode(widget, make, mode: "str | None" = None) -> None:
     widget.setStyleSheet(make(mode))
 
 
+def written_for_mode(label, make) -> None:
+    """:func:`styled_for_mode` for a text that names a colour inside itself:
+    give *label* the text ``make(mode)`` and keep *make* for the next look."""
+    label._cq_make_text = make
+    label.setText(make(None))
+
+
+def note_qss(mode: "str | None" = None) -> str:
+    """A maker for :func:`styled_for_mode`: a small note under a control."""
+    from ui.theme import note_ink
+    return f"color: {note_ink(mode)}; font-size: 11px;"
+
+
 def text_ink_qss(before: str = "", after: str = ""):
     """A maker for :func:`styled_for_mode`: *before*, the colour of ordinary
     text in the palette on screen, then *after*. A question window that wrote
@@ -6638,11 +6651,15 @@ def detail_qss(which: str, tail: str = ""):
 
 def restyle_for_mode(root, mode: str) -> None:
     """Write every :func:`styled_for_mode` sheet of *root* and below again,
-    and the fill of every :func:`tint_dialog_primary` button."""
+    every :func:`written_for_mode` text, and the fill of every
+    :func:`tint_dialog_primary` button."""
     for wgt in (root, *root.findChildren(QWidget)):
         make = getattr(wgt, "_cq_make_qss", None)
         if make is not None:
             wgt.setStyleSheet(make(mode))
+        make = getattr(wgt, "_cq_make_text", None)
+        if make is not None:
+            wgt.setText(make(mode))
         # not a button that has been given another sheet since (greyed out)
         if getattr(wgt, "_cq_tint", None) and _TINT_START in wgt.styleSheet():
             _tint_primary(wgt, mode, in_place=True)

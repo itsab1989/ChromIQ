@@ -71,7 +71,8 @@ class PreflightDialog(QDialog):
         # opts into a rounded one explicitly (B8-650) — see
         # `ui.theme.panel_border_qss`.
         from ui.theme import panel_border_qss
-        form_frame.setStyleSheet(panel_border_qss())
+        from ui.widgets import styled_for_mode
+        styled_for_mode(form_frame, lambda mode=None: panel_border_qss(mode=mode))
         form = QFormLayout(form_frame)
         form.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
         form.setContentsMargins(14, 10, 14, 10)

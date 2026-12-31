@@ -28,7 +28,6 @@ from core.platform_paths import is_macos
 from ui import bw_icc
 from ui.dialogs import bw_mode_help
 from ui.fade_scroll import OptionsScroll
-from ui.theme import note_ink
 from ui.tooltip_button import InfoDialog, TooltipButton
 from ui.widgets import WrappedText
 from workflow.bw_mode.support import is_bw_chart
@@ -443,7 +442,7 @@ class BuiltDialog(QDialog):
     def __init__(self, tab, made) -> None:
         super().__init__(tab)
         from ui.tabs.tab_profile import _TAB_COLOR
-        from ui.widgets import tint_dialog_primary
+        from ui.widgets import note_qss, styled_for_mode, tint_dialog_primary
         from workflow.bw_mode.profile import settings_line
         self.setObjectName("bw_profile_built")
         self.setWindowTitle(tr("Black and White Profile Built"))
@@ -459,7 +458,7 @@ class BuiltDialog(QDialog):
             w = QLabel(text, self)
             w.setWordWrap(True)
             if dim:
-                w.setStyleSheet(f"color: {note_ink()}; font-size: 11px;")
+                styled_for_mode(w, note_qss)
             v.addWidget(w)
             return w
 

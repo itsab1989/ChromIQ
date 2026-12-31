@@ -50,9 +50,9 @@ from ui.fade_scroll import (OPTIONS_VIEW, OptionsScroll, RoomWatch,
                             count_only_the_page_on_show)
 from ui.gamut_panel import GamutPanel
 from ui.tab_header import TabHeader
-from ui.theme import ink_for, note_ink
+from ui.theme import ink_for
 from ui.tooltip_button import InfoDialog, TooltipButton
-from ui.widgets import own_tooltip, TailFollowLog, add_log_row, fit_log_height, log_can_give, log_gives_way, GatedOption, ElidingComboBox, NoScrollComboBox, NoScrollDoubleSpinBox, make_browse_button, open_file_dialog, replace_log_line, set_accent_html, set_folder_icon, set_preset_icon, spectrum_cell, tint_dialog_primary
+from ui.widgets import own_tooltip, TailFollowLog, add_log_row, fit_log_height, log_can_give, log_gives_way, GatedOption, ElidingComboBox, NoScrollComboBox, NoScrollDoubleSpinBox, make_browse_button, open_file_dialog, replace_log_line, set_accent_html, set_folder_icon, set_preset_icon, spectrum_cell, note_qss, styled_for_mode, tint_dialog_primary
 from ui.ti2_loader import (has_spectral_data,
                           instrument_label, is_colormunki,
                           read_target_instrument, spectral_options_unavailable)
@@ -84,7 +84,7 @@ from core.platform_paths import default_output_root
 from ui.warning_sign import set_warning_icon, warn
 
 
-def _scanner_tip_on_dark() -> bool:
+def _scanner_tip_on_dark(mode: "str | None" = None) -> bool:
     """True when the scanner-target tip under the assessment dialog must be
     drawn for a dark ground.
 
@@ -92,8 +92,8 @@ def _scanner_tip_on_dark() -> bool:
     readable helper colours, so this asks the theme module which appearance is
     on rather than measuring the window's lightness.
     """
-    from ui.theme import is_dark
-    return is_dark()
+    from ui.theme import APPEARANCE_DARK, is_dark
+    return mode == APPEARANCE_DARK if mode else is_dark()
 
 if TYPE_CHECKING:
     from core.argyll_runner import ArgyllRunner
@@ -2620,9 +2620,10 @@ class TabCheckRefine(QWidget):
             so = QLabel(t.start_over, dlg)
             so.setObjectName("start_over_note")
             so.setWordWrap(True)
-            so.setStyleSheet("QLabel#start_over_note { border: 1px solid "
-                             f"{ink_for(SPEC_AMBER)}; border-radius: 6px;"
-                             " padding: 8px; }")
+            styled_for_mode(so, lambda mode=None: (
+                "QLabel#start_over_note { border: 1px solid "
+                f"{ink_for(SPEC_AMBER, mode)}; border-radius: 6px;"
+                " padding: 8px; }"))
             body_lay.addWidget(so)
 
         if t.first_rows:
@@ -2684,7 +2685,7 @@ class TabCheckRefine(QWidget):
             from workflow import measurement_messages as mm
             precond_desc = QLabel(tr(mm._CR_PRECOND), dlg)
             precond_desc.setWordWrap(True)
-            precond_desc.setStyleSheet(f"color: {note_ink()}; font-size: 11px;")
+            styled_for_mode(precond_desc, note_qss)
             body_lay.addWidget(precond_desc)
 
         # Scanner-target opt-in (engine/printtarg charts only) — same feature as
@@ -2716,7 +2717,6 @@ class TabCheckRefine(QWidget):
             # Weigh up the two ways to make a scanner target, so that right after
             # a printer profiling the user knows reuse is fine but a colour-managed
             # reprint is more accurate for scanning their own prints (Knut, #97).
-            _dark = _scanner_tip_on_dark()
             scanner_tip = QLabel(
                 tr("This saves recognition files from the chart you just "
                    "measured: great for general use, and they work for "
@@ -2729,8 +2729,9 @@ class TabCheckRefine(QWidget):
                    "Build window.)"),
                 dlg)
             scanner_tip.setWordWrap(True)
-            scanner_tip.setStyleSheet(
-                f"color: {'#b8b8b8' if _dark else '#4a4a4a'}; font-size: 11px;")
+            styled_for_mode(scanner_tip, lambda mode=None: (
+                f"color: {'#b8b8b8' if _scanner_tip_on_dark(mode) else '#4a4a4a'};"
+                " font-size: 11px;"))
             body_lay.addWidget(scanner_tip)
 
         # Buttons — laid out individually with stretches between each so they

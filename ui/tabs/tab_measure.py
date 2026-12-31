@@ -133,42 +133,37 @@ def make_scanner_target_row(parent, checked: bool, *, accent: str = "#56d6a5",
     # measurement, which no census reaches. Left alone it painted a green (or,
     # in Check & Refine, violet) tinted card with a coloured tick and coloured
     # helper text into a theme with one accent and no hues.
-    from ui.theme import APPEARANCE_NEUTRAL, accent_for, active_mode, is_dark
-    dark = is_dark()
-    neutral = active_mode() == APPEARANCE_NEUTRAL
-    # Readable secondary text on the tinted card — a muted accent that keeps
-    # clear contrast in both themes (palette(mid) washed out on the tint).
-    hint_color = hint_dark if dark else hint_light
-    accent = accent_for(accent)
-    r, g, b    = (int(accent[i:i + 2], 16) for i in (1, 3, 5))
-    tint_a     = "0.13" if dark else "0.10"
-    tint_bg    = f"rgba({r},{g},{b},{tint_a})"
-    if neutral:
-        # The card keeps its SHAPE — a bordered, slightly-raised panel is what
-        # says "this is an aside you can opt into" — and spends the theme's own
-        # values on it: the raised surface, the ordinary border, body ink for
-        # the hint. The tick and the ⓘ are accents and are already ACTION.
-        from ui import neutral_styles as _n
-        hint_color = _n.NM_TEXT_DIM
-        tint_bg = _n.NM_BG_SURFACE
+    from ui import neutral_styles as _n
+    from ui.theme import accent_for, by_mode
+
+    def card_qss(mode: "str | None" = None) -> str:
+        on_card = accent_for(accent, mode)
+        r, g, b = (int(on_card[i:i + 2], 16) for i in (1, 3, 5))
+        # In Neutral the card keeps its SHAPE — a bordered, slightly-raised
+        # panel is what says "this is an aside you can opt into" — and spends
+        # the theme's own values on it: the raised surface, body ink for the
+        # hint. The tick and the ⓘ are accents and are already ACTION.
+        tint_bg = by_mode(f"rgba({r},{g},{b},0.10)", f"rgba({r},{g},{b},0.13)",
+                          _n.NM_BG_SURFACE, mode)
+        # The checkbox/label must be transparent so the card tint shows through —
+        # without this the QCheckBox paints its own opaque base colour (a black
+        # box behind the label in dark mode).
+        return (
+            f"#scannerTargetRow {{ border: 1px solid rgba({r},{g},{b},0.55);"
+            f" border-radius: 6px; background: {tint_bg}; }}"
+            " #scannerTargetRow QCheckBox, #scannerTargetRow QLabel"
+            " { background: transparent; }"
+            # Without this the checked indicator falls back to the system accent
+            # (blue); tint it with this card's accent (green here, violet in
+            # Check & Refine) so it matches the rest of the card.
+            f" #scannerTargetRow QCheckBox::indicator:checked {{ background: {on_card};"
+            f" border-color: {on_card}; }}"
+            # Same for the hover border, which otherwise shows the system blue.
+            f" #scannerTargetRow QCheckBox::indicator:hover {{ border-color: {on_card}; }}")
 
     row = QFrame(parent)
     row.setObjectName("scannerTargetRow")
-    # The checkbox/label must be transparent so the card tint shows through —
-    # without this the QCheckBox paints its own opaque base colour (a black box
-    # behind the label in dark mode).
-    row.setStyleSheet(
-        f"#scannerTargetRow {{ border: 1px solid rgba({r},{g},{b},0.55);"
-        f" border-radius: 6px; background: {tint_bg}; }}"
-        " #scannerTargetRow QCheckBox, #scannerTargetRow QLabel"
-        " { background: transparent; }"
-        # Without this the checked indicator falls back to the system accent
-        # (blue); tint it with this card's accent (green here, violet in Check
-        # & Refine) so it matches the rest of the card.
-        f" #scannerTargetRow QCheckBox::indicator:checked {{ background: {accent};"
-        f" border-color: {accent}; }}"
-        # Same for the hover border, which otherwise shows the system blue.
-        f" #scannerTargetRow QCheckBox::indicator:hover {{ border-color: {accent}; }}")
+    styled_for_mode(row, card_qss)
     outer = QVBoxLayout(row)
     outer.setContentsMargins(12, 8, 12, 10)
     outer.setSpacing(2)
@@ -199,7 +194,11 @@ def make_scanner_target_row(parent, checked: bool, *, accent: str = "#56d6a5",
                      "profile your scanner or camera; not needed for printer "
                      "profiling."), row)
     hint.setWordWrap(True)
-    hint.setStyleSheet(f"color: {hint_color}; font-size: 12px;")
+    # Readable secondary text on the tinted card — a muted accent that keeps
+    # clear contrast in both themes (palette(mid) washed out on the tint).
+    styled_for_mode(hint, lambda mode=None: (
+        f"color: {by_mode(hint_light, hint_dark, _n.NM_TEXT_DIM, mode)};"
+        " font-size: 12px;"))
     outer.addWidget(hint)
     return row, cb
 from workflow import reading_now
@@ -6552,38 +6551,33 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # three separate hues into a colourless theme: the tab's green on every
         # checkbox tick, a near-black info box (`#181818`, the dark branch of a
         # two-answer fold) and an amber warning line.
-        from ui.theme import APPEARANCE_NEUTRAL, accent_for, resolve_mode
-        _dlg_mode = resolve_mode(self._settings.get("appearance", "auto"))
+        from ui import neutral_styles as _n
+        from ui.theme import accent_for, by_mode
         # Tint the checkboxes with the Measure tab's green accent (the app fills
         # a checked indicator with the accent; per-tab code overrides :checked).
         # `accent_for` collapses that to the theme's single ACTION in Neutral
         # and hands the green back untouched in Light and Dark.
-        _cb_accent = accent_for(_TAB_COLOR, _dlg_mode)
-        _green_cb_css = (
-            "QCheckBox::indicator:checked { background:%s; border-color:%s; }"
-            "QCheckBox::indicator:hover { border-color:%s; }"
-            % (_cb_accent, _cb_accent, _cb_accent))
+        def _green_cb_css(mode=None):
+            c = accent_for(_TAB_COLOR, mode)
+            return ("QCheckBox::indicator:checked { background:%s; border-color:%s; }"
+                    "QCheckBox::indicator:hover { border-color:%s; }" % (c, c, c))
+
         # Info boxes under each choice — neutral boxed frame matching the
         # post-measurement / "calibration complete" dialogs (see
         # _on_calibration_done): gray surface, gray border, default text.
         # NB: object name is NOT "info" — the global stylesheet paints QLabel#info
         # magenta-on-dark (a different kind of callout). Use our own name so the
         # neutral frame fully wins, text colour included.
-        if _dlg_mode == APPEARANCE_NEUTRAL:
-            from ui import neutral_styles as _n
-            _info_bg, _info_bd, _info_fg = (_n.NM_BG_SURFACE, _n.NM_BORDER,
-                                            _n.NM_TEXT_DIM)
-        elif _dlg_mode == "light":
-            _info_bg, _info_bd, _info_fg = "#f7f4ef", "#d0ccc6", "#33312e"
-        else:
-            _info_bg, _info_bd, _info_fg = "#181818", "#2a2a2a", "#c8c8c8"
-        _info_css = (
-            "QLabel#overlay_note { background:%s; border:1px solid %s; color:%s; "
-            "border-radius:6px; padding:8px 10px; }"
-            % (_info_bg, _info_bd, _info_fg))
+        def _info_css(mode=None):
+            return (
+                "QLabel#overlay_note { background:%s; border:1px solid %s; color:%s; "
+                "border-radius:6px; padding:8px 10px; }"
+                % by_mode(("#f7f4ef", "#d0ccc6", "#33312e"),
+                          ("#181818", "#2a2a2a", "#c8c8c8"),
+                          (_n.NM_BG_SURFACE, _n.NM_BORDER, _n.NM_TEXT_DIM), mode))
 
         show_cb = QCheckBox(tr("Show it as an overlay on the patches"), dlg)
-        show_cb.setStyleSheet(_green_cb_css)
+        styled_for_mode(show_cb, _green_cb_css)
         show_cb.setChecked(bool(self._settings.get("overlay_prompt_show_overlay", True)))
         show_sub = QLabel(tr(
             "Each patch is split between the colour the chart EXPECTED and what "
@@ -6591,7 +6585,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             "so you can see how the print turned out without measuring again."),
             dlg)
         show_sub.setWordWrap(True); show_sub.setObjectName("overlay_note")
-        show_sub.setStyleSheet(_info_css)
+        styled_for_mode(show_sub, _info_css)
         if engine_on:
             lay.addWidget(show_cb); lay.addWidget(show_sub)
         else:
@@ -6604,7 +6598,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         resume_cb = QCheckBox(
             tr("Refine / resume this measurement (keep the strips already "
                "measured)"), dlg)
-        resume_cb.setStyleSheet(_green_cb_css)
+        styled_for_mode(resume_cb, _green_cb_css)
         # OPEN SHOWING WHAT THE PANEL ALREADY SAYS.
         #
         # Seeding this purely from the remembered answer let the window
@@ -6626,7 +6620,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             "scan the strips you want to update or add, and everything already "
             "measured is kept."), dlg)
         resume_sub.setWordWrap(True); resume_sub.setObjectName("overlay_note")
-        resume_sub.setStyleSheet(_info_css)
+        styled_for_mode(resume_sub, _info_css)
         lay.addWidget(resume_cb); lay.addWidget(resume_sub)
 
         warn = QLabel(tr(
@@ -6661,7 +6655,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             "was. You can set it later in the options panel."), dlg)
         buttons_note.setWordWrap(True)
         buttons_note.setObjectName("overlay_note")
-        buttons_note.setStyleSheet(_info_css)
+        styled_for_mode(buttons_note, _info_css)
         lay.addWidget(buttons_note)
 
         # The same per-run, session-only silence as the replace warning — his
@@ -6671,7 +6665,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         ask_cb = None
         if scope is not None:
             ask_cb = QCheckBox(self._offer_silence_label(), dlg)
-            ask_cb.setStyleSheet(_green_cb_css)
+            styled_for_mode(ask_cb, _green_cb_css)
             ask_cb.setToolTip(tr(
                 "Only for this one run, and only until you close ChromIQ. Every "
                 "other run keeps asking, and so does this one the next time you "
