@@ -390,3 +390,22 @@ def test_a_page_without_dots_is_left_alone(tmp_path: Path):
     fit_the_dots(page)
     fit_the_dots(tmp_path / "gone.x3d.html")
     assert page.read_text(encoding="utf-8") == "<html></html>"
+
+
+def test_the_dots_take_other_colours_again_and_again_and_keep_their_place(
+        tmp_path: Path):
+    """The app's own colours, once when the map opens and once for every
+    switch of the look: green stays the reference, red the measurement."""
+    from workflow.colverify_runner import colour_the_dots, x3d_colour
+
+    page = _plot(tmp_path, 8.0, 100)
+    before = page.read_text(encoding="utf-8")
+    colour_the_dots(page, "#56d6a5", "#ff4573")
+    colour_the_dots(page, "#ffffff", "#101010")
+    after = page.read_text(encoding="utf-8")
+    for name, own, now in (("reference", "0.200000 1.000000 0.200000", "#ffffff"),
+                           ("measurement", "1.000000 0.200000 0.200000", "#101010")):
+        mark = f"<Material class='{name}' diffuseColor='"
+        assert after.count(mark + x3d_colour(now) + "'") == 100
+        after = after.replace(mark + x3d_colour(now), "<Material diffuseColor='" + own)
+    assert after == before, "something other than the colours changed"

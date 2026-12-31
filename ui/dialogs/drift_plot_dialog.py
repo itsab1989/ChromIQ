@@ -26,6 +26,10 @@ from core.logger import get_logger
 from core.macos_quit import ALWAYS
 from core.webengine_shutdown import drain_web_view
 from ui.theme import resolve_mode
+from ui.status_colours import status_ink
+from ui.styles import SPEC_GREEN, SPEC_MAGENTA
+from ui.widgets import written_for_mode
+from workflow.colverify_runner import colour_the_dots, x3d_colour
 from workflow.gamut_viewer import _patch_html, repatch_background
 from core.i18n import tr
 
@@ -52,6 +56,11 @@ _SET_GROUND = """(function() {
   var sky = '%s';
   node.setAttribute("skyColor", sky);
   node.setAttribute("groundColor", sky);
+  [["reference", '%s'], ["measurement", '%s']].forEach(function(dots) {
+    document.querySelectorAll("material." + dots[0]).forEach(function(m) {
+      m.setAttribute("diffuseColor", dots[1]);
+    });
+  });
   return true;
 })()"""
 
@@ -73,13 +82,15 @@ class DriftPlotDialog(QDialog):
         # appearance was handed `#111111` and opened a near-black window from a
         # light-grey one. Reached only after a colverify run has produced a
         # difference map, which is why nothing had rendered it. The green and
-        # red MARKERS below stay exactly as they are (``themed=False``): they
-        # are the measurement, and the legend names them by colour in words.
+        # red MARKERS get colours of their own (:meth:`_dots`), which the
+        # legend names.
         bg = self._ground()
-        # Patch the file in place: page background + full-height canvas, but keep
-        # colverify's own green/red markers (themed=False) since they carry meaning.
+        # Patch the file in place: page background + full-height canvas. The
+        # dots carry meaning: no accent remap (themed=False), but two colours
+        # of the app's own.
         try:
             _patch_html(html_path, themed=False, bg=bg)
+            colour_the_dots(html_path, *self._dots())
         except OSError:
             pass
 
@@ -87,13 +98,15 @@ class DriftPlotDialog(QDialog):
         layout.setContentsMargins(16, 14, 16, 12)
         layout.setSpacing(10)
 
-        legend = QLabel(
+        legend = QLabel(self)
+        written_for_mode(legend, lambda mode=None: (
             tr("Each line runs from the colour you asked for to the colour you got. "
             "<b><span style='color:#3ec95a;'>Green</span></b> dots are the reference "
             "(target) values; <b><span style='color:#e34d4d;'>red</span></b> dots are "
-            "your measurement. Drag to rotate, scroll to zoom."),
-            self,
-        )
+            "your measurement. Drag to rotate, scroll to zoom.")
+            # the two words in the colours of the dots, as text is written
+            .replace("#3ec95a", status_ink("ok", mode))
+            .replace("#e34d4d", status_ink("problem", mode))))
         legend.setWordWrap(True)
         legend.setTextFormat(Qt.TextFormat.RichText)
         layout.addWidget(legend)
@@ -133,6 +146,14 @@ class DriftPlotDialog(QDialog):
         from ui import neutral_styles as _n
         return by_mode(_BG_LIGHT, _BG_DARK, _n.NM_BG_VIEWER, self._mode)
 
+    def _dots(self) -> "tuple[str, str]":
+        """The reference's colour and the measurement's: the app's green and
+        magenta. Neutral has no hues and tells them apart as light and dark."""
+        from ui.theme import by_mode
+        from ui import neutral_styles as _n
+        hues = (SPEC_GREEN, SPEC_MAGENTA)
+        return by_mode(hues, hues, (_n.NM_BG_INPUT, _n.NM_ACTION), self._mode)
+
     def set_appearance(self, mode: str) -> None:
         """The look was switched while the window is open. Reached by
         ``MainWindow.apply_theme``'s broadcast."""
@@ -144,12 +165,14 @@ class DriftPlotDialog(QDialog):
         if self._web_view is not None:
             ground = QColor(self._ground())
             repatch_background(self._html_path, self._ground())
+            colour_the_dots(self._html_path, *self._dots())
             page = self._web_view.page()
             page.setBackgroundColor(ground)
-            # Only the ground depends on the look. It is changed on the page on
-            # show, which stays turned as the user had turned it.
+            # The ground and the dots are changed on the page on show, which
+            # stays turned as the user had turned it.
             page.runJavaScript(_SET_GROUND % (
-                self._ground(), "%.5f %.5f %.5f" % ground.getRgbF()[:3]),
+                self._ground(), x3d_colour(self._ground()),
+                *map(x3d_colour, self._dots())),
                 self._load_unless)
 
     def _load_unless(self, changed) -> None:

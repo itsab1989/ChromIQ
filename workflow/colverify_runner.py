@@ -398,6 +398,28 @@ def fit_the_dots(html_path: Path) -> None:
         log.warning("3D difference map: the dots keep colverify's size", exc_info=True)
 
 
+def x3d_colour(colour: str) -> str:
+    """``#rrggbb`` as X3D writes it."""
+    return " ".join(f"{int(colour[i:i + 2], 16) / 255:.5f}" for i in (1, 3, 5))
+
+
+def colour_the_dots(html_path: Path, reference: str, measurement: str) -> None:
+    """Give the dots of a ``colverify -W`` plot these two colours instead of
+    ArgyllCMS's green and red. Each is given a name in the page as well, so
+    that the page on show can be recoloured, and this called again."""
+    try:
+        text = html_path.read_text(encoding="utf-8")
+        for name, own, colour in (("reference", "0.200000 1.000000 0.200000", reference),
+                                  ("measurement", "1.000000 0.200000 0.200000", measurement)):
+            text = text.replace(f"<Material diffuseColor='{own}'",
+                                f"<Material class='{name}' diffuseColor='{own}'")
+            text = re.sub(rf"(<Material class='{name}' diffuseColor=')[^']+",
+                          rf"\g<1>{x3d_colour(colour)}", text)
+        html_path.write_text(text, encoding="utf-8")
+    except OSError:
+        log.warning("3D difference map: the dots keep colverify's colours", exc_info=True)
+
+
 def chart_patch_count(path: Path) -> int:
     """Patch count of a chart's **first** CGATS table (``.ti1``/``.ti2``).
 
