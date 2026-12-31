@@ -16506,7 +16506,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         from PyQt6.QtWidgets import QLabel
         from workflow import measurement_messages as M
         title, body = M.M_DUAL_CAL_TILE.render()
-        lbl = QLabel(f"<b>{html.escape(title)}.</b> {html.escape(body)}", dlg)
+        first = reading_now.sentences(title, body)[:-len(body)]     # (with the full stop of its script)
+        lbl = QLabel(f"<b>{html.escape(first)}</b>{html.escape(body)}", dlg)
         lbl.setObjectName("dual_cal_tile")
         lbl.setTextFormat(Qt.TextFormat.RichText)
         lbl.setWordWrap(True)

@@ -203,7 +203,7 @@ class ReadingBox(QWidget):
         if self._also and self._also_for > 0:
             if not last.kind:               # nothing read yet: the warning is what there is to say
                 return R.Last("close", self._also, last.headline)
-            return replace(last, detail=f"{self._also}. {last.detail}" if last.detail else self._also)
+            return replace(last, detail=R.sentences(self._also, last.detail))
         return last
 
     def _last_reading(self) -> R.Last:

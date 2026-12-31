@@ -105,8 +105,14 @@ def is_colormunki(name: str | None) -> bool:
 
     Single source of truth for the ColorMunki check used both by the chartread
     -B decision and by the option-gating in the Build-Profile / Check-Refine tabs.
+
+    ArgyllCMS gives all of them one name, "X-Rite ColorMunki": it knows them by
+    their USB numbers (765:2007, and 765:6008 for the i1Studio and the
+    ColorChecker Studio, `native/instlib/insttypes.c`). The names on the boxes
+    are recognised too, for a text that did not come from ArgyllCMS.
     """
-    return bool(name) and "colormunki" in name.lower()
+    plain = "".join((name or "").lower().split())
+    return any(x in plain for x in ("colormunki", "i1studio", "colorcheckerstudio"))
 
 
 def is_spectroscan(name: str | None) -> bool:

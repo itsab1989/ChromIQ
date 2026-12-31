@@ -197,6 +197,8 @@ def test_a_log_switched_off_in_preferences_stays_away(tab, qtbot, monkeypatch): 
 @pytest.mark.parametrize("instrument, title", [
     ("X-Rite i1 Pro 2", "Keep the instrument on its white tile"),
     ("X-Rite ColorMunki", "Leave the dial on the calibration position"),
+    ("X-Rite i1Studio", "Leave the dial on the calibration position"),
+    ("ColorChecker Studio", "Leave the dial on the calibration position"),
     ("Something else", "Leave the instrument where it is"), (None, "Leave the instrument where it is")])
 def test_while_it_calibrates_the_box_says_what_to_leave_alone(tab, qtbot, instrument, title):       # noqa: F811
     tab.measurement_active.emit(True)
@@ -265,3 +267,24 @@ def test_a_warning_before_the_first_reading_has_the_lower_part(tab, qtbot):     
     last = _card(tab, qtbot).last
     assert not before.kind and before.headline
     assert (last.kind, last.headline, last.detail) == ("close", "Dual scan: M1 and M2 stop, M0 goes on", before.headline)
+
+
+def test_every_instrument_with_the_dial_has_one_name_in_argyllcms():
+    """765:2007 (ColorMunki) and 765:6008 (i1Studio, ColorChecker Studio) are both "X-Rite ColorMunki"."""
+    import re
+    from pathlib import Path
+
+    from ui.ti2_loader import instrument_family
+    src = (Path(__file__).resolve().parents[1] / "native/instlib/insttypes.c").read_text(encoding="latin-1")
+    for number in ("0x2007", "0x6008"):
+        assert re.search(rf"idProduct == {number}\)[^\n]*\n\s*return instColorMunki;", src), number
+    said = re.findall(r'case instColorMunki:\s*return "([^"]+)"', src)
+    assert said and {instrument_family(x) for x in said} == {"colormunki"}
+
+
+@pytest.mark.parametrize("a, b, out", [
+    ("One", "Two.", "One. Two."), ("One.", "Two.", "One. Two."), ("", "Two.", "Two."), ("One", "", "One"),
+    ("\u767d\u677f", "\u6821\u51c6\u3002", "\u767d\u677f\u3002\u6821\u51c6\u3002"),
+    ("\u767d\u677f\u3002", "ChromIQ", "\u767d\u677f\u3002ChromIQ")])
+def test_two_texts_are_joined_with_the_full_stop_of_their_script(a, b, out):
+    assert R.sentences(a, b) == out

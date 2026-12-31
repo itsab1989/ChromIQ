@@ -8554,7 +8554,7 @@
  "Dual scan: {chosen} was chosen in the Measure tab. {reason}": "Dubbelskanning: {chosen} valdes på fliken Mät. {reason}",
  "Every strip is read twice, with the lamp and with the UV light. This measurement is saved in M0 as usual, and M1 and M2, worked out from the two passes with the {source} factor {factor}, are kept beside it. {use}": "Varje remsa läses två gånger, med lampan och med UV-ljuset. Den här mätningen sparas i M0 som vanligt, och M1 och M2, beräknade utifrån de två svepen med faktorn {factor} ({source}), sparas bredvid. {use}",
  "Keep the instrument on its white tile": "Låt instrumentet stå kvar på den vita plattan",
- "ChromIQ also reads the tile with the UV light. It tells you when you can lift the instrument.": "ChromIQ läser också plattan med UV-ljuset. Det säger till när du kan lyfta instrumentet.",
+ "ChromIQ also reads the tile with the UV light. It tells you when you can lift the instrument.": "ChromIQ läser också plattan med UV-ljuset. ChromIQ säger till när du kan lyfta instrumentet.",
  "Leave the dial on the calibration position": "Låt ratten stå kvar i kalibreringsläget",
  "Leave the instrument where it is": "Låt instrumentet vara där det är",
  "ChromIQ tells you when the calibration is done.": "ChromIQ säger till när kalibreringen är klar.",

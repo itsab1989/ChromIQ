@@ -109,6 +109,20 @@ def ready_for_patch(patch: str, start: str) -> str:
     return f"{ready} {start}." if start else ready
 
 
+def sentences(*parts: str) -> str:
+    """Several translated texts as sentences behind each other. A text that has its own full stop keeps it, and one in
+    Japanese or Chinese gets the full stop of its script, without a space."""
+    out = ""
+    for part in (x for x in parts if x):
+        if out:
+            wide = ord(out[-1]) > 0x2E7F
+            if out[-1] not in ".!?:。！？：":
+                out += "。" if wide else "."
+            out += "" if ord(out[-1]) > 0x2E7F else " "
+        out += part
+    return out
+
+
 # ---- what is wanted now -----------------------------------------------------------------------
 def say_want(w: Want, start: str = "", progress: "tuple[int, int] | None" = None) -> Now:
     """*w* in words. *start*: `starts_it`. *progress*: (patches read, patches of the chart)."""
