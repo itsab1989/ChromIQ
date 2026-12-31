@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **There is an easier way now.** ChromIQ installs this driver by itself since version 4.3.144. For people who use ArgyllCMS without ChromIQ there is a small program with a window. This page shows every step with pictures: [The USB driver for Windows 11 on ARM](https://github.com/itsab1989/ChromIQ/blob/master/docs/usb_driver_for_windows_on_arm.md). Please use that instead of this script. The script only stays here for people who want to read how it works.
+
 # assign_libusb0_driver.ps1
 
 > [!WARNING]
@@ -8,7 +11,7 @@
 > - It changes a driver in Windows and needs administrator rights. So far it has run in one virtual machine with one instrument, never on a real computer. We can't promise that it works on yours.
 > - Please don't try it on a computer you need for urgent work, or on one that belongs to a company or school.
 >
-> Not sure? Then please wait, and measure on another computer until then. If the tests go well, we would like to build this into ChromIQ.
+> Not sure? Then please wait, and measure on another computer until then.
 
 **Only for Windows 11 on ARM.** ArgyllCMS talks to many colour instruments on Windows through a driver called libusb0. Windows on ARM refuses drivers that Microsoft has not signed. The project libusb-win32 offers a signed one, but Windows does not know that it fits your instrument. This script tells it so, for one connected instrument.
 
