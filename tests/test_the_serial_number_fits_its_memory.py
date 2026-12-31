@@ -77,9 +77,9 @@ def test_the_size_counts_the_closing_zero(tmp_path):
     exe = tmp_path / "serial_size"
     built = subprocess.run(
         [cc, "-I", str(HELPER), "-o", str(exe), str(src), str(HELPER / "chromiq_utf_compat.c")],
-        capture_output=True, text=True, timeout=300)
+        capture_output=True, text=True, encoding="utf-8", timeout=300)
     assert built.returncode == 0, built.stderr
-    ran = subprocess.run([str(exe)], capture_output=True, text=True, timeout=300)
+    ran = subprocess.run([str(exe)], capture_output=True, text=True, encoding="utf-8", timeout=300)
     assert ran.returncode == 0, ran.stdout
 
 
