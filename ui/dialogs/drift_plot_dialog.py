@@ -1,6 +1,6 @@
-"""A themed 3D viewer for colverify's ``-w`` difference map.
+"""A themed 3D viewer for colverify's ``-W`` difference map.
 
-colverify ``-w`` writes an X3DOM ``.x3d.html`` (plus sibling ``x3dom.css`` /
+colverify ``-W`` writes an X3DOM ``.x3d.html`` (plus sibling ``x3dom.css`` /
 ``x3dom.js``) that draws an arrow from each *target* colour to where the print
 actually landed — green marks the reference, red the measurement. This dialog
 embeds that file in a ``QWebEngineView``, reusing the gamut viewer's HTML patch
@@ -57,7 +57,7 @@ _SET_GROUND = """(function() {
 
 
 class DriftPlotDialog(QDialog):
-    """Modal 3D viewer for a colverify ``-w`` difference map."""
+    """Modal 3D viewer for a colverify ``-W`` difference map."""
     QUIT_CLOSES_IT = ALWAYS          # `core.macos_quit`
 
     def __init__(self, html_path: Path, settings, parent: QWidget | None = None) -> None:

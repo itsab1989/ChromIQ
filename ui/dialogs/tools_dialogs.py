@@ -215,6 +215,7 @@ from workflow.colverify_runner import (
     looks_like_cgats,
     parse_reference_values,
     reference_mismatch,
+    fit_the_dots,
     vrml_output_path,
     write_reference_ti3,
     write_reference_with_ids,
@@ -2819,6 +2820,7 @@ class VerifyAgainstReferenceDialog(_ToolDialogBase):
                 if want_plot:
                     html = vrml_output_path(measured_path)
                     if html.exists():
+                        fit_the_dots(html)
                         DriftPlotDialog(html, self._settings, self).exec()
                     else:
                         self._log.appendPlainText(

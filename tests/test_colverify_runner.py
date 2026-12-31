@@ -146,7 +146,7 @@ def test_build_args_with_vrml(tmp_path: Path):
         ref_ti3=tmp_path / "ref.ti3", measured_ti3=tmp_path / "m.ti3", vrml=True,
     )
     args = ColverifyRunner(None)._build_args(p)
-    assert args == ["-v", "2", "-k", "-s", "-w", "ref.ti3", "m.ti3"]
+    assert args == ["-v", "2", "-k", "-s", "-W", "ref.ti3", "m.ti3"]
 
 
 def test_vrml_output_path_swaps_extension(tmp_path: Path):
@@ -331,3 +331,62 @@ def test_colverify_zero_error_self_compare(tmp_path: Path):
     res = ColverifyRunner(None).parse_results(out.stdout)
     assert res.avg_de == pytest.approx(0.0, abs=1e-4)
     assert res.peak_de == pytest.approx(0.0, abs=1e-4)
+
+
+# --- the dots of the 3D difference map (4.3.143) --------------------------
+
+def _plot(tmp_path: Path, moved: float, n: int = 500) -> Path:
+    """The page of the real colverify: *n* patches, each measured *moved* off."""
+    import subprocess
+
+    from tests.argyll_env import argyll_tool
+
+    def ti3(name, by):
+        side = range(8)
+        rows = "\n".join(
+            f"{i + 1} {10 + 11 * a + by:.4f} {-70 + 20 * b:.4f} {-70 + 20 * c:.4f}"
+            for i, (a, b, c) in enumerate(
+                [(a, b, c) for a in side for b in side for c in side][:n]))
+        (tmp_path / name).write_text(
+            'CTI3\n\nDESCRIPTOR "x"\nORIGINATOR "x"\nDEVICE_CLASS "OUTPUT"\n'
+            'COLOR_REP "RGB_LAB"\n\nNUMBER_OF_FIELDS 4\nBEGIN_DATA_FORMAT\n'
+            'SAMPLE_ID LAB_L LAB_A LAB_B\nEND_DATA_FORMAT\n\n'
+            f"NUMBER_OF_SETS {n}\nBEGIN_DATA\n{rows}\nEND_DATA\n", encoding="utf-8")
+    ti3("ref.ti3", 0)
+    ti3("m.ti3", moved)
+    p = ColverifyParams(ref_ti3=tmp_path / "ref.ti3", measured_ti3=tmp_path / "m.ti3",
+                        vrml=True)
+    subprocess.run([str(argyll_tool("colverify")), *ColverifyRunner(None)._build_args(p)],
+                   cwd=tmp_path, check=True, capture_output=True, timeout=300)
+    return vrml_output_path(p.measured_ti3)
+
+
+@pytest.mark.parametrize("moved, radius", [(0.2, 0.7), (1.0, 0.7), (8.0, 8 / 6), (60.0, None)])
+def test_the_map_has_a_green_and_a_red_dot_and_they_leave_the_line_free(
+        tmp_path: Path, moved, radius):
+    """The window promises a green dot (reference) and a red one (measurement)
+    at each line; ``-w`` drew the lines only."""
+    import re
+
+    from workflow.colverify_runner import fit_the_dots
+    page = _plot(tmp_path, moved)
+    before = page.read_text(encoding="utf-8")
+    fit_the_dots(page)
+    after = page.read_text(encoding="utf-8")
+    size = r"<Sphere radius='([^']+)'"
+    own, now = (float(re.search(size, t).group(1)) for t in (before, after))
+    assert own > 3 and now == pytest.approx(own if radius is None else radius, abs=1e-3)
+    assert set(re.findall(size, after)) == {re.search(size, after).group(1)}
+    # nothing but the size, and one dot of each colour for every patch
+    assert re.sub(size, "", after) == re.sub(size, "", before)
+    assert after.count("diffuseColor='0.200000 1.000000 0.200000'") == 500
+    assert after.count("diffuseColor='1.000000 0.200000 0.200000'") == 500
+
+
+def test_a_page_without_dots_is_left_alone(tmp_path: Path):
+    from workflow.colverify_runner import fit_the_dots
+    page = tmp_path / "m.x3d.html"
+    page.write_text("<html></html>", encoding="utf-8")
+    fit_the_dots(page)
+    fit_the_dots(tmp_path / "gone.x3d.html")
+    assert page.read_text(encoding="utf-8") == "<html></html>"

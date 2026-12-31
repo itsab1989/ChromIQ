@@ -37,6 +37,7 @@ from datetime import datetime
 
 from core.cgats_date import created_stamp
 from pathlib import Path
+from statistics import median
 from typing import TYPE_CHECKING, Callable
 
 from core.logger import get_logger
@@ -359,7 +360,7 @@ def write_reference_with_ids(ref: ReferenceFile, measured: Path,
 
 
 def vrml_output_path(measured_ti3: Path) -> Path:
-    """Where ``colverify -w`` writes its 3D plot for a given measured file.
+    """Where ``colverify -W`` writes its 3D plot for a given measured file.
 
     colverify names the visualisation after the *measured* (second) file with its
     extension swapped for ``.x3d.html`` (colverify.c ~L446 strips the extension;
@@ -367,6 +368,34 @@ def vrml_output_path(measured_ti3: Path) -> Path:
     sibling ``x3dom.css`` / ``x3dom.js`` the HTML references relatively.
     """
     return measured_ti3.parent / f"{measured_ti3.stem}.x3d.html"
+
+
+_DOT_RE = re.compile(
+    r"<Transform translation='([^']+)'>(?:(?!</Transform>).)*?<Sphere radius='([^']+)'",
+    re.DOTALL)
+
+
+def fit_the_dots(html_path: Path) -> None:
+    """Make the dots of a ``colverify -W`` plot small enough to see the lines.
+
+    colverify sizes them by the room and the number of patches (radius 3.6 at
+    500 patches), never by the differences: with a good profile the red dot
+    sat inside the green one and both hid the line. A sixth of the middle
+    line's length here, at least 0.7 so that they can be found, and never more
+    than colverify's own. Only the size: no place and no colour is touched."""
+    try:
+        text = html_path.read_text(encoding="utf-8")
+        dots = _DOT_RE.findall(text)            # green, red, green, red, ...
+        places = [tuple(map(float, at.split())) for at, _r in dots]
+        if not places or len(places) % 2:
+            return
+        middle = median(map(math.dist, places[::2], places[1::2]))
+        radius = min(float(dots[0][1]), max(0.7, middle / 6))
+        html_path.write_text(
+            re.sub(r"(<Sphere radius=')[^']+", rf"\g<1>{radius:.3f}", text),
+            encoding="utf-8")
+    except (OSError, ValueError):
+        log.warning("3D difference map: the dots keep colverify's size", exc_info=True)
 
 
 def chart_patch_count(path: Path) -> int:
@@ -501,7 +530,7 @@ class ColverifyParams:
     match_by_location: bool = False  # -l : pair by SAMPLE_LOC instead of SAMPLE_ID
     per_patch: bool = True        # -v 2 : print every patch's ΔE
     gamut_profile: Path | None = None  # -L : skip reference colours outside this profile's gamut
-    vrml: bool = False            # -w : also emit a 3D PCS vector visualisation (.x3d.html)
+    vrml: bool = False            # -W : also emit a 3D PCS vector visualisation (.x3d.html)
 
 
 @dataclass
@@ -725,12 +754,12 @@ class ColverifyRunner:
         if p.sort and p.gamut_profile is None:
             args.append("-s")      # with a profile: gamut_run_log sorts
         if p.vrml:
-            args.append("-w")
+            args.append("-W")      # lines with a dot at each end; -w: lines only
         if p.gamut_profile is not None:
             # colverify opens the profile directly, so an absolute path is fine
             # even though the measurement is named relative to cwd.
             args += ["-L", os.path.abspath(p.gamut_profile)]
-        # colverify runs in the MEASUREMENT's folder (run(): -w writes
+        # colverify runs in the MEASUREMENT's folder (run(): -W writes
         # <measured stem>.x3d.html there, where vrml_output_path looks), so
         # the measurement goes by name, and the reference by its path FROM
         # that folder. Until 4.3.30 the reference went by name too, and since
