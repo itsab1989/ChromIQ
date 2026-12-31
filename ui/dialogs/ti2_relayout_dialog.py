@@ -648,9 +648,11 @@ def _mod_keys() -> dict[str, str]:
     Ctrl / Alt. Built at call time so the language (restart-applied) is set."""
     shift = tr("Shift")
     if _IS_MAC:
-        return {"ext": "⌘", "add": f"⌘/{shift}", "remove": "⌥"}
+        return {"ext": "⌘", "add": f"⌘/{shift}", "remove": "⌥",
+                "alt": "Alt (⌥)"}
     ctrl = tr("Ctrl")
-    return {"ext": ctrl, "add": f"{ctrl}/{shift}", "remove": tr("Alt")}
+    return {"ext": ctrl, "add": f"{ctrl}/{shift}", "remove": tr("Alt"),
+            "alt": tr("Alt")}
 _PAPER_ORDER = ("A2", "594x420", "329x483", "483x329", "A3", "420x297",
                 "11x17", "Legal", "A4", "A4R", "Letter", "LetterR",
                 "203x254", "127x178", "4x6", "10x15cm", "postcard", "custom")
@@ -5764,8 +5766,8 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             "spot. A magenta line shows where it will land when you let go. "
             "The buttons under “Order” do the same: “Earlier” and “Later” move "
             "the selected patches by one place, “First” and “Last” send them to "
-            "the start or the end of the set. The keys for it are Alt (⌥ on "
-            "a Mac) with the arrow keys, F for “First” and L for “Last”.\n\n"
+            "the start or the end of the set. The keys for it are {alt} "
+            "with the arrow keys, F for “First” and L for “Last”.\n\n"
             "**Pick patches:** click a square to select it, hold Shift or {ext} "
             "to select more, or drag a box around several.\n\n"
             "**Change a colour:** select one or more patches, then use the "
@@ -5775,7 +5777,8 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             "**The printed order can differ:** Create Chart normally shuffles "
             "the patches when it lays out the chart. The controls above the "
             "grid (size of the squares, patch numbers, gaps) only change this "
-            "view, never the printed chart.").format(ext=_mod_keys()["ext"]),
+            "view, never the printed chart.").format(
+                ext=_mod_keys()["ext"], alt=_mod_keys()["alt"]),
             self, min_width=520)
         # They wrap where the two names are wider than the grid (4.3.131).
         self._show_numbers_check = RowWrappingCheckBox(tr("Numbers"), self)

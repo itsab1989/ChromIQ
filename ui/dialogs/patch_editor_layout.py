@@ -59,6 +59,17 @@ def main_button_qss(mode: "str | None" = None) -> str:
             " }" + disabled_primary_qss(bg, mode))
 
 
+def _keep_sheet(button, fit) -> None:
+    """Run *fit*, which measures the button and also writes a rule into its
+    sheet, and give the button its own sheet back: the one that
+    `restyle_for_mode` writes again when the appearance changes."""
+    own = button.styleSheet()
+    fit()
+    least = button.minimumWidth()
+    button.setStyleSheet(own)
+    button.setMinimumWidth(least)
+
+
 # ---------------------------------------------------------------- small parts
 def button_row(*buttons) -> WrappingButtonRow:
     """Buttons that fill their row, and take a second row where a language
@@ -224,7 +235,8 @@ def _dress_head_buttons(dlg) -> None:
     # are measured later. (Not the first pair: it would widen the window.)
     both = (dlg._undo_btn, dlg._redo_btn)
     for b in both:
-        reserve_button_labels(b, [one.text() for one in both])
+        _keep_sheet(b, lambda b=b: reserve_button_labels(
+            b, [one.text() for one in both]))
 
 
 def head_row(dlg) -> QHBoxLayout:
@@ -304,9 +316,11 @@ def body(dlg) -> QVBoxLayout:
     e.setContentsMargins(0, 0, 0, 0)
     e.addLayout(save_buttons(dlg))
     # No button narrower than its words: the column is as wide as they need.
-    for b in (*dlg._tool_btns.values(), dlg._apply_btn, dlg._close_btn):
+    for b in (*dlg._tool_btns.values(), dlg._close_btn):
         b.ensurePolished()
         fit_button_width(b)
+    dlg._apply_btn.ensurePolished()
+    _keep_sheet(dlg._apply_btn, lambda: fit_button_width(dlg._apply_btn))
     v.setContentsMargins(0, 0, 0, 0)
     column = max(LEAST_COLUMN, inside.minimumSizeHint().width(),
                  2 * max(dlg._apply_btn.minimumWidth(),

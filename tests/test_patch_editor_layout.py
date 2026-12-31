@@ -558,10 +558,13 @@ def test_the_checked_words(language):
 
 
 @pytest.mark.parametrize("code", LANGS)
-def test_the_help_names_the_mac_key(editor, language, code):
+def test_the_help_names_the_mac_key(editor, language, monkeypatch, code):
+    from ui.dialogs import ti2_relayout_dialog as M
     language(code)
-    body = editor()._grid_tip._body
-    assert "Alt" in body and "⌥" in body
+    for mac in (True, False):
+        monkeypatch.setattr(M, "_IS_MAC", mac)
+        body = editor()._grid_tip._body
+        assert "Alt" in body and ("Alt (⌥)" in body) is mac
 
 
 def test_no_import_is_left_over():
