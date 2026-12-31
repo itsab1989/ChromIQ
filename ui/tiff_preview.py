@@ -27,6 +27,7 @@ from workflow.layout_engine import hexagon
 from core.i18n import tr
 from core.logger import get_logger
 from ui import neutral_styles, preview_line, styles
+from ui.page_label import PageLabel
 from ui.preview_line import PreviewLine
 from ui.status_colours import BAR_GROUND, BAR_INK
 from ui.styles import SPEC_GREEN, SPEC_MAGENTA
@@ -4923,7 +4924,7 @@ class TiffPreview(QWidget):
         layout.addWidget(self._header_image_gap)
 
         # Image label
-        self._img_label = QLabel(tr("No preview"), self)
+        self._img_label = PageLabel(tr("No preview"), self)
         # The file tooltip on these three is shown through eventFilter, so a
         # tooltip carried over from another widget can never lend it its size.
         for _w in (self._caption_lbl, self._filename_lbl, self._img_label):
