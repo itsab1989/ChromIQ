@@ -4563,3 +4563,16 @@ answers seen until then, and it was too narrow for the second time.
 * A value outside B0..C6 is written to the session log and the app log in plain words, once per session and value.
 * The commands, their order, limits and timing are unchanged. Single scan, both passes of the dual scan and the
   first i1Pro follow the same rule.
+
+## ⏳ Awaiting confirmation: the table's window leaves Stop free; a complete measurement is not continued (4.3.141)
+
+**Confirmed by:** *nobody yet.*
+
+* **The place of the table's windows.** Each one ends above the line "To stop the arm at once, switch the table off at
+  its power switch.", so this line, Report a problem and the tab's Stop stay in view. A short page opens in the left
+  column's corner, as before; a longer one opens higher, over the locked bar and tabs. Size, texts, answers and the
+  order of the pages are unchanged. Two places stay as they were: where the person moved the window, and an aiming
+  window beside its target. To give the room, the log shows three lines while the table is open.
+* **A complete measurement.** When the table has read the last missing patch, "Refine / resume existing measurement
+  (-r)" is unticked and the button says Start Measurement, as after a chart read in one sitting. Start asks before it
+  replaces the readings. A partial measurement and a refinement keep the tick.

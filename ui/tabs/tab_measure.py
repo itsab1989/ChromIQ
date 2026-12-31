@@ -526,6 +526,10 @@ def _strip_outlier_fence(des: "list[float]") -> float:
     return q3 + 1.5 * (q3 - q1)
 
 
+#: the log's lines while the i1iO table measures (its window needs the room above Stop)
+TABLE_LOG_LINES = 3
+
+
 def _past_limit(de: float, limit: float, fence: float = 0.0) -> bool:
     """The red rule of the patch error limit: the patch's ΔE*ab is ABOVE the
     limit, both at two decimals as the card prints them, and, with the strip
@@ -3922,8 +3926,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._live_preview_home("box" if fits else "scrolled")
             hold.show()                         # empty, it still takes the free room
         if getattr(self, "_table_room_before", None) is None:
-            from ui.widgets import log_gives_way
+            from ui.widgets import fit_log_height, log_gives_way
             log_gives_way(log)
+            if (getattr(self, "_table_quiet", False)
+                    and log.minimumHeight() > log_height_for_lines(log, TABLE_LOG_LINES)):
+                # Stop and the switch-off line stand low, where the options left them before
+                # the box: the table's window has its room above them
+                fit_log_height(log, TABLE_LOG_LINES)
 
     def _what_starts_a_reading(self, patch: bool) -> str:
         """The words for the hand, "" where nothing is known of it."""
@@ -8592,6 +8601,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # reading's Save is never refused over it
             self._archive_measurement_before_replacing()
         self._table_saved = False
+        self._table_chart_complete = False
         self._table_complete_ti3 = None
         # ONLY THESE STRIPS (DESIGN.md v2 §5, S-2): "a re-read" (readings that existed before
         # are replaced: a refinement's ending, no averaging) is its own flag beside "the tick
@@ -8659,6 +8669,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             win.moving_changed.connect(self._on_table_moving)
             win.cue.connect(self._cue_window)
             win.set_popup_area(self._table_popup_area)
+            win.set_keep_free(self._table_keep_free)
             win.set_aim_spot(self._table_aim_spot)
             # End measurement in a pop-up looks like the tab's own Stop
             win.set_stop_style(self._stop_btn.styleSheet())
@@ -8773,6 +8784,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if w is not None:
                 w.setVisible(False)
         self._calm_outer.setVisible(before["calm"])
+        from ui.widgets import fit_log_height
+        fit_log_height(self._log)               # (three lines while the table was open)
         self._stop_btn.setEnabled(False)
         if getattr(self, "_table_stop_red", False):
             self._table_stop_red = False
@@ -8842,6 +8855,15 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return None
         top_left = left.mapToGlobal(QPoint(0, 0))
         return QRect(top_left, left.size())
+
+    def _table_keep_free(self) -> "int | None":
+        """4.3.141: where the switch-off line begins on the screen; Stop stands below it. The
+        table's window ends above it."""
+        from PyQt6.QtCore import QPoint
+        tops = [w.mapToGlobal(QPoint(0, 0)).y()
+                for w in (getattr(self, "_table_switch_off_text", None), self._stop_btn)
+                if w is not None and w.isVisible()]
+        return min(tops) if tops else None
 
     def _table_aim_spot(self):
         """4.3.119 (issue 129): (the ringed target, the page, the available area of the screen
@@ -9408,6 +9430,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         measurement (STEP8_NOTES §2)."""
         ti3 = Path(path)
         self._table_saved = True
+        self._table_chart_complete = not detail.get("resume_next")
         self._save_table_memory(ti3, detail)     # #182 K4, before anything paints from it
         self._table_read_locs = detail.get("read_locs")
         self._table_read_first = len(detail.get("read_first") or [])
@@ -9578,6 +9601,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._reset_flag_judge()
         self._stack.setCurrentIndex(getattr(self, "_table_stack_before", 0))
         self._set_settings_enabled(True)
+        if (getattr(self, "_table_saved", False) and getattr(self, "_table_chart_complete", False)
+                and not getattr(self, "_table_refining", False)):
+            # Every patch is read: nothing is left to continue (the table then says "There is
+            # nothing to resume"), so the button offers what it offers after a chart read in one
+            # sitting. Start asks before it replaces the readings, as always.
+            for cb in (self._resume_cb, self._m_resume_cb):
+                cb.setChecked(False)
         self._start_btn.setEnabled(True)
         for b in (getattr(self, "_guided_btn", None), getattr(self, "_manual_btn", None),
                   getattr(self, "_import_btn", None)):
