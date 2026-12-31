@@ -1,5 +1,17 @@
 # Changelog
 
+## v4.3.145
+
+**Dual scan with an i1Pro 2: when the first pass of a strip looks wrong, ChromIQ now tells you right away, before you read the second pass.**
+
+### Changed
+
+- **A wrong strip is noticed after pass 1.** Until now, ChromIQ compared a strip with the chart only after both passes, so you read the second one for nothing. Now the box in the Measure tab tells you right after pass 1 what looks wrong, for example "Strip B: pass 1 looks like strip C", or that the strip was read back to front or looks shifted. Leave the instrument where it is, press its button once, and read pass 1 again.
+  - Are you sure that the strip was right? Then simply read pass 2. ChromIQ asks you afterwards whether to keep the strip, as before.
+  - ChromIQ still needs both passes when a strip is read again. The windows that offer to read it again now say so.
+  - We tested this with recorded and simulated measurements, not yet with a real i1Pro 2. Please tell us how it works for you.
+- **The enlarged box in the Measure tab** now also shows longer instructions in large letters, so you can read them from a distance.
+
 ## v4.3.144
 
 **On Windows 11 computers with an ARM processor, ChromIQ now installs the USB driver for your instrument by itself: without Windows' test mode, and Secure Boot stays on.**
