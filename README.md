@@ -30,6 +30,6 @@ The first lists your instruments and changes nothing. The second assigns the dri
 - If Windows or Smart App Control blocks something, stop there. Please switch no protection off.
 - If the computer behaves strangely, unplug the instrument and restart. Plug it in again only to run the third command.
 
-**Tested** in one virtual machine only: Windows 11 on ARM with an X-Rite i1 Studio. **Not tested:** a real computer, other instruments, several instruments sharing the driver, Secure Boot or Memory Integrity switched on. A clash with another libusb0 driver and a restart request were only simulated.
+**Tested** in one virtual machine only: Windows 11 on ARM with an X-Rite i1 Studio. Strips and single patches were read. Installing the driver, removing it and reading single patches also worked with Secure Boot switched on. **Not tested:** a real computer, other instruments, several instruments sharing the driver, Memory Integrity switched on. (The help text inside the script is older and still names Secure Boot as not tested.) A clash with another libusb0 driver and a restart request were only simulated.
 
 **Licence:** GNU AGPL version 3, ChromIQ contributors. The list of instruments comes from [ArgyllCMS](https://www.argyllcms.com/) by Graeme W. Gill; its notice is in the script. The driver is the work of the [libusb-win32](https://github.com/mcuee/libusb-win32) project.
