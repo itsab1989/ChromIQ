@@ -1100,7 +1100,8 @@ after a lamp pass ArgyllCMS did not recognise" (M-DUAL-PASS-TWO-UNREAD, "Read pa
   second pass (M-DUAL-PASS-TWO-UNREAD), the person read it, and only then did "Strip Read
   Failed" open and both passes were read again. A tester read 10 such second passes in one
   morning (22 Nov 2026), each thrown away.
-* **What counts as refused.** Only a first pass that ArgyllCMS's patch recognition refused
+* **What counts as refused.** (Since 2026-12-31 a first pass that was read but looks wrong is said at
+  once too, section 34.) Only a first pass that ArgyllCMS's patch recognition refused
   (`dual_pass` with `lamp_ok` false: "not enough patches", "too many patches", "swipe did not
   start and end on the media", "not enough samples per patch", an inconsistent reading). Nothing
   else is known at the end of the first pass: the ruler, the cut, the pairing check, ArgyllCMS's
@@ -2056,3 +2057,32 @@ that hardly anybody sees a difference. Tests: `tests/test_4439_reading_speed_on_
 more than its default (at most 11 of 20, 9 of 66, 19 of 20 readings). 714 Guided layouts, all papers: no new note. All
 accepted dual strips in the testers' logs (482, real i1Pro 2, default of 20): no window and no red line, as in 4.3.138;
 57 amber lines, all "good, but quick", where 4.3.138 had 63. None of the 77 normal strips of the first log is too fast.
+
+### 34. ⏳ Awaiting confirmation: a first pass that looks wrong is said before the second one (2026-12-31, helper 2026-12-31a)
+
+**Confirmed by:** *nobody yet.* Asked for by a tester (issue 228). Built and tested against the real helper's replay
+instrument, the fake USB layer and the simulated helper; never on a real instrument. Texts §M-PROPOSED:
+M-DUAL-PASS-ONE-DOUBT, M-DUAL-PASS-ONE-AGAIN-DOUBT. Tests: `tests/test_dual_pass_one_checked_at_once.py`.
+
+* **Why.** ChromIQ compares only the first (lamp) pass with the chart; the second pass changes nothing in it. Still it
+  said "wrong strip", "back to front" or "shifted" only after both passes, so the second one was read for nothing.
+* **What is asked at once.** The same questions, by the same functions, with the same limits and colours: ArgyllCMS's
+  "another strip fits better", ChromIQ's misalignment net, its slip and back-to-front check, and "read twice"
+  (`cq_pass_one_check` in the helper, event `dual_pass_one`; `MeasureManager._pass_one_doubt`). What stays silent after
+  both passes stays silent here. "Unexpected values" alone is not asked early: it says nothing about which strip was read.
+* **What the person sees.** The status line and the box say that pass 1 looks wrong, with the "Strip read failed" sound,
+  before a second pass is asked for: press the button once in place, then read pass 1 again. No window. The press ends the
+  strip as after a refused first pass (section 18); M1 and M2 go on.
+* **Keeping the strip.** Whoever is sure reads the second pass instead. The strip is then complete (M0, M1, M2), and the
+  windows that have always asked (Use Anyway, Keep) ask as before.
+* **A press in place or a second pass?** The helper tells them apart by the ruler: readings that cannot be placed on it,
+  or that cover less than half of the first pass's way, are a press (`cq_dd_press_in_place`). Such a pass could never
+  give M1 and M2. Anything longer is judged as a second pass.
+* **The instrument.** No new command. The app's answer `dual_pass_one_wrong` goes to the helper only. The one difference
+  on the wire: the blue "second pass due" light is not sent (`why=pass_one_wrong`), as after a refused first pass. The
+  opt-in red at once is not used for it.
+* **Unchanged.** The dual scan switched off, other instruments, patch by patch, and the i1iO tables' dual rows: they have
+  no wait between two passes by hand, so the event never comes. An older helper sends no event and an older ChromIQ
+  ignores it: then the question comes after both passes.
+* **Windows after both passes** ("Wrong Strip Read", "Strip may be misaligned", "read twice") now say in a dual scan that
+  reading the strip again means both passes. It is not possible to repeat only the second one.
