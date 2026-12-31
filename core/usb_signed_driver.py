@@ -420,6 +420,13 @@ def _wait(win, instance: str, good, tries: int = 24, pause: float = 0.5) -> bool
     return False
 
 
+def program_marked_as_downloaded() -> bool:
+    """Whether Windows remembers that this program file came from the internet (the mark its
+    unpacked ZIP left). Then its blue SmartScreen window comes also before the permission window,
+    not only at the program's start (seen 31 December 2026)."""
+    return sys.platform == "win32" and os.path.exists(sys.executable + ":Zone.Identifier")
+
+
 def no_log_file() -> None:
     """Nothing is written to ChromIQ's log by this process. The modules asked below fetch a logger
     when they are imported, and the first one opens (and turns over) the log file in the user's

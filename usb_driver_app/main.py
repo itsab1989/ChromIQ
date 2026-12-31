@@ -66,10 +66,13 @@ def explain(name: str, look) -> str:
                 "others change with it.")
     if end is E.READY:
         version = signed.APPROVED_PACKAGES[0].version
-        return (f"Click Install driver. Windows asks for your permission. It calls the publisher "
-                "of this program unknown, because the program is not signed. The driver "
-                f"itself is signed by Microsoft (libusb-win32 {version}): please leave Secure Boot "
-                "on, and you do not need Windows' test mode.\n\nWhile the instrument has this "
+        blue = ("Before that, Windows may show its blue window (Windows protected your PC) once "
+                "more. Click More info in it and then Run anyway. "
+                if signed.program_marked_as_downloaded() else "")
+        return ("Click Install driver. Windows asks for your permission. It calls the publisher "
+                "of this program unknown, because the program is not signed. "
+                f"{blue}The driver itself is signed by Microsoft (libusb-win32 {version}): "
+                "please leave Secure Boot on, and you do not need Windows' test mode.\n\nWhile the instrument has this "
                 "driver, its maker's own software will probably not find it. You can remove the "
                 "driver here again.\n\nTested so far: an X-Rite i1Studio, on Windows 11 on ARM in "
                 "a virtual machine. We expect other instruments to work too, but have not tried "

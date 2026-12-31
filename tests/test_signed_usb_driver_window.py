@@ -135,7 +135,7 @@ def test_the_blue_window_is_announced_only_for_a_downloaded_copy(monkeypatch):
     program file bears the mark of a download (seen in the virtual machine)."""
     import ui.dialogs.settings_dialog as sd
     assert "blue window" not in sd.usb_signed_install_text("Install Driver", "1.5.0.0")
-    monkeypatch.setattr(sd, "program_marked_as_downloaded", lambda: True)
+    monkeypatch.setattr(signed, "program_marked_as_downloaded", lambda: True)
     text = sd.usb_signed_install_text("Install Driver", "1.5.0.0")
     assert text.index("once for your permission") < text.index("Run anyway")
 

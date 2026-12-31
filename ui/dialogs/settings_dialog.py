@@ -614,16 +614,9 @@ def usb_driver_way_back_text() -> str:
 # word for word. What is said here was measured with one i1Studio in a virtual machine
 # (31 December 2026), and the window says so.
 
-def program_marked_as_downloaded() -> bool:
-    """Whether Windows remembers that this program file came from the internet (the mark its
-    unpacked ZIP left). Then its blue SmartScreen window comes also before the permission window,
-    not only at ChromIQ's start (seen 31 December 2026)."""
-    return _sys.platform == "win32" and os.path.exists(
-        getattr(_sys, "executable", "") + ":Zone.Identifier")
-
-
 def usb_signed_install_text(button: str, version: str) -> str:
     """The paragraph above the install button. No certificate line: none is added."""
+    from core.usb_signed_driver import program_marked_as_downloaded
     return "<br><br>".join([
         tr("Click <b>{button}</b> and ChromIQ gives your instrument the USB driver it needs, "
            "so that ArgyllCMS can talk to it. Windows asks once for your permission and names "

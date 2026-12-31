@@ -166,5 +166,12 @@ def test_the_window_is_sharp_at_every_scaling():
     assert "app.manifest" in spec
 
 
+def test_the_blue_window_is_announced_only_for_a_downloaded_copy(monkeypatch):
+    look = Look(E.READY)
+    assert "blue window" not in app.explain("i1 Studio", look)
+    monkeypatch.setattr(signed, "program_marked_as_downloaded", lambda: True)
+    assert "Run anyway" in app.explain("i1 Studio", look)
+
+
 def test_no_em_dash_in_its_words():
     assert "\u2014" not in (ROOT / "usb_driver_app" / "main.py").read_text(encoding="utf-8")
