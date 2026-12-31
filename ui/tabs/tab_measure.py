@@ -27954,6 +27954,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     def _card_reads_patch_by_patch(self) -> bool:
         """Is the measurement on screen read patch by patch? (the cards say
         "Checked again after each patch is read" then, Knut 6071004702)."""
+        held = getattr(self, "_card_pbp_held", None)    # one answer for a whole chart
+        if held is not None:
+            return held
         try:
             # during a session, how this session reads; otherwise how the
             # tab is set to read
@@ -28432,7 +28435,23 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         painter from disk passes it for a measurement read in strips (#182 K3),
         so the outlines after a measurement are the outlines during it.
         Patch-by-patch reading has no strip test, deliberately (see
-        :meth:`_on_patch_measured`), so it is not passed for one."""
+        :meth:`_on_patch_measured`), so it is not passed for one.
+
+        ONE LOOK AT THE CHART FILE FOR THE WHOLE CHART (4.3.141). Every patch
+        asked it again: twice the whole ``.ti2`` read for "patch by patch?"
+        (:meth:`_card_reads_patch_by_patch`) and eight looks at its date for
+        the labels, so the time grew with the square of the chart. 20 pages,
+        9,680 patches: 7.5 s with the window frozen. Nothing can change either
+        answer while this runs."""
+        with self._chart_labels_once():
+            self._card_pbp_held = self._card_reads_patch_by_patch()
+            try:
+                self._on_chart_measured_held(ev, live=live, strip_fence=strip_fence)
+            finally:
+                self._card_pbp_held = None
+
+    def _on_chart_measured_held(self, ev: dict, *, live: bool,
+                                strip_fence: bool) -> None:
         # A whole chart read live, or a measurement painted from disk (which
         # per_patch_overlay has already given the same expected colours: the
         # substitution changes nothing the second time).
