@@ -52,6 +52,13 @@ def run_if_asked() -> None:
         libusb0 = libusb0_selftest_field()
         if libusb0 == "libusb0=does-not-load" and process_is_windows_arm64():
             raise RuntimeError("libusb0.dll is installed and does not load in the ARM64 build")
+        # Windows: the signed USB driver for Windows on ARM came through the build
+        # unchanged (every file's SHA-256, core/usb_signed_driver.py).
+        if sys.platform == "win32":
+            from core.usb_signed_driver import package_dir, package_problem
+            problem = package_problem(package_dir())
+            if problem:
+                raise RuntimeError(f"the signed USB driver: {problem}")
         # The DCP Beta's raw reader: the LibRaw library shipped with the app
         # loads and decodes ChromIQ's own small test DNG. Reported, never a
         # failure (a Beta must not stop a release): "libraw=none" when the

@@ -1576,10 +1576,9 @@ def _install_signed(device: UsbDevice, *, progress, timeout_ms: int) -> InstallA
             attempt = InstallAttempt.INSTALLED
         elif ending is E.RESTART:
             attempt = InstallAttempt.RESTART_NEEDED
-        elif ending in (E.FAILED_UNCHANGED, E.FAILED_RESTORED, E.NOT_ACCEPTED, E.BAD_PACKAGE,
-                        E.UNEXPECTED):
+        elif ending in (E.FAILED_UNCHANGED, E.FAILED_RESTORED, E.NOT_ACCEPTED, E.BAD_PACKAGE):
             attempt = InstallAttempt.SIGNED_FAILED
-        elif ending is None or ending is E.FAILED_NOT_RESTORED:
+        elif ending in (None, E.UNEXPECTED, E.FAILED_NOT_RESTORED):
             attempt = InstallAttempt.SIGNED_NOT_RESTORED      # a crash says nothing: look
         else:
             attempt = InstallAttempt.STOPPED_BEFORE

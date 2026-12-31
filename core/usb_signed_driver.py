@@ -127,12 +127,9 @@ class Ending(Enum):
     FAILED_RESTORED = 16         # it failed and the instrument is as it was before
     FAILED_NOT_RESTORED = 17     # it failed and the instrument is NOT as it was before
     RESTART = 18                 # Windows finishes this only after a restart
-    UNEXPECTED = 19              # an error of our own, before anything was changed
+    UNEXPECTED = 19              # an error of our own: nothing is known
 
 
-#: Nothing on the computer was changed (the package may have been added; no device uses it).
-NOTHING_CHANGED = frozenset(Ending) - {
-    Ending.DONE, Ending.RESTART, Ending.FAILED_NOT_RESTORED}
 _CODE_BASE = 0x100
 
 

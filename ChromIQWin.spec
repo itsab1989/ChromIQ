@@ -179,6 +179,22 @@ _driver_installer_licences = [
                'libusb-win32-installer_license.txt', 'libusb-win32-COPYING_GPL.txt',
                'libusb-win32-COPYING_LGPL.txt', 'libusb-win32-AUTHORS.txt',
                'libusbK-LICENSE-bsd.txt', 'libusbK-AUTHORS.txt')]
+# Windows on ARM: the libusb-win32 package signed by Microsoft, unchanged, which
+# core/usb_signed_driver.py assigns to an instrument. In BOTH Windows builds: an x64
+# ChromIQ runs on an ARM computer too. Exactly the files of that module's table, each
+# checked against its SHA-256, so a build with a damaged file never comes out.
+sys.path.insert(0, os.path.dirname(os.path.abspath(SPEC)))
+from core import usb_signed_driver as _signed
+_signed_package = _signed.APPROVED_PACKAGES[0]
+_signed_dir = os.path.join(os.path.dirname(os.path.abspath(SPEC)),
+                           *_signed.PACKAGES_FOLDER.split('/'), _signed_package.version)
+_signed_problem = _signed.package_problem(_signed_dir, _signed_package)
+if _signed_problem:
+    raise SystemExit(f"[ChromIQWin.spec] the signed USB driver: {_signed_problem}")
+_signed_driver_datas = [
+    (os.path.join(_signed_dir, *_rel.split('/')),
+     '/'.join([_signed.PACKAGES_FOLDER, _signed_package.version, *_rel.split('/')[:-1]]))
+    for _rel in _signed_package.files]
 
 a = Analysis(
     ['main.py'],
@@ -190,6 +206,7 @@ a = Analysis(
         ('data/raw', 'data/raw'),   # DCP Beta: the LibRaw check photo
         ('data/lensfun', 'data/lensfun'),   # lens distortion: Lensfun database (CC BY-SA 3.0)
         *_driver_installer_licences,
+        *_signed_driver_datas,
         ('LICENSE',              '.'),
         ('NOTICE',               '.'),
         ('THIRD-PARTY-NOTICES.md', '.'),
