@@ -120,6 +120,41 @@ def case(tmp_path, qtbot, monkeypatch):
     return lambda kind, mode="guided", reader="chromiq": Case(kind, mode, reader, tmp_path, qtbot, monkeypatch)
 
 
+# ---- the question that protects readings -------------------------------------------------------
+@pytest.mark.parametrize("box_up", [False, True])
+@pytest.mark.parametrize("ticked", [False, True])
+@pytest.mark.parametrize("mode", ["guided", "manual"])
+def test_replacing_is_asked_unless_the_measurement_is_continued(case, monkeypatch, mode, ticked, box_up):
+    """The real tab and its real options, seen and covered: Start over readings asks, Continue does not."""
+    from PyQt6.QtWidgets import QMessageBox
+    c = case("refine", mode)
+    assert is_offered(c.resume)
+    c.resume.setChecked(ticked)
+    asked = []
+    monkeypatch.setattr(QMessageBox, "exec", lambda box: asked.append([b.text() for b in box.buttons()]) or 0)
+    monkeypatch.setattr(QMessageBox, "clickedButton", lambda box: None)
+    if box_up:
+        c.begin()
+    assert c.tab._confirm_replacing_measurement() is ticked
+    assert asked == ([] if ticked else [["Measure anyway", "Cancel"]])
+
+
+@pytest.mark.parametrize("mode", ["guided", "manual"])
+@pytest.mark.parametrize("remembered", [True, False])
+def test_a_selected_verification_ticks_the_overlay_from_the_remembered_answer(case, mode, remembered):
+    """`_offer_existing_overlay_now` on the real tab: the overlay box is offered and follows the remembered answer."""
+    c = case("verification", mode)
+    ctl = c.tab._target_ctl
+    c.ti3 = ctl.project_or_none().run("run1").verification(ctl.target.verification_id).measurement_ti3
+    c.write(66)
+    c.tab._update_resume_availability()
+    c.tab._settings.set("overlay_prompt_show_overlay", remembered)
+    c.tab._sync_overlay_checkboxes(False)
+    assert is_offered(c.overlay) and not c.overlay.isChecked()
+    c.tab._apply_the_remembered_overlay_answer()
+    assert c.overlay.isChecked() == remembered
+
+
 # ---- M1: a stopped measurement goes on ---------------------------------------------------------
 @pytest.mark.parametrize("reader", ["chromiq", "argyll"])
 @pytest.mark.parametrize("mode", ["guided", "manual"])

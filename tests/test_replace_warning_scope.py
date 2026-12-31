@@ -415,7 +415,9 @@ def test_it_only_acts_on_the_transition():
     measurement must be left alone."""
     from ui.tabs.tab_measure import TabMeasure
     src = inspect.getsource(TabMeasure._adopt_overlay_after_first_measurement)
-    assert "cb.isChecked()" in src and "not cb.isVisible()" in src
+    # offered, not visible: the box covers it when a measurement ends (4.3.141);
+    # the behaviour: test_the_box_never_hides_an_answer.py
+    assert "if not is_offered(cb) or cb.isChecked():" in src
 
 
 def test_both_completion_paths_reach_it():

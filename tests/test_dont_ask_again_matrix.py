@@ -51,6 +51,7 @@ class _Box:
     def setChecked(self, v): self._c = bool(v)
     def isVisible(self):  return True
     def isHidden(self):   return False
+    def parentWidget(self): return None     # no group around it (ui/option_offered.py)
     def isEnabled(self):  return True
     def blockSignals(self, _v): pass
 
