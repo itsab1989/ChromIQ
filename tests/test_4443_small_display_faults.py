@@ -421,3 +421,61 @@ def test_a_greyed_main_button_looks_as_in_the_tabs(qtbot, look, mode):
     assert (grey["background"], grey["color"]) == pairs[MODES.index(mode)]
     assert grey["background"] != live["background"]
     assert "border" not in grey and "#ff4573" in live["border"]
+
+
+# ------------------------------------------------- the gamut's view buttons
+@pytest.mark.parametrize("size", [(500, 580), (320, 480)])
+@pytest.mark.parametrize("mode", MODES)
+def test_the_gamut_view_buttons_are_complete(qapp, look, mode, size):
+    """PROFILE A, COMBINED and PROFILE B lost their last 6 points to a fixed
+    height of 30, and in the smallest window they and the sliders were drawn
+    over the 3D view and over each other."""
+    from PyQt6.QtCore import QPoint, QRect
+    from PyQt6.QtWidgets import QWidget
+    from core.argyll_runner import ArgyllRunner
+    from core.settings import AppSettings
+    from ui.gamut_panel import GamutPanel
+    from ui.neutral_styles import NEUTRAL_STYLESHEET
+    from ui.light_styles import LIGHT_STYLESHEET
+    from ui.styles import APP_STYLESHEET
+    from ui.widgets import ButtonFontFilter
+    look(mode)
+    s = AppSettings()
+    host = QWidget()
+    p = GamutPanel(runner=ArgyllRunner(s), settings=s, parent=host)
+    try:
+        p.setStyleSheet({"light": LIGHT_STYLESHEET, "dark": APP_STYLESHEET,
+                         "neutral": NEUTRAL_STYLESHEET}[mode])
+        p.setMinimumWidth(200)
+        host.resize(*size)
+        host.show()
+        p.setGeometry(0, 0, *size)
+        three = [p._view_primary_btn, p._view_combined_btn, p._view_compare_btn]
+        p._view_toggle_row.setVisible(True)
+        for sliders in (False, True):
+            p._compare_controls.setVisible(sliders)
+            for b in three:
+                ButtonFontFilter.fit(b)
+            for _ in range(8):
+                qapp.processEvents()
+
+            def at(w):
+                return QRect(w.mapTo(p, QPoint(0, 0)), w.size())
+            box = at(p._view_toggle_row)
+            for i, b in enumerate(three):
+                assert b.height() >= b.sizeHint().height() > 30, b.text()
+                row = at(b.parentWidget())
+                assert row.contains(at(b)), (b.text(), at(b), row)
+                assert b.width() >= b.minimumSizeHint().width(), b.text()
+                assert not any(at(b).intersects(at(c)) for c in three[i + 1:])
+            assert at(p._viewer_widget).bottom() < box.top()
+            assert box.bottom() < at(p._scroll).top()
+            assert at(p._scroll).bottom() < at(p._run_btn).top()
+            if sliders:
+                assert box.contains(at(p._compare_controls))
+                for sl in (p._a_sat_slider, p._sat_slider):
+                    assert at(sl).right() < size[0] - 12
+    finally:
+        host.hide()
+        p.deleteLater()
+        host.deleteLater()
