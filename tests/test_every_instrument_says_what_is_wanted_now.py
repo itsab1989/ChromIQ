@@ -282,6 +282,11 @@ def test_the_line_names_only_what_this_measurement_was_started_with(tab, qtbot):
 
 
 # ---- the look ---------------------------------------------------------------------------------
+#: every reason the box can name for a doubtful first pass (2026-12-31)
+def _doubts():
+    return [R.say_want(R.pass_one_doubt("AB", kind, "BD")) for kind in ("other", "twice", "reversed", "slip")]
+
+
 LANGS = ["en"] + sorted(p.stem for p in (ROOT / "data" / "i18n").glob("*.json"))
 
 
@@ -296,7 +301,7 @@ def test_no_text_is_cut_in_any_language(qapp, lang):
         for sizes, high in ((C.NORMAL, 1), (C.SMALL, 1), (C.large_sizes(420), 2)):
             for now in (*calibrating, R.paused_by_button("strip", "AB"), R.window_open("A"), R.say_want(R.press_to_end("AB")),
                         R.say_want(R.pass_one_refused("AB")), R.say_want(R.pass_one_refused("AB", red=True)),
-                        R.say_want(R.paused_unsaved("Continue Measurement", "Stop")), R.say_want(R.Want("all_read", how="strips")),
+                        *_doubts(), R.say_want(R.paused_unsaved("Continue Measurement", "Stop")), R.say_want(R.Want("all_read", how="strips")),
                         R.say_want(R.Want("measuring"), "", (1234, 2345))):
                 f, rows, size, told = C.title_and_told(
                     now, sizes, width - 70, width - 40, sizes is C.SMALL, high == 2)
@@ -340,6 +345,7 @@ def test_the_drawn_box_cuts_nothing(qapp, lang, form, monkeypatch):
         wanted += [R.say_want(w) for w in (
             R.Want("all_read", how="strips"), R.pass_one_refused("AB", red=True), R.press_to_end("AB"),
             R.paused_unsaved("Continue Measurement", "Stop"), R.sheet_wanted("Put the sheet into the FD-9"))]
+        wanted += _doubts()
         read = (*(R.strip_read("AB", v, "2.1 s (needs 3.4 s)") for v in (
             "failed", "failed_fast", "failed_slow", "failed_unclear")), R.patch_read("AB12", True, (1, 2, 3), (1, 2, 3)))
         for width in (548, 541):

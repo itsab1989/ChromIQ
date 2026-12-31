@@ -192,6 +192,32 @@ def test_silent_without_its_own_first_pass(qapp, events):
     assert "doubt" not in m.said[0] and m._runner.sent == []
 
 
+def test_the_same_strip_read_twice_is_said(qapp, monkeypatch):
+    """`_check_strip_read_twice` finds it; asked late it would be the window "read twice"."""
+    m = _manager()
+    xyz = [[20 + 3 * i, 25 + 2 * i, 60 - 2 * i] for i in range(21)]
+
+    def strip(letter, off=0.0):
+        return {"strip": letter, "patches": [{"id": f"{letter}{i}", "loc": f"{letter}{i + 1}", "xyz": [
+            v + off for v in xyz[i]]} for i in range(21)]}
+    _feed(m, {**ONE, **strip("A"), "event": "strip_read"})
+    m.asked.clear()
+    _feed(m, {**ONE, **strip("B", 0.01)}, DUE)
+    assert m.said[0].get("doubt") == {"kind": "twice", "strip": "B", "like": "A"}
+    assert m._runner.sent == [WRONG] and m.asked == []
+
+
+@pytest.mark.parametrize("reversed_,kind", [(False, "slip"), (True, "reversed")])
+def test_a_shifted_and_a_back_to_front_strip_are_said(qapp, monkeypatch, reversed_, kind):
+    m = _manager()
+    found = {"strip": "B", "first": "B1", "last": "B9", "n": 9, "off": 1, "of": 21, "reversed": reversed_}
+
+    monkeypatch.setattr(m, "_check_part_of_strip_slipped", lambda *_a, **_k: dict(found))
+    _feed(m, ONE, DUE)
+    assert m.said[0].get("doubt", {}).get("kind") == kind
+    assert m._runner.sent == [WRONG] and m.asked == []
+
+
 def test_silent_while_the_measurement_is_ending_and_after_a_fault(qapp, monkeypatch):
     m = _manager()
     monkeypatch.setattr(m, "_an_ending_is_under_way", lambda: True)
@@ -297,6 +323,81 @@ def test_the_tab_says_it_before_the_second_pass(qapp, tmp_path, monkeypatch, kin
     tab.close()
 
 
+@pytest.mark.parametrize("kind,title", [
+    ("other", "Strip B: pass 1 looks like strip D"),
+    ("twice", "Strip B: pass 1 looks like strip D read again"),
+    ("reversed", "Strip B: pass 1 looks back to front"),
+    ("slip", "Strip B: pass 1 looks shifted"),
+])
+def test_the_box_says_why(qapp, tmp_path, monkeypatch, kind, title):
+    tab, _keys, _windows = _live_tab(tmp_path, monkeypatch)
+    said = []
+    monkeypatch.setattr(type(tab), "_say_now", lambda self, want: said.append(want))
+    _doubt(tab, kind)
+    assert (said[-1].name, said[-1].how.split(":")[0]) == (title, "Do not slide the instrument")
+    tab.close()
+
+
+@pytest.mark.parametrize("refused", [False, True])
+def test_another_strip_clicked_meanwhile_asks_for_the_press(qapp, tmp_path, monkeypatch, refused):
+    """"Read its second pass first" contradicted the warning, after a refused pass 1 too."""
+    tab, _keys, _windows = _live_tab(tmp_path, monkeypatch)
+    if refused:
+        tab._dual_pass_one("B")
+        tab._on_dual_pass({**DUE, "lamp_ok": False})
+    else:
+        _doubt(tab)
+    tab._on_dual_pass_held("B")
+    first = "Strip B: press the instrument's button once, then choose the strip"
+    assert tab._status_bar_lbl.text() == first and first in tab._log.toPlainText()
+    assert "read its second pass first" not in tab._log.toPlainText()
+    # a real second pass is still named as one
+    tab._dual_pass_one("B")
+    tab._on_dual_pass(dict(DUE))
+    tab._on_dual_pass_held("B")
+    assert tab._status_bar_lbl.text() == "Strip B: read its second pass first"
+    tab.close()
+
+
+def _clean(tab):
+    return (tab._dual_doubt, tab._dual_lamp_refused, tab._dual_pass_again) == (None, None, None)
+
+
+def test_a_cable_pulled_after_the_doubt_offers_the_restart(qapp, tmp_path, monkeypatch):
+    """The press could not be read (the wire test below): the guided restart, as after a good pass 1."""
+    tab, keys, windows = _live_tab(tmp_path, monkeypatch)
+    monkeypatch.setattr(type(tab._manager), "engine_active", property(lambda self: True))
+    _doubt(tab)
+    tab._manager.dual_uv_read_failed_strip = "B"
+    tab._on_dual_pass_result({"what": "strip", "strip": "B", "ok": False, "why": "uv_pass_missing",
+                              "uv_readings": 0, "uv_triggers": 0, "volts": [-1, -1]})
+    tab._on_strip_error("Misread", button=True)
+    assert windows == ["Strip Read Failed"] and "\r" not in keys.sent, "never a silent Retry"
+    assert "could not be read" in tab._test_window_texts[0]
+    assert "Unplug the instrument" in tab._test_window_texts[0]
+    assert _clean(tab)
+    tab.close()
+
+
+def test_a_lost_connection_after_the_doubt_leaves_nothing_behind(qapp, tmp_path, monkeypatch):
+    tab, keys, windows = _live_tab(tmp_path, monkeypatch)
+    _doubt(tab)
+    tab._on_strip_error("Strip read failed due to communication problem", button=False)
+    assert windows == ["Strip Read Failed"]
+    assert "lost communication" in tab._test_window_texts[0]
+    tab._sound.disarm = lambda *_a: None
+    tab._instrument_disconnected = True
+    tab._on_measure_done(1)
+    assert "Instrument Disconnected" in windows
+    assert _clean(tab)
+    # Continue Measurement: the strip is asked for as if nothing had been
+    tab._dual_reset()
+    tab._dual_live = True
+    tab._dual_pass_one("B")
+    assert tab._status_bar_lbl.text() == "Strip B, pass 1 of 2 (lamp)"
+    tab.close()
+
+
 def test_the_second_pass_read_all_the_same_is_an_ordinary_one(qapp, tmp_path, monkeypatch):
     tab, keys, windows = _live_tab(tmp_path, monkeypatch)
     _doubt(tab)
@@ -383,7 +484,7 @@ def test_the_answer_sends_nothing_to_the_instrument(fake_usb, tmp_path):
     from tests.test_4430_red_at_once import run
     exe, chart = fake_usb
     told = (0.1, {"cmd": "dual_pass_one_wrong"})
-    tap = {**MOVES, "CQ_WIRE_UV_READINGS": "5"}
+    tap = {**MOVES, "CQ_WIRE_UV_READINGS": "20"}     # the shortest real press: one block of 20
     a = run(exe, chart, tmp_path / "a", [[told, (1.0, "press")]], ["-S"], tap)
     b = run(exe, chart, tmp_path / "b", [[(1.0, "press")]], ["-S"], tap)
     first = a.kinds("dual_pass_result")[0]
@@ -403,6 +504,57 @@ def test_the_answer_sends_nothing_to_the_instrument(fake_usb, tmp_path):
 
 
 @wire
+def test_the_strip_after_the_press_has_m1_and_m2(fake_usb, tmp_path):
+    """A press of one block of 20 readings, then the strip again with both passes."""
+    from tests.test_4430_red_at_once import run
+    exe, chart = fake_usb
+    told = (0.1, {"cmd": "dual_pass_one_wrong"})
+    r = run(exe, chart, tmp_path / "a", [[told, (1.0, "press")], [(6.5, "press")]], ["-S"],
+            {**MOVES, "CQ_WIRE_UV_READINGS": "20", "CQ_WIRE_UV_TAPS": "1"}, 60.0)
+    assert [(e["ok"], e["why"]) for e in r.kinds("dual_pass_result")] == [(False, "lamp"), (True, "")]
+    assert len(r.kinds("strip_read")) == 1
+    assert not r.kinds("dual_needs_ruler")
+    assert not [e for e in r.kinds("conditions") if not e.get("active")], "M1 and M2 go on"
+
+
+@wire
+def test_most_of_a_second_pass_is_not_a_press(fake_usb, tmp_path):
+    """700 of 960 readings: somebody read pass 2 and stopped early. That is said, not taken for a press."""
+    from tests.test_4430_red_at_once import run
+    exe, chart = fake_usb
+    r = run(exe, chart, tmp_path / "a", [[(0.1, {"cmd": "dual_pass_one_wrong"}), (5.5, "press")]],
+            ["-S"], {**MOVES, "CQ_WIRE_UV_READINGS": "700"}, 60.0)
+    assert [(e["ok"], e["why"]) for e in r.kinds("dual_pass_result")] == [(False, "uv_pass_shifted")]
+    assert not r.kinds("dual_pass_one_closed")
+
+
+@wire
+def test_a_calibration_that_does_not_fit_is_still_asked_for_after_the_press(fake_usb, tmp_path):
+    """The press met it too, and nobody was asked: the next strip is refused with "calibrate again",
+    and M1 / M2 do not end without the question."""
+    from tests.test_4430_red_at_once import run
+    exe, chart = fake_usb
+    r = run(exe, chart, tmp_path / "a",
+            [[(0.1, {"cmd": "dual_pass_one_wrong"}), (1.0, "press")], [(6.5, "press")]], ["-S"],
+            {**MOVES, "CQ_WIRE_UV_READINGS": "20", "CQ_WIRE_UV_TAPS": "1", "CQ_WIRE_UV_CLOCKS": "2"}, 60.0)
+    assert [e["was"] for e in r.kinds("dual_pass_one_closed")] == ["calibration_mismatch"]
+    assert [(e["why"], e["calibrate"]) for e in r.kinds("dual_pass_result")] == [
+        ("lamp", False), ("calibration_mismatch", True)]
+    assert not [e for e in r.kinds("conditions") if not e.get("active")]
+
+
+@wire
+def test_the_cable_pulled_at_the_press_is_not_a_press(fake_usb, tmp_path):
+    from tests.test_4430_red_at_once import run
+    exe, chart = fake_usb
+    r = run(exe, chart, tmp_path / "a", [[(0.1, {"cmd": "dual_pass_one_wrong"}), (1.0, "press")]],
+            ["-S"], {**MOVES, "CQ_WIRE_UV": "gone"}, 60.0)
+    assert [(e["ok"], e["why"]) for e in r.kinds("dual_pass_result")] == [(False, "uv_pass_missing")]
+    assert r.kinds("dual_uv_read_failed") and not r.kinds("dual_pass_one_closed")
+    assert r.kinds("saved"), "what was read is on the disk"
+
+
+@wire
 def test_no_blue_after_it(fake_usb, tmp_path):
     from tests.test_4430_red_at_once import LIGHTS, run
     exe, chart = fake_usb
@@ -416,7 +568,7 @@ def test_no_blue_after_it(fake_usb, tmp_path):
 
 def test_the_texts_are_proposed_and_the_section_awaits_confirmation():
     from workflow import measurement_messages as M
-    for msg in (M.M_DUAL_PASS_ONE_DOUBT, M.M_DUAL_PASS_ONE_AGAIN_DOUBT):
+    for msg in (M.M_DUAL_PASS_ONE_DOUBT, M.M_DUAL_PASS_ONE_AGAIN_DOUBT, M.M_DUAL_PRESS_FIRST):
         assert msg.approved is False
     doc = (ROOT / "docs/design/i1pro2_dual_scan.md").read_text(encoding="utf-8")
     sec = doc[doc.index("### 34. "):]

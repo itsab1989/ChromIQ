@@ -608,6 +608,7 @@ AWAITING_APPROVAL: "set[str]" = {
     # was withdrawn (no second pass is asked for after such a calibration)
     "M-DUAL-CAL-AGAIN",
     "M-DUAL-PASS-HELD",
+    "M-DUAL-PRESS-FIRST",          # 2026-12-31: one press is due, not a second pass
     "M-DUAL-HIGHRES-REFUSED",
     # 4.3.49 review round: the prompt once "calibrate again" was said
     "M-DUAL-PASS-ONE-NO-CAL-KEPT",
