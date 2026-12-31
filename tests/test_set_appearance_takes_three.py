@@ -420,7 +420,7 @@ def _drift_plot():
     import tempfile
     from types import SimpleNamespace
     from ui.dialogs.drift_plot_dialog import DriftPlotDialog
-    page = pathlib.Path(tempfile.mkdtemp()) / "map.html"
+    page = pathlib.Path(tempfile.mkdtemp(prefix="chromiq-test-")) / "map.html"
     page.write_text("<html><head></head><body></body></html>", encoding="utf-8")
     settings = SimpleNamespace(get=lambda *_a: "dark")
     return _without_web(lambda: DriftPlotDialog(page, settings))
