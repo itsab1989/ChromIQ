@@ -96,8 +96,9 @@ def measure_fold_tooltip() -> str:
     return tr(
         "Hide or show the strip reading times: the bars that show how long "
         "you took for each strip.\n\n"
-        "Hidden, the chart gets their room. Nothing else is hidden: during a "
-        "measurement, the box on the left still tells you after every strip "
+        "When they are hidden, the chart uses their space. Nothing else is "
+        "hidden: during a measurement, the box on the left still tells you "
+        "after every strip "
         "how your speed was.\n\n"
         "You can do this at any time, also while you are measuring. ChromIQ "
         "remembers your choice, for the upright and the turned chart alike, "

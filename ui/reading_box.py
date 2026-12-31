@@ -194,7 +194,7 @@ class ReadingBox(QWidget):
         t = self._tab
         kind = "row" if self._by_rows() else self.want.kind
         if kind in ("strip", "patch") and self._only_the_log_tells():
-            return R.Last("", tr("Only the log says how it went, and it is hidden (Preferences).") if self._log_switched_off()
+            return R.Last("", tr("Only the log says how it went. You can show the log again in Preferences.") if self._log_switched_off()
                           else tr("The log below shows what the reading program says."))
         return R.nothing_yet(kind, self._continued, self._reading)
 
