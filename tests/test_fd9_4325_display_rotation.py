@@ -172,6 +172,7 @@ def test_the_turned_view_is_the_off_view_turned_pixel_for_pixel(
     on = _preview(qapp, W, H, angle, r.tiff_paths)
     try:
         for pv in (off, on):
+            pv.set_room()       # (the gap stands left and right on SCREEN: at other edges of the page once it is turned)
             _settle(qapp, pv)
             _dress(pv, boxes)
             _settle(qapp, pv)

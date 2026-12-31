@@ -209,6 +209,7 @@ def test_the_frames_line_is_what_the_preview_always_left_free(qapp):
     from ui.tiff_preview import TiffPreview
     p = TiffPreview()
     p.show()
+    p.set_room()
     _settle(1)
     q = p._img_label.contentsMargins()
     assert (q.left(), q.top(), q.right(), q.bottom()) == p.FRAME_LINE
