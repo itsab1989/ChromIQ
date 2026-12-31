@@ -17,6 +17,7 @@ import pytest
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QDialog, QPushButton, QVBoxLayout
 
+from tests._looks import stand_in
 from ui import light_styles, neutral_styles, styles, theme
 from ui.styles import SPEC_AMBER, SPEC_GREEN, TAB_COLORS
 from ui.widgets import primary_label
@@ -30,8 +31,7 @@ UI = Path(__file__).resolve().parent.parent / "ui"
 @pytest.fixture(params=MODES)
 def mode(request, monkeypatch):
     """The appearance on screen, and the one the settings name."""
-    monkeypatch.setattr(theme, "active_mode", lambda *_a: request.param)
-    monkeypatch.setattr(theme, "resolve_mode", lambda _s: request.param)
+    stand_in(monkeypatch, request.param)
     return request.param
 
 
@@ -139,8 +139,7 @@ def test_the_label_follows_a_look_switched_while_the_window_is_open(
                             restyle_for_mode, tint_dialog_primary)
 
     def window(look):
-        monkeypatch.setattr(theme, "active_mode", lambda *_a: look)
-        monkeypatch.setattr(theme, "resolve_mode", lambda _s: look)
+        stand_in(monkeypatch, look)
         dlg = QDialog()
         qtbot.addWidget(dlg)
         col = QVBoxLayout(dlg)

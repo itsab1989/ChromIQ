@@ -259,10 +259,11 @@ def test_the_button_uses_the_theme_correct_label_colour(qapp, monkeypatch):
     """
     from PyQt6.QtWidgets import QPushButton
 
+    from tests._looks import stand_in
     from ui.widgets import accent_message_box_button
 
     for appearance, expected in (("light", "#ffffff"), ("dark", "#0a0a0a")):
-        monkeypatch.setattr("ui.theme.resolve_mode", lambda _s, a=appearance: a)
+        stand_in(monkeypatch, appearance)
         btn = QPushButton("Close project")
         accent_message_box_button(btn)
         qss = btn.styleSheet().lower()
