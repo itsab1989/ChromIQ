@@ -259,8 +259,8 @@ read, and says so.
 
 Put the instrument on its white tile and start the calibration as usual. With the dual scan the
 calibration also reads the tile with the UV light, which takes a few seconds more. **Keep the
-instrument on the tile** until ChromIQ says you can lift it: the amber line under the chart says
-"Keep the instrument on its white tile ...".
+instrument on the tile** until ChromIQ says you can lift it: the box at the top left says
+"Keep the instrument on its white tile" for as long as that is needed.
 
 ![The calibration: keep the instrument on its white tile](i1pro2_dual_scan/04-calibration-keep-on-tile.png)
 

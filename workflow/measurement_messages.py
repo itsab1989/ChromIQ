@@ -17109,9 +17109,8 @@ M_DUAL_BEFORE_START_PATCH = _m(
 M_DUAL_CAL_TILE = _m(
     "M-DUAL-CAL-TILE",
     "Keep the instrument on its white tile",
-    "Keep the instrument on its white tile: ChromIQ is now reading the tile "
-    "with the UV light as well. This takes a few seconds; ChromIQ tells you "
-    "when you can lift it.",
+    "ChromIQ also reads the tile with the UV light. It tells you when you can "
+    "lift the instrument.",
     approved=False)
 
 #: In "Calibration Complete" after a dual calibration.

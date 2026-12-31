@@ -361,9 +361,10 @@ never on a real instrument. Code: `workflow/dual_scan/session.py` (the rules),
   the ruler needed (without it only M0), the condition chosen, a first try
   (M-DUAL-BEFORE-START). It follows the row and Preferences and goes while a session runs.
 * **Calibration.** The calibration window of a dual session (startup and on request) adds "keep
-  the instrument on its white tile ..." (M-DUAL-CAL-TILE); from Start Calibration that sentence
-  stays under the chart (amber) and in the status line until the engine's `cal_done` (or a
-  requested calibration's result), which come after the tile's UV reading (safety review S5).
+  the instrument on its white tile ..." (M-DUAL-CAL-TILE); from Start Calibration the
+  same words stand in the box at the top left, and in the log, until the engine's `cal_done` (or a
+  requested calibration's result), which come after the tile's UV reading (safety review S5). They
+  no longer stand under the chart or in the status line (2026-12-31).
   Calibration Complete then says the tile was read with the UV light too and the instrument can be
   lifted (M-DUAL-CAL-DONE), or why this calibration gives no M1 / M2 (M-DUAL-CAL-REFUSED).
 * **Each strip, two passes.** In the same status line, as a variant of the strip prompt (a

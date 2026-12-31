@@ -191,3 +191,67 @@ def test_a_log_switched_off_in_preferences_stays_away(tab, qtbot, monkeypatch): 
     assert "show the log again in Preferences" in box.last_reading().headline
     tab.measurement_active.emit(False)
     assert tab._log.parentWidget().isHidden()
+
+
+# ---- what has to be done now stands in the box, not under the chart (the owner, 2026-12-31) ----
+@pytest.mark.parametrize("instrument, title", [
+    ("X-Rite i1 Pro 2", "Keep the instrument on its white tile"),
+    ("X-Rite ColorMunki", "Leave the dial on the calibration position"),
+    ("Something else", "Leave the instrument where it is"), (None, "Leave the instrument where it is")])
+def test_while_it_calibrates_the_box_says_what_to_leave_alone(tab, qtbot, instrument, title):       # noqa: F811
+    tab.measurement_active.emit(True)
+    tab._detected_instrument = instrument
+    notice = tab._preview._notice_lbl.text()
+    tab._dual_calibrating()
+    now = _card(tab, qtbot).now
+    assert (now.title, now.actor) == (title, R.PERSON)
+    assert now.lines == ["ChromIQ tells you when the calibration is done."]
+    assert tab._preview._notice_lbl.text() == notice and not tab._preview.notice_is_warning()
+
+
+def test_a_calibration_in_between_gives_the_strip_back(tab, qtbot):                                 # noqa: F811
+    tab.measurement_active.emit(True)
+    tab._detected_instrument = "X-Rite i1 Pro 2"
+    tab._say_now(R.Want("strip", "F"))
+    tab._dual_calibrating()
+    tab._box_calibrated()
+    assert _card(tab, qtbot).now.label == "F"
+    # it fails: nothing is read, and the box does not ask for strip F
+    tab._dual_calibrating()
+    tab._box_calibrated(failed=True)
+    now = _card(tab, qtbot).now
+    assert now.title == "The instrument is not calibrated" and now.lines[0].startswith("Press K or Calibrate")
+    # once more, and it works
+    tab._dual_calibrating()
+    tab._box_calibrated()
+    assert _card(tab, qtbot).now.label == "F"
+    # the reader asked for the next strip itself: that stays
+    tab._dual_calibrating()
+    tab._say_now(R.Want("strip", "G"))
+    tab._box_calibrated()
+    assert _card(tab, qtbot).now.label == "G"
+
+
+def test_the_ends_of_a_calibration_reach_the_box():
+    import inspect
+
+    from ui.tabs.tab_measure import TabMeasure
+    assert "_box_calibrated(self)" in inspect.getsource(TabMeasure._on_calibration_done)
+    assert "_box_calibrated(self, failed=" in inspect.getsource(TabMeasure._on_calibration_request_result)
+
+
+def test_a_warning_that_stays_under_the_chart_is_in_the_box_when_it_comes(tab, qtbot):              # noqa: F811
+    tab.measurement_active.emit(True)
+    tab._say_now(R.Want("strip", "C"))
+    tab._say_last(R.strip_read("B", "ok"))
+    plain = _card(tab, qtbot).last.detail
+    tab._say_also("Dual scan: M1 and M2 stop, M0 goes on")
+    last = _card(tab, qtbot).last
+    assert last.headline and last.detail.startswith("Dual scan: M1 and M2 stop, M0 goes on") and plain in last.detail
+    tab._say_last(R.strip_read("C", "ok"))
+    assert "M0 goes on" in _card(tab, qtbot).last.detail, "and with the strip it happened on"
+    tab._say_last(R.strip_read("D", "ok"))
+    assert "M0 goes on" not in _card(tab, qtbot).last.detail
+    tab._say_also("Auto-save failed, ChromIQ tries again")
+    tab._say_also("")
+    assert "Auto-save" not in _card(tab, qtbot).last.detail

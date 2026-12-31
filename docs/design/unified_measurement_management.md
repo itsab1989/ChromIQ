@@ -12917,11 +12917,11 @@ alone.
 
 ### M-DUAL-CAL-TILE · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-11-18
 
-*New 2026-11-18 (the dual scan's UI step, a first try, never run on a real instrument): safety review S5: the dual calibration reads the white tile with the UV light after ArgyllCMS's own calibration returned (2 to 3 s). Added to the calibration window (startup and requested) of a dual session, and, from Start Calibration until the engine's cal_done (or a requested calibration's result), under the chart (amber) and in the status line. Shown in the beta while awaiting approval.*
+*New 2026-11-18 (the dual scan's UI step, a first try, never run on a real instrument): safety review S5: the dual calibration reads the white tile with the UV light after ArgyllCMS's own calibration returned (2 to 3 s). Added to the calibration window (startup and requested) of a dual session, and, from Start Calibration until the engine's cal_done (or a requested calibration's result), in the box at the top left of the Measure tab and in the log. Shown in the beta while awaiting approval. Reworded 2026-12-31: what has to be done now stands in the box and only there, so the amber line under the chart and the line in the status bar are gone; the same words everywhere, true before the start and while it runs.*
 
 > **Keep the instrument on its white tile**
 >
-> Keep the instrument on its white tile: ChromIQ is now reading the tile with the UV light as well. This takes a few seconds; ChromIQ tells you when you can lift it.
+> ChromIQ also reads the tile with the UV light. It tells you when you can lift the instrument.
 
 ### M-DUAL-CAL-DONE · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-11-18
 
@@ -20920,4 +20920,12 @@ written here.
 * **The instrument was disconnected.** The window says that readings are saved only when this measurement wrote some, and
   then the measurement ends like any other interrupted one: the next START continues it, and a verification is filed on
   its date. With nothing written it asks to start the measurement again.
-* **Warnings** keep their windows, their lines under the chart and in the log.
+* **What has to be done now stands in the box, and only there** (2026-12-31). While the instrument calibrates the box
+  says what to leave alone: the instrument on its white tile (i1Pro), the dial (ColorMunki), or the instrument where it
+  is, and that ChromIQ says when it is done; in a dual scan the words of M-DUAL-CAL-TILE. No line under the chart and
+  none in the status line says it as well. When a calibration asked for during the measurement is done, the strip or
+  patch that stood there comes back; when it failed, the box says that the instrument is not calibrated and what to press.
+  The i1iO table's own panel and its safety lines stay as they are.
+* **Warnings** keep their windows, their lines under the chart and in the log. A warning that stays true for the rest of
+  the measurement (M1 and M2 stopped, the automatic save failed, another i1Pro than expected) keeps its line under the
+  chart, and the box says it too when it comes, with that reading and the next one.

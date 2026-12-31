@@ -3815,6 +3815,34 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if box is not None:
             box.say_last(last)
 
+    def _say_also(self, text: str) -> None:
+        """A warning that stays under the chart: in the box at the moment it comes."""
+        box = getattr(self, "_reading_box", None)
+        if box is not None:
+            box.say_also(text)
+
+    def _box_calibrating(self, title: str = "", how: str = "") -> None:
+        """The calibration was started: what to do until it is done stands in
+        the box (the owner, 2026-12-31). The i1iO table has a panel of its
+        own, and its instrument is not in anybody's hand."""
+        box = getattr(self, "_reading_box", None)
+        if box is None or getattr(self, "_table_window", None) is not None:
+            return
+        if box.want.kind != "calibrating" and box.want != reading_now.not_calibrated():
+            self._box_before_calibration = box.want     # (a second try goes back to the strip, not to the refusal)
+        from ui.ti2_loader import instrument_family
+        box.say_now(reading_now.calibrating(
+            instrument_family(getattr(self, "_detected_instrument", None)), title, how))
+
+    def _box_calibrated(self, *, failed: bool = False) -> None:
+        """It is over: what stood there before, unless the reader has asked
+        for something else already. *failed*: nothing is read without one."""
+        box = getattr(self, "_reading_box", None)
+        if box is None or box.want.kind != "calibrating":
+            return
+        before = self.__dict__.get("_box_before_calibration") or reading_now.Want("ready")
+        box.say_now(reading_now.not_calibrated() if failed else before)
+
     def _box_again(self) -> None:
         """A pause began or ended, a window was opened: the box looks again."""
         box = getattr(self, "_reading_box", None)
@@ -15506,6 +15534,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._dual_model_notice, self._dual_model_line = body, line
         try:
             self._preview.set_notice(body, warn=True, short=line)
+            TabMeasure._say_also(self, line)
         except Exception:      # noqa: BLE001
             pass
 
@@ -16434,6 +16463,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._dual_status("")
         self._preview.set_notice(self._dual_ended_text, warn=True,
                                  short=_dual_ended_short())
+        TabMeasure._say_also(self, _dual_ended_short())
 
     def _dual_notice_shown(self) -> bool:
         """The ended line keeps its place under the chart (the autosave line
@@ -16441,8 +16471,6 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         text = getattr(self, "_dual_ended_text", "")
         if text:
             self._preview.set_notice(text, warn=True, short=_dual_ended_short())
-            return True
-        if getattr(self, "_dual_tile_wait", False):
             return True
         notice = getattr(self, "_dual_model_notice", "")
         if notice:
@@ -16477,36 +16505,29 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return
         from PyQt6.QtWidgets import QLabel
         from workflow import measurement_messages as M
-        _title, body = M.M_DUAL_CAL_TILE.render()
-        lbl = QLabel(f"<b>{html.escape(body)}</b>", dlg)
+        title, body = M.M_DUAL_CAL_TILE.render()
+        lbl = QLabel(f"<b>{html.escape(title)}.</b> {html.escape(body)}", dlg)
         lbl.setObjectName("dual_cal_tile")
         lbl.setTextFormat(Qt.TextFormat.RichText)
         lbl.setWordWrap(True)
         layout.addWidget(lbl)
 
     def _dual_calibrating(self) -> None:
-        """Calibration started: "keep it on the tile" stays under the chart
-        until the engine's cal_done (safety review S5: the UV tile reading
-        runs 2 to 3 s after ArgyllCMS's own calibration)."""
+        """Calibration started: "keep it on the tile" stands in the box, and
+        in the log, until the engine's cal_done (safety review S5: the UV tile
+        reading runs 2 to 3 s after ArgyllCMS's own calibration)."""
         if not getattr(self, "_dual_live", False):
+            TabMeasure._box_calibrating(self)
             return
         from workflow import measurement_messages as M
         title, body = M.M_DUAL_CAL_TILE.render()
         self._dual_tile_wait = True
-        self._preview.set_notice(body, warn=True, short=tr(
-            "Keep the instrument on its white tile"))
-        self._flash_status(title, 30000)
+        TabMeasure._box_calibrating(self, title, body)
+        self._log.appendPlainText(f"[{title}]\n{body}")
+        self._log.ensureCursorVisible()
 
     def _dual_tile_released(self) -> None:
-        if not getattr(self, "_dual_tile_wait", False):
-            return
         self._dual_tile_wait = False
-        self._hide_status_flash()
-        if getattr(self, "_dual_ended_text", ""):
-            self._preview.set_notice(self._dual_ended_text, warn=True,
-                                     short=_dual_ended_short())
-        else:
-            self._set_autosave_banner()
 
     def _dual_calibration_parts(self) -> "tuple[str, str] | None":
         """(title, body) for the calibration's end, or None."""
@@ -19890,6 +19911,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._refresh_calibrate_btn_state()
         self._key_watchdog.stop()
         self._dual_tile_released()
+        TabMeasure._box_calibrated(self, failed=bool(damaged) and result != "done")
         if result == "done":
             self._calibrate_log(tr(
                 "Calibration complete. Measuring carries on where you were."),
@@ -20141,6 +20163,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._refresh_calibrate_btn_state()
 
     def _on_calibration_done(self) -> None:
+        TabMeasure._box_calibrated(self)
         from PyQt6.QtWidgets import (
             QDialog, QDialogButtonBox, QFrame, QGridLayout, QHBoxLayout, QLabel,
             QVBoxLayout,
@@ -30990,6 +31013,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     def _on_readings_saved(self, path: str, n: int) -> None:
         # A save that worked: the normal line again, after a failed one too.
         self._set_autosave_banner(n)
+        if getattr(self, "_dual_restart_save_failed", False):
+            TabMeasure._say_also(self, "")
         self._dual_restart_read_patches = int(n or 0)   # what a restart saves
         self._dual_restart_save_failed = False
 
@@ -31004,6 +31029,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         _title, body = M.M_AUTOSAVE_RETRYING.render()
         self._preview.set_notice(body, warn=True, short=tr(
             "Auto-save failed, ChromIQ tries again"))
+        TabMeasure._say_also(self, tr("Auto-save failed, ChromIQ tries again"))
 
     def _apply_engine_params(self, p: MeasureParams) -> MeasureParams:
         """Attach the chart-reading engine when selected and usable."""

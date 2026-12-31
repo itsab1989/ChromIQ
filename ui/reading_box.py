@@ -8,6 +8,7 @@ closed. Below it one line opens the settings of the measurement, locked, to look
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 
 from PyQt6.QtCore import QEvent, QObject, QTimer
 from PyQt6.QtWidgets import QApplication, QVBoxLayout, QWidget
@@ -38,6 +39,7 @@ class ReadingBox(QWidget):
         self.large = bool(tab._settings.get(LARGE_KEY, False))
         self.want = R.Want()
         self.last: "R.Last | None" = None
+        self._also, self._also_for = "", 0
         self._continued = None
         self._reading = 1
         self._watched: list = []
@@ -81,6 +83,7 @@ class ReadingBox(QWidget):
         self.settings_open = False
         self._goes.stop()
         self.want, self.last = R.Want("measuring"), None
+        self._also, self._also_for = "", 0
         self._continued = t._patches_read_now()
         self._reading = t._number_of_this_reading()
         self._watch(t.window())
@@ -122,6 +125,13 @@ class ReadingBox(QWidget):
 
     def say_last(self, last: R.Last) -> None:
         self.last = last
+        self._also_for -= 1
+        self.again()
+
+    def say_also(self, text: str) -> None:
+        """A warning that keeps its line under the chart: the box has it too when it comes, with the reading that
+        stands there and the next one. "" takes it away."""
+        self._also, self._also_for = text, 2
         self.again()
 
     def again(self) -> None:
@@ -189,6 +199,12 @@ class ReadingBox(QWidget):
                           t._patches_read_now() if want.kind == "measuring" else None)
 
     def last_reading(self) -> R.Last:
+        last = self._last_reading()
+        if self._also and self._also_for > 0:
+            return replace(last, detail=f"{self._also}. {last.detail}" if last.detail else self._also)
+        return last
+
+    def _last_reading(self) -> R.Last:
         if self.last is not None:
             return self.last.beside(self.want)
         t = self._tab

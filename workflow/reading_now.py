@@ -23,7 +23,7 @@ class Want:
 
     *kind*: "strip" and "patch" are read by the person, "row" by the instrument itself; "measuring" names nothing;
     "ready" is the time before the first and between two readings; "all_read": nothing is left; "told": *name* is a
-    whole sentence and *how* the one below it."""
+    whole sentence and *how* the one below it; "calibrating" is the same while the instrument calibrates."""
     kind: str = "ready"
     name: str = ""              # the strip, the patch, the row
     page: int = 0               # 1-based; 0 is not known
@@ -129,7 +129,7 @@ def say_want(w: Want, start: str = "", progress: "tuple[int, int] | None" = None
     if w.kind == "row":
         return Now(MACHINE, tr("The i1iSis is reading row") if w.who == "isis" else tr("The table is reading row"),
                    w.name, [x for x in (tr("patch {patch}").format(patch=w.at) if w.at else "", page) if x])
-    if w.kind == "told":
+    if w.kind in ("told", "calibrating"):
         return Now(PERSON, title=w.name, lines=[w.how] if w.how else [])
     if w.kind == "all_read":
         return Now(NOBODY, title=tr("Everything is read"),
@@ -204,6 +204,21 @@ def paused_unsaved(button: str, stop: str) -> Want:
     """The measurement stopped by itself and its readings are not saved yet (FD-9): nothing runs, two ways on."""
     return Want("told", tr("Paused"), how=tr("To go on, press “{button}”. To save or end, press “{stop}”.").format(
         button=button, stop=stop))
+
+
+def calibrating(family: "str | None", title: str = "", how: str = "") -> Want:
+    """The calibration runs, and the person must leave the instrument alone until it is done. *title*, *how*: a scan
+    with words of its own for it (the dual scan reads the tile a second time)."""
+    title = title or {"i1pro": tr("Keep the instrument on its white tile"),
+                      "colormunki": tr("Leave the dial on the calibration position")}.get(
+                          family or "", tr("Leave the instrument where it is"))
+    return Want("calibrating", title, how=how or tr("ChromIQ tells you when the calibration is done."))
+
+
+def not_calibrated() -> Want:
+    """A calibration asked for during the measurement failed: nothing is read until one succeeds."""
+    return Want("told", tr("The instrument is not calibrated"),
+                how=tr("Press K or Calibrate to try again, or Stop to end."))
 
 
 def press_to_end(strip: str) -> Want:

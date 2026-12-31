@@ -623,6 +623,10 @@ filed on the right patches, and every refusal of 6.7 has a test.
       reading starts in `workflow/reading_now.py::starts_it`. Without them
       the box says "Measuring" and counts the patches, which is true but
       little.
+      While it calibrates, the box says what the person must leave alone:
+      add its words to `workflow/reading_now.py::calibrating`. The turned
+      view of the chart (`ui/turned_view.py`) needs nothing from you, unless
+      the instrument turns the chart itself, as the FD-9 does.
       An instrument that reads whole rows by itself is also named in
       `ui/reading_box.py::last_reading`, so that the box says "No row read yet".
 
