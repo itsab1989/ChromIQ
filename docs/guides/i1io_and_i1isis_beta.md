@@ -250,8 +250,8 @@ measuring it in i1Profiler instead, and **IMPORT** brings the measurement back.
   i1iSis", and the button asks you first whether it is yours. While the i1iSis has this
   driver, i1Profiler cannot use it until X-Rite's driver is put back; the window describes
   the way back. This has not yet been tried with a real i1iSis on Windows. The x64 ChromIQ
-  on a Windows for ARM computer cannot drive the i1iSis: use the ARM64 download there. Windows on ARM normally
-  also refuses the USB driver: [here is what helps](../FAQ.md#windows-on-arm-the-usb-driver-is-not-installed).
+  on a Windows for ARM computer cannot drive the i1iSis: use the ARM64 download there. On Windows 11 on ARM
+  ChromIQ installs a USB driver signed by Microsoft: [more about it](../FAQ.md#windows-on-arm-the-usb-driver-is-not-installed).
 - **ChromIQ i1iSis charts have been measured on a real i1iSis XL with i1Profiler**, by
   a tester; that measurement is what the drive was built from. Other models and paper
   sizes have not been tried yet.

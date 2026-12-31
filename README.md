@@ -285,8 +285,8 @@ xattr -dr com.apple.quarantine /Applications/ChromIQ.app
    see [Help](#troubleshooting).
 4. [Install ArgyllCMS](#installing-argyllcms).
 5. Your instrument may need a driver that ArgyllCMS can use. ChromIQ installs
-   it from **Preferences → Instrument drivers…**. On Windows on ARM, Windows
-   normally refuses that driver: [here is what helps](docs/FAQ.md#windows-on-arm-the-usb-driver-is-not-installed).
+   it from **Preferences → Instrument drivers…**. On Windows 11 on ARM
+   ChromIQ installs one signed by Microsoft: [more about it](docs/FAQ.md#windows-on-arm-the-usb-driver-is-not-installed).
 
 ### Linux (beta)
 
