@@ -12,8 +12,9 @@ from core.i18n import set_language
 from tests.test_every_instrument_says_what_is_wanted_now import LANGS, tab  # noqa: F401 - the fixture
 from workflow import reading_now as R
 
-STAYS = "ChromIQ stays on strip B for now"
-PRESS = "Press the button on the instrument once, without sliding. Then click the strip on the screen again."
+OTHER = "Another strip? Press the button first"
+PRESS = "Press the button on the instrument once, without sliding. Then click the strip you want on the screen."
+SHORT = "Another strip? Press the button once, then click it"
 
 
 @pytest.fixture
@@ -40,9 +41,9 @@ def test_it_says_why_and_what_first_and_stop_does_not_move(waiting, qtbot):
     was = stop.mapTo(waiting, stop.rect().topLeft()), log.size(), waiting._status_bar_lbl.isVisible()
     waiting._on_dual_pass_held("B")
     last = _low(waiting, qtbot)
-    assert (last.kind, last.headline, last.detail) == ("held", STAYS, PRESS)
+    assert (last.kind, last.headline, last.detail) == ("held", OTHER, PRESS)
     assert (stop.mapTo(waiting, stop.rect().topLeft()), log.size(), waiting._status_bar_lbl.isVisible()) == was
-    assert STAYS in waiting._reading_box.card.accessibleName() and PRESS in waiting._reading_box.card.accessibleName()
+    assert OTHER in waiting._reading_box.card.accessibleName() and PRESS in waiting._reading_box.card.accessibleName()
     # the upper half still says what is wanted
     assert waiting._reading_box.card.now.title == "Strip B: pass 1 looks like strip D"
 
@@ -50,7 +51,10 @@ def test_it_says_why_and_what_first_and_stop_does_not_move(waiting, qtbot):
 def test_a_second_pass_that_is_due_is_named(waiting, qtbot):
     waiting._on_dual_pass({"strip": "B", "pass": "uv", "of": 2, "lamp_ok": True})
     waiting._on_dual_pass_held("B")
-    assert _low(waiting, qtbot).detail == "Read pass 2 of strip B first. Then click the strip on the screen again."
+    last = _low(waiting, qtbot)
+    assert (last.headline, last.detail) == (
+        "Another strip? Read pass 2 first", "Read pass 2 of strip B. Then click the strip you want on the screen.")
+    assert last.short == last.headline
 
 
 def test_eight_seconds_after_the_last_click(waiting, qtbot):
@@ -59,15 +63,18 @@ def test_eight_seconds_after_the_last_click(waiting, qtbot):
     box = waiting._reading_box
     assert box._held_goes.interval() == 8000
     box._held_goes.setInterval(300)
-    for _ in range(4):                      # every click begins the time anew, and none waits in a queue
-        waiting._on_dual_pass_held("B")
-        qtbot.wait(150)
-        assert box.card.last.kind == "held"
+    gone = []
+    box._held_goes.timeout.connect(lambda: gone.append(1))
+    waiting._on_dual_pass_held("B")
+    qtbot.wait(200)
+    waiting._on_dual_pass_held("B")         # every click begins the time anew, and none waits in a queue
+    qtbot.wait(200)                         # (400 ms after the first click, 200 ms after the second)
+    assert box.card.last.kind == "held" and not gone
     qtbot.waitUntil(lambda: box.card.last.kind == "ok", timeout=2000)
     assert box.card.last.headline == "Strip A: good reading speed"
     qtbot.wait(500)
     assert box.card.last.kind == "ok"
-    assert waiting._log.toPlainText().count("[Strip B: press the button once, then click the strip again]") == 1
+    assert waiting._log.toPlainText().count(f"[{SHORT}]") == 1
 
 
 @pytest.mark.parametrize("end", ["step", "result", "window", "button", "page", "stop"])
@@ -117,7 +124,7 @@ def test_every_form_of_the_box_says_it(waiting, qtbot):
     box.set_large(False)
     box.open_settings(True)
     qtbot.wait(30)
-    assert box.card.line and box.card.last.short == "Strip B: press the button once, then click the strip again"
+    assert box.card.line and box.card.last.short == SHORT
     with_it = box.card.grab().toImage()
     box._held_over()
     qtbot.wait(30)
@@ -129,7 +136,7 @@ def test_the_status_line_only_where_there_is_no_box(tab, qtbot):  # noqa: F811
     tab._dual_live = True
     tab._on_dual_pass({"strip": "B", "pass": "uv", "of": 2, "lamp_ok": True})
     tab._on_dual_pass_held("B")
-    assert not tab._reading_box.shown and tab._status_bar_lbl.text() == "Strip B: read its second pass first"
+    assert not tab._reading_box.shown and tab._status_bar_lbl.text() == "Another strip? Read pass 2 first"
 
 
 @pytest.mark.parametrize("lang", LANGS)

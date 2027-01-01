@@ -14,6 +14,9 @@ from workflow import reading_now as R
 SLIDE = "Hold the button, wait for the beep, then slide along the strip"
 BUTTON, KEYS = "Press the button on the instrument", "Press the button on the instrument, the space bar or Return"
 DIAL = "First turn the dial back to the measuring position"
+#: two steps, one on each line
+DIAL_SLIDE = DIAL + "\nThen hold the button, wait for the beep and slide"
+DIAL_KEYS = DIAL + "\nThen press the button, the space bar or Return"
 BOTH = "Press the button, the space bar or Return, and keep still until both readings are done"
 HEAD = "Move the measuring head over the patch, then press the space bar or Return"
 
@@ -22,7 +25,7 @@ TABLE = [
     ("i1pro", "strip", {}, SLIDE), ("i1pro", "patch", {}, KEYS), ("i1pro", "patch", {"two_readings": True}, BOTH),
     ("i1pro", "strip", {"dial_back": True}, SLIDE),                       # it has no dial
     ("colormunki", "strip", {}, SLIDE), ("colormunki", "patch", {}, KEYS),
-    ("colormunki", "strip", {"dial_back": True}, DIAL), ("colormunki", "patch", {"dial_back": True}, DIAL),
+    ("colormunki", "strip", {"dial_back": True}, DIAL_SLIDE), ("colormunki", "patch", {"dial_back": True}, DIAL_KEYS),
     ("cr30", "patch", {}, KEYS), ("cr30", "patch", {"space": False}, BUTTON),
     ("spectroscan", "patch", {}, HEAD), ("spectroscan", "strip", {}, ""),
     (None, "strip", {}, ""), (None, "patch", {}, ""),                     # unknown: no words, and no beep promised
@@ -34,7 +37,7 @@ def test_what_to_do(family, kind, facts, line):
     start = R.starts_it(family, kind == "patch", **facts)
     assert start == line
     now = R.say_want(R.Want(kind, "F"), start)
-    assert now.lines == ([line] if line else []) and now.kicker == f"Read {kind}"
+    assert now.lines == (line.split("\n") if line else []) and now.kicker == f"Read {kind}"
     assert now.brief == ("Hold the button and slide along the strip" if line == SLIDE else "")
 
 
@@ -47,8 +50,7 @@ def test_every_family_is_in_the_table():
 MOMENTS = [
     (R.Want("strip", "F", passes=1), ["pass 1 of 2", "lamp · " + SLIDE]),
     (R.Want("strip", "F", passes=2), ["pass 2 of 2", "UV light · Do not lift the instrument. Read the strip once more"]),
-    (R.gave_up("A7"), ["Check that the magnetic cap is off. Then press “Stop”, choose “Save and stop” and start the "
-                       "measurement again to continue it."]),
+    (R.gave_up("A7"), ["Check that the magnetic cap is off. Then click the patch in the chart to try again, or press “Stop”."]),
     (R.line_up("A1"), ["Move the sight over this patch with the table's own controls, then press the space bar or Return"]),
     (R.calibrate_first("Strip F: calibrate again first to keep M1 and M2"), ["Press K or Calibrate"]),
     (R.calibrate_first("Strip F: calibrate again first to keep M1 and M2", False), ["Press K"]),
@@ -143,7 +145,7 @@ def test_a_cr30_patch_that_fails_and_one_that_is_given_up(running, qtbot, monkey
     running._on_cr30_gave_up("A7", "no answer")
     assert _last(running, qtbot).headline == "Patch A7 was not read"
     now = running._reading_box.card.now
-    assert now.title == "Patch A7 could not be read" and "Save and stop" in now.lines[0] and "button" not in now.lines[0]
+    assert now.title == "Patch A7 could not be read" and "click the patch" in now.lines[0] and "button" not in now.lines[0]
 
 
 def test_a_row_whose_readings_were_dropped_is_not_read(running, qtbot):
@@ -178,7 +180,7 @@ def test_the_dial_of_a_colormunki_after_a_calibration(running, qtbot, chart, bac
     assert card.now.lines[0] == usual
     running._dial_was_turned_to_calibration()
     qtbot.wait(20)
-    assert card.now.lines[0] == (DIAL if back else usual)
+    assert card.now.lines == ((DIAL_KEYS if patch else DIAL_SLIDE).split("\n") if back else [usual])
     running._on_patch_measured({"loc": "A7"}) if patch else running._on_scan_started()
     qtbot.wait(20)
     assert card.now.lines[0] == usual
@@ -292,3 +294,89 @@ def test_the_larger_box_says_where_the_other_ways_are(qapp):
     told = lambda now, sizes, large: C.title_and_told(now, sizes, 480, 510, False, large)[3]  # noqa: E731
     assert told(first, C.large_sizes(560), True)[-1] == more
     assert more not in told(first, C.NORMAL, False) and more not in told(again, C.large_sizes(560), True)
+
+
+# ---- the review before the release (2027-01-01) -------------------------------------------------
+def _card(tab, qtbot):  # noqa: F811
+    qtbot.wait(20)
+    return tab._reading_box.card
+
+
+@pytest.mark.parametrize("started", [False, True])
+def test_with_chartread_a_failed_strip_does_not_stay_for_good(tab, qtbot, monkeypatch, started):  # noqa: F811
+    """ArgyllCMS's own reader never says that the strip was read well after it."""
+    import time
+    monkeypatch.setattr(type(tab), "_session_reads_strips_by_hand", lambda _s: True)
+    tab._manager._engine_active = False
+    tab.measurement_active.emit(True)
+    tab._on_stripe_changed("B")
+    tab._scan_started_at = time.monotonic() - 3 if started else None
+    tab._report_failed_strip_pace("Not enough patches")
+    for strip in "BCD":
+        tab._on_stripe_changed(strip)
+        assert "not read" not in _card(tab, qtbot).last.headline
+
+
+def test_with_chartread_the_dial_does_not_stay_for_good(tab, qtbot):  # noqa: F811
+    tab._manager._engine_active = False
+    tab.measurement_active.emit(True)
+    tab._detected_instrument = "X-Rite ColorMunki"
+    tab._dial_was_turned_to_calibration()
+    for strip in "ABC":
+        tab._on_stripe_changed(strip)
+        assert _card(tab, qtbot).now.lines[0] == SLIDE
+
+
+def test_a_patch_clicked_on_a_complete_chart_is_wanted(running, qtbot, monkeypatch):
+    m = running._manager
+    monkeypatch.setattr(m, "_engine_active", True)
+    running._began_all_read = False
+    done = lambda loc: running._on_patch_ready({"loc": loc, "all_done": True})      # noqa: E731
+    done("A7")
+    assert _card(running, qtbot).now.title == "Everything has been read"
+    monkeypatch.setattr(m, "goto_patch", lambda loc: False)     # held: nothing was asked for
+    running._on_preview_patch_clicked(0, "A7")
+    done("A7")
+    assert _card(running, qtbot).now.title == "Everything has been read"
+    monkeypatch.setattr(m, "goto_patch", lambda loc: True)
+    for loc in ("A3", "A7"):                # another one, and the one on which the reader stands
+        running._on_preview_patch_clicked(0, loc)
+        for _ in range(2):                  # (and again after a reading that failed)
+            done(loc)
+            assert _card(running, qtbot).now.in_one_line() == f"Read again: patch {loc}"
+        running._on_patch_measured({"loc": loc})
+        done("A4")
+        assert _card(running, qtbot).now.title == "Everything has been read"
+
+
+def test_a_strip_clicked_on_a_complete_chart_is_wanted(running, qtbot, monkeypatch):
+    m = running._manager
+    monkeypatch.setattr(m, "_engine_active", True)
+    monkeypatch.setattr(m, "_completion_shown", True, raising=False)
+    monkeypatch.setattr(m, "user_goto_strip", lambda strip: True)
+    running._box_last_strip = "F"
+    running._engine_read = {"F": True, "C": True}
+    running._say_strip_wanted("F")
+    assert _card(running, qtbot).now.title == "Everything has been read"
+    for strip in "CF":                      # another one, and the last one, which the reader offers anyway
+        monkeypatch.setattr(running, "_letter_for_page_idx", lambda _p, _i, s=strip: s)
+        running._on_preview_strip_clicked(0, 0)
+        running._say_strip_wanted(strip)
+        assert _card(running, qtbot).now.in_one_line() == f"Read again: strip {strip}"
+    running._report_strip_pace({"strip": "F", "patches": []})
+    running._say_strip_wanted("F")
+    assert _card(running, qtbot).now.title == "Everything has been read"
+
+
+@pytest.mark.parametrize("who", ["hand", "table", "cr30", "chartread"])
+def test_a_patch_read_by_hand_that_fails_is_named(running, qtbot, monkeypatch, who):
+    monkeypatch.setattr(type(running), "_session_reads_strips_by_hand", lambda _s: False)
+    monkeypatch.setattr(type(running), "_reader_reports_readings", lambda _s: who != "chartread")
+    monkeypatch.setattr(running, "_spot_session", True, raising=False)
+    running._say_now(R.Want("patch", "A7"))
+    running._say_last(R.patch_read("A6", False))
+    with monkeypatch.context() as m:
+        if who in ("table", "cr30"):
+            m.setattr(running, {"table": "_table_window", "cr30": "_cr30_bridge"}[who], object(), raising=False)
+        running._report_failed_strip_pace("misread")
+    assert running._reading_box.last.headline == ("Patch A7 was not read" if who == "hand" else "Patch A6: read")

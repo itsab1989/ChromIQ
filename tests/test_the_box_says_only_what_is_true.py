@@ -40,6 +40,7 @@ def test_a_strip_under_the_minimum_with_another_reason_blames_nothing(tab, monke
     clock = [100.0]
     monkeypatch.setattr("time.monotonic", lambda: clock[0])
     tab._last_strip_patches, tab._current_strip_letter = 15, "F"
+    monkeypatch.setattr(type(tab), "_reader_reports_readings", lambda _s: True)
     said = []
     monkeypatch.setattr(type(tab), "_say_last", lambda _s, last: said.append(last))
     tab._on_scan_started()
