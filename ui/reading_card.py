@@ -98,6 +98,8 @@ class ReadingCard(QWidget):
         self.low = self.large = self.line = False
         self.extra = 0              # higher by this much (a pause in a low window)
         self.beside_at = []         # where the rows beside the letter were drawn: (middle, height, end)
+        self.beside_from = 0        # their left edge, and where the small words above the letter end: (x, y)
+        self.kicker_at = (0, 0)
         self.covered = False        # another page lies on it (`ui/reading_pause.py`): only the frame is drawn
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.icon = SizeButton(self)
@@ -248,12 +250,17 @@ class ReadingCard(QWidget):
         room, quiet, two = self.width() - x - RIGHT, bool(n.colour), len(n.lines) > 1
         rows = self._beside(n, s, room if self.large else min(room, self.width() - x - 42))
         self.beside_at = []
+        self.kicker_at = (LEFT + QFontMetrics(_f(s.kick)).horizontalAdvance(n.kicker), y + above)
         if rows:
             high = [f.pixelSize() * 1.25 for _t, f, _d in rows]
+            kicker = y + above
             y = min(mid, s.top - 5 - sum(high) / 2) - sum(high) / 2
+            if self.large and x < LEFT + QFontMetrics(_f(s.kick)).horizontalAdvance(n.kicker) + 12:
+                y = max(y, kicker + 8)      # (the small words above the letter reach over these rows)
             for (text, f, dim), h in zip(rows, high):
                 p.setPen(self.dim if dim else self.ink)
                 self.beside_at.append((y + h / 2, h / 1.25, self._text(p, x, y + h / 2, text, f, room)))
+                self.beside_from = x
                 y += h
             return
         step = s.first * .72 if two else 0
@@ -285,6 +292,8 @@ class ReadingCard(QWidget):
                 rows = rows_of(n.lines[start], f, room, 99)
                 if len(rows) <= allowed:
                     told = [(x, f, start == 1) for x in rows]
+                    for _text, f, quiet in others:      # (the page is never larger than what to do)
+                        f.setPixelSize(min(f.pixelSize(), size) if quiet else f.pixelSize())
                     return told + others if start == 0 else others[:1] + told + others[1:]
         return []
 
@@ -451,6 +460,11 @@ def title_rows(text: str, px: int, room: float, most: int) -> tuple:
 def title_and_told(n: Now, s: Sizes, room: float, wide: float, low: bool, large: bool) -> tuple:
     """The title and what to do below it. Where a title of two lines leaves one line for what to do and that is not
     enough for all of it, the title is made smaller, onto one line: what to do is never cut off for a large title."""
+    if large and n.lines and n.larger:      # (never at the price of what to do in letters that read from a distance)
+        more = _large_title_and_told(n.title, (*n.lines, n.larger), s, room, wide)
+        usual = _large_title_and_told(n.title, tuple(n.lines), s, room, wide)
+        if more[2] >= min(LARGE_TOLD, s.kick, usual[2]) and more[3][-1] == n.larger:
+            return QFont(more[0]), list(more[1]), more[2], list(more[3])
     f, rows = title_rows(n.title, s.title, room, 2 if low and not large else 3)
     if len(rows) > 1 and not large and n.lines:
         one = title_rows(n.title, s.title, room, 1)

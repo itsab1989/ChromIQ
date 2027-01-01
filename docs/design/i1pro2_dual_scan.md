@@ -2100,6 +2100,12 @@ M-DUAL-PASS-ONE-DOUBT, M-DUAL-PASS-ONE-AGAIN-DOUBT, M-DUAL-PRESS-FIRST. Tests: `
     the button. i1iO table: a row whose readings were dropped no longer stands there as read. SpectroScan: lining up the
     sheet stands in the box, and patch by patch the head is moved by hand first. Dual scan patch by patch: keep still
     until both readings are done. A dual calibration that is due: "Press K or Calibrate".
+  * Every way that works is named, and none that does not (the owner, 2027-01-01): patch by patch the button, the space bar
+    and Return (SpectroScan and the lining up of its sheet: the keys); a pause between pages or made by the button: also
+    Continue; everything read: a click in the chart. "Calibrate" is named only while that button is shown (Preferences
+    shows it on request), else K alone. A strip never starts from the keyboard, so no key is named for it. One exception:
+    after the first doubt on pass 1 the box names the main way only, and the log has the others; the larger box hides the
+    log, so it adds "Other options are in the log." where there is room.
   * All of it is pinned in `tests/test_what_the_box_says_for_every_instrument.py`, family by family.
 * **Keeping the strip.** Whoever is sure reads the second pass instead. The strip is then complete (M0, M1, M2), and the
   windows that have always asked (Use Anyway, Keep) ask as before.

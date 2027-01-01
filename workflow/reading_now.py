@@ -34,6 +34,7 @@ class Want:
     colour: tuple = ()          # the expected colour of the patch, RGB
     who: str = ""               # a row: "table" or "isis"
     how: str = ""
+    larger: str = ""            # see `Now.larger`
 
 
 @dataclass
@@ -47,6 +48,7 @@ class Now:
     colour: tuple = ()
     title: str = ""             # in place of the letter: a pause, an open window
     brief: str = ""             # the first line in fewer words, where the box has only one line
+    larger: str = ""            # one more sentence in the larger box, which hides the log, where there is room
 
     def in_one_line(self) -> str:
         """What is wanted and its name, as "Read strip: F": side by side without the colon the words of some
@@ -92,25 +94,25 @@ def starts_it(family: "str | None", patch: bool, space: bool = True, dial_back: 
               two_readings: bool = False) -> str:
     """What the hand does, for an instrument *family* (`ui.ti2_loader.instrument_family`); "" where it is not known.
 
-    Read in the drivers: a strip never starts from the keyboard ("don't trigger on user key if scan"). A patch starts
-    with the instrument's button or the space bar; a CR30 takes the space bar only once its white tile is known
-    (*space*). An unknown instrument gets no words: none are better than wrong ones.
+    Every way that works is named, and none that does not (the owner, 2027-01-01). Read in the drivers: a strip never
+    starts from the keyboard ("don't trigger on user key if scan"). A patch starts with the instrument's button, the
+    space bar or Return; a CR30 takes the keys only once its white tile is known (*space*). An unknown instrument gets no words: none are better than wrong ones.
 
     The beep: `issue_scan_ready` in the drivers of the i1Pro family and of the ColorMunki, for every strip, the second
     pass of a dual scan as well. Who slides at once loses the first patches. *dial_back*: a ColorMunki was just
     calibrated, which it only does with its dial on the calibration position. *two_readings*: a dual scan patch by
     patch reads the patch twice for one press. A SpectroScan patch by patch never moves its head by itself."""
     if family == "spectroscan":
-        return tr("Move the measuring head over the patch, then press Return") if patch else ""
+        return tr("Move the measuring head over the patch, then press the space bar or Return") if patch else ""
     if family not in ("i1pro", "colormunki", "cr30"):
         return ""
     if family == "colormunki" and dial_back:
         return tr("First turn the dial back to the measuring position")
     if patch and two_readings:
-        return tr("Press the button, and keep still until both readings are done")
+        return tr("Press the button, the space bar or Return, and keep still until both readings are done")
     if not patch and family != "cr30":
         return tr("Hold the button, wait for the beep, then slide along the strip")
-    return tr("Press the button on the instrument, or the space bar") if patch and space else tr(
+    return tr("Press the button on the instrument, the space bar or Return") if patch and space else tr(
         "Press the button on the instrument")
 
 
@@ -121,10 +123,7 @@ def in_short(start: str) -> str:
 
 
 def ready_for_patch(patch: str, start: str) -> str:
-    """The status line patch by patch, with every key that takes the reading (`starts_it` names the usual two). Where
-    the space bar does, Return does too: ArgyllCMS's reader and the CR30 take either."""
-    if start == tr("Press the button on the instrument, or the space bar"):
-        start = tr("Press the button on the instrument, the space bar or Return")
+    """The status line patch by patch, with every key that takes the reading, as the box says it."""
     ready = tr("Ready to read patch {patch}.").format(patch=patch)
     return f"{ready} {start}." if start else ready
 
@@ -166,10 +165,11 @@ def say_want(w: Want, start: str = "", progress: "tuple[int, int] | None" = None
         return Now(MACHINE, tr("The i1iSis is reading row") if w.who == "isis" else tr("The table is reading row"),
                    w.name, [x for x in (tr("patch {patch}").format(patch=w.at) if w.at else "", page) if x])
     if w.kind in ("told", "calibrating"):
-        return Now(PERSON, title=w.name, lines=[w.how] if w.how else [])
+        return Now(PERSON, title=w.name, lines=[w.how] if w.how else [], larger=w.larger)
     if w.kind == "all_read":
         return Now(NOBODY, title=tr("Everything has been read"),
-                   lines=[*([tr("To read a strip again, click it in the chart.")] if w.how == "strips" else []),
+                   lines=[*({"strips": [tr("To read a strip again, click it in the chart.")],
+                             "patches": [tr("To read a patch again, click it in the chart.")]}.get(w.how, [])),
                           tr("To finish, press “{stop}”.").format(stop=tr("Stop"))])
     if w.kind == "measuring":
         return Now(MACHINE, title=tr("Measuring"), lines=[read_so_far(*progress)] if progress and progress[1] else [])
@@ -199,7 +199,7 @@ def paused_by_button(where: str, label: str) -> Now:
     """The pause a double or triple press on the instrument made: nothing is read while it lasts."""
     text = tr("Paused at patch {patch}").format(patch=label) if where == "patch" else tr(
         "Paused at strip {strip}").format(strip=label)
-    return Now(PERSON, title=text, lines=[tr("To go on, press the button on the instrument once, or press Return")])
+    return Now(PERSON, title=text, lines=[tr("To go on, press the button on the instrument once, the space bar or Return")])
 
 
 @dataclass(frozen=True)
@@ -244,7 +244,8 @@ def pass_one_doubt(strip: str, kind: str = "", like: str = "", again: bool = Fal
                 how=tr("Sure that pass 1 was right? Then read pass 2 now. If not, press the button on the "
                        "instrument once and read pass 1 again.") if again else
                 tr("Press the button on the instrument once, without sliding: this clears pass 1. "
-                   "Then read pass 1 of strip {strip} again.").format(strip=strip))
+                   "Then read pass 1 of strip {strip} again.").format(strip=strip),
+                larger="" if again else tr("Other options are in the log."))
 
 
 def held_back(strip: str, press: bool) -> "Last":
@@ -280,15 +281,17 @@ def calibrating(family: "str | None", title: str = "", how: str = "") -> Want:
     return Want("calibrating", title, how=how or tr("ChromIQ tells you when the calibration is done."))
 
 
-def not_calibrated() -> Want:
-    """A calibration asked for during the measurement failed: nothing is read until one succeeds."""
+def not_calibrated(button: bool = True) -> Want:
+    """A calibration asked for during the measurement failed: nothing is read until one succeeds. *button*: the
+    Calibrate button is there; Preferences shows it only on request, and K works without it."""
     return Want("told", tr("The instrument is not calibrated"),
-                how=tr("Press K or Calibrate to try again, or Stop to end."))
+                how=tr("Press K or Calibrate to try again, or Stop to end.") if button else
+                tr("Press K to try again, or Stop to end."))
 
 
-def calibrate_first(title: str) -> Want:
+def calibrate_first(title: str, button: bool = True) -> Want:
     """A dual scan whose calibration cannot give M1 and M2: *title* says what is lost without a new one."""
-    return Want("told", title, how=tr("Press K or Calibrate"))
+    return Want("told", title, how=tr("Press K or Calibrate") if button else tr("Press K"))
 
 
 def gave_up(patch: str) -> Want:
@@ -301,7 +304,7 @@ def gave_up(patch: str) -> Want:
 def line_up(patch: str) -> Want:
     """A SpectroScan asks where its sheet lies: the sight goes over three patches, one after the other."""
     return Want("told", tr("Line up the sheet: patch {patch}").format(patch=patch),
-                how=tr("Move the sight over this patch with the table's own controls, then press Return"))
+                how=tr("Move the sight over this patch with the table's own controls, then press the space bar or Return"))
 
 
 def press_to_end(strip: str) -> Want:

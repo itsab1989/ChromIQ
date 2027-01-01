@@ -11418,11 +11418,11 @@ alone.
 
 ### M-PAGE-PAUSE · PROPOSED · the pause after the last strip of a page — Measure tab, strip mode
 
-*New 2026-10-23, 4.3.10 (jctay, forum 149802; Basti 2026-10-23: "can this be added as an option in preferences measure tab? tooltip icon", and the same day: the pause is a review moment, also after the last strip of the chart). Preferences ▸ Measurement ▸ "Pause after each page so I can check it", off by default. With ChromIQ's reading engine, reading strips, outside guided re-measurement: after a strip is read and accepted, and any question about it answered, the engine holds (`{"event":"held"}`) instead of arming the next strip whenever the next strip to read is on another page, or the strip was the last of the chart or completed it (`MeasureManager.page_pause_plan`). The box on the left of the Measure tab then says it, until the pause ends (Basti, 2026-12-30, 4.3.141: in the box; the see-through note over the chart preview and its option "Show a note when it pauses" are gone, a stored value of it is ignored). The box takes no keyboard focus; Return, the space bar and the instrument's button continue as before. The whole list of what is worth a second look always goes to the measurement log. The FD-9 keeps its own note (M-FD9-NEXT-PAGE). A strip re-read from the pause brings the pause back. See `measurement_exit_strategy.md` note 11 and `measurement_window_sounds.md` §4e. The wording is ours and waits here; it is shown from the beta that proposes it. {continue} is the Continue button's own label ("Continue with page {next_page}").*
+*New 2026-10-23, 4.3.10 (jctay, forum 149802; Basti 2026-10-23: "can this be added as an option in preferences measure tab? tooltip icon", and the same day: the pause is a review moment, also after the last strip of the chart). Preferences ▸ Measurement ▸ "Pause after each page so I can check it", off by default. With ChromIQ's reading engine, reading strips, outside guided re-measurement: after a strip is read and accepted, and any question about it answered, the engine holds (`{"event":"held"}`) instead of arming the next strip whenever the next strip to read is on another page, or the strip was the last of the chart or completed it (`MeasureManager.page_pause_plan`). The box on the left of the Measure tab then says it, until the pause ends (Basti, 2026-12-30, 4.3.141: in the box; the see-through note over the chart preview and its option "Show a note when it pauses" are gone, a stored value of it is ignored). The box takes no keyboard focus; Return, the space bar and the instrument's button continue as before. The whole list of what is worth a second look always goes to the measurement log. The FD-9 keeps its own note (M-FD9-NEXT-PAGE). A strip re-read from the pause brings the pause back. See `measurement_exit_strategy.md` note 11 and `measurement_window_sounds.md` §4e. The wording is ours and waits here; it is shown from the beta that proposes it. {continue} is the Continue button's own label ("Continue with page {next_page}"). Revised 2027-01-01: this text and the three beside it name the space bar and Return as well, which always worked.*
 
 > **Page {page} of {pages} is done**
 >
-> Look over the page. Then put page {next_page} under the instrument and click “{continue}”.
+> Look over the page. Then put page {next_page} under the instrument and click “{continue}”, or press the space bar or Return.
 
 ### M-PAGE-PAUSE-END · PROPOSED · the pause after the last strip of the chart — Measure tab, strip mode
 
@@ -11430,7 +11430,7 @@ alone.
 
 > **That was the last strip of the chart**
 >
-> Look over the chart, then click “{continue}”.
+> Look over the chart, then click “{continue}”, or press the space bar or Return.
 
 ### M-PAGE-PAUSE-OTHER-PAGES · PROPOSED · added to M-PAGE-PAUSE-END on a chart of more than one page — Measure tab
 
@@ -11446,7 +11446,7 @@ alone.
 
 > **You can also use the button on your instrument**
 >
-> Look over the page. Then put page {next_page} under the instrument and click “{continue}”, or press the instrument's button once.
+> Look over the page. Then put page {next_page} under the instrument and click “{continue}”, or press the instrument's button once, the space bar or Return.
 
 ### M-PAGE-PAUSE-END-BUTTON · PROPOSED · in place of M-PAGE-PAUSE-END's text when the instrument's button can continue — Measure tab
 
@@ -11454,7 +11454,7 @@ alone.
 
 > **You can also use the button on your instrument**
 >
-> Look over the chart. Then click “{continue}” or press the instrument's button once.
+> Look over the chart. Then click “{continue}”, or press the instrument's button once, the space bar or Return.
 
 ### M-PAGE-PAUSE-HELP · PROPOSED · the ⓘ in the box while it pauses: the whole explanation — Measure tab
 

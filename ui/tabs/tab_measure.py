@@ -3833,7 +3833,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         box = getattr(self, "_reading_box", None)
         if box is None or getattr(self, "_table_window", None) is not None:
             return
-        if box.want.kind != "calibrating" and box.want != reading_now.not_calibrated():
+        if box.want.kind != "calibrating" and box.want.name != reading_now.not_calibrated().name:
             self._box_before_calibration = box.want     # (a second try goes back to the strip, not to the refusal)
         from ui.ti2_loader import instrument_family
         box.say_now(reading_now.calibrating(
@@ -3846,7 +3846,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if box is None or box.want.kind != "calibrating":
             return
         before = self.__dict__.get("_box_before_calibration") or reading_now.Want("ready")
-        box.say_now(reading_now.not_calibrated() if failed else before)
+        box.say_now(reading_now.not_calibrated(TabMeasure._calibrate_button_shows(self)) if failed else before)
+
+    def _calibrate_button_shows(self) -> bool:
+        """Preferences shows the Calibrate button only on request; the box names it only where it stands."""
+        btn = getattr(self, "_calibrate_btn", None)
+        return btn is not None and not btn.isHidden()
 
     def _box_again(self) -> None:
         """A pause began or ended, a window was opened: the box looks again."""
@@ -16719,7 +16724,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._dual_prompt(title, body)
             TabMeasure._say_dual_strip(self, strip_id, 1)
         else:
-            self._dual_prompt(title, body, reading_now.calibrate_first(title))
+            self._dual_prompt(title, body, reading_now.calibrate_first(
+                title, TabMeasure._calibrate_button_shows(self)))
         self._dual_pass_one_shown = title
         self._log.appendPlainText(f"[{title}]\n{body}")
         if msg is M.M_DUAL_PASS_ONE and getattr(self, "_dual_tip_due", False):
@@ -28488,7 +28494,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if getattr(self, "_began_all_read", None) is None:
             self._began_all_read = done
         if done and not self._began_all_read:
-            self._say_now(reading_now.Want("all_read"))
+            # (a click in the chart goes to the patch with ChromIQ's reader only: `_on_preview_patch_clicked`)
+            self._say_now(reading_now.Want("all_read", how="patches" if self._manager.engine_active is True else ""))
         else:
             # A measurement that was complete when it was continued is read
             # again patch by patch (M1 and M2 of a strip, a doubtful patch):

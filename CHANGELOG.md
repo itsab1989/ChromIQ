@@ -13,6 +13,7 @@
   - We tested this with recorded and simulated measurements, not yet with a real i1Pro 2. Please tell us how it works for you.
 - **The enlarged box in the Measure tab** now also shows longer instructions in large letters, so you can read them from a distance.
 - **Clearer wording in the box of the Measure tab,** in all languages and for every instrument. For example, it now says to wait for the beep before you slide, and "almost too fast" instead of "close to the limit". After a calibration with a ColorMunki or i1Studio it reminds you to turn the dial back.
+- **The box names every way to go on:** the button on the instrument, the space bar and Return, wherever they work. It names the Calibrate button only when that button is shown.
 - **The box no longer shows an old result.** After a strip or a patch that was not read, it always says so, instead of leaving the previous one there. On the i1iO table, a row whose readings were not kept is no longer shown as read.
 - **No speed judgement for instruments whose speed ChromIQ does not know.** They were measured against the i1Pro before.
 

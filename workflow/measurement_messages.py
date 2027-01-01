@@ -16792,7 +16792,7 @@ M_PAGE_PAUSE = _m(
     "M-PAGE-PAUSE",
     "Page {page} of {pages} is done",
     "Look over the page. Then put page {next_page} under the instrument and "
-    "click “{continue}”.",
+    "click “{continue}”, or press the space bar or Return.",
     approved=False)
 
 #: The same moment after the last strip of the chart, or after the read that
@@ -16803,7 +16803,8 @@ M_PAGE_PAUSE = _m(
 M_PAGE_PAUSE_END = _m(
     "M-PAGE-PAUSE-END",
     "That was the last strip of the chart",
-    "Look over the chart, then click “{continue}”.",
+    "Look over the chart, then click “{continue}”, or press the space bar or "
+    "Return.",
     approved=False)
 
 #: Added to M-PAGE-PAUSE-END on a chart of more than one page.
@@ -16823,13 +16824,14 @@ M_PAGE_PAUSE_BUTTON = _m(
     "M-PAGE-PAUSE-BUTTON",
     "You can also use the button on your instrument",
     "Look over the page. Then put page {next_page} under the instrument and "
-    "click “{continue}”, or press the instrument's button once.",
+    "click “{continue}”, or press the instrument's button once, the space bar "
+    "or Return.",
     approved=False)
 M_PAGE_PAUSE_END_BUTTON = _m(
     "M-PAGE-PAUSE-END-BUTTON",
     "You can also use the button on your instrument",
-    "Look over the chart. Then click “{continue}” or press the instrument's "
-    "button once.",
+    "Look over the chart. Then click “{continue}”, or press the instrument's "
+    "button once, the space bar or Return.",
     approved=False)
 
 #: The ⓘ in the box while it pauses: the whole of it, in plain words.
