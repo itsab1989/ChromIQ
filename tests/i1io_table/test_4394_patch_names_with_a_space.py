@@ -143,9 +143,12 @@ class _OldReaderSplit:
 
 def _written(root):
     """{relative path: bytes} of every file under *root*. A row's ``.readings.csv`` has a
-    ``seconds`` column (how long each reading took, the wall clock): it is blanked."""
+    ``seconds`` column (how long each reading took, the wall clock): it is blanked. So is the
+    minute in ``reach.json``: the two sittings may lie on either side of a full minute (gate of
+    4.3.148)."""
     import csv
     import io
+    import re
     out = {}
     for f in sorted(root.rglob("*")):
         if not f.is_file():
@@ -159,8 +162,19 @@ def _written(root):
             buf = io.StringIO()
             csv.writer(buf).writerows(rows)
             data = buf.getvalue().encode("utf-8")
+        elif f.name == "reach.json":
+            data = re.sub(rb'"\d{4}-\d\d-\d\d \d\d:\d\d"', b'"(minute)"', data)
         out[str(f.relative_to(root))] = data
     return out
+
+
+def _minute(which, real):
+    """``time.strftime`` with another minute for each of the two sittings."""
+    def strftime(fmt, *a):
+        if fmt == "%Y-%m-%d %H:%M":
+            return "2026-11-17 14:00" if which == "new" else "2026-11-17 14:01"
+        return real(fmt, *a)
+    return strftime
 
 
 def test_default_names_write_every_file_byte_identical_to_the_old_splitting(
@@ -171,8 +185,11 @@ def test_default_names_write_every_file_byte_identical_to_the_old_splitting(
     from core import cgats_row
     from workflow.i1io.table import reader as rd
     folder, sheet = charts["default"]
+    from workflow.i1io.table import reach
     out = {}
     for which in ("new", "old"):
+        # the minute turns between the two sittings, every time
+        monkeypatch.setattr(reach.time, "strftime", _minute(which, reach.time.strftime))
         if which == "old":
             monkeypatch.setattr(cgats_row, "_FIELD", _PlainSplit())
             monkeypatch.setattr(rd, "_CGATS_FIELD", _OldReaderSplit())
