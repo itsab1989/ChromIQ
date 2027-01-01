@@ -50,6 +50,18 @@ def qapp():
     return QApplication.instance() or QApplication([])
 
 
+@pytest.fixture(autouse=True)
+def _default_settings(tmp_path, monkeypatch):
+    """The sheets are pinned for the DEFAULT settings. The guide lists rows by
+    Preferences switches, and a switch another test of this worker left on
+    changed the count (16 or 18 instead of 17, 2027-01-01)."""
+    from PyQt6.QtCore import QSettings
+    import core.settings as cs
+    ini = str(tmp_path / "default-settings.ini")
+    monkeypatch.setattr(cs, "QSettings",
+                        lambda *_a, **_k: QSettings(ini, QSettings.Format.IniFormat))
+
+
 def _print_card(key: str, size: str, tmp_path):
     from PyQt6.QtCore import QMarginsF
     from PyQt6.QtGui import QPageLayout, QPageSize

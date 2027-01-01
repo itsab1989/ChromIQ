@@ -1523,6 +1523,8 @@ void i1pro2_cq_ruler_start(void *pp);
 void i1pro2_cq_ruler_finish(void *pp, int nreadings, int ev);
 void i1pro2_cq_ruler_trace(void *pp, double **multimeas, int nummeas, double *maxval);
 void i1pro2_cq_ruler_cut(void *pp, int pix, int ss, int no);
+void i1pro2_cq_ruler_segments(void *pp, const void *pat, int npat, int tnpatch,
+                              double lo, double hi, double thresh);
 void i1pro2_cq_ruler_close(void *pp);
 extern int i1pro2_cq_ruler_fail_start_for_test;	/* the fake-USB harness only */
 

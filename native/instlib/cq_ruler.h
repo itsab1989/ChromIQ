@@ -15,6 +15,7 @@
 #ifndef CQ_RULER_H
 #define CQ_RULER_H
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -105,6 +106,17 @@ typedef struct {
 	/* 4.3.134 (additive, i1Pro 2, for the app log's dual_ruler line only) */
 	int usb_errs;		/* USB errors the reader met and read on after */
 	long kept;			/* samples behind the change list (the rest was drained) */
+	/* 4.3.148 (additive, i1Pro 2, for the diagnostics file only): what
+	 * ArgyllCMS's recogniser saw before it looked for the patches: every
+	 * stretch of readings without a change of colour (first reading, count;
+	 * the white paper at both ends counts as one each), how many it needs,
+	 * and the change of colour above which a stretch ends. */
+	int nseg;			/* stretches found (0: the recogniser did not get so far) */
+	int seg_need;		/* the strip's patches and the paper at both ends */
+	double seg_lo, seg_hi;	/* the scale the change of colour was put on */
+	double seg_thresh;	/* the limit on that scale, 0..1 */
+	int seg_ss[CQ_RULER_MAXPATCH];	/* the first CQ_RULER_MAXPATCH of them */
+	int seg_no[CQ_RULER_MAXPATCH];
 } cq_ruler_rec;
 
 /* Free what a record owns and clear it. */
@@ -211,6 +223,20 @@ CQ_RULER_UNUSED static void cq_ruler_rec_cut(cq_ruler_rec *r, int pix, int ss,
 	if (pix + 1 > r->ncut)
 		r->ncut = pix + 1;
 	r->cut_domain = domain;
+}
+
+/* 4.3.148: what the recogniser saw, as one more field of a record's event
+ * (",\"recogniser\":{...}"); nothing when it did not get so far. */
+CQ_RULER_UNUSED static void cq_ruler_rec_print_recogniser(FILE *f, const cq_ruler_rec *r) {
+	int i, n = r->nseg < CQ_RULER_MAXPATCH ? r->nseg : CQ_RULER_MAXPATCH;
+	if (r->nseg <= 0)
+		return;
+	fprintf(f, ",\"recogniser\":{\"found\":%d,\"need\":%d,\"limit\":%.4g,"
+	        "\"scale\":[%.4g,%.4g],\"stretches\":[", r->nseg, r->seg_need,
+	        r->seg_thresh, r->seg_lo, r->seg_hi);
+	for (i = 0; i < n; i++)
+		fprintf(f, "%s%d,%d", i ? "," : "", r->seg_ss[i], r->seg_no[i]);
+	fprintf(f, "]}");
 }
 
 #endif /* CQ_RULER_H */

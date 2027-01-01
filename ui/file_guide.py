@@ -1008,6 +1008,13 @@ def _rows(turned: "bool | None" = None):
             ("Verify_Reference_1_{name}.txt", "runs/runN/reports", tr(
                 "A readable report from “Verify against reference”: result "
                 "summary and full output."), tr("Verify against reference (Tools)")),
+            # issue 230; with the ruler check on its own row names the same file
+            *([("ruler_diagnostics_*.json", "runs/runN/reports", tr(
+                "i1Pro 2 dual scan only: written when a strip was refused. It "
+                "holds the brightness along that strip, to send to the project "
+                "if strips keep being refused. Nothing personal is in it."),
+                tr("Measure tab"))]
+              if _dual_scan_on() and not _setting_on("ruler_check_beta") else []),
             # #182 B1/B2 and Knut 5950106034 (2026-10-02).
             (tr("Measurement inspection") + " - {name} - <date_time>.txt", "runs/runN/reports", tr("Saved by Tools \u25b8 Inspect a measurement when you press \u201cSave inspection\u2026\u201d."), tr("Inspect a measurement (Tools)")),
             (tr("Profile inspection") + " - {name} - <date_time>.txt", "runs/runN/reports", tr("The text of Tools \u25b8 Inspect a profile, saved the same way. For a profile in the system's profile folders the save window opens in your ChromIQ folder."), tr("Inspect a profile (Tools)")),

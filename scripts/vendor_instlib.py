@@ -2402,6 +2402,47 @@ I1PRO_IMP_C_RULERLOG_4434 = [
 ]
 PATCHES["i1pro_imp.c"] = _fold_dual(PATCHES["i1pro_imp.c"], I1PRO_IMP_C_RULERLOG_4434)
 
+# ---- 4.3.148 (issue 230): what the recogniser saw, copied into the ruler record while one is
+# open (the single scan with the ruler check, and the lamp pass of a hand dual strip), for the
+# diagnostics file. Nothing in the driver reads it; no request, no wait, no value changes. ----
+I1PRO_IMP_H_RECOG_4448 = [
+    ("void i1pro2_cq_ruler_cut(void *pp, int pix, int ss, int no);\n",
+     "void i1pro2_cq_ruler_cut(void *pp, int pix, int ss, int no);\n"
+     "void i1pro2_cq_ruler_segments(void *pp, const void *pat, int npat, int tnpatch,\n"
+     "                              double lo, double hi, double thresh);\n"),
+]
+I1PRO_IMP_C_RECOG_4448 = [
+    ("\ti1pro2_cq_tol_segments(p, pat, npat);\t/* CHROMIQ PATCH: margin tolerance (Beta), a copy */\n",
+     "\ti1pro2_cq_tol_segments(p, pat, npat);\t/* CHROMIQ PATCH: margin tolerance (Beta), a copy */\n"
+     "\ti1pro2_cq_ruler_segments(p, pat, npat, tnpatch, minslope, maxslope, thresh);"
+     "\t/* CHROMIQ PATCH: for the diagnostics file, a copy */\n"),
+    ("\t\tcq_ruler_rec_cut(cq_ruler_r(m), pix, ss, no, 0);\n}\n",
+     "\t\tcq_ruler_rec_cut(cq_ruler_r(m), pix, ss, no, 0);\n}\n\n"
+     "/* 4.3.148: the stretches the recogniser cut and its limit, before it counts\n"
+     " * them: a refused reading says with this what it found. A copy only. */\n"
+     "void i1pro2_cq_ruler_segments(void *pp, const void *vpat, int npat, int tnpatch,\n"
+     "                              double lo, double hi, double thresh) {\n"
+     "\ti1pro *p = (i1pro *)pp;\n"
+     "\ti1proimp *m = (i1proimp *)p->m;\n"
+     "\tconst i1pro_patch *pat = (const i1pro_patch *)vpat;\n"
+     "\tcq_ruler_rec *r;\n"
+     "\tint i;\n"
+     "\tif (!m->cq_ruler_recording || (r = cq_ruler_r(m)) == NULL)\n"
+     "\t\treturn;\n"
+     "\tr->nseg = npat;\n"
+     "\tr->seg_need = tnpatch + 2;\n"
+     "\tr->seg_lo = lo;\n"
+     "\tr->seg_hi = hi;\n"
+     "\tr->seg_thresh = thresh;\n"
+     "\tfor (i = 0; i < npat && i < CQ_RULER_MAXPATCH; i++) {\n"
+     "\t\tr->seg_ss[i] = pat[i].ss;\n"
+     "\t\tr->seg_no[i] = pat[i].no;\n"
+     "\t}\n"
+     "}\n"),
+]
+PATCHES["i1pro_imp.h"] = _fold_dual(PATCHES["i1pro_imp.h"], I1PRO_IMP_H_RECOG_4448)
+PATCHES["i1pro_imp.c"] = _fold_dual(PATCHES["i1pro_imp.c"], I1PRO_IMP_C_RECOG_4448)
+
 # (source-relative, dest-name) — dest flat like the instlib zip
 FILES = []
 
@@ -2731,6 +2772,12 @@ prov.write_text(
     "  says how many samples it kept (`usb_errs`, `kept` in ChromIQ's own\n"
     "  `cq_ruler.h`). Nothing in the driver reads them. No request, no wait and\n"
     "  no value changes.\n"
+    "\n"
+    "- **`i1pro_imp.c`, `i1pro_imp.h`: what the recogniser saw, for the\n"
+    "  diagnostics file** (ChromIQ 4.3.148). The stretches of even colour it cut,\n"
+    "  how many it needs and its limit, copied into ChromIQ's own `cq_ruler.h`\n"
+    "  record while one is open. Nothing in the driver reads them. No request,\n"
+    "  no wait and no value changes.\n"
     "\n"
     "| patched file | upstream sha256 (first 16) | shipped sha256 (first 16) |\n"
     "|---|---|---|\n" + "\n".join(patched) + "\n\n"

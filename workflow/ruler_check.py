@@ -153,6 +153,14 @@ def _paired(gen: str, samples: int, readings: int, clocks: int) -> "tuple[bool, 
     return exp - 2 * clocks <= samples <= exp, exp
 
 
+def figures_dict(f: StripFigures) -> dict:
+    """The figures as the diagnostics file holds them."""
+    return {k: getattr(f, k) for k in (
+        "seen", "pairs", "usable", "why_not", "transitions", "illegal",
+        "travel_steps", "net_steps", "sign", "motion_s", "mean_steps_s",
+        "peak_steps_s", "expected_samples")}
+
+
 def figures(rec: dict) -> StripFigures:
     """The figures of one ``ruler_strip`` record. Never raises on odd input:
     anything it cannot use makes ``usable`` False."""

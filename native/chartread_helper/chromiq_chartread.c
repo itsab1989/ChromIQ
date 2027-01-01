@@ -1003,6 +1003,8 @@ static void cq_lights_second_pass_due(int lamp_ok);
 static void cq_lights_second_pass_over(void);
 static void cq_lights_second_pass_poll(void);
 static void cq_dd_rlog_flush(void);	/* 4.3.134: the last dual strip's ruler record into the log */
+static const char *cq_ruler_end_name(int e);	/* 4.3.148: the same words as ruler_strip */
+static const char *cq_ruler_giveup_name(int g);
 #include "chromiq_dualcal.h"
 #include "chromiq_dualdev.c"
 
@@ -3857,7 +3859,9 @@ static void cq_ruler_after_strip(const char *label, inst_code *prv) {
 	        r.trace_domain, r.trace_step);
 	for (i = 0; i < r.ntrace * 3 && r.trace != NULL; i++)
 		fprintf(stdout, "%s%u", i ? "," : "", (unsigned)r.trace[i]);
-	fprintf(stdout, "]}\n");
+	fprintf(stdout, "]");
+	cq_ruler_rec_print_recogniser(stdout, &r);	/* 4.3.148 */
+	fprintf(stdout, "}\n");
 	fflush(stdout);
 	cq_out_unlock();
 	cq_ruler_rec_clear(&r);

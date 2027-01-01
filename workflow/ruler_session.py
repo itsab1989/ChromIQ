@@ -642,10 +642,7 @@ class RulerSession:
     def _write(self, rec, strip, f, verdict, extra=None) -> None:
         if self.diag is None:
             return
-        figs = {k: getattr(f, k) for k in (
-            "seen", "pairs", "usable", "why_not", "transitions", "illegal",
-            "travel_steps", "net_steps", "sign", "motion_s", "mean_steps_s",
-            "peak_steps_s", "expected_samples")}
+        figs = rc.figures_dict(f)
         e = {"geometry": self.geometry.get(strip),
              "given_up": bool(rec.get("given_up")),
              "giveup": rec.get("giveup"),

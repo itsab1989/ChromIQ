@@ -2131,3 +2131,29 @@ M-DUAL-PASS-ONE-DOUBT, M-DUAL-PASS-ONE-AGAIN-DOUBT, M-DUAL-PRESS-FIRST. Tests: `
   ignores it: then the question comes after both passes.
 * **Windows after both passes** ("Wrong Strip Read", "Strip may be misaligned", "read twice") now say in a dual scan that
   reading the strip again means both passes. It is not possible to repeat only the second one.
+
+### 35. ⏳ Awaiting confirmation: a refused strip leaves the light along the row (2027-01-01, for 4.3.148, helper 2027-01-01a)
+
+**Confirmed by:** *nobody yet.* **Never run on a real instrument.** Asked for by issue 230: a first pass refused eight
+times out of eight, and nothing could show what the instrument had seen. Only a record: nothing sent, no timing, no
+judgement and no value changes. Proved on the fake USB layer and on 13 recorded dual strips.
+Tests: `tests/test_4448_a_refused_dual_strip_leaves_its_light.py`.
+
+* **When.** For every hand dual strip that was refused (first or second pass), and for the first accepted one of the
+  session, to compare with. Not for a Stop before the second pass, and not when the pass left no ruler record (the
+  driver gave the ruler up).
+* **What.** One more event, `dual_trace`, right after `dual_ruler` (section 29), from the same thread at the same moment:
+  after the strip's result and the next question. The first pass in the form of a single scan's `ruler_strip`: the light
+  in three colour bands (at most 1000 points), the cut, that pass's ruler, ArgyllCMS's reason; what its patch finder saw
+  (`recogniser`: stretches found, how many are needed, the limit); and, where the passes were lined up, the second pass's
+  own light (`uv_trace`).
+* **Where.** In `reports/ruler_diagnostics_<stamp>.json` of the run (revision 5), whatever the ruler check in Preferences
+  is set to. With the check on it is that measurement's file. With it off, a file begins at the first refused strip and the
+  Measure log names it once; a measurement without a refused strip leaves no file.
+* **The app log** takes the event without its long lists: one short line with the numbers.
+* **Private.** No serial number, no path, no name. The rough colours of the strip can be seen, and the text says so.
+* **The ruler record ends 37.7 s after the first pass begins** (section 29, `kept`). Worked out on the 13 recorded strips
+  with the end at 4046 places: where it ends before the second pass or in its patches, the strip is refused (`no_ruler`,
+  `uv_pass_short`, `uv_pass_shifted`, `uv_pass_misaligned`). It is kept only where the end lies behind or in the last
+  patch, and then no patch moved by more than 0.11 dE00, within the limit for an accepted pass (0.15). So a long wait
+  before the second pass costs a strip, and gives no wrong value.

@@ -263,13 +263,19 @@ stops if one no longer applies.
   `cq_ruler.h`). Nothing in the driver reads them. No request, no wait and
   no value changes.
 
+- **`i1pro_imp.c`, `i1pro_imp.h`: what the recogniser saw, for the
+  diagnostics file** (ChromIQ 4.3.148). The stretches of even colour it cut,
+  how many it needs and its limit, copied into ChromIQ's own `cq_ruler.h`
+  record while one is open. Nothing in the driver reads them. No request,
+  no wait and no value changes.
+
 | patched file | upstream sha256 (first 16) | shipped sha256 (first 16) |
 |---|---|---|
 | `rspl1.c` | `5c7b0509abf97f44…` | `d53a8d37b30b6e14…` |
 | `conv.c` | `c6b04014888cb6f4…` | `1b88327ee6e6d9df…` |
 | `i1pro.c` | `ac75b6e3f47537b8…` | `833d46b27134f93e…` |
-| `i1pro_imp.h` | `c37813e4b43a9bff…` | `048e5b596c0f9413…` |
-| `i1pro_imp.c` | `8b8516cdd89e21de…` | `f70bd115c095be17…` |
+| `i1pro_imp.h` | `c37813e4b43a9bff…` | `b23f6a34e52a38cc…` |
+| `i1pro_imp.c` | `8b8516cdd89e21de…` | `8c78ab8e452fa69c…` |
 | `i1pro3.c` | `9c4b1ac9f8af507a…` | `347235c6d10f9677…` |
 | `i1pro3_imp.h` | `190cceb46fe8bc33…` | `ef7245eb1a92eb5e…` |
 | `i1pro3_imp.c` | `42c684afa3bbb15d…` | `d78f1a6596886bf6…` |
