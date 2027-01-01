@@ -392,6 +392,31 @@ def test_the_drawn_box_cuts_nothing(qapp, lang, form, monkeypatch):
     assert not cut, cut
 
 
+@pytest.mark.parametrize("lang", LANGS)
+def test_the_pass_is_never_torn_apart(qapp, lang, monkeypatch):
+    """In the larger box "pass 1 of" stood above what to do and the "2" below it (seen on screen, 2027-01-01)."""
+    from ui import reading_card as C
+    drawn, real = [], C.shown
+    monkeypatch.setattr(C, "shown", lambda text, font, room: drawn.append(text) or real(text, font, room))
+    card = C.ReadingCard()
+    set_language(lang)
+    try:
+        for form, high in ((False, 0), (True, 560), (True, 400)):
+            card.fit(False, form)
+            for width in (548, 541, 500):
+                card.resize(width, high or card.height())
+                for name in ("A", "M", "AB"):
+                    for n in (1, 2):
+                        now = R.say_want(R.Want("strip", name, passes=n), R.starts_it("i1pro", False))
+                        card.say(now, R.strip_read("A", "ok"))
+                        drawn.clear()
+                        card.grab()
+                        assert now.lines[0] in drawn, (width, high, name, drawn)
+    finally:
+        set_language("en")
+        card.deleteLater()
+
+
 # ---- a route of its own is found --------------------------------------------------------------
 def test_who_starts_a_measurement_says_what_it_wants():
     """Whoever emits `measurement_active(True)` says something, or is on this list with its reason."""

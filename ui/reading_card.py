@@ -294,7 +294,7 @@ class ReadingCard(QWidget):
                     told = [(x, f, start == 1) for x in rows]
                     for _text, f, quiet in others:      # (the page is never larger than what to do)
                         f.setPixelSize(min(f.pixelSize(), size) if quiet else f.pixelSize())
-                    if self.large:          # (a second step is as long as the first: on two rows as well)
+                    if self.large and start == 0:   # (a second step is as long as the first: on two rows as well)
                         others = [(x, f, quiet) for text, f, quiet in others for x in self._on_two(text, f, room)]
                     return told + others if start == 0 else others[:1] + told + others[1:]
         return []
