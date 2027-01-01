@@ -94,6 +94,27 @@ def test_a_tool_that_cannot_be_started_ends_the_run_too(made, picture, qapp, mon
     made.proof(image_path=picture, printer_profile=SRGB)
 
 
+@pytest.mark.parametrize("name", ("ref_lab.tif", "proof_oog_lab.tif", "proof_display.tif"))
+def test_half_a_picture_from_cctiff_is_not_kept(made, picture, qapp, monkeypatch, name):
+    """What cctiff leaves on a full disk, with exit code 0."""
+    want = dict(image_path=picture, printer_profile=SRGB, source_choice="custom", custom_source=ADOBE, display_profile=P3)
+    run, hit = made.argyll.run, []
+
+    def cut(tool, args, *a, on_finish, **k):
+        def done(code):
+            if Path(args[-1]).name == name and not hit:
+                hit.append(1)
+                Path(args[-1]).write_bytes(Path(args[-1]).read_bytes()[:3])
+            on_finish(code)
+        return run(tool, args, *a, on_finish=done, **k)
+    monkeypatch.setattr(made.argyll, "run", cut)
+    made.run(SP.SoftproofParams(**want))
+    assert _until(qapp, lambda: made.errors or made.results, 30)
+    assert hit and made.errors and not made.results
+    made.errors.clear()
+    made.proof(**want)
+
+
 # --------------------------------------------------------- quitting
 def test_quitting_waits_for_the_folder_of_a_window_just_closed(made, picture, qapp, monkeypatch):
     real = SP.prepare_input_tiff

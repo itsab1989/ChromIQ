@@ -695,8 +695,10 @@ class SoftproofDialog(QDialog):
         in, the sliders ran under their own numbers and the words were cut."""
         bar, row = self._gamut_controls, self._bottom_row
         need = (bar.sizeHint().width() + self._save_btn.sizeHint().width()
-                + self._close_btn.sizeHint().width() + 4 * row.spacing())
-        above = need > self._stack.width()
+                + self._close_btn.sizeHint().width() + 2 * row.spacing())
+        # English is 9 points over, which the free ends of the number columns
+        # take up: nothing touches there.
+        above = need > self._stack.width() + 10
         if above == (self._gamut_row.indexOf(bar) >= 0):
             return
         if above:

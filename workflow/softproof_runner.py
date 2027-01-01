@@ -583,6 +583,10 @@ class SoftproofRunner(QObject):
         return True
 
     def _fail(self, message: str) -> None:
+        # NOTHING MADE SO FAR IS USED AGAIN. On a full disk cctiff ends with
+        # "all is well" and leaves half a picture: kept, it would fail every
+        # later proof too, also when there is room again.
+        self._kept.clear()
         if self._given_up():
             return
         self._end()
