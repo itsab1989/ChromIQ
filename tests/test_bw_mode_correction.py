@@ -10,6 +10,12 @@ TOLERANCE: the correction may be 1 of 65535 off, a lightness 0.000002, a fact
 nothing (they are rounded to two places). On the machine it was made on it is
 bit for bit the same; the tolerance is only for another processor's cube root.
 
+Since 4.3.147 the greys are smoothed within their uncertainty first (approved
+by Sebastian, 2027-01-01; `test_4447_black_and_white_without_rings.py`). None
+of the pinned numbers was changed for it: they are held against the same
+arithmetic without that step, and the step itself may change such a clean
+chart by 0.06 L* at most.
+
 Every reading here is invented.
 """
 from __future__ import annotations
@@ -87,9 +93,13 @@ def test_the_numbers_are_the_ones_that_were_tried_on_paper(name, tmp_path):
         [d for _, d in want["standing_out"]], abs=2e-6)
     r = r.without([k for k, _ in dirt])
     r.refuse_if_impossible()
-    c = Correction(r)
+    c = Correction(r, smoothed=False)
     assert np.abs(c.lut[AT].astype(int) - want["lut"]).max() <= 1
     assert c.facts(r) == want["facts"]
+    now = Correction(r)
+    assert now.facts(r) == want["facts"]
+    assert np.abs(c.printed_l(now.lut / 65535)
+                  - c.printed_l(c.lut / 65535)).max() < .06
 
 
 def test_the_correction_does_what_it_promises(tmp_path):

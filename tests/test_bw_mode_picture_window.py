@@ -266,7 +266,10 @@ def test_the_copy_goes_into_the_project_of_the_profile(
     _save(w, qtbot)
     copy, = folder.iterdir()
     want = profile.load(icc.parent).correction.lut[90 * 257]
-    assert (tifffile.imread(copy) == (int(want) + 128) // 257).all()
+    # fine noise since 4.3.147: one of the two nearest numbers, right on average
+    got = tifffile.imread(copy)
+    assert {*got.ravel().tolist()} <= {int(want) // 257, int(want) // 257 + 1}
+    assert abs(got.mean() - want / 257) < .05
     assert w._said.text() == "1 copy saved."
     assert src.read_bytes() == before
     assert w._list.item(0).text().endswith("(saved)")

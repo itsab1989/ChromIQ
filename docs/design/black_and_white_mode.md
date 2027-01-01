@@ -64,7 +64,9 @@ tones, with black fitted to the darkest black of the ink and paper.
   Build Profile. "Build from" (M0, M1, M2) stays whenever the measurement holds
   more than one. With any other measurement the tab is as it was.
 * Never colprof: an own calculation (`workflow/bw_mode/correction.py`). Greys
-  read several times: the middle reading counts.
+  read several times: the middle reading counts. Since 4.3.147 the curve is
+  smoothed as far as the readings are uncertain (see "Soft gradients without
+  rings" below).
 * A patch that stands out is named before the build (M-BW-STANDS-OUT): go back
   and measure, leave it out, or use it as measured. A measurement that cannot
   give a profile is refused with its reason (M-BW-NOT-BUILT).
@@ -138,6 +140,8 @@ tones, with black fitted to the darkest black of the ink and paper.
   Beside them: about how large the copy of the selected picture will be, worked
   out from strips of it. A JPEG cannot have a side of more than 65,500 pixels;
   such a picture is refused with its reason.
+* Saved with 8 bits (TIFF and JPEG), a grey between two numbers becomes a fine
+  mixture of both (4.3.147, see below); 16 bits are saved as they are.
 * Every copy has sRGB inside, R = G = B and the picture's size and resolution,
   and says in its description that it is corrected already. It is saved into the
   folder `To be printed` of the profile's project or a
@@ -199,6 +203,51 @@ tones, with black fitted to the darkest black of the ink and paper.
   changes by it.
 * Calculated, not printed. Which drivers allow it is known for three printers
   only, and the (i) names them.
+
+### Soft gradients without rings (4.3.147)
+
+**The change of the calculation was approved by Sebastian, 2027-01-01**
+("smoothing within the measured noise, and fine noise for stretched 8-bit
+pictures if it really helps"). How it is done, below, awaits confirmation like
+the rest of this section. All numbers are calculated; nothing was printed yet.
+
+* **Why.** A tester saw rings in a round gradient, in the print and in the
+  preview. The curve went through every one of the 51 readings. On a matte paper
+  that measured unevenly (about 0.4 L* a grey) each reading made a kink, and one
+  number of the picture was printed 0.46 to 3.96 times as large a step as wanted.
+* **Smoothing** (`correction.smooth`). Of all curves that lie as close to the
+  greys as the greys are certain, the one that bends least. How certain:
+  from equal greys on the chart when there are at least 10 repeated readings;
+  otherwise ASSUMED from how far each grey lies off its neighbours. Never more
+  than 0.6 L*.
+  * Paper white and the darkest grey are not moved. The curve never turns back.
+  * No grey moves by more than 2.5 times its uncertainty. Where the readings
+    bend more than three times as much as chance can make them, the bend is the
+    printer's and stays (a matte paper's flat shadows with a steep rise behind).
+  * A single grey read once or twice that spoils an otherwise smooth place
+    alone counts for next to nothing, unless it is so far off that the person was
+    asked about it (M-BW-STANDS-OUT): then the answer counts. On a chart that
+    holds each grey once, a dirty patch in the dark bend itself cannot be told
+    from a real bend; it stays as it did before.
+  * The measured values are kept and shown as they are; "what should be left"
+    counts from the readings to the curve.
+* **Fine noise** (`pictures._eight_bits`). Only where a copy has 8 bits. Plain
+  rounding makes some steps of a stretched picture twice as large as others. Now
+  a grey between two numbers becomes a mixture of both, right on average. At
+  most one number of 255 in a pixel (about 0.15 L*, seen from 30 cm about
+  0.015), the same on every run and computer, never a colour. Paper white, the
+  darkest grey and every exact number stay as they are. Not in 16 bit files,
+  where it brings nothing that can be seen, and not in the preview. In a JPEG
+  the compression takes part of it away again.
+* **One curve for all:** the copies, the preview, the window after the build, and
+  both profiles.
+* **Older projects.** Nobody has to measure or build again. The next copy and the
+  preview take the new curve from the readings in `greyscale.json`. Nothing that
+  exists is rewritten: copies already saved, `greyscale.icc`, `Black and white
+  only.icc` and an installed profile stay as they are. When the run's profile for
+  picture programs differs from today's calculation by more than half a number
+  of 255, the box on Build Profile says so until "Install Profile" was clicked,
+  which makes that file again.
 
 ### Quitting while copies are saved (4.3.139)
 

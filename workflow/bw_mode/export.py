@@ -137,6 +137,33 @@ def name_inside(stem: str) -> str:
         f"{NAME} - {stem}")
 
 
+def _curve(data: bytes) -> "np.ndarray | None":
+    """The correction in such a profile, 4096 numbers, or None."""
+    for i in range(int.from_bytes(data[128:132], "big")):
+        tag = data[132 + 12 * i:144 + 12 * i]
+        if tag[:4] == b"B2A0":
+            at = int.from_bytes(tag[4:8], "big") + 52
+            a = np.frombuffer(data[at:at + 8192], ">u2").astype(int)
+            return a if len(a) == 4096 else None
+    return None
+
+
+def outdated(bw: BWProfile) -> bool:
+    """Whether the profile for picture programs in the run was made with a
+    calculation that gives other greys than today's (before 4.3.147), by more
+    than half a number of 255. A copy of it that was installed is the same.
+    "Install Profile" makes it again, and then this is over. Nothing is
+    rewritten here."""
+    try:
+        was = _curve((bw.path.parent / GREYSCALE_PRINT_ICC).read_bytes())
+        now = _curve(rgb_icc_bytes(bw.greys, bw.correction, NAME,
+                                   datetime(2027, 1, 1)))
+    except OSError:
+        return False
+    return (was is not None and now is not None
+            and int(np.abs(was - now).max()) > 128)
+
+
 def write(bw: BWProfile, folder: "Path | None" = None) -> Path:
     """The profile for picture programs beside its ``greyscale.icc`` (or in
     *folder*), made from the same readings; complete or not at all."""

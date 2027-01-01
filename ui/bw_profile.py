@@ -193,7 +193,7 @@ class BwPage:
             self._fill(self._for)       # it may be out of date by now
 
     def _fill(self, ti3: Path) -> None:
-        from workflow.bw_mode import profile
+        from workflow.bw_mode import export, profile
         bw = profile.load(ti3.parent)
         self.install_row.setVisible(bw is not None and not bw.stale)
         if ti3 != self._for:
@@ -215,6 +215,13 @@ class BwPage:
                        date=when, condition=bw.condition) if bw.condition
                 else tr("Black and white profile built on {date}.").format(
                     date=when))
+            if export.outdated(bw):
+                lines.append(tr(
+                    "The profile for picture programs is from an earlier "
+                    "version of ChromIQ. If you installed it, click “Install "
+                    "Profile” again and then “Replace”: soft gradients then "
+                    "print more smoothly. For new corrected copies you need "
+                    "to do nothing."))
         self.state.setText("\n".join(x for x in lines if x))
 
     @staticmethod

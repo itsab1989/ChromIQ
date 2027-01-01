@@ -190,6 +190,7 @@ def make(reading: Reading, folder: "Path | str", *, measurement: "Path | str",
         "greys": [int(g) for g in reading.greys],
         "xyz": [[float(z) for z in row] for row in reading.mid],
         "count": [int(n) for n in reading.count],
+        "equals": reading.equals,       # since 4.3.147; `_equals`
         "facts": c.facts(reading)}
     text = json.dumps(record, indent=1, ensure_ascii=False) + "\n"
     for target, data in ((folder / GREYSCALE_ICC, icc),
@@ -223,6 +224,16 @@ def _measurements(folder: Path) -> "list[Path]":
     return out
 
 
+def _equals(d: dict) -> "float | None":
+    """How much equal greys of the chart differ. A record from before 4.3.147
+    says it with two places among its facts; that is enough to smooth its
+    curve, so nobody has to measure or build again for that."""
+    v = d["equals"] if "equals" in d else (d.get("facts") or {}).get(
+        "spread_of_equal_greys")
+    v = None if v is None else float(v)
+    return v if v is not None and np.isfinite(v) and v >= 0 else None
+
+
 def load(folder: "Path | str") -> "BWProfile | None":
     """The black and white profile in the run folder *folder*, or None when it
     has none that can be used. ``stale`` = its measurement is not there any
@@ -235,7 +246,7 @@ def load(folder: "Path | str") -> "BWProfile | None":
         d = json.loads(rec.read_text(encoding="utf-8"))
         if d["version"] != VERSION or sha_of(icc) != d["icc_sha256"]:
             return None
-        greys = Greys(d["greys"], d["xyz"], d["count"])
+        greys = Greys(d["greys"], d["xyz"], d["count"], _equals(d))
         if not len(greys.greys) == len(greys.mid) == len(greys.count) > 2:
             return None
         want = d["measurement_sha256"]
