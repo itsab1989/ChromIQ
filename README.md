@@ -640,7 +640,7 @@ off, ChromIQ works as if it were not there. Some need a restart.
 | **Film recorder pages** | Charts with an exact number of pixels. [Guide](docs/film_recorder_pages.md) | **Not yet** |
 | **Camera profiles** | Frames and light checks for photographed charts, ICC and DCP profiles. [Guide](docs/guides/camera-profiles.md) | **Partly.** Our own examples are simulated |
 | **Black and white mode** | Corrects your pictures for the printer's own black and white mode. [More below](#black-and-white-prints-beta) | **Partly.** The method: yes, on one printer (Epson ET-8550) with one paper |
-| **ChromIQ profile engine** | Another way to build the profile. [More below](#experimental-the-chromiq-profile-engine-beta) | **Experimental.** Please treat it as a trial |
+| **ChromIQ profile engine** | Another way to build the profile, above all for more than four inks. [More below](#experimental-the-chromiq-profile-engine-beta) | **Experimental.** Please treat it as a trial |
 
 There are a few smaller ones too, for example for the i1Pro 2's lights and for
 hexagonal charts with a scanner. The **ⓘ** beside each explains it.
@@ -735,7 +735,10 @@ default and the reference, and we recommend it.
 The beta adds a second profile builder, **derived from ArgyllCMS** (see
 [`NOTICE`](NOTICE)). It can be useful for printers with **more than four inks**,
 such as CMYK with orange and green, which `colprof` does not build profiles for.
-It also works for other printers.
+It also works for other printers, but there we see no advantage. In our own tests
+with RGB printers it was on average about as accurate as `colprof`, but its
+gradients can show visible jumps more often. With CMYK printers it was less
+accurate than `colprof`.
 
 It is experimental: we cannot promise that its profiles suit your printer, and
 building takes longer. Unless you switch it off, ChromIQ builds the `colprof`
