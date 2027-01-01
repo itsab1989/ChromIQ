@@ -475,6 +475,9 @@ class Cr30MeasureBridge(QObject):
         """
         self._nav_target = str(target)
         self._awaiting_loc = None
+        # A click starts the patch fresh: after giving up its count stayed at
+        # the limit, so each click allowed one attempt and not the usual ones.
+        self._retries.pop(self._nav_target, None)
         # LET GO OF THE READ FOR THE PATCH BEING LEFT.
         #
         # It is still blocked waiting for a button, and the operator's next

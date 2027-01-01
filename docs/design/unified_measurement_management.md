@@ -13536,6 +13536,8 @@ alone.
 
 *Revised 2027-01-01 (4.3.145; the place agreed by the owner that day): the answer stands in the lower half of the box for 8 seconds: this title, and "Read pass 2 of strip {strip}. Then click the strip you want on the screen." The title begins with a question, because it only concerns who wants another strip. It is also the box in one line, and the status line where there is no box; the log has it all, once per wait.*
 
+*New 2027-01-01 (4.3.146): a calibration asked for with K or Calibrate during this wait is answered in the same place and not in the status line: "Calibration: read pass 2 first", and "Read pass 2 of strip {strip}. The calibration starts after that." While one press is due (M-DUAL-PRESS-FIRST): "Calibration: press the button first", and "Press the button on the instrument once, without sliding. The calibration starts after that." Nothing else changed: it is kept and sent at the next prompt, as before.*
+
 > **Change strip? Read pass 2 first**
 >
 > ChromIQ is waiting for the second pass of strip {strip}, with the UV light, so it did not move to another strip or patch now. The first pass of strip {strip} can only be paired with this second pass: moving away now would end M1 and M2 for the rest of this measurement. Read the second pass first, then choose where to go next. A calibration you ask for now starts after the second pass. To end the measurement instead, use Stop.
