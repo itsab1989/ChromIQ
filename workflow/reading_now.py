@@ -120,6 +120,8 @@ def starts_it(family: "str | None", patch: bool, space: bool = True, dial_back: 
 
 def in_short(start: str) -> str:
     """`starts_it` in fewer words, for the box in one line; "" where there are none."""
+    if "\n" in start:                       # a ColorMunki after its calibration
+        return tr("Turn the dial back first")
     return tr("Hold the button and slide along the strip") if start and start == tr(
         "Hold the button, wait for the beep, then slide along the strip") else ""
 
@@ -166,7 +168,7 @@ def say_want(w: Want, start: str = "", progress: "tuple[int, int] | None" = None
         # (two steps need the room of the expected colour, which the preview shows as well)
         colour = () if len(steps) > 1 else tuple(w.colour)
         return Now(PERSON, tr("Read again: patch") if w.again else tr("Read patch"), w.name,
-                   [x for x in (tr("expected") if colour else "", *steps, page) if x][:2], colour=colour)
+                   [x for x in (tr("expected") if colour else "", *steps, page) if x][:2], colour=colour, brief=in_short(start))
     if w.kind == "row":
         return Now(MACHINE, tr("The i1iSis is reading row") if w.who == "isis" else tr("The table is reading row"),
                    w.name, [x for x in (tr("patch {patch}").format(patch=w.at) if w.at else "", page) if x])
@@ -248,7 +250,7 @@ def pass_one_doubt(strip: str, kind: str = "", like: str = "", again: bool = Fal
                kind, tr("Strip {strip}: patches look shifted in pass 1"))
     return Want("told", why.format(strip=strip, like=like),
                 how=tr("Sure that pass 1 was right? Then read pass 2 now. If not, press the button on the "
-                       "instrument once and read pass 1 again.") if again else
+                       "instrument once, without sliding, and read pass 1 again.") if again else
                 tr("Press the button on the instrument once, without sliding: this clears pass 1. "
                    "Then read pass 1 of strip {strip} again.").format(strip=strip),
                 larger="" if again else tr("Other options are in the log."))
@@ -259,10 +261,10 @@ def held_back(strip: str, press: bool) -> "Last":
     *press*: one press is due, not a second pass. The question comes first: the owner read "ChromIQ stays on strip C" and
     a step below it as an order to everybody, and it is only for who wants another strip (2027-01-01)."""
     if press:
-        return Last("held", tr("Another strip? Press the button first"),
+        return Last("held", tr("Change strip? Press the button first"),
                     tr("Press the button on the instrument once, without sliding. Then click the strip you want on the screen."),
-                    short=tr("Another strip? Press the button once, then click it"))
-    title = tr("Another strip? Read pass 2 first")
+                    short=tr("Change strip? Press the button once, then click the strip"))
+    title = tr("Change strip? Read pass 2 first")
     return Last("held", title, tr("Read pass 2 of strip {strip}. Then click the strip you want on the screen.").format(
         strip=strip), short=title)
 

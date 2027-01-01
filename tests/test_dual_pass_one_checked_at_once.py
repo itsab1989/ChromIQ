@@ -403,14 +403,14 @@ def test_another_strip_clicked_meanwhile_asks_for_the_press(qapp, tmp_path, monk
     else:
         _doubt(tab)
     tab._on_dual_pass_held("B")
-    first = "Another strip? Press the button once, then click it"
+    first = "Change strip? Press the button once, then click the strip"
     assert tab._status_bar_lbl.text() == first and first in tab._log.toPlainText()
     assert "Read pass 2 first" not in tab._log.toPlainText()
     # a real second pass is still named as one
     tab._dual_pass_one("B")
     tab._on_dual_pass(dict(DUE))
     tab._on_dual_pass_held("B")
-    assert tab._status_bar_lbl.text() == "Another strip? Read pass 2 first"
+    assert tab._status_bar_lbl.text() == "Change strip? Read pass 2 first"
     tab.close()
 
 

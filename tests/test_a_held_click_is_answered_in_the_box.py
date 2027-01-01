@@ -12,9 +12,9 @@ from core.i18n import set_language
 from tests.test_every_instrument_says_what_is_wanted_now import LANGS, tab  # noqa: F401 - the fixture
 from workflow import reading_now as R
 
-OTHER = "Another strip? Press the button first"
+OTHER = "Change strip? Press the button first"
 PRESS = "Press the button on the instrument once, without sliding. Then click the strip you want on the screen."
-SHORT = "Another strip? Press the button once, then click it"
+SHORT = "Change strip? Press the button once, then click the strip"
 
 
 @pytest.fixture
@@ -53,7 +53,7 @@ def test_a_second_pass_that_is_due_is_named(waiting, qtbot):
     waiting._on_dual_pass_held("B")
     last = _low(waiting, qtbot)
     assert (last.headline, last.detail) == (
-        "Another strip? Read pass 2 first", "Read pass 2 of strip B. Then click the strip you want on the screen.")
+        "Change strip? Read pass 2 first", "Read pass 2 of strip B. Then click the strip you want on the screen.")
     assert last.short == last.headline
 
 
@@ -136,7 +136,7 @@ def test_the_status_line_only_where_there_is_no_box(tab, qtbot):  # noqa: F811
     tab._dual_live = True
     tab._on_dual_pass({"strip": "B", "pass": "uv", "of": 2, "lamp_ok": True})
     tab._on_dual_pass_held("B")
-    assert not tab._reading_box.shown and tab._status_bar_lbl.text() == "Another strip? Read pass 2 first"
+    assert not tab._reading_box.shown and tab._status_bar_lbl.text() == "Change strip? Read pass 2 first"
 
 
 @pytest.mark.parametrize("lang", LANGS)

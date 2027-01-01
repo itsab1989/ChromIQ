@@ -18173,7 +18173,7 @@ M_COND_FILL_NOT_NOW = _m(
 #: waits for the second pass (UV light) of a hand dual strip: held, not made.
 M_DUAL_PASS_HELD = _m(
     "M-DUAL-PASS-HELD",
-    "Another strip? Read pass 2 first",
+    "Change strip? Read pass 2 first",
     "ChromIQ is waiting for the second pass of strip {strip}, with the UV "
     "light, so it did not move to another strip or patch now. The first "
     "pass of strip {strip} can only be paired with this second pass: moving "
@@ -18187,7 +18187,7 @@ M_DUAL_PASS_HELD = _m(
 #: refused, or looks wrong (M-DUAL-PASS-ONE-REFUSED, M-DUAL-PASS-ONE-DOUBT).
 M_DUAL_PRESS_FIRST = _m(
     "M-DUAL-PRESS-FIRST",
-    "Another strip? Press the button once, then click it",
+    "Change strip? Press the button once, then click the strip",
     "The instrument is still in the middle of strip {strip}, and only one press "
     "of its button finishes it, so ChromIQ did not move to another strip or "
     "patch now. Press the button on the instrument once, without sliding. "

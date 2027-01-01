@@ -13011,7 +13011,7 @@ alone.
 * "The colours of the first pass of strip {strip} fit the chart much better the other way round, so ChromIQ would save the strip back to front."
 * "The colours of the first pass of strip {strip} look shifted along the strip: patches have the colour of their neighbour. This happens, for example, when the white paper beside the chart is counted as the first patch."
 
-*The box beside the chart says why in its title: "Strip {strip}: pass 1 looks like strip {like}", "… was that strip {like} again?", "… pass 1 looks back to front" or "… patches look shifted in pass 1". Below it, the first time: "Press the button on the instrument once, without sliding: this clears pass 1. Then read pass 1 of strip {strip} again." Only when the same strip is doubted again directly afterwards: "Sure that pass 1 was right? Then read pass 2 now. If not, press the button on the instrument once and read pass 1 again." (2027-01-01: the owner could not make sense of the wording; "Sure the strip is right? Then read pass 2" is read as "yes, now it is" by someone who has just moved to the right strip.)*
+*The box beside the chart says why in its title: "Strip {strip}: pass 1 looks like strip {like}", "… was that strip {like} again?", "… pass 1 looks back to front" or "… patches look shifted in pass 1". Below it, the first time: "Press the button on the instrument once, without sliding: this clears pass 1. Then read pass 1 of strip {strip} again." Only when the same strip is doubted again directly afterwards: "Sure that pass 1 was right? Then read pass 2 now. If not, press the button on the instrument once, without sliding, and read pass 1 again." (2027-01-01: the owner could not make sense of the wording; "Sure the strip is right? Then read pass 2" is read as "yes, now it is" by someone who has just moved to the right strip.)*
 
 *On the same day the windows "Wrong Strip Read", "Strip may be misaligned" (and its back to front form) and M-STRIP-READ-TWICE got one more sentence, in a dual scan only: "In a dual scan, reading a strip again always means both passes: first the lamp, then the UV light."*
 
@@ -13536,17 +13536,17 @@ alone.
 
 *Revised 2027-01-01 (4.3.145; the place agreed by the owner that day): the answer stands in the lower half of the box for 8 seconds: this title, and "Read pass 2 of strip {strip}. Then click the strip you want on the screen." The title begins with a question, because it only concerns who wants another strip. It is also the box in one line, and the status line where there is no box; the log has it all, once per wait.*
 
-> **Another strip? Read pass 2 first**
+> **Change strip? Read pass 2 first**
 >
 > ChromIQ is waiting for the second pass of strip {strip}, with the UV light, so it did not move to another strip or patch now. The first pass of strip {strip} can only be paired with this second pass: moving away now would end M1 and M2 for the rest of this measurement. Read the second pass first, then choose where to go next. A calibration you ask for now starts after the second pass. To end the measurement instead, use Stop.
 
 ### M-DUAL-PRESS-FIRST · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-12-31
 
-*New 2026-12-31: in place of M-DUAL-PASS-HELD while the instrument waits for one press and not for a second pass, that is after a first pass that was refused (M-DUAL-PASS-ONE-REFUSED) or looks wrong (M-DUAL-PASS-ONE-DOUBT). "Read its second pass first" contradicted both. It stands in the log once per wait. The answer itself is in the lower half of the box for 8 seconds (the owner, 2027-01-01): "Another strip? Press the button first", and "Press the button on the instrument once, without sliding. Then click the strip you want on the screen." The title here is the box in one line, and the status line where there is no box. The command is held, as before.*
+*New 2026-12-31: in place of M-DUAL-PASS-HELD while the instrument waits for one press and not for a second pass, that is after a first pass that was refused (M-DUAL-PASS-ONE-REFUSED) or looks wrong (M-DUAL-PASS-ONE-DOUBT). "Read its second pass first" contradicted both. It stands in the log once per wait. The answer itself is in the lower half of the box for 8 seconds (the owner, 2027-01-01): "Change strip? Press the button first", and "Press the button on the instrument once, without sliding. Then click the strip you want on the screen." The title here is the box in one line, and the status line where there is no box. The command is held, as before.*
 
 *Revised 2027-01-01 (4.3.145): the press is no longer called brief, and "leave it where it is" is gone: only sliding during the press matters, and a very short press is the risky one.*
 
-> **Another strip? Press the button once, then click it**
+> **Change strip? Press the button once, then click the strip**
 >
 > The instrument is still in the middle of strip {strip}, and only one press of its button finishes it, so ChromIQ did not move to another strip or patch now. Press the button on the instrument once, without sliding. ChromIQ uses nothing from that press. Then click the strip you want on the screen. A calibration you ask for now starts after that press. To end the measurement instead, use Stop.
 

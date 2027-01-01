@@ -2084,8 +2084,8 @@ M-DUAL-PASS-ONE-DOUBT, M-DUAL-PASS-ONE-AGAIN-DOUBT, M-DUAL-PRESS-FIRST. Tests: `
 * **Another strip clicked meanwhile** is held as during every wait. The answer stands in the lower half of the box, in
   place of the last reading (the place: agreed by the owner, 2027-01-01): a question, so that it is
   read only by who wants another strip ("ChromIQ stays on strip X" with a step below it was read as an order to
-  everybody), and what to do first: "Another strip? Press the button first" (M-DUAL-PRESS-FIRST, also after a refused
-  first pass) or "Another strip? Read pass 2 first" (M-DUAL-PASS-HELD). Neutral mark,
+  everybody), and what to do first: "Change strip? Press the button first" (M-DUAL-PRESS-FIRST, also after a refused
+  first pass) or "Change strip? Read pass 2 first" (M-DUAL-PASS-HELD). Neutral mark,
   a slightly tinted ground, nothing moves, no sound. It goes 8 seconds after the last click, and at once when another
   step is wanted, a result comes, a window or a pause opens, or the measurement ends. With the settings open the one
   line says it. The status line, which pushed Stop and the log up, is used only where there is no box.

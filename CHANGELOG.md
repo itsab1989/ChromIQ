@@ -8,7 +8,7 @@
 
 - **A wrong strip is noticed after pass 1.** Until now, ChromIQ compared a strip with the chart only after both passes, so you read the second one for nothing. Now the box in the Measure tab tells you right after pass 1 what looks wrong, for example "Strip B: pass 1 looks like strip C", or that the strip was read back to front or looks shifted. Press the button on the instrument once, without sliding, and read pass 1 again.
   - Are you sure that pass 1 was right? Then read pass 2 instead: slide along the same strip again. ChromIQ asks you afterwards whether to keep the strip, as before.
-  - When you click another strip before the current one is finished, the box now says for a few seconds what to do first, for example "Another strip? Press the button first". Until now this was a small grey line at the very bottom.
+  - When you click another strip before the current one is finished, the box now says for a few seconds what to do first, for example "Change strip? Press the button first". Until now this was a small grey line at the very bottom.
   - ChromIQ still needs both passes when a strip is read again. The windows that offer to read it again now say so.
   - We tested this with recorded and simulated measurements, not yet with a real i1Pro 2. Please tell us how it works for you.
 - **The enlarged box in the Measure tab** now also shows longer instructions in large letters, so you can read them from a distance.

@@ -38,7 +38,8 @@ def test_what_to_do(family, kind, facts, line):
     assert start == line
     now = R.say_want(R.Want(kind, "F"), start)
     assert now.lines == (line.split("\n") if line else []) and now.kicker == f"Read {kind}"
-    assert now.brief == ("Hold the button and slide along the strip" if line == SLIDE else "")
+    assert now.brief == ("Hold the button and slide along the strip" if line == SLIDE else
+                         "Turn the dial back first" if line.startswith(DIAL) else "")
 
 
 def test_every_family_is_in_the_table():
