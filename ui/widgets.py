@@ -4778,12 +4778,33 @@ class CompositeAppFilter(QObject):
             self._filters[0].eventFilter(obj, event)
             return False
         if t not in self._INTERESTING:
+            if t == QEvent.Type.DeferredDelete:
+                forget_sheet_of_unshown(obj)
+                return False
             if t in DialogFocusFilter.FOR_QUITTING:
                 return self._filters[0].eventFilter(obj, event)
             return False
         for f in self._filters:
             f.eventFilter(obj, event)
         return False
+
+
+def forget_sheet_of_unshown(obj) -> None:
+    """Called just before *obj* is deleted: Qt forgets its style sheet too.
+
+    Qt keeps a window's parsed style sheet by the window's ADDRESS, and only a
+    window that was polished (shown, as a rule) takes its entry with it. One
+    that got a sheet and was measured but never shown leaves the entry behind,
+    and the next window at that address, which is likely to be the very next
+    one, paints its buttons with the sheet of the window that is gone
+    (4.3.146). Polishing it now changes nothing anybody can see."""
+    try:
+        if (isinstance(obj, QWidget)
+                and not obj.testAttribute(Qt.WidgetAttribute.WA_WState_Polished)
+                and (obj.isWindow() or obj.styleSheet())):
+            obj.ensurePolished()
+    except RuntimeError:         # half gone already
+        pass
 
 
 def _log_modal_window_shown(w) -> None:

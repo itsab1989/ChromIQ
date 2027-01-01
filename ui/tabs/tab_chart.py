@@ -13,7 +13,7 @@ import unicodedata
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Callable
 
 import yaml
 from PyQt6.QtCore import (QEvent, QObject, QPointF, QRect, QRectF, QSize, Qt,
@@ -5857,6 +5857,9 @@ class _CappedComboBox(NoScrollComboBox):
     #: code) it lays its chart out on (Scanner's too since K48). Absent on a
     #: person's preset, which is never filtered.
     PAPER_ROLE = Qt.ItemDataRole.UserRole + 46
+    #: On a built-in preset whose tooltip nobody has asked for yet: its key.
+    #: See :meth:`work_out_tip`.
+    TIP_KEY_ROLE = Qt.ItemDataRole.UserRole + 47
     # (The paper-filter note was a row here, NOTE_ROLE, until B8-1226 pinned
     # it under the list as :class:`_PresetListNote`: see :meth:`set_note`.)
 
@@ -5869,7 +5872,36 @@ class _CappedComboBox(NoScrollComboBox):
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self._note_text: "tuple[str, str]" = ("", "")
+        #: preset key -> tooltip, set by the tab
+        self.tip_of: "Callable[[str], str] | None" = None
         self._dress_the_list()
+
+    def work_out_tip(self, row: int) -> None:
+        """Give *row* its tooltip, if it still waits for one.
+
+        The tooltip of a built-in preset says how many strips and patches are
+        on its sheet, and that lays the whole chart out (about 4 ms). Doing it
+        for all 185 while the list was filled took 0.8 s of every start, so it
+        is done when a tooltip is asked for: by the open list
+        (:meth:`eventFilter`) or by :meth:`itemData`."""
+        if row < 0 or self.tip_of is None:
+            return
+        key = super().itemData(row, self.TIP_KEY_ROLE)
+        if not key:
+            return
+        # silently: nothing that is painted or chosen changes
+        model = self.model()
+        was = model.blockSignals(True)
+        try:
+            self.setItemData(row, self.tip_of(key), Qt.ItemDataRole.ToolTipRole)
+            self.setItemData(row, None, self.TIP_KEY_ROLE)
+        finally:
+            model.blockSignals(was)
+
+    def itemData(self, index, role=Qt.ItemDataRole.UserRole):  # noqa: N802
+        if role == Qt.ItemDataRole.ToolTipRole:
+            self.work_out_tip(index)
+        return super().itemData(index, role)
 
     def _dress_the_list(self) -> None:
         """Our event filters and the note, on the list Qt has now."""
@@ -5951,7 +5983,8 @@ class _CappedComboBox(NoScrollComboBox):
         return h + max(0, lay.spacing() if lay is not None else 0)
 
     #: The only events the filter looks at. Everything else leaves at once.
-    _ARROW_EVENTS = frozenset({2, 3, 4, 5, 6, 51})  # press, release, dbl, move, key, override
+    #: press, release, dbl, move, key, override, tooltip
+    _ARROW_EVENTS = frozenset({2, 3, 4, 5, 6, 51, 110})
 
     #: The mouse events a press on the list's frame may not pass on.
     _FRAME_MOUSE_EVENTS = frozenset({2, 3, 4, 5})
@@ -6000,6 +6033,10 @@ class _CappedComboBox(NoScrollComboBox):
                 return False
             from PyQt6.QtCore import QEvent
             view = self._arrow_view
+            if et == QEvent.Type.ToolTip:
+                if obj is self._arrow_viewport:
+                    self.work_out_tip(view.indexAt(event.pos()).row())
+                return False           # Qt shows it, as ever
             if self._is_frame_click(obj, event):
                 event.accept()
                 return True
@@ -8842,6 +8879,7 @@ class TabChart(QWidget):
         presets_col.addLayout(presets_row)
         presets_row.addWidget(QLabel(tr("Select preset:"), w), 0, 0)
         self._preset_combo = _CappedComboBox(w)
+        self._preset_combo.tip_of = self._builtin_tooltip
         # Long built-in preset names must not stretch the row and squeeze the
         # +/−/folder buttons: ignore the combo's content width, let it take only
         # the leftover space (stretch=1) and elide the closed text. The full
@@ -11304,6 +11342,7 @@ class TabChart(QWidget):
         # for work that could have been done already. Started once; see
         # `_warm_preset_eligibility`.
         self._warm_preset_eligibility()
+        self._work_out_grid_lines_soon()
 
     def _refit_logs(self) -> None:
         """Re-measure every log panel here in the font it actually has.
@@ -15363,9 +15402,10 @@ class TabChart(QWidget):
             item.setEnabled(False)
 
     def _add_builtin_preset_item(
-        self, label: str, key: str, tooltip: str, *, disabled: bool = False
+        self, label: str, key: str, *, disabled: bool = False
     ) -> None:
-        """Append a pinned, non-deletable preset entry (bold + tooltip).
+        """Append a pinned, non-deletable preset entry (bold + tooltip; the
+        tooltip is worked out when it is asked for, `work_out_tip`).
 
         ``disabled`` greys the item out and makes it non-selectable while leaving
         it visible (see DISABLED_BUILTIN_PRESET_KEYS) — used to park a built-in
@@ -15382,8 +15422,10 @@ class TabChart(QWidget):
         bi_font = self._preset_combo.font()
         bi_font.setBold(True)
         self._preset_combo.setItemData(bi, bi_font, Qt.ItemDataRole.FontRole)
-        self._preset_combo.setItemData(bi, tooltip, Qt.ItemDataRole.ToolTipRole)
-        if disabled:
+        if not disabled:
+            self._preset_combo.setItemData(bi, key, self._preset_combo.TIP_KEY_ROLE)
+        else:
+            self._preset_combo.setItemData(bi, tooltip, Qt.ItemDataRole.ToolTipRole)
             # Grey out + block selection via the underlying model item (the combo
             # uses a QStandardItemModel by default).
             item = self._preset_combo.model().item(bi)
@@ -15579,7 +15621,7 @@ class TabChart(QWidget):
             top, rest = split_group(entries, shown)
             for combo_label, _o, key in top:
                 self._add_builtin_preset_item(
-                    combo_label, key, self._builtin_tooltip(key),
+                    combo_label, key,
                     disabled=key in DISABLED_BUILTIN_PRESET_KEYS)
             if not rest:
                 self._mark_preset_group_rows(group_start, instr)
@@ -15595,7 +15637,7 @@ class TabChart(QWidget):
                 item.setEnabled(False)        # enabled only while the list is open
             for combo_label, _o, key in rest:
                 self._add_builtin_preset_item(
-                    combo_label, key, self._builtin_tooltip(key),
+                    combo_label, key,
                     disabled=key in DISABLED_BUILTIN_PRESET_KEYS)
                 cb.setItemData(cb.count() - 1, instr, cb.MEMBER_ROLE)
             self._mark_preset_group_rows(group_start, instr)
@@ -15856,6 +15898,39 @@ class TabChart(QWidget):
             return self._knut_tooltip(key)
         return self._prebuilt_tooltip(_prebuilt_paper(key),
                                       PREBUILT_PRESET_NOTES.get(key, ""))
+
+    def _work_out_grid_lines_soon(self) -> None:
+        """The layouts behind the presets' tooltips, one every few hundredths
+        of a second once the window has been up for a while: the window
+        "Settings for built-in presets" wants all of them at once when it
+        opens, and would otherwise pay there what the start no longer does."""
+        if getattr(self, "_grid_line_timer", None) is not None:
+            return
+        todo = [p for p in KNUT_PRESETS_BY_KEY.values()
+                if p.layout_recipe is not None and p.group != "Scanner"
+                and p.key not in _PRESET_GRID_CACHE]
+        if not todo:
+            return
+        self._grid_lines_todo = todo
+        self._grid_line_timer = timer = QTimer(self)
+        timer.setInterval(3000)
+        timer.timeout.connect(self._work_out_one_grid_line)
+        timer.start()
+
+    def _work_out_one_grid_line(self) -> None:
+        timer = self._grid_line_timer
+        if timer.interval() != 30:
+            # the event loop may have begun only now: another moment of rest
+            timer.setInterval(30 if timer.interval() == 2000 else 2000)
+            return
+        while self._grid_lines_todo:
+            p = self._grid_lines_todo.pop(0)
+            # (only what is in the list: the table's presets have no layout while their Beta is off, and an
+            # empty line worked out now would be kept after it is switched on)
+            if p.key not in _PRESET_GRID_CACHE and self._preset_combo.findData(p.key) >= 0:
+                self._preset_grid_line(p)
+                return
+        timer.stop()
 
     @staticmethod
     def _preset_grid_line(p) -> str:

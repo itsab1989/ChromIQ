@@ -1,5 +1,22 @@
 # Changelog
 
+## v4.3.146
+
+**The soft proof no longer freezes its window, and ChromIQ starts more quickly.**
+
+### Changed
+
+- **Soft-proof / check image: you can go on working while ChromIQ calculates.** Until now, a large picture froze the window for almost three seconds after every change. ChromIQ also repeats only the steps that a change really needs. In our test with a picture of 24 megapixels, a different printer profile showed after about 3 seconds instead of 6, and a different mark colour or limit after about half a second instead of 7. The colours and the percentage are exactly the same as before.
+- **ChromIQ starts a little faster, and Preferences opens a little faster.** In our test, the start took about 4 seconds instead of 5.
+- **ChromIQ profile engine (Beta): the help now says more clearly what it is for.** For normal work, we recommend ArgyllCMS colprof. The engine is useful above all for printers with more than four inks. A normal photo printer that you print to as RGB does not count, however many cartridges it has. The window that asks before you switch the engine on says the same. Only the texts have changed, not the engine.
+
+### Fixed
+
+- **CR30: the box in the Measure tab now says "Everything has been read"** when the chart is complete. Before, it said "Getting ready".
+- **CR30: a click on a patch that could not be read gives it all attempts again.** Before, each click allowed only one. We tested this without a real CR30. Please tell us how it works for you.
+- **When you ask for a calibration between the two passes of a dual scan,** the box now says what to do first. This used to be a small grey line at the very bottom. The box also names the Calibrate button only when that button is shown.
+- **Soft-proof / check image:** the picture has its frame on the left side too. In some languages, the numbers below the 3D view lay on top of the sliders, and words were cut off. Both are fixed.
+
 ## v4.3.145
 
 **Dual scan with an i1Pro 2: when the first pass of a strip looks wrong, ChromIQ now tells you right away, before you read the second pass.**

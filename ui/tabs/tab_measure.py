@@ -3853,6 +3853,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         btn = getattr(self, "_calibrate_btn", None)
         return btn is not None and not btn.isHidden()
 
+    def _not_calibrated_words(self) -> str:
+        """The status line and the log, after a calibration that failed: as in the box, only what is there is named."""
+        if TabMeasure._calibrate_button_shows(self):
+            return tr("Nothing is read until the instrument is calibrated. Press K or Calibrate to try again, or Stop "
+                      "to end the measurement.")
+        return tr("Nothing is read until the instrument is calibrated. Press K to try again, or Stop to end the "
+                  "measurement.")
+
     def _box_again(self) -> None:
         """A pause began or ended, a window was opened: the box looks again."""
         box = getattr(self, "_reading_box", None)
@@ -19953,7 +19961,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if outcome == "sent":
             self._calibrate_log(tr("Calibration requested."), flash=False)
             self._arm_key_watchdog()
-        elif outcome == "busy":
+        elif outcome == "busy" and not TabMeasure._say_calibration_waits(self):
             self._flash_status(tr("A calibration is already under way."))
         # "held" is announced by calibration_request_held; "ending" is
         # dropped on purpose: the session is already being ended.
@@ -19962,8 +19970,20 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     def _on_calibration_request_held(self) -> None:
         self._calibrate_log(tr(
             "Calibration requested. It starts at the next strip or patch "
-            "prompt."))
+            "prompt."), flash=not TabMeasure._say_calibration_waits(self))
         self._refresh_calibrate_btn_state()
+
+    def _say_calibration_waits(self) -> bool:
+        """A calibration was asked for while a dual strip waits for its second pass or for one press: what comes first
+        is said in the box, as for a click on another strip (`_on_dual_pass_held`). False: not that case, or no box."""
+        m = self._manager
+        strip = getattr(m, "_dual_pass_due", "")
+        if (getattr(m, "_cal_request_held", False) is not True or not isinstance(strip, str) or not strip
+                or getattr(self, "_spot_session", False)):
+            return False
+        box = getattr(self, "_reading_box", None)
+        return box is not None and box.say_held(reading_now.calibration_waits(
+            self._strip_name(strip) or strip, getattr(self, "_dual_lamp_refused", None) is not None))
 
     def _optional_calibration_note(self) -> str:
         return tr(
@@ -20086,10 +20106,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return
         if damaged:
             reason = detail.strip() or tr("the calibration was cancelled")
-            self._calibrate_log(tr(
-                "Nothing is read until the instrument is calibrated. Press K "
-                "or Calibrate to try again, or Stop to end the measurement."),
-                flash=False)
+            self._calibrate_log(TabMeasure._not_calibrated_words(self), flash=False)
             self._show_requested_calibration_failed(reason)
             return
         if result == "cancelled":
@@ -20321,9 +20338,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 mark()
             self._end_session("save")
         else:
-            self._flash_status(tr(
-                "Nothing is read until the instrument is calibrated. Press K "
-                "or Calibrate to try again, or Stop to end the measurement."))
+            self._flash_status(TabMeasure._not_calibrated_words(self))
         self._refresh_calibrate_btn_state()
 
     def _on_calibration_done(self) -> None:
@@ -25650,10 +25665,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 if key == Qt.Key.Key_Escape or event.text() in ("q", "Q"):
                     self._on_stop()
                 else:
-                    self._flash_status(tr(
-                        "Nothing is read until the instrument is calibrated. "
-                        "Press K or Calibrate to try again, or Stop to end the "
-                        "measurement."))
+                    self._flash_status(TabMeasure._not_calibrated_words(self))
                 return True
             # ESC AND q ON THE ORIGINAL chartread ARE STOP (Basti, 2026-12-24).
             if getattr(self._manager, "engine_active", True) is False \
@@ -28504,7 +28516,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # that cannot land.
         if bridge is not None and not bridge.armed_for(loc):
             self._preview.highlight_patch(-1, None)
-            self._say_now(reading_now.Want("ready"))
+            # A finished chart: nothing is armed, and nothing will be until a patch is clicked (`on_patch_ready`).
+            # Not while a jump is under way: this is the patch being left.
+            self._say_now(reading_now.Want("all_read", how="patches") if ev.get("all_done") and not bridge.navigating
+                          else reading_now.Want("ready"))
             return
         page, box = self._locate_patch(loc)
         done = bool(ev.get("all_done"))

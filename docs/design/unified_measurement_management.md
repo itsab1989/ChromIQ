@@ -13536,6 +13536,8 @@ alone.
 
 *Revised 2027-01-01 (4.3.145; the place agreed by the owner that day): the answer stands in the lower half of the box for 8 seconds: this title, and "Read pass 2 of strip {strip}. Then click the strip you want on the screen." The title begins with a question, because it only concerns who wants another strip. It is also the box in one line, and the status line where there is no box; the log has it all, once per wait.*
 
+*New 2027-01-01 (4.3.146): a calibration asked for with K or Calibrate during this wait is answered in the same place and not in the status line: "Calibration: read pass 2 first", and "Read pass 2 of strip {strip}. The calibration starts after that." While one press is due (M-DUAL-PRESS-FIRST): "Calibration: press the button first", and "Press the button on the instrument once, without sliding. The calibration starts after that." Nothing else changed: it is kept and sent at the next prompt, as before.*
+
 > **Change strip? Read pass 2 first**
 >
 > ChromIQ is waiting for the second pass of strip {strip}, with the UV light, so it did not move to another strip or patch now. The first pass of strip {strip} can only be paired with this second pass: moving away now would end M1 and M2 for the rest of this measurement. Read the second pass first, then choose where to go next. A calibration you ask for now starts after the second pass. To end the measurement instead, use Stop.
@@ -20966,6 +20968,30 @@ written here.
   lift the instrument during a swipe, say that a kept strip can then be
   wrong, and ask for the ruler diagnostics file, where every decision is
   recorded.
+
+## ⏳ Awaiting confirmation: a CR30 chart that is complete, a patch given up, and how to calibrate again (4.3.146)
+
+**Confirmed by:** *nobody yet.* (Nothing here was run on a real CR30; it was
+driven in the app with a stand-in for the instrument.)
+
+* **A complete CR30 chart says so.** When every patch has a reading and
+  nothing is asked of the person any more, the box says "Everything has been
+  read", with the same two lines as for other instruments read patch by patch:
+  a click on a patch reads it again, **Stop** finishes. Before, it said
+  "Getting ready" and stayed so.
+* **A click gives all attempts again.** ChromIQ asks a CR30 for one patch up
+  to six times before it gives up and says so. A click on that patch, or
+  another way of going to it, starts the count again, so the patch gets all
+  six attempts. Before, every click after giving up allowed a single one.
+* **"Press K to try again, or Stop to end."** When an instrument is not
+  calibrated, the box names the **Calibrate** button only while that button is
+  on screen ("Press K or Calibrate to try again…"); otherwise it names the key
+  alone. The same holds for the longer sentence, "Nothing is read until the
+  instrument is calibrated…".
+
+Code: `ui/tabs/tab_measure.py` (`_on_patch_ready`, `_not_calibrated_words`),
+`workflow/cr30/measure_bridge.py` (`note_goto`), `workflow/reading_now.py`.
+Tests: `tests/test_4446_cr30_and_calibration_words.py`.
 
 ## The Measure tab while a measurement runs (4.3.141)
 

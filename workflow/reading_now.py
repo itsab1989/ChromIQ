@@ -269,6 +269,18 @@ def held_back(strip: str, press: bool) -> "Last":
         strip=strip), short=title)
 
 
+def calibration_waits(strip: str, press: bool) -> "Last":
+    """A calibration asked for while this strip is not finished: it is kept, and starts after the step named here.
+    *press*: as in `held_back`."""
+    if press:
+        title = tr("Calibration: press the button first")
+        return Last("held", title, tr("Press the button on the instrument once, without sliding. The calibration starts "
+                                      "after that."), short=title)
+    title = tr("Calibration: read pass 2 first")
+    return Last("held", title, tr("Read pass 2 of strip {strip}. The calibration starts after that.").format(
+        strip=strip), short=title)
+
+
 def sheet_wanted(title: str) -> Want:
     """The instrument waits for a sheet (FD-9). *title*: what its note beside it is called."""
     return Want("told", title, how=tr("Follow the note on the screen."))

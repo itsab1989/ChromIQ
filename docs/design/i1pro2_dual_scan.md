@@ -2089,6 +2089,8 @@ M-DUAL-PASS-ONE-DOUBT, M-DUAL-PASS-ONE-AGAIN-DOUBT, M-DUAL-PRESS-FIRST. Tests: `
   a slightly tinted ground, nothing moves, no sound. It goes 8 seconds after the last click, and at once when another
   step is wanted, a result comes, a window or a pause opens, or the measurement ends. With the settings open the one
   line says it. The status line, which pushed Stop and the log up, is used only where there is no box.
+* **K or Calibrate meanwhile** (4.3.146): kept until the next prompt, as before, and answered in the same place for the
+  same 8 seconds: "Calibration: read pass 2 first" or "Calibration: press the button first". Pressed again, the same answer.
 * **The box beside the strip, for every instrument** (2027-01-01, a fact review against the drivers):
   * What to do names the beep: "Hold the button, wait for the beep, then slide along the strip". The reading starts with
     the beep (`issue_scan_ready`, i1Pro family and ColorMunki), and the second pass of a dual strip has it too: it runs

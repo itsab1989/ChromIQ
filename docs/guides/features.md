@@ -207,7 +207,8 @@ If you are not sure, leave a setting as it is.
   better second profile. It gets a run of its own, so the first one stays.
 - **Check Profile Quality →** goes on to the check.
 
-A second profile builder is in beta, see
+For normal work, we recommend this profile, built by ArgyllCMS `colprof`. A second
+profile builder is in beta, useful above all for printers with more than four inks, see
 [the ChromIQ profile engine](../../README.md#experimental-the-chromiq-profile-engine-beta).
 
 ## Checking the profile and the 3D view

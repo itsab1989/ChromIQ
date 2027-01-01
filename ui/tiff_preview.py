@@ -2197,6 +2197,7 @@ class TiffPreview(QWidget):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        self._left_line = False         # `set_left_line`
         self._pages: list[tuple[Path, int]] = []   # (file_path, frame_index)
         # Beta 12 (Knut 6045500910 Q4, Basti 6045468325): show a run's chart
         # page as it will print. Off unless the tab asks (Create Chart, Print
@@ -2384,6 +2385,17 @@ class TiffPreview(QWidget):
         self.set_room(*self.AT_REST)
 
     # ------------------------------------------------------------------
+    def set_left_line(self, on: bool) -> None:
+        """A line on the left of the picture too. Off on the main tabs: there the handle of the splitter beside the
+        preview is that line (`tab_chart.py`). A window without one has to ask for it."""
+        if bool(on) != self._left_line:
+            self._left_line = bool(on)
+            self.FRAME_LINE = (int(self._left_line), *TiffPreview.FRAME_LINE[1:])     # the page never covers it
+            self._apply_mode_styles()
+            self._img_label.ensurePolished()        # (the style adds its line to margins set before)
+            self._img_label.setContentsMargins(*map(max, self._room, self.FRAME_LINE))
+            self._schedule_refresh()
+
     def set_appearance(self, mode: str) -> None:
         """Switch between dark and light visuals (called by MainWindow.apply_theme)."""
         from ui.theme import accept_mode
@@ -2415,7 +2427,7 @@ class TiffPreview(QWidget):
         self._img_label.setStyleSheet(
             f"QLabel {{ background: {img_bg};"
             f" border: 1px solid {img_border};"
-            " border-left: none;"
+            + ("" if self._left_line else " border-left: none;") +
             f" color: {img_text};"
             " font-family: 'Menlo'; }"
             + tooltip

@@ -333,6 +333,26 @@ def current_language() -> str:
     return _language
 
 
+#: {catalog file: ((date, size), its "@language_name")}. Reading the name means
+#: reading the whole catalog, 150 ms for all of them, at every opening of
+#: Preferences.
+_names_read: "dict[str, tuple[tuple, str]]" = {}
+
+
+def _language_name(path: Path, code: str) -> str:
+    """The catalog's own name for its language, read again only when the file
+    is another one than last time. Raises what reading it raises."""
+    st = path.stat()
+    state = (st.st_mtime_ns, st.st_size, st.st_ino)
+    kept = _names_read.get(str(path))
+    if kept is not None and kept[0] == state:
+        return kept[1]
+    with open(path, encoding="utf-8") as f:
+        name = json.load(f).get("@language_name", code)
+    _names_read[str(path)] = (state, name)
+    return name
+
+
 def available_languages() -> list[tuple[str, str]]:
     """[(code, native name), …] — English plus every data/i18n/<code>.json."""
     names: dict[str, str] = {}
@@ -350,8 +370,7 @@ def available_languages() -> list[tuple[str, str]]:
                     continue
                 name = code
                 try:
-                    with open(path, encoding="utf-8") as f:
-                        name = json.load(f).get("@language_name", code)
+                    name = _language_name(path, code)
                 except Exception:
                     log.warning("Unreadable language catalog: %s", path, exc_info=True)
                 names[code] = name
