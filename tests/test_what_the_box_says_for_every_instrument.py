@@ -12,10 +12,10 @@ from tests.test_every_instrument_says_what_is_wanted_now import tab  # noqa: F40
 from workflow import reading_now as R
 
 SLIDE = "Hold the button, wait for the beep, then slide along the strip"
-BUTTON, KEYS = "Press the button on the instrument", "Press the button on the instrument, or the space bar"
+BUTTON, KEYS = "Press the button on the instrument", "Press the button on the instrument, the space bar or Return"
 DIAL = "First turn the dial back to the measuring position"
-BOTH = "Press the button, and keep still until both readings are done"
-HEAD = "Move the measuring head over the patch, then press Return"
+BOTH = "Press the button, the space bar or Return, and keep still until both readings are done"
+HEAD = "Move the measuring head over the patch, then press the space bar or Return"
 
 #: (family, what, further facts) -> the line that says what to do
 TABLE = [
@@ -49,8 +49,14 @@ MOMENTS = [
     (R.Want("strip", "F", passes=2), ["pass 2 of 2", "UV light · Do not lift the instrument. Read the strip once more"]),
     (R.gave_up("A7"), ["Check that the magnetic cap is off. Then press “Stop”, choose “Save and stop” and start the "
                        "measurement again to continue it."]),
-    (R.line_up("A1"), ["Move the sight over this patch with the table's own controls, then press Return"]),
+    (R.line_up("A1"), ["Move the sight over this patch with the table's own controls, then press the space bar or Return"]),
     (R.calibrate_first("Strip F: calibrate again first to keep M1 and M2"), ["Press K or Calibrate"]),
+    (R.calibrate_first("Strip F: calibrate again first to keep M1 and M2", False), ["Press K"]),
+    (R.not_calibrated(), ["Press K or Calibrate to try again, or Stop to end."]),
+    (R.not_calibrated(False), ["Press K to try again, or Stop to end."]),
+    (R.Want("all_read", how="strips"), ["To read a strip again, click it in the chart.", "To finish, press “Stop”."]),
+    (R.Want("all_read", how="patches"), ["To read a patch again, click it in the chart.", "To finish, press “Stop”."]),
+    (R.Want("all_read"), ["To finish, press “Stop”."]),
     (R.Want("row", "3", who="table"), []), (R.Want("row", "3", who="isis"), []),
 ]
 
@@ -198,4 +204,91 @@ def test_a_dual_scan_patch_by_patch_and_a_calibration_that_is_due(running, qtbot
     running._dual_pass_one("F")
     qtbot.wait(20)
     now = running._reading_box.card.now
-    assert now.title == "Strip F: calibrate again first to keep M1 and M2" and now.lines == ["Press K or Calibrate"]
+    assert now.title == "Strip F: calibrate again first to keep M1 and M2" and now.lines == ["Press K"]
+    running._calibrate_btn.setVisible(True)
+    running._dual_pass_one("F")
+    qtbot.wait(20)
+    assert running._reading_box.card.now.lines == ["Press K or Calibrate"]
+
+
+# ---- every way that is named works (the owner, 2027-01-01) --------------------------------------
+def _key(tab, key, text):  # noqa: F811
+    from PyQt6.QtCore import QEvent, Qt
+    from PyQt6.QtGui import QKeyEvent
+    return tab.eventFilter(tab, QKeyEvent(QEvent.Type.KeyPress, key, Qt.KeyboardModifier.NoModifier, text))
+
+
+@pytest.fixture
+def keys(running, monkeypatch):
+    """The tab's own key filter with a reader that listens, and what reaches the reader."""
+    from PyQt6.QtCore import Qt
+    m, sent = running._manager, []
+    monkeypatch.setattr(type(running), "_a_reader_takes_keys", lambda _s: True)
+    monkeypatch.setattr(type(running), "_another_window_is_in_front", lambda _s, _o: False)
+    monkeypatch.setattr(m, "send_command", lambda cmd: sent.append(cmd["cmd"]))
+    monkeypatch.setattr(m, "send_key", lambda key: sent.append(key))
+    monkeypatch.setattr(m, "_engine_active", True)
+    running._session_live = True
+    return lambda name: (sent.clear(), _key(running, *{
+        "space": (Qt.Key.Key_Space, " "), "return": (Qt.Key.Key_Return, "\r"), "k": (Qt.Key.Key_K, "k")}[name]),
+        list(sent))[1:]
+
+
+def test_a_waiting_patch_takes_both_keys(running, keys):
+    running._manager._patch_wait = "waits"
+    assert keys("space") == (True, ["read"])
+    running._manager._patch_wait = "waits"
+    assert keys("return") == (True, ["\r"])
+
+
+def test_lining_up_the_sheet_takes_both_keys(running, keys):
+    """The reader goes on at any key but Esc and q (`cq_prompt_char`)."""
+    running._manager._patch_wait = ""
+    assert keys("space") == (True, [" "]) and keys("return") == (True, ["\r"])
+
+
+@pytest.mark.parametrize("name", ["space", "return"])
+def test_both_keys_end_either_pause(running, keys, monkeypatch, name):
+    gone = []
+    running._gesture_paused = {"where": "strip"}
+    monkeypatch.setattr(running, "_gesture_continue", lambda: gone.append("button"))
+    assert keys(name) == (True, [])
+    running._gesture_paused = None
+    monkeypatch.setattr(running, "_page_pause_active", lambda: True)
+    monkeypatch.setattr(running, "_page_pause_continue", lambda: gone.append("page"))
+    assert keys(name) == (True, []) and gone == ["button", "page"]
+
+
+def test_k_asks_for_a_calibration(running, keys, monkeypatch):
+    asked = []
+    monkeypatch.setattr(type(running), "_calibrate_requested_by_user", lambda _s: asked.append(1))
+    assert keys("k") == (True, []) and asked == [1]
+
+
+def test_the_pauses_name_every_way():
+    from workflow import measurement_messages as M
+    for msg, button in ((M.M_PAGE_PAUSE, False), (M.M_PAGE_PAUSE_END, False), (M.M_PAGE_PAUSE_BUTTON, True),
+                        (M.M_PAGE_PAUSE_END_BUTTON, True)):
+        body = msg.render(**{"page": 1, "pages": 3, "next_page": 2, "continue": "Go on"})[1]
+        assert "“Go on”" in body and "the space bar or Return" in body and ("instrument's button once" in body) == button
+    assert R.paused_by_button("strip", "F").lines == [
+        "To go on, press the button on the instrument once, the space bar or Return"]
+
+
+def test_after_the_last_patch_a_click_is_named_where_it_works(running, qtbot, monkeypatch):
+    running._began_all_read = False
+    for engine, first in ((True, "To read a patch again, click it in the chart."), (False, "To finish, press “Stop”.")):
+        monkeypatch.setattr(running._manager, "_engine_active", engine)
+        running._on_patch_ready({"patch": "A7", "loc": "A7", "all_done": True})
+        qtbot.wait(20)
+        assert running._reading_box.card.now.lines[0] == first
+
+
+def test_the_larger_box_says_where_the_other_ways_are(qapp):
+    from ui import reading_card as C
+    first, again = (R.say_want(R.pass_one_doubt("C", "other", "F", again=a)) for a in (False, True))
+    assert first.larger == "Other options are in the log." and not again.larger
+    more = first.larger
+    told = lambda now, sizes, large: C.title_and_told(now, sizes, 480, 510, False, large)[3]  # noqa: E731
+    assert told(first, C.large_sizes(560), True)[-1] == more
+    assert more not in told(first, C.NORMAL, False) and more not in told(again, C.large_sizes(560), True)

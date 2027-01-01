@@ -640,8 +640,6 @@ def _languages():
 @pytest.mark.parametrize("lang", _languages())
 def test_the_larger_box_shows_what_to_do_in_large_letters(qapp, lang, kind, again):
     """2027-01-01: with two rows at most, the instruction stayed as small as in the normal box."""
-    from types import SimpleNamespace
-
     from core import i18n
     from ui import reading_card as C
     from workflow import reading_now as R
@@ -652,7 +650,7 @@ def test_the_larger_box_shows_what_to_do_in_large_letters(qapp, lang, kind, agai
     finally:
         i18n.set_language(before)
     s = C.large_sizes(510)
-    now = SimpleNamespace(title=want.name, lines=[want.how])
+    now = R.say_want(want)
     f, rows, kick, told = C.title_and_told(now, s, 474 - C.LEFT - 48, 474 - C.LEFT - C.RIGHT, False, True)
     assert kick >= C.LARGE_TOLD, (kick, told)
     assert "\u2026" not in " ".join(rows + told)

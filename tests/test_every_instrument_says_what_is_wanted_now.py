@@ -305,7 +305,8 @@ def test_no_text_is_cut_in_any_language(qapp, lang):
         calibrating = [R.say_want(R.calibrating(x)) for x in ("i1pro", "colormunki", None)] + [
             R.say_want(R.calibrating("i1pro", *M.M_DUAL_CAL_TILE.render())), R.say_want(R.not_calibrated())]
         for sizes, high in ((C.NORMAL, 1), (C.SMALL, 1), (C.large_sizes(420), 2)):
-            for now in (*calibrating, R.say_want(R.gave_up("AB12")), R.say_want(R.line_up("AB12")), *_dual_calibration(), R.paused_by_button("strip", "AB"), R.window_open("A"), R.say_want(R.press_to_end("AB")),
+            for now in (*calibrating, R.say_want(R.gave_up("AB12")), R.say_want(R.line_up("AB12")), R.say_want(
+                    R.not_calibrated(False)), R.say_want(R.Want("all_read", how="patches")), *_dual_calibration(), R.paused_by_button("strip", "AB"), R.window_open("A"), R.say_want(R.press_to_end("AB")),
                         R.say_want(R.pass_one_refused("AB")), R.say_want(R.pass_one_refused("AB", red=True)),
                         *_doubts(), R.say_want(R.paused_unsaved("Continue Measurement", "Stop")), R.say_want(R.Want("all_read", how="strips")),
                         R.say_want(R.Want("measuring"), "", (1234, 2345))):
@@ -333,6 +334,9 @@ def _stays_inside(card, now) -> None:
     """The rows beside the letter stay above the line and do not run under the icon."""
     if not now.label or card.line:
         return
+    if card.large and card.beside_at and card.beside_from < card.kicker_at[0]:
+        y, high, _end = card.beside_at[0]
+        assert y - high * .36 >= card.kicker_at[1] + 4, (now.lines, "the first row touches the words above the letter")
     for y, high, end in card.beside_at:
         assert y - high / 2 >= 3 and y + high / 2 <= card.sizes().top - 1, (now.lines, y, high, card.low, card.large)
         assert end <= card.width() - 18 + 1 and (y - high / 2 > 39 or end <= card.width() - 39), (now.lines, y, end)

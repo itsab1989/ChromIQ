@@ -134,7 +134,7 @@ def test_reading_patches_again_is_not_ended_early(tab, qtbot, complete_before): 
 
 
 @pytest.mark.parametrize("family, patch, keys", [
-    ("i1pro", True, "the space bar or Return"), ("cr30", True, "the space bar or Return"), ("spectroscan", True, "then press Return")])
+    ("i1pro", True, "the space bar or Return"), ("cr30", True, "the space bar or Return"), ("spectroscan", True, "the space bar or Return")])
 def test_the_status_line_names_the_keys_that_work(family, patch, keys):
     assert keys in R.ready_for_patch("A5", R.starts_it(family, patch))
     assert "bar" not in R.ready_for_patch("A5", R.starts_it("cr30", True, space=False))
@@ -222,7 +222,7 @@ def test_a_calibration_in_between_gives_the_strip_back(tab, qtbot):             
     tab._dual_calibrating()
     tab._box_calibrated(failed=True)
     now = _card(tab, qtbot).now
-    assert now.title == "The instrument is not calibrated" and now.lines[0].startswith("Press K or Calibrate")
+    assert now.title == "The instrument is not calibrated" and now.lines[0].startswith("Press K to try again")
     # once more, and it works
     tab._dual_calibrating()
     tab._box_calibrated()
