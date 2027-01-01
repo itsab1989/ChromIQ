@@ -1556,6 +1556,12 @@ These come on top of sections 12 and 12a. Each was found missing by a review at 
 - **An "in use" marker** written when the device is opened and cleared on a clean close. If the
   app was killed while driving, the next START finds it and asks first
   (`workflow/i1io/table/session_end.py::IN_USE_MARKER`).
+- **After a refusal or fault, the files show what the instrument saw**: the raw readings or the
+  light trace, plus the step and the reason, always (not only with a Beta option), saved as it
+  happens and not only at the end, with nothing personal in it. A program that ends in the middle
+  must not take the evidence with it. Write while nothing moves, and never into `cache/`, which
+  every new chart sweeps. The i1iSis drive keeps one file per page
+  (`workflow/isis/drive/job.py::ChartJob._save_raw`).
 - **Truthful state texts.** Say only what the last reading shows: "out over the table, X 835,
   Y 1396", never "at its resting place" unless it was read there.
 - **"Switch it off" first, whenever a move may be waiting.** On the table a strip move waits for

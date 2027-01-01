@@ -225,6 +225,27 @@ margins, barcode, the patch list in placement order with ChromIQ's names) and
 `<stem>-i1profiler-isis.order.json`; the `.pxf` beside every chart names the
 device i1Profiler writes. RGB charts only for the `.txf` in this version.
 
+### On: the raw scans of "Measure with the i1iSis from ChromIQ" (2027-01-01, ⏳ awaiting confirmation)
+
+**Confirmed by:** *nobody yet.*
+
+* What the i1iSis sent is kept in `isis-scans/` beside the chart, one file per
+  page, for every run type and without an option of its own. Until 4.3.147 it
+  was one file in `cache/`, written only when the measurement ended; a crash
+  lost it, and so did the next chart made in the run.
+* A page's file is written once its sheet is fed out (lamp off, motors off,
+  nothing sent until the next sheet question is answered), and after the safe
+  ending when the measurement stops or fails. A crash loses at most the page
+  being read.
+* It holds the scans of the page (the bar, the dark and the white before each
+  pair of rows, every row), after a fault also the last scan, even one that came
+  broken or in part, the chart's checksum and numbers, the model and firmware,
+  and how the page ended (kind, step, row, reason). No serial number, no memory
+  bytes, no name.
+* A file that cannot be written is a log line; the measurement goes on.
+* The app log's line "isis drive end" names the page, row, step, reason, whether
+  the safe ending finished, and the raw scans' file.
+
 ### Page format and column names from the first real i1iSis XL test (2026-12-04, ⏳ awaiting confirmation)
 
 **Confirmed by:** *nobody yet.*

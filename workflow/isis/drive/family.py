@@ -116,6 +116,10 @@ class Session:
         self.s_t = F.S_T_USUAL.value
         self.white_peak: "float | None" = None
         self.motors_on = False
+        #: the newest scan the i1iSis sent, also one that came broken or only
+        #: in part (then without records): for the raw scans a failure keeps.
+        #: The job sets it back to None once it has kept that scan.
+        self.last_scan: "Scan | None" = None
 
     # ---- the log ------------------------------------------------------------
     def log(self, s: str) -> None:
@@ -306,17 +310,25 @@ class Session:
             raise StepFailed("answer", f"{text}: the echo is not the "
                              "recorded one")
         self.log(f"< {echo.strip()}")
-        m = self._next(deadline)
+        try:
+            m = self._next(deadline)
+        except StepFailed:
+            part = bytes(self.reader.buf)      # what came before it broke off
+            if part:
+                self.last_scan = Scan(text, start_x, start_y, [], part)
+            raise
         if m.kind != "scan":
             raise StepFailed("answer", f"{text}: no scan after the echo")
+        scan = self.last_scan = Scan(text, start_x, start_y, [], m.data)
         try:
             recs = parse_scan(m.data, n)
         except FrameError as exc:
             raise StepFailed("answer", f"{text}: {exc}") from None
+        scan.records = recs[2:]
         self.log(f"< scan: {len(recs)} records, checked")
         if vx or vy:
             self.position()           # where the sweep left the head / paper
-        return Scan(text, start_x, start_y, recs[2:], m.data)
+        return scan
 
     def read_memory(self) -> bytes:
         """The 64 recorded READS of 128 bytes (0xF8000..0xF9FFF). Kept in RAM

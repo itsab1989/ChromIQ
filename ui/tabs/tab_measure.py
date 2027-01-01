@@ -9853,7 +9853,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._isis_out_tmp = out_tmp
         self._isis_side = side
         drive = IsisDrive(chart, side, out_tmp, cache, parent=self,
-                          pages=read_pages)
+                          pages=read_pages, raw_dir=run.isis_scans_dir)
         drive.said.connect(self._on_isis_said)
         drive.asked.connect(self._on_isis_asked)
         drive.ended.connect(self._on_isis_drive_ended)
@@ -9981,7 +9981,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         try:
             from core.app_log import line
             line("isis drive end", kind=ending.kind, measured=ending.measured,
-                 expected=ending.expected, first_try_model=ending.first_try_model)
+                 expected=ending.expected, first_try_model=ending.first_try_model,
+                 page=ending.extra.get("page"), row=ending.extra.get("row"),
+                 step=ending.extra.get("step"), reason=ending.detail,
+                 moved=ending.moved, sheet_inside=ending.sheet_was_inside,
+                 safe_ending=ending.ending_ok,
+                 raw_scans=getattr(ending.raw, "name", None))
         except Exception:      # noqa: BLE001
             pass
         # an averaging set whose next read (this drive) kept nothing must not

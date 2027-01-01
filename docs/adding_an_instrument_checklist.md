@@ -676,6 +676,15 @@ with the simulator or the real device reaches the end window on screen.
       version that made the run), and the answer says which (guide, section
       14). *Check:* the analysis of every tester report names the chart's
       rule version or says it is a chart made now.
+- [ ] **8.10c** After a refusal or fault, the files show what the instrument
+      saw: the raw readings or the light trace, plus the reason (step, page,
+      strip or row). Without a Beta option of its own, saved as it happens and
+      not only at the end, outside `cache/` (every new chart sweeps it), with
+      nothing personal in it (no serial number, no name); a file that cannot
+      be written is logged and the measurement goes on. *Check:* a test ends a
+      measurement in the middle without any ending and finds the earlier
+      readings on disk, and one lets every write fail (model
+      `tests/isis_drive/test_isis_raw_scans_survive.py`).
 
 For a device that moves (guide, section 12a):
 
@@ -923,6 +932,7 @@ request.
 | An old save moved to new rules on load, or written before Generate | 5.8 |
 | A text's distance to its line changed by its alignment | 2.19 |
 | A tester's report analysed on an old save without saying so | 8.10b |
+| A fault nobody could look into, because the raw readings were lost | 8.10c |
 | A preview frame that makes the sheet look bigger than the paper | 10.13 |
 | A typed value changed silently | 9.8 |
 | A thousands comma or decimal point in the wrong language | 9.9 |

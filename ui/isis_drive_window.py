@@ -154,8 +154,10 @@ class IsisDrive(QObject):
     progress = pyqtSignal(dict)
 
     def __init__(self, chart_ti2, side: dict, out_ti3, cache_dir, parent=None,
-                 pages: "list[int] | None" = None):
+                 pages: "list[int] | None" = None, raw_dir=None):
         super().__init__(parent)
+        #: where the raw scans are kept (`isis_scans_dir` beside the chart)
+        self.raw_dir = raw_dir
         #: the pages to read (0-based), None: every page
         self.pages = pages
         self.chart = chart_ti2
@@ -218,7 +220,7 @@ class IsisDrive(QObject):
             job = ChartJob(t, self.chart, self.side, log=self._log,
                            ask=self._ask, stop=self.stop,
                            cache_dir=self.cache_dir, out_ti3=self.out_ti3,
-                           pages=self.pages,
+                           pages=self.pages, raw_dir=self.raw_dir,
                            progress=lambda ev: self.progress.emit(dict(ev)))
             res = job.run()
             ending = DriveEnding(res.kind, res.detail, res.measured,
@@ -228,7 +230,9 @@ class IsisDrive(QObject):
                                  ending_ok=res.ending_ok, moved=res.moved,
                                  pages_kept=list(res.pages_kept),
                                  pages=res.pages,
-                                 extra={"page": res.page_at_end})
+                                 extra={"page": res.page_at_end,
+                                        "step": res.step_at_end,
+                                        "row": res.row_at_end})
         except Exception as exc:      # noqa: BLE001 - said, never a crash
             log.exception("i1iSis drive: unexpected error")
             ending = DriveEnding("other", f"{type(exc).__name__}: {exc}")
