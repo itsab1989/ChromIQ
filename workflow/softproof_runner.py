@@ -22,10 +22,12 @@ blocks the UI; large images are downsampled by the caller to bound runtime.
 """
 from __future__ import annotations
 
+import functools
 import shutil
 import struct
 import tempfile
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -33,7 +35,7 @@ from typing import TYPE_CHECKING, Callable
 
 import numpy as np
 from PIL import Image
-from PyQt6.QtCore import QObject, QTimer, pyqtSignal
+from PyQt6.QtCore import QCoreApplication, QObject, QTimer, pyqtSignal
 
 from core.i18n import tr
 from core.logger import get_logger
@@ -306,12 +308,12 @@ class _Job(threading.Thread):
         self._over = False
         self._folder: Path | None = None
         self.value: object = None
-        self.problem: Exception | None = None
+        self.problem: BaseException | None = None
 
     def run(self) -> None:
         try:
             self.value = self._work()
-        except Exception as exc:      # noqa: BLE001 - told by the runner
+        except BaseException as exc:      # noqa: BLE001 - told by the runner
             self.problem = exc
         with self._lock:
             self._over = True
@@ -332,6 +334,48 @@ class _Job(threading.Thread):
                 return False
             self._folder = folder
             return True
+
+
+#: Threads of closed windows that still have to remove their folder.
+_LEFT: list[_Job] = []
+_QUIT_HOOKED = False
+
+
+def _leave_to(thread: _Job) -> None:
+    """*thread* removes its folder itself; the app waits for it when it quits."""
+    global _QUIT_HOOKED
+    _LEFT[:] = [t for t in _LEFT if t.is_alive()] + [thread]
+    app = QCoreApplication.instance()
+    if app is not None and not _QUIT_HOOKED:
+        _QUIT_HOOKED = True
+        app.aboutToQuit.connect(_wait_for_closed_windows)
+
+
+def _wait_for_closed_windows(longest: float = 0.5) -> None:
+    """The app quits, and ends with ``os._exit``: give the last thread the
+    moment it needs to remove its folder (a picture of 24 megapixels: up to a
+    quarter of a second). Never longer than *longest* in all. ``join`` lets
+    the thread have Python's lock, and the thread never waits for this one."""
+    until = time.monotonic() + longest
+    for thread in list(_LEFT):
+        thread.join(max(0.0, until - time.monotonic()))
+    _LEFT[:] = [t for t in _LEFT if t.is_alive()]
+
+
+def _step(work):
+    """A step of a run, in the window's thread. WHATEVER GOES WRONG IN IT ENDS
+    THE RUN: a picture with a damaged profile inside or a full disk would
+    otherwise leave the runner busy for good, and every later proof waiting."""
+    @functools.wraps(work)
+    def guarded(self, *args):
+        try:
+            return work(self, *args)
+        except Exception as exc:      # noqa: BLE001 - told to the window
+            log.warning("soft-proof: %s failed: %s", work.__name__, exc, exc_info=True)
+            self._tool_running = False
+            self._after_tool = None
+            self._fail(tr("Could not compute the soft-proof: {exc}").format(exc=exc))
+    return guarded
 
 
 #: Rows worked out in one piece, and pieces at a time.
@@ -448,6 +492,7 @@ class SoftproofRunner(QObject):
         if work is None:
             return
         if thread is not None and thread.remove_when_over(work):
+            _leave_to(thread)
             return
         shutil.rmtree(work, ignore_errors=True)
 
@@ -463,6 +508,10 @@ class SoftproofRunner(QObject):
         self._params = params
         self._stop = threading.Event()
         self._active = True
+        self._begin(params)
+
+    @_step
+    def _begin(self, params: SoftproofParams) -> None:
         # THE SHOWN PROOF'S FILES STAY until the next one has been told to the
         # window (`_end`): it goes on showing them, and "Save proof as" copies
         # them. Everything lives in one folder per window, one folder per run
@@ -557,11 +606,12 @@ class SoftproofRunner(QObject):
     # -- work off the window's thread --------------------------------------
     def _in_background(self, work: Callable[[], object],
                        then: "Callable[[_Job], None]") -> None:
-        self._after_work = then
-        self._thread = _Job(work)
-        self._thread.start()
+        thread = _Job(work)
+        thread.start()                 # (can fail: nothing is waited for then)
+        self._after_work, self._thread = then, thread
         self._watch.start()
 
+    @_step
     def _look_at_the_work(self) -> None:
         thread = self._thread
         if thread is None or not thread.over:
@@ -572,6 +622,7 @@ class SoftproofRunner(QObject):
         then(thread)
 
     # -- the steps -------------------------------------------------------
+    @_step
     def _on_input_ready(self, done: _Job) -> None:
         if done.problem is not None:
             log.warning("soft-proof: the picture cannot be read: %s", done.problem)
@@ -581,6 +632,7 @@ class SoftproofRunner(QObject):
         if not self._given_up():
             self._find_source()
 
+    @_step
     def _find_source(self) -> None:
         params = self._params
         self._input_tif = self._made("input")
@@ -629,6 +681,7 @@ class SoftproofRunner(QObject):
         # deferred, so that the pass before it is fully torn down (QProcess)
         QTimer.singleShot(0, self._start_pass)
 
+    @_step
     def _start_pass(self) -> None:
         if self._given_up():
             return
@@ -641,6 +694,7 @@ class SoftproofRunner(QObject):
         self._runner.run("cctiff", self._next_pass, self._work,
                          on_line=lambda _l: None, on_finish=self._on_tool_ended)
 
+    @_step
     def _on_tool_ended(self, code: int) -> None:
         if not self._tool_running:
             return                     # the window closed meanwhile
@@ -648,6 +702,7 @@ class SoftproofRunner(QObject):
         done, self._after_tool = self._after_tool, None
         done(code)
 
+    @_step
     def _on_ref_done(self, code: int) -> None:
         if code != 0 or not self._ref_tif.exists():
             self._fail(tr("cctiff failed while reading the image (code {c}).").format(c=code))
@@ -656,6 +711,7 @@ class SoftproofRunner(QObject):
         if not self._given_up():
             self._run_oog_proof()
 
+    @_step
     def _run_oog_proof(self) -> None:
         # Pass 2: the out-of-gamut proof — ALWAYS relative colorimetric, so the
         # % out of gamut measures gamut clipping regardless of the preview
@@ -675,6 +731,7 @@ class SoftproofRunner(QObject):
         self._fail(tr("cctiff failed while simulating the print (code {c}). "
                       "Is the printer profile ICC v2?").format(c=code))
 
+    @_step
     def _on_oog_done(self, code: int) -> None:
         if code != 0 or not self._proof_oog_tif.exists():
             self._simulation_failed(code)
@@ -683,6 +740,7 @@ class SoftproofRunner(QObject):
         if not self._given_up():
             self._run_preview_proof()
 
+    @_step
     def _run_preview_proof(self) -> None:
         # The preview proof: absolute colorimetric when simulating paper white
         # (shows the media's actual off-white), else the chosen intent. Reuse the
@@ -701,6 +759,7 @@ class SoftproofRunner(QObject):
              str(self._proof_preview_tif)],
             self._on_preview_proof_done, intent=intent)
 
+    @_step
     def _on_preview_proof_done(self, code: int) -> None:
         if code != 0 or not self._proof_preview_tif.exists():
             self._simulation_failed(code)
@@ -709,6 +768,7 @@ class SoftproofRunner(QObject):
         if not self._given_up():
             self._after_preview_proof()
 
+    @_step
     def _after_preview_proof(self) -> None:
         # When simulating paper white, derive the paper's white colour (the
         # printer's media white, absolute) so the preview margin can be tinted
@@ -730,6 +790,7 @@ class SoftproofRunner(QObject):
             [str(self._source_profile), p, p, str(white_in),
              str(self._white_proof)], self._on_white_done, intent="a")
 
+    @_step
     def _on_white_done(self, code: int) -> None:
         if code == 0 and self._white_proof.exists():
             try:
@@ -742,6 +803,7 @@ class SoftproofRunner(QObject):
         if not self._given_up():
             self._render_or_finish()
 
+    @_step
     def _render_or_finish(self) -> None:
         # Optional truer on-screen proof: render the PREVIEW proof Lab through
         # the monitor profile (Lab → display RGB) instead of the approximate sRGB.
@@ -765,6 +827,7 @@ class SoftproofRunner(QObject):
             [str(disp), str(self._made("preview")), str(self._display_tif)],
             self._on_display_done, intent="r")
 
+    @_step
     def _on_display_done(self, code: int) -> None:
         if code == 0 and self._display_tif.exists():
             self._keep("display", self._display_key, self._display_tif)
@@ -775,6 +838,7 @@ class SoftproofRunner(QObject):
         if not self._given_up():
             self._finish_compute(None)
 
+    @_step
     def _finish_compute(self, display_rgb: Path | None) -> None:
         params, stop, folder = self._params, self._stop, self._dir
         ref, oog, preview = (self._made(n) for n in ("ref", "oog", "preview"))
@@ -793,6 +857,7 @@ class SoftproofRunner(QObject):
                              de=de, proof=proof, marked=marked),
             self._on_computed)
 
+    @_step
     def _on_computed(self, done: _Job) -> None:
         if isinstance(done.problem, _Stopped):
             self._given_up()

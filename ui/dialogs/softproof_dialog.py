@@ -667,7 +667,11 @@ class SoftproofDialog(QDialog):
         # used to sit. Tweaks apply to the 3D scene live via JavaScript.
         self._gamut_controls = self._build_gamut_controls()
         self._gamut_controls.setVisible(False)
-        bottom = QHBoxLayout()
+        # Where the language's words leave no room for them beside the buttons,
+        # they stand in a row of their own above (`_place_gamut_controls`).
+        self._gamut_row = QHBoxLayout()
+        rv.addLayout(self._gamut_row)
+        self._bottom_row = bottom = QHBoxLayout()
         bottom.addStretch(1)
         bottom.addWidget(self._gamut_controls)
         bottom.addStretch(1)
@@ -680,11 +684,32 @@ class SoftproofDialog(QDialog):
         self._save_btn.setEnabled(False)
         self._save_btn.clicked.connect(self._on_save_proof)
         bottom.addWidget(self._save_btn, 0, Qt.AlignmentFlag.AlignBottom)
-        close_btn = QPushButton(tr("Close"), self)
+        self._close_btn = close_btn = QPushButton(tr("Close"), self)
         close_btn.clicked.connect(self.reject)
         bottom.addWidget(close_btn, 0, Qt.AlignmentFlag.AlignBottom)
         rv.addLayout(bottom)
         return right
+
+    def _place_gamut_controls(self) -> None:
+        """Beside the buttons where there is room, else above them: squeezed
+        in, the sliders ran under their own numbers and the words were cut."""
+        bar, row = self._gamut_controls, self._bottom_row
+        need = (bar.sizeHint().width() + self._save_btn.sizeHint().width()
+                + self._close_btn.sizeHint().width() + 4 * row.spacing())
+        above = need > self._stack.width()
+        if above == (self._gamut_row.indexOf(bar) >= 0):
+            return
+        if above:
+            row.removeWidget(bar)
+            self._gamut_row.addWidget(bar, 0, Qt.AlignmentFlag.AlignHCenter)
+        else:
+            self._gamut_row.removeWidget(bar)
+            row.insertWidget(1, bar)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        if self._gamut_controls.isVisible():
+            self._place_gamut_controls()
 
     def _current_display_path(self) -> "Path | None":
         """The image file currently shown — original, proof, or highlighted —
@@ -1146,6 +1171,8 @@ class SoftproofDialog(QDialog):
         self._gamut_btn.setChecked(index == 1)
         self._stack.setCurrentIndex(index)
         # The per-gamut opacity/saturation sliders only make sense in 3D.
+        if index == 1:
+            self._place_gamut_controls()
         self._gamut_controls.setVisible(index == 1)
         if index == 1:
             self._ensure_gamut()
