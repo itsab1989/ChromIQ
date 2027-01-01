@@ -253,12 +253,16 @@ def test_the_copy_keeps_size_and_resolution_and_carries_the_charts_profile(
 
 
 # ------------------------------------------------------------ the file types
-def test_8_bits_are_the_16_bits_rounded_once(tmp_path, corr):
-    """The default type. Nothing else than the last step differs."""
+def test_8_bits_are_the_16_bits_with_fine_noise(tmp_path, corr):
+    """The default type. Nothing else than the last step differs: one of the
+    two nearest numbers (plain rounding until 4.3.146), and never a colour."""
     p = tif(tmp_path / "a.tif", rgb(G16))
     out, _pic = P.save_copy(p, tmp_path / "to", corr, SET)
-    want = np.floor(corr.lut[G16] / 257 + .5).astype(np.uint8)
-    assert np.array_equal(tifffile.imread(out), rgb(want))
+    got = tifffile.imread(out)
+    assert np.array_equal(got, rgb(got[..., 0]))
+    exact = corr.lut[G16] / 257
+    assert (got[..., 0] >= np.floor(exact)).all()
+    assert (got[..., 0] <= np.ceil(exact)).all()
 
 
 @pytest.mark.parametrize("quality, off", [(95, 2), (60, 14)])

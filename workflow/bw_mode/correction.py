@@ -11,6 +11,13 @@ THE ARITHMETIC IS THE ONE THAT WAS TESTED ON PAPER before this was built, and
 is not to be improved in passing: ``tests/test_bw_mode_correction.py`` holds
 its numbers for invented readings. Another result there is a fault here.
 
+ONE STEP WAS ADDED SINCE (4.3.147, approved by Sebastian, 2027-01-01): the
+greys are smoothed first, as far as the readings are uncertain and no further
+(:func:`smooth`). A curve through every reading, on a matte paper that measures
+unevenly, had a kink at every grey, and a tester's prints showed each of them
+as a ring in a round gradient. The measured values themselves stay what they
+are (``Greys.mid``, ``Greys.L``); only the curve is another one.
+
 Nothing here knows Qt or a project. L* is always relative to the paper
 (paper white = 100) unless a name says otherwise.
 """
@@ -30,6 +37,19 @@ STANDS_OUT = 1.5
 ENDS_AGREE = 1.0
 #: At most this many greys may be missing altogether.
 MAY_BE_MISSING = 3
+#: So many second readings of equal greys say how uncertain a reading is. A
+#: chart that holds nearly every grey once has two whites at most, and two
+#: readings say nothing.
+ENOUGH_EQUALS = 10
+#: No grey is taken to be more uncertain than this, L*: what looks worse is
+#: a bend of the printer, or a chart that should be read again.
+MOST_NOISE = .6
+#: A grey is never moved by more than so many times its uncertainty.
+HELD = 2.5
+#: A change of slope this many times larger than chance makes it is real.
+REAL_BEND = 3
+#: The curve stays as close to the greys as they are to the truth: 1 = the same.
+CLOSE = 1
 
 
 class Refused(Exception):
@@ -120,6 +140,110 @@ def pchip(x, y, q):
             + t * t * (t - 1) * h[i] * m[i + 1])
 
 
+def _bends(x, y):
+    """The second difference at each inner point: how far the slope changes
+    there, for an average distance."""
+    h = np.diff(x)
+    return np.diff(np.diff(y) / h) * h.mean()
+
+
+def _share(count):
+    """The uncertainty of a middle value, as a share of a single reading's:
+    the median of 3 normal readings has .67 of it."""
+    return np.where(count < 3, 1, np.where(count < 5, 1.16, 1.25)
+                    ) * count ** -.5
+
+
+def uncertainty(x, L, count, spread=None):
+    """How uncertain the middle value of each grey is (standard deviation,
+    L*). From equal greys on the chart where there are enough of them
+    (*spread*: of a single reading): this is the sheet's unevenness and the
+    instrument together. Otherwise ASSUMED from how far each grey lies off a
+    line through its neighbours: the median of the third differences, which a
+    smooth curve hardly has, and which a few real bends do not move."""
+    count = np.maximum(np.asarray(count, float), 1)
+    if spread is not None and (count - 1).sum() >= ENOUGH_EQUALS:
+        one, share = spread, _share(count)
+    elif len(L) < 8:
+        return np.zeros(len(L))
+    else:
+        third = np.abs(np.diff(L, 3)) / 20 ** .5
+        one, share = float(np.median(third)) / .6745, np.ones(len(L))
+    return np.minimum(one * share, MOST_NOISE)
+
+
+def _alone(x, L, sd, count):
+    """Greys read once or twice that spoil an otherwise smooth curve all by
+    themselves: without this one grey, hardly a bend is left around it (where
+    the printer itself bends, more than the whole bend is). Those so far off that the person was asked about them are not among them: the
+    answer "use it as measured" counts."""
+    out = np.zeros(len(L), bool)
+    for i in range(3, len(L) - 3):
+        if count[i] > 2:
+            continue
+        near = [j for j in range(i - 3, i + 4) if j != i]
+        off = abs(L[i] - np.interp(x[i], x[[i - 1, i + 1]], L[[i - 1, i + 1]]))
+        out[i] = (3.5 * sd[i] < off <= STANDS_OUT
+                  and np.abs(_bends(x[near], L[near])).max() < .6 * off)
+    return out
+
+
+def smooth(x, L, sd, count=None):
+    """*L* as smooth as its uncertainty *sd* allows: of all curves that stay
+    as close to the readings as the readings are to the truth, the one that
+    bends least. The first and the last grey (black and paper white) are not
+    moved. A grey that would move by more than :data:`HELD` times its
+    uncertainty is a real bend and is held; where the readings bend far more
+    than they can by chance (a matte paper's shadows), bending costs little."""
+    n = len(L)
+    L, sd = np.asarray(L, float), np.broadcast_to(sd, n).astype(float)
+    if n < 8 or sd.max() < 1e-4:
+        return L.copy()
+    sd = np.maximum(sd, 1e-4)
+    h = np.diff(x)
+    D = np.zeros((n - 2, n))
+    i = np.arange(n - 2)
+    D[i, i], D[i, i + 2] = 1 / h[:-1], 1 / h[1:]
+    D[i, i + 1] = -D[i, i] - D[i, i + 2]
+    D *= h.mean()
+    # by chance a second difference has 2.45 times the deviation of a grey
+    real = np.abs(D @ L) > REAL_BEND * 6 ** .5 * np.maximum(
+        sd[1:-1], np.median(sd))
+    alone = _alone(x, L, sd, np.full(n, 3) if count is None else count)
+    for k in np.flatnonzero(alone):     # a dirty patch is no bend
+        real[max(k - 2, 0):k + 1] = False
+    bend = D.T @ (np.where(real, .01, 1.)[:, None] * D)
+    w = np.where(alone, .01, 1.) / sd ** 2
+    ends = np.array([0, n - 1])
+    w[ends] *= 1e6
+    inner = ~alone
+    inner[ends] = False
+
+    def curve(strength):
+        return np.linalg.solve(np.diag(w) + 10 ** strength * bend, w * L)
+    held = np.zeros(n, bool)
+    for _ in range(12):
+        lo, hi = -6., 6.
+        for _ in range(24):
+            mid = (lo + hi) / 2
+            free = inner & ~held
+            off = (curve(mid) - L)[free] / sd[free]
+            if len(off) and np.sqrt((off ** 2).mean()) < CLOSE:
+                lo = mid
+            else:
+                hi = mid
+        y = curve(lo)
+        far = inner & (np.abs(y - L) > HELD * sd)
+        if not far.any():
+            break
+        held |= far
+        w[far] *= 4
+    # whatever the last round left: never further than that
+    y = np.where(alone, y, np.clip(y, L - HELD * sd, L + HELD * sd))
+    y[ends] = L[ends]
+    return y
+
+
 # ------------------------------------------------------------------ reading
 def _patches(path: Path) -> "dict[str, tuple[float, float, float, float]]":
     """``{place: (grey 0..255, X, Y, Z of 1)}`` of a .ti2 or .ti3."""
@@ -159,14 +283,32 @@ def place_order(loc: str):
 
 
 class Greys:
-    """The middle value of each grey: all the correction is made from."""
+    """The middle value of each grey: all the correction is made from.
+    *equals*: how much single readings of equal greys differ (standard
+    deviation, L*), None when each is there once."""
 
-    def __init__(self, greys, mid, count) -> None:
+    def __init__(self, greys, mid, count, equals=None) -> None:
         self.greys = np.asarray(greys)
         self.mid = np.asarray(mid, float)
         self.count = np.asarray(count)
         self.white = np.maximum(self.mid[-1], 1e-6)
         self.L = y_to_l(self.mid[:, 1] / self.white[1])
+        self.equals = equals
+
+
+def plain_spread(g: Greys, spread: "float | None") -> "float | None":
+    """:attr:`Greys.equals` from a plain :meth:`Reading.spread`, where the
+    single readings are not at hand (a record from before 4.3.147). A few
+    dirty patches blow that up, and they hardly move the middle values: more
+    than twice what these say of a single reading is not the chart's
+    unevenness, and then theirs counts. (In 7200 calculated charts without
+    such patches it was never more than twice, on real ones less than once it.)"""
+    if spread is None or len(g.L) < 8:
+        return spread
+    x = g.greys / 255
+    near = float(np.median(uncertainty(x, g.L, np.ones(len(x)))))
+    near /= float(np.median(_share(np.maximum(g.count, 1))))
+    return near if spread > 2 * near else spread
 
 
 class Reading(Greys):
@@ -182,6 +324,7 @@ class Reading(Greys):
             [np.median(self.xyz[self.v == g], axis=0) for g in greys],
             [int((self.v == g).sum()) for g in greys])
         self.all_L = y_to_l(self.xyz[:, 1] / self.white[1])
+        self.equals = self._equals()
 
     @classmethod
     def of_files(cls, ti3: "Path | str", ti2: "Path | str") -> "Reading":
@@ -237,6 +380,22 @@ class Reading(Greys):
         if not d:
             return None
         return float(np.sqrt(sum(d) / (self.count[self.count > 1] - 1).sum()))
+
+    def _equals(self) -> "float | None":
+        """:meth:`spread`; what the typical grey says where a few dirty
+        patches have blown that up."""
+        whole = self.spread()
+        if whole is None:
+            return None
+        v, k = [], []
+        for g, n in zip(self.greys, self.count):
+            if n > 1:
+                v.append(np.var(self.all_L[self.v == g], ddof=1))
+                k.append(n - 1)
+        # the median of such variances lies below their mean
+        below = (1 - 2 / (9 * float(np.median(k)))) ** 3
+        typical = float(np.sqrt(np.median(v) / below))
+        return typical if whole > 1.5 * typical else whole
 
     def standing_out(self, limit: float = STANDS_OUT
                      ) -> "list[tuple[str, float]]":
@@ -301,11 +460,19 @@ class Reading(Greys):
 
 # --------------------------------------------------------------- correction
 class Correction:
-    """``lut[picture number 0..65535]`` = the number to send to the printer."""
+    """``lut[picture number 0..65535]`` = the number to send to the printer.
+    *smoothed* = False: through every reading, as before 4.3.147 (the tests
+    hold the two against each other)."""
 
-    def __init__(self, r: Greys) -> None:
+    def __init__(self, r: Greys, smoothed: bool = True) -> None:
         s = black_start(r.L)
         x, L = r.greys[s:] / 255, never_back(r.L[s:], r.count[s:])
+        if smoothed:
+            n = len(L)
+            ends = np.where((np.arange(n) == 0) | (np.arange(n) == n - 1),
+                            1e9, 1.)        # black and white stay
+            L = never_back(smooth(x, L, uncertainty(
+                x, r.L[s:], r.count[s:], r.equals), r.count[s:]), ends)
         L = L + np.arange(len(L)) * 1e-6
         self.black_y = float(l_to_y(L[0]))
         self.first = float(x[0])

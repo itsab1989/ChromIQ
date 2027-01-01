@@ -33,7 +33,8 @@ import numpy as np
 from core.file_manager import GREYSCALE_ICC, GREYSCALE_RECORD
 from core.logger import get_logger
 from workflow.bw_mode.correction import (D50, Correction, Greys, Reading,
-                                         Refused, l_to_y, xyz_to_lab, y_to_l)
+                                         Refused, l_to_y, xyz_to_lab, y_to_l,
+                                         plain_spread)
 
 log = get_logger(__name__)
 
@@ -190,6 +191,7 @@ def make(reading: Reading, folder: "Path | str", *, measurement: "Path | str",
         "greys": [int(g) for g in reading.greys],
         "xyz": [[float(z) for z in row] for row in reading.mid],
         "count": [int(n) for n in reading.count],
+        "equals": reading.equals,       # since 4.3.147; `_equals`
         "facts": c.facts(reading)}
     text = json.dumps(record, indent=1, ensure_ascii=False) + "\n"
     for target, data in ((folder / GREYSCALE_ICC, icc),
@@ -223,6 +225,20 @@ def _measurements(folder: Path) -> "list[Path]":
     return out
 
 
+def _equals(d: dict, greys: Greys) -> "float | None":
+    """How much equal greys of the chart differ. A record from before 4.3.147
+    says it with two places among its facts, a few dirty patches included;
+    that is enough to smooth its curve (`plain_spread`), so nobody has to
+    measure or build again for that."""
+    new = "equals" in d
+    v = d["equals"] if new else (d.get("facts") or {}).get(
+        "spread_of_equal_greys")
+    v = None if v is None else float(v)
+    if v is None or not np.isfinite(v) or v < 0:
+        return None
+    return v if new else plain_spread(greys, v)
+
+
 def load(folder: "Path | str") -> "BWProfile | None":
     """The black and white profile in the run folder *folder*, or None when it
     has none that can be used. ``stale`` = its measurement is not there any
@@ -238,6 +254,7 @@ def load(folder: "Path | str") -> "BWProfile | None":
         greys = Greys(d["greys"], d["xyz"], d["count"])
         if not len(greys.greys) == len(greys.mid) == len(greys.count) > 2:
             return None
+        greys.equals = _equals(d, greys)
         want = d["measurement_sha256"]
         stale = not any(sha_of(p) == want for p in _measurements(folder))
         return BWProfile(icc, d, greys, Correction(greys), stale)

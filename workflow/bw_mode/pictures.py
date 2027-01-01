@@ -4,8 +4,9 @@
 
 A copy is a TIFF with 8 or 16 bits or a JPEG, with red = green = blue, the sRGB
 profile the chart's pages carry (`support.srgb_profile`), and the picture's size
-and resolution. All of them are made from the same 16 bit numbers. The original
-is only ever read.
+and resolution. All of them are made from the same 16 bit numbers; where only 8
+bits are saved, fine noise decides between the two nearest ones
+(:func:`_eight_bits`). The original is only ever read.
 
 **A grey sRGB picture** goes through ``Correction.lut`` number by number and
 nothing else is done to it: these are the numbers whose prints were measured
@@ -505,10 +506,37 @@ def _free(folder: Path, stem: str, ending: str) -> Path:
     raise OSError(f"too many files called {stem}")
 
 
+def _noise(first: int, rows: int, columns: int) -> np.ndarray:
+    """An even spread of the numbers 0 to 256, one a pixel, from the pixel's
+    place alone: the same picture always gives the same copy, on every
+    computer. (Whole numbers only; 32 bits that run over are meant to.)"""
+    y = np.arange(first, first + rows, dtype=np.uint32)[:, None]
+    h = np.arange(columns, dtype=np.uint32)[None] * np.uint32(0x9E3779B1)
+    h = h ^ (y * np.uint32(0x85EBCA77))
+    h ^= h >> np.uint32(15)
+    h *= np.uint32(0x2C1B3C6D)
+    h ^= h >> np.uint32(12)
+    h *= np.uint32(0x297A2D39)
+    h ^= h >> np.uint32(15)
+    h >>= np.uint32(8)
+    h %= np.uint32(257)
+    return h
+
+
 def _eight_bits(grey: np.ndarray) -> np.ndarray:
+    """16 bits to 8 with fine noise instead of plain rounding: a grey between
+    two numbers becomes a mixture of both, right on average. The correction
+    spreads the greys unevenly, and rounded plainly some steps of a soft
+    gradient get twice as large as others, which can show as rings. The noise
+    is at most one number of 255 in a pixel, about 0.15 L* on average in the
+    print. A grey that is one of the 256 numbers stays exactly that: paper
+    white, and the printer's darkest grey."""
     out = np.empty(grey.shape, np.uint8)
     for y in range(0, len(grey), _ROWS):
-        out[y:y + _ROWS] = (grey[y:y + _ROWS].astype(np.uint32) + 128) // 257
+        a = grey[y:y + _ROWS].astype(np.uint32)
+        a += _noise(y, *a.shape)
+        a //= 257
+        out[y:y + _ROWS] = a
     return out
 
 

@@ -215,6 +215,13 @@ class BwPage:
                        date=when, condition=bw.condition) if bw.condition
                 else tr("Black and white profile built on {date}.").format(
                     date=when))
+            if bw_icc.to_install_again(bw):
+                lines.append(tr(
+                    "The profile for picture programs is from an earlier "
+                    "version of ChromIQ. If you installed it, click “Install "
+                    "Profile” again and then “Replace”: soft gradients then "
+                    "print more smoothly. For new corrected copies you need "
+                    "to do nothing."))
         self.state.setText("\n".join(x for x in lines if x))
 
     @staticmethod

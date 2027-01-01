@@ -453,6 +453,62 @@ def test_a_project_that_may_only_be_read(bw, click, monkeypatch):
     assert kept.read_bytes() == b"of an earlier build"
 
 
+@pytest.fixture
+def old_file(bw):
+    """The run's file as an earlier version of ChromIQ calculated it."""
+    from workflow.bw_mode.profile import BWProfile
+    c = Correction(bw.greys, smoothed=False)
+    c.sent = np.clip(c.sent + .02 * np.sin(np.pi * c.sent), 0, 1)
+    export.write(BWProfile(bw.path, bw.record, bw.greys, c))
+    assert export.outdated(bw) and bw_icc.to_install_again(bw)
+    kept = bw.path.parent / "Black and white only.icc"
+    return kept, kept.read_bytes()
+
+
+def test_cancel_keeps_the_older_file_and_the_reminder(bw, click, old_file):
+    kept, was = old_file
+    there = click.folder / f"{export.installed_name(bw)}.icc"
+    click.folder.mkdir()
+    there.write_bytes(was)
+    assert bw_icc.install(None, bw.path.parent) is None     # Cancel
+    assert click.asked == [there] and there.read_bytes() == was
+    assert kept.read_bytes() == was and bw_icc.to_install_again(bw)
+    click.answer = lambda dest: dest                        # Replace
+    assert bw_icc.install(None, bw.path.parent) == there
+    assert kept.read_bytes() != was and not export.outdated(bw)
+    assert not bw_icc.to_install_again(bw)
+
+
+def test_a_failed_copy_keeps_the_older_file_and_the_reminder(
+        bw, click, old_file, monkeypatch):
+    from workflow import profile_builder
+    kept, was = old_file
+
+    def full(*_a, **_kw):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(profile_builder, "install_profile_file", full)
+    assert bw_icc.install(None, bw.path.parent) is None
+    assert "No space left" in click.said[-1][1]
+    assert kept.read_bytes() == was and bw_icc.to_install_again(bw)
+
+
+def test_the_reminder_ends_in_a_project_that_may_only_be_read(
+        bw, click, old_file, monkeypatch):
+    kept, was = old_file
+    real = export.write
+
+    def write(bw, into=None):
+        if into is None:
+            raise PermissionError(13, "Permission denied", str(kept))
+        return real(bw, into)
+    monkeypatch.setattr(export, "write", write)
+    there = bw_icc.install(None, bw.path.parent)
+    assert kept.read_bytes() == was and export.outdated(bw)
+    assert not bw_icc.to_install_again(bw)
+    there.write_bytes(was)
+    assert bw_icc.to_install_again(bw)
+
+
 def test_its_name_does_not_follow_the_setting_for_colour_profiles(
         bw, click, settings):  # noqa: F811
     settings.set("install_named_by_description", False)
