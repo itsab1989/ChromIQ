@@ -1,5 +1,22 @@
 # Changelog
 
+## v4.3.147
+
+**Black and white pictures (Beta): soft gradients without rings.**
+
+### Fixed
+
+- **Pictures in the printer's own black and white mode (Beta): no more rings in soft gradients of corrected copies.** A tester saw rings in a round gradient. ChromIQ followed every small unevenness of the measured chart, and each one became a ring. Now it smooths the curve, but only as far as the measurement is uncertain. Real bends of your printer, the paper white and the darkest black stay. This is calculated and checked on screen, but not yet confirmed by a print. Please tell us how it works for you.
+
+### Changed
+
+- **Corrected copies with 8 bits (TIFF and JPEG) now contain very fine noise.** It is meant to be too fine to see in a print, and it keeps the steps of soft skies even. TIFF files with 8 bits become clearly larger for very smooth pictures or large plain grey areas; photos hardly change.
+
+### Good to know
+
+- **You do not have to measure or build again.** Save your pictures once more: new corrected copies use the smoother curve by themselves. Copies you saved before stay as they are.
+- **Did you install the profile "Black and white only"?** Look at the Build Profile tab. If ChromIQ asks you there to install it again, click "Install Profile" and then "Replace".
+
 ## v4.3.146
 
 **The soft proof no longer freezes its window, and ChromIQ starts more quickly.**
