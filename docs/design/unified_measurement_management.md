@@ -20969,6 +20969,30 @@ written here.
   wrong, and ask for the ruler diagnostics file, where every decision is
   recorded.
 
+## ⏳ Awaiting confirmation: a CR30 chart that is complete, a patch given up, and how to calibrate again (4.3.146)
+
+**Confirmed by:** *nobody yet.* (Nothing here was run on a real CR30; it was
+driven in the app with a stand-in for the instrument.)
+
+* **A complete CR30 chart says so.** When every patch has a reading and
+  nothing is asked of the person any more, the box says "Everything has been
+  read", with the same two lines as for other instruments read patch by patch:
+  a click on a patch reads it again, **Stop** finishes. Before, it said
+  "Getting ready" and stayed so.
+* **A click gives all attempts again.** ChromIQ asks a CR30 for one patch up
+  to six times before it gives up and says so. A click on that patch, or
+  another way of going to it, starts the count again, so the patch gets all
+  six attempts. Before, every click after giving up allowed a single one.
+* **"Press K to try again, or Stop to end."** When an instrument is not
+  calibrated, the box names the **Calibrate** button only while that button is
+  on screen ("Press K or Calibrate to try again…"); otherwise it names the key
+  alone. The same holds for the longer sentence, "Nothing is read until the
+  instrument is calibrated…".
+
+Code: `ui/tabs/tab_measure.py` (`_on_patch_ready`, `_not_calibrated_words`),
+`workflow/cr30/measure_bridge.py` (`note_goto`), `workflow/reading_now.py`.
+Tests: `tests/test_4446_cr30_and_calibration_words.py`.
+
 ## The Measure tab while a measurement runs (4.3.141)
 
 ⏳ **Awaiting confirmation.** **Confirmed by:** *nobody yet.* (Basti chose the layout from pictures on 2026-12-30.)
