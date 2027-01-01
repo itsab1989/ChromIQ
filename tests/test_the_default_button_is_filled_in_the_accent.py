@@ -77,6 +77,13 @@ def _dialog(qapp, mode: str, accent: str | None = None):
     sheet = SHEETS[mode]
     if accent is not None:
         sheet += default_button_qss(accent, mode)
+    # TWICE, with the polish between: a window another test file built,
+    # measured and threw away without showing it leaves its parsed sheet
+    # behind under its address, and a new window there painted with it (red
+    # once, #fff6f8). Only setting the sheet of a polished window makes Qt
+    # read it anew.
+    dlg.setStyleSheet(sheet)
+    dlg.ensurePolished()
     dlg.setStyleSheet(sheet)
     row = QHBoxLayout(dlg)
     other = QPushButton("Other", dlg)
@@ -93,7 +100,7 @@ def _dialog(qapp, mode: str, accent: str | None = None):
 def test_the_default_is_filled_in_the_app_accent(qapp, mode):
     _dlg, other, default = _dialog(qapp, mode)
     assert default.isDefault() and not other.isDefault()
-    # Red once, in the 4.3.145 gate (1 Jan 2027, Light, #fff6f8), never alone: the message says what was on the button.
+    # Red once, in the 4.3.145 gate (1 Jan 2027, Light, #fff6f8): see `_dialog`.
     assert _near(_fill(default), app_accent(mode)), (
         mode, _fill(default).name(), "under mouse", default.underMouse(), "size", default.size(),
         "own sheet", default.styleSheet()[:200], "app sheet", qapp.styleSheet()[:200],
