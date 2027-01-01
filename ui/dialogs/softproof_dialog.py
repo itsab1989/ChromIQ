@@ -651,6 +651,7 @@ class SoftproofDialog(QDialog):
 
         self._preview = TiffPreview(self._stack)
         self._preview.set_appearance(self._mode)
+        self._preview.set_left_line(True)              # no splitter handle beside it here
         self._preview.set_caption(self._caption_with_hint(tr("Approximate soft-proof")))
         self._preview.set_navigation_visible(False)   # always one image at a time
         self._preview.set_interactive(True)            # wheel-zoom + drag-pan (#65)
