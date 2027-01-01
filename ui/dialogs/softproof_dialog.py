@@ -390,7 +390,7 @@ class SoftproofDialog(QDialog):
     def _drops_open(self) -> bool:
         """No file is taken while a proof is being worked out."""
         try:
-            return not self._runner.is_running
+            return not (self._runner.is_running or self._softproof.busy)
         except AttributeError:
             return True
 
@@ -700,6 +700,10 @@ class SoftproofDialog(QDialog):
         src = self._current_display_path()
         if src is None or not src.is_file():
             return
+        # The proof's own file is not compressed (it lives for seconds); a TIFF
+        # the user keeps is, as it always was.
+        ours = src in (Path(self._result.proof_path),
+                       Path(self._result.highlight_path))
         base = self._image_path.stem if self._image_path else "softproof"
         from PyQt6.QtCore import QStandardPaths
         pics = QStandardPaths.writableLocation(
@@ -713,9 +717,11 @@ class SoftproofDialog(QDialog):
             return
         try:
             img = Image.open(src)
-            if Path(path).suffix.lower() in (".jpg", ".jpeg") and img.mode != "RGB":
+            suffix = Path(path).suffix.lower()
+            if suffix in (".jpg", ".jpeg") and img.mode != "RGB":
                 img = img.convert("RGB")
-            img.save(path)
+            img.save(path, **({"compression": "tiff_lzw"}
+                              if ours and suffix in (".tif", ".tiff") else {}))
             self._status.setText(tr("Saved proof to {name}.").format(name=Path(path).name))
         except (OSError, ValueError) as exc:
             InfoDialog(tr("Could not save"), str(exc), self, min_width=420).exec()
@@ -1028,6 +1034,9 @@ class SoftproofDialog(QDialog):
     def _auto_update(self) -> None:
         """Decide what to show after any input change — original image while a
         profile is still missing, a live proof once both are present."""
+        # a proof being worked out is for the inputs before this change: its
+        # result must not replace what is shown for the new ones
+        self._softproof.supersede()
         self._update_controls_enabled()
         if self._image_path is None:
             self._status.setText(tr("Pick an image and a printer profile to begin."))
@@ -1044,17 +1053,19 @@ class SoftproofDialog(QDialog):
 
     def _schedule_rerun(self, *_args) -> None:
         """Coalesce option changes — (re)start the debounce; the timer fires
-        the actual proof once things settle."""
+        the actual proof once things settle. A proof still being worked out
+        is given up: it is for the options before this change."""
+        self._softproof.supersede()
         if self._can_proof():
             self._rerun_timer.start()
 
     def _do_rerun(self) -> None:
         if not self._can_proof():
             return
-        if self._runner.is_running:
+        if self._runner.is_running and not self._softproof.busy:
             self._rerun_timer.start()   # busy (e.g. building 3D) — try again soon
             return
-        self._run_softproof()
+        self._run_softproof()           # ends and follows a proof under way
 
     # ------------------------------------------------------------------
     # Soft-proof run
@@ -1062,7 +1073,7 @@ class SoftproofDialog(QDialog):
     def _run_softproof(self) -> None:
         if not (self._image_path and self._profile_path):
             return
-        if self._runner.is_running:
+        if self._runner.is_running and not self._softproof.busy:
             self._rerun_timer.start()
             return
         self._status.setText(tr("Soft-proofing…"))
@@ -1147,7 +1158,7 @@ class SoftproofDialog(QDialog):
                 self._set_web_placeholder(
                     tr("Select an image and a printer profile first."))
             return
-        if self._runner.is_running:
+        if self._runner.is_running or self._softproof.busy:
             self._set_web_placeholder(tr("Another process is running — try again in a moment."))
             return
         self._gamut_busy = True
@@ -1178,9 +1189,12 @@ class SoftproofDialog(QDialog):
 
     def _start_image_gamut(self) -> None:
         from workflow.tiffgamut_runner import TiffgamutRunner, TiffgamutParams
-        work = Path(self._result.proof_path).parent
+        # In a folder of its own: the proof keeps its input picture, and the
+        # small copy has the same name.
+        work = Path(self._result.proof_path).parent.parent / "gamut"
         # A small copy of the image keeps tiffgamut fast (bounded, no hang).
         try:
+            work.mkdir(exist_ok=True)
             small = prepare_input_tiff(self._image_path, work, max_dim=500)
         except (OSError, ValueError) as exc:
             self._on_gamut_error(str(exc))

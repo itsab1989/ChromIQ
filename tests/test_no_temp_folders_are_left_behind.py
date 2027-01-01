@@ -5,8 +5,9 @@ no atexit hooks, so not even `TemporaryDirectory` finalizers run at quit. There
 is no production sweeper (the one in tests/conftest.py is test-only). Anything
 not deleted deliberately survives until the OS sweeps $TMPDIR — on macOS, days.
 
-The softproof runner was the expensive one: it reassigned `self._work` to a
-fresh mkdtemp on EVERY run and orphaned the previous folder. A proof re-runs on
+The softproof runner was the expensive one: it used to reassign `self._work` to
+a fresh mkdtemp on EVERY run and orphaned the previous folder (since 4.3.146 a
+window has one folder, and what is neither kept nor shown goes after each run). A proof re-runs on
 a 350 ms debounce from the intent combo, the ΔE spinbox, the highlight combo,
 the paper-white checkbox and both file pickers, at ~56-70 MB a time.
 """
@@ -18,48 +19,52 @@ def _softproof_dirs():
     return set(pathlib.Path(tempfile.gettempdir()).glob("chromiq_softproof_*"))
 
 
-def test_rerunning_a_proof_does_not_orphan_the_previous_work_dir(qapp,
-                                                                tmp_path):
+def _ended(qapp, runner, seconds=60.0):
+    import time
+    until = time.monotonic() + seconds
+    while runner.busy and time.monotonic() < until:
+        qapp.processEvents()
+        time.sleep(0.005)
+    assert not runner.busy, "the proof did not end"
+
+
+def test_rerunning_a_proof_does_not_orphan_the_previous_work_dir(
+        qapp, tmp_path, monkeypatch):
     """Driven through the REAL `SoftproofRunner.run`.
 
-    The previous version of this test did the retire/drop dance by hand on a
-    `__new__` object and never called `run()` — so the actual change was
-    untested, and restoring the bug (deleting the previous folder up front)
-    left every test green.
-
     Each `run()` here fails early (the image cannot be read), which is the
-    important case: seven `error.emit(...); return` paths lie between the
-    retire at the top and the drop at the bottom, and a single retire slot
-    meant a FAILED proof between two good ones orphaned its predecessor for
-    ever.
+    important case: many ways to fail lie between the start of a run and its
+    end, and a failed proof between two good ones must strand nothing.
     """
+    from core.settings import AppSettings
     from workflow.softproof_runner import SoftproofParams, SoftproofRunner
 
     class _IdleRunner:
         is_running = False
 
+    # a temp folder of its own: other workers' tests make proofs too
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     before = _softproof_dirs()
-    r = SoftproofRunner.__new__(SoftproofRunner)
-    r._runner = _IdleRunner()
-    r._work = None
-    r._retired_work = []
+    r = SoftproofRunner(_IdleRunner(), AppSettings())
     errors = []
-    r.error = type("S", (), {"emit": lambda self, m: errors.append(m)})()
+    r.error.connect(errors.append)
 
-    missing = tmp_path / "not-an-image.tif"
     params = SoftproofParams(
-        image_path=missing, printer_profile=tmp_path / "nope.icc",
+        image_path=tmp_path / "not-an-image.tif",
+        printer_profile=tmp_path / "nope.icc",
         source_choice="srgb", custom_source=None, intent="r",
         threshold=2.0, highlight="none", paper_white=False,
         display_profile=None)
 
     for _ in range(3):
         r.run(params)
+        _ended(qapp, r)
 
-    assert errors, "the runs did not fail as this test needs them to"
+    assert len(errors) == 3, "the runs did not fail as this test needs them to"
     made = _softproof_dirs() - before
-    assert len(made) == 3, (
-        f"expected one work folder per run, found {len(made)}")
+    assert len(made) == 1, f"one folder per window, found {len(made)}"
+    assert not [f for d in made for f in d.rglob("*") if f.is_file()], (
+        "failed proofs left files behind")
 
     r.cleanup()
     assert not (_softproof_dirs() - before), (
@@ -67,28 +72,11 @@ def test_rerunning_a_proof_does_not_orphan_the_previous_work_dir(qapp,
         " — nothing sweeps $TMPDIR and main.py exits via os._exit()")
 
 
-def test_a_proof_that_never_completes_is_still_cleaned_up(qapp):
-    """If a run fails, its retired predecessor must still go when the dialog
-    closes — otherwise a failed proof strands two folders instead of one."""
-    from workflow.softproof_runner import SoftproofRunner
-
-    before = _softproof_dirs()
-    r = SoftproofRunner.__new__(SoftproofRunner)
-    r._work = pathlib.Path(tempfile.mkdtemp(prefix="chromiq_softproof_"))
-    r._retired_work = pathlib.Path(tempfile.mkdtemp(prefix="chromiq_softproof_"))
-    assert len(_softproof_dirs() - before) == 2
-
-    r.cleanup()
-    assert not (_softproof_dirs() - before), (
-        "a failed proof left its predecessor behind")
-
-
 def test_cleanup_is_safe_to_call_twice_and_with_nothing_to_do(qapp):
+    from core.settings import AppSettings
     from workflow.softproof_runner import SoftproofRunner
 
-    r = SoftproofRunner.__new__(SoftproofRunner)
-    r._work = None
-    r._retired_work = None
+    r = SoftproofRunner(None, AppSettings())
     r.cleanup()                      # nothing yet
     r._work = pathlib.Path(tempfile.mkdtemp(prefix="chromiq_softproof_"))
     r.cleanup()

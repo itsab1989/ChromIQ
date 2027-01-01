@@ -441,7 +441,7 @@ _NOT_CHART_PAGES = {
     "workflow/softproof_runner.py::prepare_input_tiff": "a soft-proof input",
     "workflow/softproof_runner.py::SoftproofRunner._after_preview_proof":
         "a soft-proof file",
-    "workflow/softproof_runner.py::SoftproofRunner._compute":
+    "workflow/softproof_runner.py::_compute":
         "soft-proof files",
     "workflow/standard_targets.py::make_test_scan": "a synthetic scan",
     "workflow/verify_expected.py::convert_like_the_print":
