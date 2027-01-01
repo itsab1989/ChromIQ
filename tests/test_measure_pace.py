@@ -137,7 +137,7 @@ def test_marginal_message_is_gentler_than_the_too_fast_one():
     marginal = StripPace(patches=10, mean_seconds=0.045, est_samples=9,
                          marginal=True)
     text = strip_pace_message(marginal, cfg)
-    assert "close to the limit" in text
+    assert "almost too fast" in text
     assert "read twice" in text or "twice" in text
 
 

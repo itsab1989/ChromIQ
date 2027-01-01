@@ -303,8 +303,7 @@ def test_the_tab_says_it_before_the_second_pass(qapp, tmp_path, monkeypatch, kin
     import core.sound as snd
     tab, keys, windows = _live_tab(tmp_path, monkeypatch)
     _doubt(tab, kind)
-    assert tab._status_bar_lbl.text() == (
-        "Strip B: pass 1 looks wrong. Press the button once, then read pass 1 again")
+    assert tab._status_bar_lbl.text() == "Strip B: pass 1 looks wrong"
     text = tab._log.toPlainText()
     assert words in text and "whether to keep the strip" in text
     assert tab._sound.played == [snd.STRIP_FAIL]
@@ -325,17 +324,73 @@ def test_the_tab_says_it_before_the_second_pass(qapp, tmp_path, monkeypatch, kin
 
 @pytest.mark.parametrize("kind,title", [
     ("other", "Strip B: pass 1 looks like strip D"),
-    ("twice", "Strip B: pass 1 looks like strip D read again"),
+    ("twice", "Strip B: was that strip D again?"),
     ("reversed", "Strip B: pass 1 looks back to front"),
-    ("slip", "Strip B: pass 1 looks shifted"),
+    ("slip", "Strip B: patches look shifted in pass 1"),
 ])
 def test_the_box_says_why(qapp, tmp_path, monkeypatch, kind, title):
     tab, _keys, _windows = _live_tab(tmp_path, monkeypatch)
     said = []
     monkeypatch.setattr(type(tab), "_say_now", lambda self, want: said.append(want))
     _doubt(tab, kind)
-    assert (said[-1].name, said[-1].how.split(":")[0]) == (title, "Do not slide the instrument")
+    assert (said[-1].name, said[-1].how) == (title, FIRST)
     tab.close()
+
+
+FIRST = ("Press the button on the instrument once, without sliding: this clears pass 1. "
+         "Then read pass 1 of strip B again.")
+
+
+def test_read_pass_2_is_named_only_when_the_same_strip_is_doubted_again(qapp, tmp_path, monkeypatch):
+    """2027-01-01: someone who had just moved to the right strip read "Sure the strip is right? Then read pass 2" as
+    "yes, now it is", and slid. The count starts anew with another strip, a pass 1 read well, Stop and a new session."""
+    tab, _keys, _windows = _live_tab(tmp_path, monkeypatch)
+    said = []
+    monkeypatch.setattr(type(tab), "_say_now", lambda self, want: said.append(want))
+
+    def sure():
+        _doubt(tab)
+        how = said[-1].how
+        assert how == FIRST or how.startswith("Sure that pass 1 was right? Then read pass 2 now.")
+        return how != FIRST
+    assert (sure(), sure(), sure()) == (False, True, True)
+    tab._dual_pass_one("C")                                     # another strip, and back
+    assert (sure(), sure()) == (False, True)
+    tab._dual_pass_one("B")
+    tab._on_dual_pass(dict(DUE))                                # read well
+    assert (sure(), sure()) == (False, True)
+    tab._dual_pass_one("B")
+    tab._on_dual_pass({**DUE, "lamp_ok": False})                # not read at all: says nothing about the strip
+    assert sure()
+    monkeypatch.setattr(type(tab), "_confirm_end_of_session", lambda self, *_a: None)
+    tab._end_session(None)                                      # Stop, then "keep measuring"
+    assert sure()
+    monkeypatch.setattr(tab._manager, "send_save_partial_and_quit", lambda *_a: None)
+    tab._end_session("save")
+    assert tab._dual_doubted == ""
+    sure()
+    tab._dual_session_over()
+    tab._dual_live = True
+    assert not sure()
+    tab._dual_reset()
+    tab._dual_live = True
+    assert not sure()
+    tab.close()
+
+
+def test_no_text_about_the_press_calls_it_short_or_asks_to_leave_the_instrument():
+    """Very short presses are the risky ones, and only sliding during the press matters."""
+    from ui import help_beta_notes
+    from ui.dialogs import settings_dialog
+    from workflow import measurement_messages as M
+    for m in (M.M_DUAL_PASS_ONE_REFUSED, M.M_DUAL_PASS_ONE_REFUSED_RED, M.M_DUAL_PASS_ONE_DOUBT,
+              M.M_DUAL_PRESS_TO_END, M.M_DUAL_PRESS_FIRST):
+        assert "without sliding" in m.body, m.id
+        assert "briefly" not in m.body and "where it is" not in m.body, m.id
+    assert "one short press" not in Path(M.__file__).read_text(encoding="utf-8").split("M_DUAL_BEFORE_START", 1)[1]
+    for mod in (help_beta_notes, settings_dialog):
+        text = Path(mod.__file__).read_text(encoding="utf-8")
+        assert "once, briefly" not in text and "Leave it where it is and press" not in text
 
 
 @pytest.mark.parametrize("refused", [False, True])
@@ -348,7 +403,7 @@ def test_another_strip_clicked_meanwhile_asks_for_the_press(qapp, tmp_path, monk
     else:
         _doubt(tab)
     tab._on_dual_pass_held("B")
-    first = "Strip B: press the instrument's button once, then choose the strip"
+    first = "Strip B: press the button once, then click the strip again"
     assert tab._status_bar_lbl.text() == first and first in tab._log.toPlainText()
     assert "read its second pass first" not in tab._log.toPlainText()
     # a real second pass is still named as one
@@ -580,9 +635,10 @@ def _languages():
     return [code for code, _name in available_languages()]
 
 
+@pytest.mark.parametrize("again", [False, True])
 @pytest.mark.parametrize("kind", ["other", "twice", "reversed", "slip"])
 @pytest.mark.parametrize("lang", _languages())
-def test_the_larger_box_shows_what_to_do_in_large_letters(qapp, lang, kind):
+def test_the_larger_box_shows_what_to_do_in_large_letters(qapp, lang, kind, again):
     """2027-01-01: with two rows at most, the instruction stayed as small as in the normal box."""
     from types import SimpleNamespace
 
@@ -592,7 +648,7 @@ def test_the_larger_box_shows_what_to_do_in_large_letters(qapp, lang, kind):
     before = i18n.current_language()
     i18n.set_language(lang)
     try:
-        want = R.pass_one_doubt("C", kind, "A")
+        want = R.pass_one_doubt("C", kind, "A", again)
     finally:
         i18n.set_language(before)
     s = C.large_sizes(510)
