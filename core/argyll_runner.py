@@ -29,10 +29,11 @@ log = get_logger(__name__)
 
 
 def _for_the_log(line: str) -> str:
-    """4.3.148 (issue 230): the helper's ``dual_trace`` event carries the light
-    along a whole strip (about 8 kB) for the diagnostics file. The app log
-    takes the line without its long lists: what is left are the numbers."""
-    if line.startswith('{"event":"dual_trace"'):
+    """4.3.148 (issue 230): the helper's ``strip_light`` and ``dual_trace``
+    events carry the light along a whole strip (about 8 kB) for the diagnostics
+    file. The app log takes the line without its long lists: what is left are
+    the numbers."""
+    if line.startswith(('{"event":"strip_light"', '{"event":"dual_trace"')):
         return re.sub(r',"(?:cut|changes|trace|uv_trace|stretches)":\[[0-9,]*\]',
                       "", line)
     return line

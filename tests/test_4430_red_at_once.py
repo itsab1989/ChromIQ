@@ -521,9 +521,9 @@ def test_the_red_is_opt_in_and_only_for_the_i1pro_2():
     imp = (ROOT / "native/instlib/i1pro_imp.c").read_text(encoding="utf-8")
     assert (drv + imp).count("CQ_LIGHTS_RED2_SHORT, CQ_RED2_SHORT_TOUT") == 1    # one sender
     ext = (ROOT / "native/chartread_helper/chromiq_ext.h").read_text(encoding="utf-8")
-    assert '"chromiq-chartread 2027-01-01a ' in ext and "+red-at-once+red-short" in ext
+    assert '"chromiq-chartread 2027-01-01b ' in ext and "+red-at-once+red-short" in ext
     data = (ROOT / "native/chromiq-chartread").read_bytes()
-    assert b"chromiq-chartread 2027-01-01a " in data and b"i1pro2_red_short" in data
+    assert b"chromiq-chartread 2027-01-01b " in data and b"i1pro2_red_short" in data
     assert b"i1pro2_red_at_once" not in data       # an older app never switches this one on
 
 

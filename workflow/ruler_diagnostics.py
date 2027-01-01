@@ -74,15 +74,25 @@ needs and nothing personal:
   a scale from ``scale[0]`` to ``scale[1]``, above which a stretch ends) and
   ``stretches`` (first reading and count of each, in swipe order).
   ``record.trace_step``: readings per point of ``trace``.
-* A HAND DUAL SCAN (revision 5; issue 230, `workflow.dual_scan.trace_file`):
+* A STRIP WITHOUT A RULER RECORD (revision 5; issue 230, `workflow.strip_light`):
+  with the ruler check off, for an i1Pro, i1Pro 2, i1Pro 3 or ColorMunki, every
+  refused strip and the first accepted one, ``verdict`` "light_refused" or
+  "light_read", ``ruler`` false and ``figures`` null. ``record`` has the light,
+  the cut and the patch finder's numbers and no ruler key at all. These strips
+  stand in a file of their own, ``strip_diagnostics_<stamp>.json``, begun at the
+  first refused strip (``ruler_check`` false); ``not_kept`` counts the strips
+  left out once it was full.
+  These entries and the dual scan's also hold ``ends`` (the light at the first
+  and last points of ``trace``: paper, or already a patch?) and ``expected`` (the
+  chart's Y along this row and the rows beside it).
+* A HAND DUAL SCAN (revision 5; issue 230, `workflow.strip_light`):
   every refused strip and the first accepted one, ``verdict`` "dual_refused"
   or "dual_read". ``record`` is the LAMP pass, in the form of a single scan's;
   ``dual`` says ``refused`` ("lamp", "uv" or ""), ``why``, ``align`` and
   ``uv_readings``; ``record.uv_trace`` is the UV pass's own light at 380-400 nm
   along the row, 0..1000 of its maximum, ``uv_trace_step`` readings a point
   (empty when the strip was refused before the two passes were lined up).
-  Written also with the ruler check off: the file then begins at the first
-  refused strip and says ``ruler_check`` false.
+  With the ruler check off they stand in ``strip_diagnostics_<stamp>.json``.
 * NOT IN: a serial number (this code never reads one), calibration data,
   file paths, project, chart or user names.
 """
@@ -268,7 +278,7 @@ class Diagnostics:
             "strips": [],
         }
 
-    def add_strip(self, record: dict, *, strip: str, figures: dict,
+    def add_strip(self, record: dict, *, strip: str, figures: "dict | None",
                   verdict: str, extra: "dict | None" = None) -> None:
         try:
             entry = {"strip": strip, "verdict": verdict, "figures": figures,

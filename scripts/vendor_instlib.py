@@ -2443,6 +2443,75 @@ I1PRO_IMP_C_RECOG_4448 = [
 PATCHES["i1pro_imp.h"] = _fold_dual(PATCHES["i1pro_imp.h"], I1PRO_IMP_H_RECOG_4448)
 PATCHES["i1pro_imp.c"] = _fold_dual(PATCHES["i1pro_imp.c"], I1PRO_IMP_C_RECOG_4448)
 
+# ---- 4.3.148, second part: the same light and numbers for every instrument whose strips
+# ArgyllCMS cuts itself, handed to ChromIQ's own chromiq_striplight.c, which keeps them only
+# while the helper armed it around one read_strip. The i1Pro family's existing copies pass
+# them on; the ColorMunki's recogniser gets three calls of the same kind. No request, no wait,
+# no value changes. ----
+I1PRO_IMP_C_LIGHT_4448 = [
+    ("	i1proimp *m = (i1proimp *)p->m;\n	if (m->cq_ruler_recording && cq_ruler_r(m) != NULL)\n"
+     "		cq_ruler_rec_trace(cq_ruler_r(m), multimeas, nummeas, maxval,\n",
+     "	i1proimp *m = (i1proimp *)p->m;\n"
+     "	cq_strip_light_trace(multimeas, nummeas, maxval, m->nraw, 0, m->c_inttime);	/* 4.3.148 */\n"
+     "	if (m->cq_ruler_recording && cq_ruler_r(m) != NULL)\n"
+     "		cq_ruler_rec_trace(cq_ruler_r(m), multimeas, nummeas, maxval,\n"),
+    ("	i1proimp *m = (i1proimp *)p->m;\n	if (m->cq_ruler_recording && cq_ruler_r(m) != NULL)\n"
+     "		cq_ruler_rec_cut(cq_ruler_r(m), pix, ss, no, 0);\n",
+     "	i1proimp *m = (i1proimp *)p->m;\n"
+     "	cq_strip_light_cut(pix, ss, no, 0);	/* 4.3.148 */\n"
+     "	if (m->cq_ruler_recording && cq_ruler_r(m) != NULL)\n"
+     "		cq_ruler_rec_cut(cq_ruler_r(m), pix, ss, no, 0);\n"),
+    ("	int i;\n	if (!m->cq_ruler_recording || (r = cq_ruler_r(m)) == NULL)\n",
+     "	int i;\n"
+     "	cq_strip_light_stretches(pat, sizeof(*pat), offsetof(i1pro_patch, ss),\n"
+     "	                         offsetof(i1pro_patch, no), npat, tnpatch + 2, lo, hi, thresh);\n"
+     "	if (!m->cq_ruler_recording || (r = cq_ruler_r(m)) == NULL)\n"),
+    ('#include "cq_ruler.h"\n',
+     '#include "cq_ruler.h"\n#include <stddef.h>\n#include "chromiq_striplight.h"	/* 4.3.148 */\n'),
+]
+I1PRO3_IMP_C_LIGHT_4448 = [
+    ("	i1pro3imp *m = (i1pro3imp *)p->m;\n	if (m->cq_ruler_recording && cq3_ruler_r(m) != NULL)\n"
+     "		cq_ruler_rec_trace(cq3_ruler_r(m), rawmeas, nummeas, maxval,\n",
+     "	i1pro3imp *m = (i1pro3imp *)p->m;\n"
+     "	cq_strip_light_trace(rawmeas, nummeas, maxval, m->nraw, slots ? 1 : 0, 0.0);	/* 4.3.148 */\n"
+     "	if (m->cq_ruler_recording && cq3_ruler_r(m) != NULL)\n"
+     "		cq_ruler_rec_trace(cq3_ruler_r(m), rawmeas, nummeas, maxval,\n"),
+    ("	int k, pix = 0;\n	if (!m->cq_ruler_recording || cq3_ruler_r(m) == NULL || pat == NULL)\n		return;\n",
+     "	int k, pix = 0;\n	if (pat == NULL)\n		return;\n"
+     "	for (k = 1; k < (npat - 1); k++)	/* 4.3.148 */\n"
+     "		if (pat[k].use)\n"
+     "			cq_strip_light_cut(pix++, pat[k].ss, pat[k].no, slots ? 1 : 0);\n"
+     "	pix = 0;\n"
+     "	if (!m->cq_ruler_recording || cq3_ruler_r(m) == NULL)\n		return;\n"),
+    ('	a1logd(p->log,6,"Number of patches = %d\\n",npat);\n',
+     '	a1logd(p->log,6,"Number of patches = %d\\n",npat);\n'
+     "	cq_strip_light_stretches(pat, sizeof(*pat), offsetof(i1pro3_patch, ss), offsetof(i1pro3_patch, no),\n"
+     "	                         npat, tnpatch + 2, minslope, maxslope, thresh);	/* CHROMIQ PATCH 4.3.148: a copy */\n"),
+    ('#include "cq_ruler.h"\n',
+     '#include "cq_ruler.h"\n#include <stddef.h>\n#include "chromiq_striplight.h"	/* 4.3.148 */\n'),
+]
+MUNKI_IMP_C_LIGHT_4448 = [
+    ('#include "munki_imp.h"\n',
+     '#include "munki_imp.h"\n#include <stddef.h>\n'
+     '#include "chromiq_striplight.h"	/* CHROMIQ PATCH 4.3.148: a strip\'s light, copies only */\n'),
+    ("		if (maxval[j] < 1.0)\n			maxval[j] = 1.0;\n	}\n\n#ifdef PATREC_DEBUG\n"
+     "	plot = dmatrixz(0, 10, 0, nummeas-1);			/* Up to 11 values */  \n",
+     "		if (maxval[j] < 1.0)\n			maxval[j] = 1.0;\n	}\n"
+     "	cq_strip_light_trace(multimeas, nummeas, maxval, m->nraw, 0, inttime);	/* CHROMIQ PATCH: a copy */\n"
+     "\n#ifdef PATREC_DEBUG\n"
+     "	plot = dmatrixz(0, 10, 0, nummeas-1);			/* Up to 11 values */  \n"),
+    ('	a1logd(p->log,6,"Number of patches = %d\\n",npat);\n',
+     '	a1logd(p->log,6,"Number of patches = %d\\n",npat);\n'
+     "	cq_strip_light_stretches(pat, sizeof(*pat), offsetof(munki_patch, ss), offsetof(munki_patch, no),\n"
+     "	                         npat, tnpatch + 2, minslope, maxslope, thresh);	/* CHROMIQ PATCH: a copy */\n"),
+    ("		if (pat[k].no <= MIN_SAMPLES) {\n",
+     "		cq_strip_light_cut(pix, pat[k].ss, pat[k].no, 0);	/* CHROMIQ PATCH: a copy */\n\n"
+     "		if (pat[k].no <= MIN_SAMPLES) {\n"),
+]
+PATCHES["i1pro_imp.c"] = _fold_dual(PATCHES["i1pro_imp.c"], I1PRO_IMP_C_LIGHT_4448)
+PATCHES["i1pro3_imp.c"] = _fold_dual(PATCHES["i1pro3_imp.c"], I1PRO3_IMP_C_LIGHT_4448)
+PATCHES["munki_imp.c"] = MUNKI_IMP_C_LIGHT_4448
+
 # (source-relative, dest-name) — dest flat like the instlib zip
 FILES = []
 
@@ -2778,6 +2847,14 @@ prov.write_text(
     "  how many it needs and its limit, copied into ChromIQ's own `cq_ruler.h`\n"
     "  record while one is open. Nothing in the driver reads them. No request,\n"
     "  no wait and no value changes.\n"
+    "\n"
+    "- **`i1pro_imp.c`, `i1pro3_imp.c`, `munki_imp.c`: a strip's light, for the\n"
+    "  diagnostics file** (ChromIQ 4.3.148). The recognisers hand ChromIQ's own\n"
+    "  `chromiq_striplight.c` (in `native/chartread_helper/`, compiled into this\n"
+    "  library) a coarse copy of the readings, the stretches they cut and their\n"
+    "  limit. Each call returns at once unless ChromIQ's helper armed it for one\n"
+    "  strip. The ColorMunki driver has no other change. No request, no wait and\n"
+    "  no value changes.\n"
     "\n"
     "| patched file | upstream sha256 (first 16) | shipped sha256 (first 16) |\n"
     "|---|---|---|\n" + "\n".join(patched) + "\n\n"

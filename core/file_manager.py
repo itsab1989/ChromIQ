@@ -3371,6 +3371,11 @@ class Run(I1ioTablePlace):
         """``reports/ruler_diagnostics_<stamp>.json`` (stamp YYYYMMDD-HHMMSS)."""
         return self.reports_dir / f"ruler_diagnostics_{stamp}.json"
 
+    def strip_diagnostics_path(self, stamp: str) -> Path:
+        """``reports/strip_diagnostics_<stamp>.json``: the light along the strips
+        that were refused (4.3.148, `workflow.strip_light`)."""
+        return self.reports_dir / f"strip_diagnostics_{stamp}.json"
+
     def ruler_diagnostics_files(self) -> "list[Path]":
         """This run's ruler diagnostics files, oldest first."""
         try:

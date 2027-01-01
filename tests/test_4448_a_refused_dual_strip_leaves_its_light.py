@@ -155,10 +155,10 @@ def _ev(refused="lamp", strip="A"):
 
 
 def _traces(tmp_path):
-    from workflow.dual_scan.trace_file import DualTraces
+    from workflow.strip_light import StripLights
     run1 = tmp_path / "P" / "runs" / "run1"
     run1.mkdir(parents=True)
-    return DualTraces(ti1_path=run1 / "P.ti1", helper_build="b"), run1 / "reports"
+    return StripLights(ti1_path=run1 / "P.ti1", helper_build="b"), run1 / "reports"
 
 
 def test_without_the_ruler_check_a_refusal_begins_a_file(tmp_path):
@@ -167,7 +167,7 @@ def test_without_the_ruler_check_a_refusal_begins_a_file(tmp_path):
     lines = t.on_event(_ev("lamp", "B"), None)
     assert len(lines) == 1 and str(t.diag.path) in lines[0]
     assert t.on_event(_ev("uv", "C"), None) == []           # said once
-    (p,) = reports.glob("ruler_diagnostics_*.json")
+    (p,) = reports.glob("strip_diagnostics_*.json")
     doc = json.loads(p.read_text(encoding="utf-8"))
     assert [(s["strip"], s["verdict"]) for s in doc["strips"]] == [
         ("A", "dual_read"), ("B", "dual_refused"), ("C", "dual_refused")]
@@ -193,16 +193,16 @@ def test_the_manager_hands_it_over_and_a_fault_stops_nothing(tmp_path):
 
     class M:
         _ruler = None
-        _dual_traces = _traces(tmp_path)[0]
-    MeasureManager._on_dual_trace(M(), _ev(), said.append)
+        _strip_lights = _traces(tmp_path)[0]
+    MeasureManager._on_strip_light(M(), _ev(), said.append)
     assert len(said) == 1
-    M._dual_traces = None
-    MeasureManager._on_dual_trace(M(), _ev(), said.append)
-    M._dual_traces = object()
-    MeasureManager._on_dual_trace(M(), _ev(), said.append)
+    M._strip_lights = None
+    MeasureManager._on_strip_light(M(), _ev(), said.append)
+    M._strip_lights = object()
+    MeasureManager._on_strip_light(M(), _ev(), said.append)
     assert len(said) == 1
     src = (ROOT / "workflow/measure_manager.py").read_text(encoding="utf-8")
-    assert 'kind == "dual_trace"' in src and "self._dual_traces = DualTraces(" in src
+    assert 'kind in ("strip_light", "dual_trace")' in src and "self._strip_lights = " in src
 
 
 @pytest.mark.skipif(sys.platform != "darwin", reason="the committed helper is the macOS one")

@@ -1643,15 +1643,9 @@ class MeasureManager(QObject):
             elif params.engine_margin_tolerance:
                 log.info("margin tolerance: needs the ruler check, which is "
                          "off; not passed")
-            #: 4.3.148 (issue 230): a refused dual strip's light along the row
-            self._dual_traces = None
-            if params.engine_dual_args:
-                from workflow.chartread_engine import helper_build
-                from workflow.dual_scan.trace_file import DualTraces
-                self._dual_traces = DualTraces(
-                    ti1_path=params.ti1_path,
-                    helper_build=helper_build(params.engine_helper),
-                    verification="verifications" in Path(params.ti1_path).parts)
+            #: 4.3.148 (issue 230): a refused strip's light along the row, for
+            #: every instrument and every run type
+            self._strip_lights = self._new_strip_lights(params)
             if params.engine_condition_dir is not None:
                 self._conditions_verify = False
                 from workflow.chartread_engine import helper_caps
@@ -5636,17 +5630,35 @@ class MeasureManager(QObject):
         for ln in lines:
             on_line(" " + ln)
 
-    def _on_dual_trace(self, ev: dict, on_line) -> None:
-        """A refused dual strip (and the first accepted one) into the ruler
+    @staticmethod
+    def _new_strip_lights(params):
+        """The collector of one measurement (`workflow.strip_light`)."""
+        try:
+            from workflow.chartread_engine import helper_build
+            from workflow.measurement_condition import (
+                condition_for_filter, filter_code_from_args)
+            from workflow.strip_light import StripLights
+            return StripLights(
+                ti1_path=params.ti1_path,
+                helper_build=helper_build(params.engine_helper),
+                verification="verifications" in Path(params.ti1_path).parts,
+                condition=condition_for_filter(
+                    filter_code_from_args(params.extra_args)))
+        except Exception:      # noqa: BLE001 - a record never stops a read
+            log.debug("strip light: not collected", exc_info=True)
+            return None
+
+    def _on_strip_light(self, ev: dict, on_line) -> None:
+        """A refused strip (and the first accepted one) into the run's
         diagnostics file, whether or not the ruler check is on."""
-        traces = getattr(self, "_dual_traces", None)
-        if traces is None:
+        lights = getattr(self, "_strip_lights", None)
+        if lights is None:
             return
         rs = getattr(self, "_ruler", None)
         try:
-            lines = traces.on_event(ev, rs.diag if rs is not None else None)
+            lines = lights.on_event(ev, rs.diag if rs is not None else None)
         except Exception:      # noqa: BLE001 - a record never stops a read
-            log.warning("dual scan: trace not written", exc_info=True)
+            log.warning("strip light: not written", exc_info=True)
             return
         for ln in lines:
             on_line(" " + ln)
@@ -6186,9 +6198,9 @@ class MeasureManager(QObject):
             except Exception:      # noqa: BLE001
                 pass
 
-        elif kind == "dual_trace":
+        elif kind in ("strip_light", "dual_trace"):
             # 4.3.148 (issue 230): only for the diagnostics file
-            self._on_dual_trace(ev, on_line)
+            self._on_strip_light(ev, on_line)
 
         elif kind in ("ruler", "ruler_strip"):
             if kind == "ruler_strip":

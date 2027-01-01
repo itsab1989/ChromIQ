@@ -73,6 +73,7 @@ path construction are owned by `core/file_manager.py` via three classes:
                                      #   <stem>.ti3 is written once all are in
       reports/                       # #127: things ChromIQ tells the user
         Quality_Check_N_<name>.txt / Refine_Strips_<name>.txt / report_*.json
+        strip_diagnostics_<stamp>.json  # 4.3.148: the light along refused strips
       exports/                       # #127: hand-off files for other programs
                                      # …and the printed sheets of an i1iO chart in
                                      #   pieces: <stem>-sheet_01.tif, <stem>-sheets.json

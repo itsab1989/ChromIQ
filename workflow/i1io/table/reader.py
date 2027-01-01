@@ -38,7 +38,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 HELPER_NAME = "chromiq-chartread"
-HELPER_BUILD = "2027-01-01a"      # ChromIQ's helper: the table scan (2026-11-17a) + the button wait (17b)
+HELPER_BUILD = "2027-01-01b"      # ChromIQ's helper: the table scan (2026-11-17a) + the button wait (17b)
 #                                    + the i1Pro 2 dual-scan conditions (18a, nothing for the table)
 #                                    + the dual scan's resume rule (18b, nothing for the table)
 #                                    + the dual scan's device side (18c, nothing for the table yet)
@@ -97,7 +97,8 @@ HELPER_BUILD = "2027-01-01a"      # ChromIQ's helper: the table scan (2026-11-17
 #                                      (2026-12-28d, 2026-12-31a: nothing for the table)
 #                                    + a refused hand dual strip's light along the row, for the
 #                                      diagnostics file (2027-01-01a, 4.3.148: nothing for the
-#                                      table, nothing sent changes)
+#                                      table, nothing sent changes); the same for a strip read by
+#                                      hand with any instrument (2027-01-01b)
 #: the build token of the helper's button wait (--i1io-press-wait, round B). A helper without it
 #: (2026-11-17a and older) is simply not asked: the panel's Aimed button always works.
 PRESS_WAIT_TOKEN = "+i1io-press-wait"

@@ -298,10 +298,19 @@ def test_no_other_driver_is_touched():
     # usbio.c since 2026-11-14: its transfer counter is atomic (the ruler
     # check's review, item 4; tests/test_ruler_driver.py), no wire change.
     assert patched == {"rspl1.c", "conv.c", "i1pro_imp.c", "i1pro_imp.h", "i1pro.c",
-                       "i1pro3_imp.c", "i1pro3_imp.h", "i1pro3.c", "usbio.c"}
+                       "i1pro3_imp.c", "i1pro3_imp.h", "i1pro3.c", "usbio.c",
+                       # 4.3.148 (issue 230): copies of a strip's light, below
+                       "munki_imp.c"}
     up = _provenance_upstream_sha()
-    for name in ("munki_imp.c",
-                 "munki.c", "i1d3.c", "ss_imp.c", "dtp20.c", "icoms.c",
+    # the ColorMunki driver is ArgyllCMS's own, byte for byte, but for three calls
+    # that hand over copies and the two includes for them: undone, it is upstream's
+    munki = (INSTLIB / "munki_imp.c").read_bytes()
+    for old, new in reversed(_vendor()["PATCHES"]["munki_imp.c"]):
+        assert "cq_strip_light_" in new or "chromiq_striplight.h" in new
+        assert munki.count(new.encode()) == 1
+        munki = munki.replace(new.encode(), old.encode())
+    assert hashlib.sha256(munki).hexdigest()[:16] == up["munki_imp.c"]
+    for name in ("munki.c", "i1d3.c", "ss_imp.c", "dtp20.c", "icoms.c",
                  "usbio_ox.c", "usbio_lx.c", "usbio_w0.c", "usbio_dk.c",
                  "inst.c"):
         have = hashlib.sha256((INSTLIB / name).read_bytes()).hexdigest()[:16]

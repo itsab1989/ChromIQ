@@ -6591,6 +6591,8 @@ int i1pro3_cq_lights_end(void *pp) {
  * own count check) is unchanged, option on or off.
  */
 #include "cq_ruler.h"
+#include <stddef.h>
+#include "chromiq_striplight.h"	/* 4.3.148 */
 
 static cq_ruler_rec *cq3_ruler_r(i1pro3imp *m) {
 	return (cq_ruler_rec *)m->cq_ruler_rec;
@@ -6719,6 +6721,7 @@ void i1pro3_cq_ruler_trace(void *pp, double **rawmeas, int nummeas,
                            double *maxval, int slots) {
 	i1pro3 *p = (i1pro3 *)pp;
 	i1pro3imp *m = (i1pro3imp *)p->m;
+	cq_strip_light_trace(rawmeas, nummeas, maxval, m->nraw, slots ? 1 : 0, 0.0);	/* 4.3.148 */
 	if (m->cq_ruler_recording && cq3_ruler_r(m) != NULL)
 		cq_ruler_rec_trace(cq3_ruler_r(m), rawmeas, nummeas, maxval,
 		                   m->nraw, slots ? 1 : 0);
@@ -6729,7 +6732,13 @@ void i1pro3_cq_ruler_cut(void *pp, void *vpat, int npat, int slots) {
 	i1pro3imp *m = (i1pro3imp *)p->m;
 	i1pro3_patch *pat = (i1pro3_patch *)vpat;
 	int k, pix = 0;
-	if (!m->cq_ruler_recording || cq3_ruler_r(m) == NULL || pat == NULL)
+	if (pat == NULL)
+		return;
+	for (k = 1; k < (npat - 1); k++)	/* 4.3.148 */
+		if (pat[k].use)
+			cq_strip_light_cut(pix++, pat[k].ss, pat[k].no, slots ? 1 : 0);
+	pix = 0;
+	if (!m->cq_ruler_recording || cq3_ruler_r(m) == NULL)
 		return;
 	for (k = 1; k < (npat - 1); k++) {
 		if (!pat[k].use)
@@ -11044,6 +11053,8 @@ i1pro3_code i1pro3_locate_patches(
 		npat++;
 	}
 	a1logd(p->log,6,"Number of patches = %d\n",npat);
+	cq_strip_light_stretches(pat, sizeof(*pat), offsetof(i1pro3_patch, ss), offsetof(i1pro3_patch, no),
+	                         npat, tnpatch + 2, minslope, maxslope, thresh);	/* CHROMIQ PATCH 4.3.148: a copy */
 
 	/* We don't count the first and last patches, as we assume they are white leader & tail */
 	if (npat < (tnpatch + 2)) {
