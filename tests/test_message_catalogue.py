@@ -587,6 +587,8 @@ AWAITING_APPROVAL: "set[str]" = {
     # 4.3.130 (2026-12-25, the owner's wish): the opt-in red light at once
     "M-DUAL-PASS-ONE-REFUSED-RED", "M-DUAL-RED-REPLUG",
     "M-DUAL-PASS-ONE-AGAIN",
+    # 2026-12-31 (issue 228): a first pass that looks wrong is said at once
+    "M-DUAL-PASS-ONE-DOUBT", "M-DUAL-PASS-ONE-AGAIN-DOUBT",
     # 4.3.72 (helper 2026-11-29a): a Stop while that press is due waits for it
     "M-DUAL-PRESS-TO-END",
     "M-DUAL-REPLUG",
@@ -606,6 +608,7 @@ AWAITING_APPROVAL: "set[str]" = {
     # was withdrawn (no second pass is asked for after such a calibration)
     "M-DUAL-CAL-AGAIN",
     "M-DUAL-PASS-HELD",
+    "M-DUAL-PRESS-FIRST",          # 2026-12-31: one press is due, not a second pass
     "M-DUAL-HIGHRES-REFUSED",
     # 4.3.49 review round: the prompt once "calibrate again" was said
     "M-DUAL-PASS-ONE-NO-CAL-KEPT",

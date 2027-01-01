@@ -826,6 +826,7 @@ class MeasureManager(QObject):
 
     # D. Spot / XY mode (defensive coverage — won't fire in strip mode)
     xy_place_sheet             = pyqtSignal(int, int)  # (sheet_n, total_sheets)
+    xy_locate                  = pyqtSignal(str)       # the patch to bring the table's sight over
     spot_ready                 = pyqtSignal(str)       # patch id
     abort_confirm              = pyqtSignal()
 
@@ -1093,6 +1094,9 @@ class MeasureManager(QObject):
         self._scan_in_progress: bool = False
         #: A dual strip's second pass is due (4.3.49, `_dual_pass_holds`).
         self._dual_pass_due: str = ""
+        #: 2026-12-31: a dual strip's first pass as the engine compared it with
+        #: the chart (event dual_pass_one), until its dual_pass (`_pass_one_doubt`).
+        self._pass_one_ev: "dict | None" = None
         #: The dual scan by hand is on and its last calibration can give M1 /
         #: M2, so a strip's first pass is the first of two (4.3.49 review,
         #: S4: a move during that pass is held too).
@@ -3678,7 +3682,7 @@ class MeasureManager(QObject):
             "base": run.base_de00, "best": run.shifted_de00,
         }
 
-    def _engine_slip_finding(self, ev: dict) -> dict:
+    def _engine_slip_finding(self, ev: dict, readings=None) -> dict:
         """The engine's whole-strip net flagged a strip (``strip_misaligned``:
         ``offset``, ``other_direction``). Its finding, described as the
         part-of-a-strip check describes its own: the patches named, the
@@ -3687,7 +3691,8 @@ class MeasureManager(QObject):
         used as it is; otherwise the engine's shift is measured as given
         (`slipped_strip.whole_strip_shift`). Never raises: without the
         strip's readings the patches and figures are "?" and the direction is
-        the engine's."""
+        the engine's. *readings*: the strip's patches when no strip_read
+        carried them (a dual strip's first pass, `_pass_one_doubt`)."""
         strip = str(ev.get("strip", "?")).strip().upper()
         try:
             off = int(ev.get("offset", 0) or 0)
@@ -3699,7 +3704,8 @@ class MeasureManager(QObject):
                     "first": None, "last": None, "lead": None,
                     "lead_paper": False, "kind": "", "twice": None,
                     "single": False, "base": None, "best": None}
-        held = getattr(self, "_last_strip_patches", None)
+        held = ((strip, readings) if readings
+                else getattr(self, "_last_strip_patches", None))
         if not held or held[0] != strip or not off:
             log.warning("strip %s: the engine's net flagged a shift of %s "
                         "without this strip's readings at hand", strip, off)
@@ -3735,6 +3741,68 @@ class MeasureManager(QObject):
                         strip, exc_info=True)
             return fallback
 
+    def _pass_one_doubt(self, strip: str) -> "dict | None":
+        """What ChromIQ would ask about dual strip *strip* once both its passes
+        are read, found from its first pass alone (2026-12-31), or None.
+
+        Only the first (lamp) pass is compared with the chart, before as after
+        the second one, so nothing is guessed here: the engine says which strip
+        it looks like and whether its misalignment net flags it (event
+        dual_pass_one, the same functions as after both passes), and the checks
+        below are the ones its strip_read goes through. Nothing is remembered:
+        the strip is not read yet. No event (an older helper), an ending under
+        way, or anything that goes wrong: None, and the question comes after
+        the second pass as before."""
+        ev, self._pass_one_ev = getattr(self, "_pass_one_ev", None), None
+        if (not ev or str(ev.get("strip") or "") != strip
+                or self._an_ending_is_under_way()):
+            return None
+        try:
+            other = str(ev.get("other") or "").strip()
+            if other:
+                return {"kind": "other", "strip": strip, "like": other}
+            patches = ev.get("patches")
+            if int(ev.get("misaligned") or 0):
+                f = self._engine_slip_finding(ev, patches)
+            else:
+                f = self._check_part_of_strip_slipped(dict(ev), patches)
+            if f is not None:
+                return {"kind": "reversed" if f.get("reversed") else "slip",
+                        "strip": strip}
+            _labs, twice = self._find_read_twice(strip, patches)
+            if twice is not None:
+                return {"kind": "twice", "strip": strip, "like": twice.like}
+        except Exception:      # noqa: BLE001 - asked after pass 2, as before
+            log.warning("dual scan: the first pass of strip %s could not be "
+                        "checked", strip, exc_info=True)
+        return None
+
+    def _find_read_twice(self, strip: str, patches) -> tuple:
+        """(the strip's colours, the strip it looks like read again or None).
+        Only looks; `_check_read_twice` remembers."""
+        from workflow.strip_read_twice import looks_read_twice, xyz_to_lab
+        vals = {}
+        for p in patches:
+            if not isinstance(p, dict):
+                continue
+            loc, xyz = str(p.get("loc") or "").strip(), p.get("xyz")
+            if loc and isinstance(xyz, (list, tuple)) and len(xyz) == 3:
+                vals[loc] = xyz_to_lab(xyz)
+        labs = self._by_strip(vals).get(strip) or [
+            v for _l, v in sorted(vals.items(), key=lambda kv: (
+                len(kv[0]), kv[0]))]
+        found = None
+        if (self._engine_active and not self._spot_mode
+                and self._guided_state in ("idle_done", "disabled")
+                and not self._wrong_strip_warned):
+            # A reading already asked about and not kept is another
+            # strip's, filed in the wrong place: never compare with it.
+            trusted = {k: v for k, v in self._measured_strips.items()
+                       if k not in self._suspect_strips}
+            found = looks_read_twice(strip, labs, trusted,
+                                     self._design_strips.get)
+        return labs, found
+
     def _check_read_twice(self, strip: str, patches) -> "object | None":
         """Compare the strip just read with the strips already measured.
 
@@ -3750,27 +3818,7 @@ class MeasureManager(QObject):
         if not strip or not isinstance(patches, list):
             return None
         try:
-            from workflow.strip_read_twice import looks_read_twice, xyz_to_lab
-            vals = {}
-            for p in patches:
-                if not isinstance(p, dict):
-                    continue
-                loc, xyz = str(p.get("loc") or "").strip(), p.get("xyz")
-                if loc and isinstance(xyz, (list, tuple)) and len(xyz) == 3:
-                    vals[loc] = xyz_to_lab(xyz)
-            labs = self._by_strip(vals).get(strip) or [
-                v for _l, v in sorted(vals.items(), key=lambda kv: (
-                    len(kv[0]), kv[0]))]
-            found = None
-            if (self._engine_active and not self._spot_mode
-                    and self._guided_state in ("idle_done", "disabled")
-                    and not self._wrong_strip_warned):
-                # A reading already asked about and not kept is another
-                # strip's, filed in the wrong place: never compare with it.
-                trusted = {k: v for k, v in self._measured_strips.items()
-                           if k not in self._suspect_strips}
-                found = looks_read_twice(strip, labs, trusted,
-                                         self._design_strips.get)
+            labs, found = self._find_read_twice(strip, patches)
             self._measured_strips[strip] = labs
             self._suspect_strips.pop(strip, None)    # a new reading of it
             if found is not None:
@@ -6005,13 +6053,35 @@ class MeasureManager(QObject):
             _log_dual_factory_tables(ev)
             self.dual_calibration.emit(dict(ev))
 
+        elif kind == "dual_pass_one":
+            # 2026-12-31: the first pass of a dual strip, compared with the
+            # chart at once; its dual_pass follows (`_pass_one_doubt`)
+            self._pass_one_ev = dict(ev)
+
+        elif kind == "dual_pass_one_closed":
+            log.info("engine: dual scan, strip %s: one press in place after a "
+                     "first pass that looked wrong (%s); pass 1 again",
+                     ev.get("strip"), ev.get("was"))
+
         elif kind == "dual_pass":
             # pass 2 of 2 of a hand strip is due (cq_dd_strip)
             log.info("engine: dual scan, second pass of strip %s due "
                      "(first pass read: %s)", ev.get("strip"), ev.get("lamp_ok"))
             self._dual_pass_due = str(ev.get("strip") or "") or "?"
             self._dual_end_asked = ""     # 4.3.72: a new wait (dual_press_pending)
-            self.dual_pass.emit(dict(ev))
+            ev = dict(ev)
+            _doubt = (self._pass_one_doubt(str(ev.get("strip") or ""))
+                      if ev.get("lamp_ok", True) else None)
+            if _doubt is not None:
+                # said first: the engine then leaves the blue "second pass due"
+                # out and takes a press in place as the end of this strip
+                log.info("dual scan: the first pass of strip %s looks wrong "
+                         "(%s); pass 1 is asked for again", ev.get("strip"),
+                         _doubt)
+                ev["doubt"] = _doubt
+                self._runner.write_stdin(
+                    json.dumps({"cmd": "dual_pass_one_wrong"}) + "\n")
+            self.dual_pass.emit(ev)
             early, self._dual_held_early = (
                 getattr(self, "_dual_held_early", ""), "")
             if early:
@@ -6557,6 +6627,7 @@ class MeasureManager(QObject):
         elif kind == "xy_locate":
             on_line(tr("[Engine] Locate patch {p} with the table sight, then "
                        "continue.").format(p=ev.get("patch", "?")))
+            self.xy_locate.emit(str(ev.get("patch", "?")))
 
         elif kind == "saved":
             self._engine_progress = True

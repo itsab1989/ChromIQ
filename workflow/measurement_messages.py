@@ -680,16 +680,17 @@ M_CR30_PATCH_GAVE_UP = _m(
     "Everything you have already measured is safe on disk.\n\n"
     "The two things that cause this, and both are quick to check:\n\n"
     "•  The magnetic cap is still on the instrument. That is where the cap "
-    "lives when the CR30 is not in use, so it is an easy one to miss — and "
+    "lives when the CR30 is not in use, so it is easy to miss, and "
     "with a magnet at the opening the instrument stops measuring and hands "
     "back its own white-tile value instead, which ChromIQ refuses. Take the "
     "cap right off and put it aside.\n"
     "•  The instrument was lifted before it had finished. Hold it flat on the "
     "patch until it has beeped.\n\n"
     "When you have checked those, end this session with “Save and stop” and "
-    "start it again with “Refine / resume existing measurement (-r)” ticked "
-    "— you "
-    "will be offered only the patches that are still missing.\n\n"
+    "start it again with “Refine / resume existing measurement (-r)” ticked: "
+    "you will be offered only the patches that are still missing.\n\n"
+    "Or try it again at once: click the patch in the chart preview, and "
+    "ChromIQ listens for it again.\n\n"
     "What the instrument reported: {reason}",
     approved=False)
 
@@ -6500,7 +6501,7 @@ M_CAL_DONE_STEPS_PATCH_SPECTROSCAN = _m(
 #: always (press, hold, slide, let go); then the engine's `dual_pass` and
 #: M-DUAL-PASS-TWO: pass 2 with the UV light over the same strip, without
 #: lifting the instrument, either direction, white paper to white paper; a
-#: refused pass 1 asks for one short press in place and pass 1 again
+#: refused pass 1 asks for one press in place and pass 1 again
 #: (M-DUAL-PASS-ONE-REFUSED). While pass 2 is due a move or a jump is held
 #: and forgotten, a calibration starts after pass 2, and d, Esc and q are
 #: kept until the press (M-DUAL-PASS-HELD, M-DUAL-PRESS-TO-END). Patch by
@@ -6522,8 +6523,8 @@ _CAL_DONE_DUAL_HOW = (
     "white paper at the other, at an even speed, in either direction. Then "
     "let go of the button.<br><br>"
     "If pass 1 was not read, ChromIQ does not ask for pass 2. The instrument "
-    "then waits for one short press of its button: leave it where it is, "
-    "press once (ChromIQ uses nothing from that press), then read pass 1 "
+    "then waits for one press of its button: press it once, without sliding "
+    "(ChromIQ uses nothing from that press), then read pass 1 "
     "again.")
 _CAL_DONE_DUAL_KEYS = (
     "<b>Between the two passes of a strip</b> only the button press goes "
@@ -16792,7 +16793,7 @@ M_PAGE_PAUSE = _m(
     "M-PAGE-PAUSE",
     "Page {page} of {pages} is done",
     "Look over the page. Then put page {next_page} under the instrument and "
-    "click “{continue}”.",
+    "click “{continue}”, or press the space bar or Return.",
     approved=False)
 
 #: The same moment after the last strip of the chart, or after the read that
@@ -16803,7 +16804,8 @@ M_PAGE_PAUSE = _m(
 M_PAGE_PAUSE_END = _m(
     "M-PAGE-PAUSE-END",
     "That was the last strip of the chart",
-    "Look over the chart, then click “{continue}”.",
+    "Look over the chart, then click “{continue}”, or press the space bar or "
+    "Return.",
     approved=False)
 
 #: Added to M-PAGE-PAUSE-END on a chart of more than one page.
@@ -16823,13 +16825,14 @@ M_PAGE_PAUSE_BUTTON = _m(
     "M-PAGE-PAUSE-BUTTON",
     "You can also use the button on your instrument",
     "Look over the page. Then put page {next_page} under the instrument and "
-    "click “{continue}”, or press the instrument's button once.",
+    "click “{continue}”, or press the instrument's button once, the space bar "
+    "or Return.",
     approved=False)
 M_PAGE_PAUSE_END_BUTTON = _m(
     "M-PAGE-PAUSE-END-BUTTON",
     "You can also use the button on your instrument",
-    "Look over the chart. Then click “{continue}” or press the instrument's "
-    "button once.",
+    "Look over the chart. Then click “{continue}”, or press the instrument's "
+    "button once, the space bar or Return.",
     approved=False)
 
 #: The ⓘ in the box while it pauses: the whole of it, in plain words.
@@ -17230,11 +17233,77 @@ M_DUAL_PASS_ONE_REFUSED = _m(
     "The first pass of strip {strip} was not read, so ChromIQ does not ask for "
     "its second pass. Do not read the second pass. The instrument is not "
     "stuck: it is waiting for one press of its button, and that press lets it "
-    "go on. Leave it where it is and press the button once, briefly. ChromIQ "
+    "go on. Press the button on the instrument once, without sliding. ChromIQ "
     "uses nothing from that press. Then read pass 1 of strip {strip} again, as "
     "usual. Start on the white paper just before the first patch, not at the "
     "edge of the paper. Its second pass follows as always.",
     approved=False)
+
+#: 2026-12-31 (a tester read the second pass for nothing, issue 228): the first
+#: pass WAS read, but it is not the strip asked for, or it lies back to front or out
+#: of place (`MeasureManager._pass_one_doubt`: what ChromIQ would ask after both
+#: passes). One press in place, then pass 1 again; or the second pass, to keep it.
+M_DUAL_PASS_ONE_DOUBT = _m(
+    "M-DUAL-PASS-ONE-DOUBT",
+    "Strip {strip}: pass 1 looks wrong",
+    "{finding}\n\n"
+    "Press the button on the instrument once, without sliding. This clears "
+    "pass 1; ChromIQ saves nothing from it. Then read pass 1 of strip {strip} "
+    "again, starting on the white paper just before the first patch.\n\n"
+    "Do you want another strip next? Press the button once first, then click "
+    "the strip on the screen.\n\n"
+    "Are you sure that pass 1 was right? Then do not press in place: slide "
+    "along strip {strip} again as pass 2. ChromIQ recognises it by the "
+    "movement and asks you afterwards whether to keep the strip.",
+    approved=False)
+
+#: {finding} of M-DUAL-PASS-ONE-DOUBT, by the kind of the finding.
+_PASS_ONE_OTHER = (
+    "The colours of the first pass fit strip {like} better than strip "
+    "{strip}. Probably another strip was read.")
+_PASS_ONE_TWICE = (
+    "The first pass of strip {strip} has nearly the same colours as strip "
+    "{like}, which you have already read. Probably strip {like} was read "
+    "again.")
+_PASS_ONE_REVERSED = (
+    "The colours of the first pass of strip {strip} fit the chart much better "
+    "the other way round, so ChromIQ would save the strip back to front.")
+_PASS_ONE_SLIP = (
+    "The colours of the first pass of strip {strip} look shifted along the "
+    "strip: patches have the colour of their neighbour. This happens, for "
+    "example, when the white paper beside the chart is counted as the first "
+    "patch.")
+
+
+def pass_one_finding(kind: str, strip: str, like: str = "") -> str:
+    if kind == "other":
+        return tr(_PASS_ONE_OTHER).format(strip=strip, like=like)
+    if kind == "twice":
+        return tr(_PASS_ONE_TWICE).format(strip=strip, like=like)
+    if kind == "reversed":
+        return tr(_PASS_ONE_REVERSED).format(strip=strip)
+    return tr(_PASS_ONE_SLIP).format(strip=strip)
+
+
+#: The strip prompt after it, on the same strip.
+M_DUAL_PASS_ONE_AGAIN_DOUBT = _m(
+    "M-DUAL-PASS-ONE-AGAIN-DOUBT",
+    "Strip {strip}, pass 1 of 2 again (lamp)",
+    "The first pass of strip {strip} looked wrong, so ChromIQ uses nothing from "
+    "it. Read strip {strip} again as usual. Start on the white paper just "
+    "before the first patch, not at the edge of the paper. ChromIQ then asks "
+    "for its second pass, with the UV light.",
+    approved=False)
+
+#: Added to every window that offers to read a strip again, in a dual scan.
+_DUAL_BOTH_PASSES_AGAIN = (
+    "In a dual scan, reading a strip again always means both passes: first "
+    "the lamp, then the UV light.")
+
+
+def dual_both_passes_again() -> str:
+    return tr(_DUAL_BOTH_PASSES_AGAIN)
+
 
 #: 4.3.130 (opt-in, Preferences > Beta; the owner, 25 Dec 2026): the same with the
 #: red light at once: the press waits until the red has flashed twice, because the
@@ -17244,9 +17313,9 @@ M_DUAL_PASS_ONE_REFUSED_RED = _m(
     "Strip {strip}: pass 1 was not read. Wait until the red light has flashed twice, then press the button once",
     "The first pass of strip {strip} was not read, so ChromIQ does not ask for "
     "its second pass. Do not read the second pass. The instrument now flashes "
-    "red twice, then its light goes dark. Leave it where it is and wait until "
-    "it has done so. Then press "
-    "its button once, briefly. If no red light comes within about three "
+    "red twice, then its light goes dark. Wait until "
+    "it has done so. Then press the button on the instrument once, without "
+    "sliding. If no red light comes within about three "
     "seconds, press once anyway. That press lets the instrument go on; ChromIQ "
     "uses nothing from it. Then read pass 1 of strip {strip} again, as "
     "usual. Start on the white paper just before the first patch, not at the "
@@ -17281,8 +17350,8 @@ M_DUAL_PRESS_TO_END = _m(
     "M-DUAL-PRESS-TO-END",
     "Strip {strip}: press the instrument's button once, then ChromIQ does what you asked",
     "The instrument is still in the middle of strip {strip}, and only one press "
-    "of its button finishes it. Leave the instrument where it is and press its "
-    "button once, briefly. ChromIQ uses nothing from that press, and then does "
+    "of its button finishes it. Press the button on the instrument once, "
+    "without sliding. ChromIQ uses nothing from that press, and then does "
     "what you asked. If there is no press within {seconds} seconds, ChromIQ "
     "ends the measurement anyway, and the instrument then has to be "
     "unplugged and plugged in again before it can measure again.",
@@ -18104,7 +18173,7 @@ M_COND_FILL_NOT_NOW = _m(
 #: waits for the second pass (UV light) of a hand dual strip: held, not made.
 M_DUAL_PASS_HELD = _m(
     "M-DUAL-PASS-HELD",
-    "Strip {strip}: read its second pass first",
+    "Change strip? Read pass 2 first",
     "ChromIQ is waiting for the second pass of strip {strip}, with the UV "
     "light, so it did not move to another strip or patch now. The first "
     "pass of strip {strip} can only be paired with this second pass: moving "
@@ -18112,6 +18181,19 @@ M_DUAL_PASS_HELD = _m(
     "second pass first, then choose where to go next. A calibration you ask "
     "for now starts after the second pass. To end the measurement instead, "
     "use Stop.",
+    approved=False)
+
+#: 2026-12-31: the same while ONE PRESS is due and not a second pass: pass 1 was
+#: refused, or looks wrong (M-DUAL-PASS-ONE-REFUSED, M-DUAL-PASS-ONE-DOUBT).
+M_DUAL_PRESS_FIRST = _m(
+    "M-DUAL-PRESS-FIRST",
+    "Change strip? Press the button once, then click the strip",
+    "The instrument is still in the middle of strip {strip}, and only one press "
+    "of its button finishes it, so ChromIQ did not move to another strip or "
+    "patch now. Press the button on the instrument once, without sliding. "
+    "ChromIQ uses nothing from that press. Then click the strip you want on the "
+    "screen. A calibration you ask for now starts "
+    "after that press. To end the measurement instead, use Stop.",
     approved=False)
 
 #: 4.3.49: before START, "High resolution spectral mode (-H)" with the dual
@@ -21456,6 +21538,7 @@ CATALOGUE = {m.id: m for m in (
     M_DUAL_CAL_TILE, M_DUAL_CAL_DONE, M_DUAL_CAL_REFUSED, M_DUAL_CAL_CANNOT,
     M_DUAL_PASS_ONE, M_DUAL_PASS_TWO, M_DUAL_PASS_TWO_UNREAD,
     M_DUAL_PASS_ONE_REFUSED, M_DUAL_PASS_ONE_AGAIN,
+    M_DUAL_PASS_ONE_DOUBT, M_DUAL_PASS_ONE_AGAIN_DOUBT,
     M_DUAL_PRESS_TO_END, M_DUAL_REPLUG,
     M_DUAL_PASS_ONE_REFUSED_RED, M_DUAL_RED_REPLUG,
     M_DUAL_PASS_FAILED, M_DUAL_SPOT_FAILED, M_DUAL_ENDED, M_DUAL_ON,
@@ -21467,7 +21550,7 @@ CATALOGUE = {m.id: m for m in (
     M_DUAL_PASS_SHIFTED, M_DUAL_PASS_BESIDE, M_DUAL_PASS_BESIDE_SPEED_FINE,
     M_DUAL_PASS_FEW_STEADY, M_UNEXPECTED_COLOUR,
     M_DUAL_CONTINUE_M0, M_DUAL_NOCAL_REFUSED, M_DUAL_PASS_ONE_NO_CAL,
-    M_DUAL_CAL_AGAIN, M_DUAL_PASS_HELD, M_DUAL_HIGHRES_REFUSED,
+    M_DUAL_CAL_AGAIN, M_DUAL_PASS_HELD, M_DUAL_PRESS_FIRST, M_DUAL_HIGHRES_REFUSED,
     M_DUAL_PASS_ONE_NO_CAL_KEPT,
     M_DUAL_CONTINUE_FILL, M_DUAL_CONTINUE_FILL_PATCH, M_DUAL_FILL_OFFER, M_I1IO_DRIVE_DUAL_CONTINUE_FILL,
     M_I1IO_DRIVE_DUAL_FILL_OFFER, M_COND_CONTINUE_FILL,

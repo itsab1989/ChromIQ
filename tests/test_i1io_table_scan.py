@@ -441,14 +441,15 @@ def test_the_build_string():
     # cannot mend is kept as M0 at once, and the dual_calibration event names the rule that
     # refused and the factory tables (4.3.115, issue 226; nothing sent changes), last
     # 2026-12-28d = 28c + a hand strip whose UV pass cannot be lined up is refused, and
-    # {"cmd":"keep_m0"} (2026-12-28; nothing for the table)
-    assert "chromiq-chartread 2026-12-28d " in h
+    # {"cmd":"keep_m0"} (2026-12-28; nothing for the table); 2026-12-31a = 28d + the first pass of a
+    # hand dual strip compared with the chart at once (nothing for the table)
+    assert "chromiq-chartread 2026-12-31a " in h
     assert ("+i1io-table-scan+i1io-press-wait+i1pro2-dual-conditions+i1pro2-dual-resume-rule"
             "+i1pro2-dual-device+i1pro2-dual-safety+i1io-table-dual+i1io-table-dual-fix2"
             "+i1io-table-dual-calreset+i1pro2-dual-gaps+conditions-kept+lights-quiet"
             "+i1pro2-dual-blue+blue-own-quiet+blue-quiet-return-only+instrument-waits"
             "+blue-side+i1pro2-dual-fresh-start+uv-whole-middle+i1pro2-dual-pace+uv-window-gate+lamp-off-i1pro2+uv-aligned+uv-fallback-window+lamp-refused-no-blue+dual-startup-wavelength+wavelength-report"
-            "+dual-tile-restore+spot-session+dual-stop-waits-for-press+dual-tile-wavelength+goto-whole-name+dual-cal-reason-strip+dual-table-rule-log+tdual-rule-log+dual-ka-zero-band+dual-pace-zeroed+dual-pass-windows+dual-uv-read-failed+dual-window-harm+dual-window-min-inner+dual-inner-bounds+first-i1pro-table+first-i1pro-rows+dual-two-readings+wrong-strip-switch+dual-harm-15+expected-d65+red-at-once+red-short+i1pro2-dual-ready-light+dual-ruler-log+condition-values+dual-not-lined-up\"") in h
+            "+dual-tile-restore+spot-session+dual-stop-waits-for-press+dual-tile-wavelength+goto-whole-name+dual-cal-reason-strip+dual-table-rule-log+tdual-rule-log+dual-ka-zero-band+dual-pace-zeroed+dual-pass-windows+dual-uv-read-failed+dual-window-harm+dual-window-min-inner+dual-inner-bounds+first-i1pro-table+first-i1pro-rows+dual-two-readings+wrong-strip-switch+dual-harm-15+expected-d65+red-at-once+red-short+i1pro2-dual-ready-light+dual-ruler-log+condition-values+dual-not-lined-up+dual-pass-one-check\"") in h
 
 
 def _base_tree(tmp: Path) -> Path:

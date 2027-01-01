@@ -198,8 +198,11 @@ def test_every_other_strip_is_filed_as_before(chart, backwards):
 def test_the_rule_is_where_the_brief_says_and_guarded():
     src = SRC.read_text(encoding="utf-8")
     assert "#define CQ_OWN_DIR_RATIO 0.5" in src
-    m = re.search(r"if \(cq_json && !rand && boroi != oroi && dirrg == 2\s*"
-                  r"&& xdcorr\[xbdir\] <= CQ_OWN_DIR_RATIO \* xdcorr\[1 - xbdir\]\) \{"
+    # since 2026-12-31 in a function of its own: the check of a dual strip's first pass
+    # asks the same (cq_pass_one_check)
+    assert re.search(r"return f->boroi != oroi\s*&& \(\(cq_json && !rand && f->dirrg == 2\s*"
+                     r"&& f->xdcorr\[f->xbdir\] <= CQ_OWN_DIR_RATIO \* f->xdcorr\[1 - f->xbdir\]\)", src)
+    m = re.search(r"if \(cq_files_as_own\(&fit, oroi, rand\)\) \{"
                   r"\s*bcorr = xbcorr;\s*boff = xboff;\s*bdir = xbdir;"
                   r"\s*werror = xwerror;\s*\}", src)
     assert m, "the R1 rule moved or changed"

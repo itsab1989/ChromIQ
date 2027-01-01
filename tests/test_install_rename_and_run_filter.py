@@ -2,6 +2,7 @@
 (both 2026-08-10)."""
 from __future__ import annotations
 
+import re
 import os
 from pathlib import Path
 
@@ -218,7 +219,7 @@ def test_pdf_default_location_follows_the_four_tier_design(qapp, tmp_path):
             dlg._profile_list.item(idx).setCheckState(Qt.CheckState.Unchecked)
         (only,) = dlg._runs_for_report()
         kept = Path(only["_origin_dir"])
-        assert kept.name.startswith("2026-")          # a dated folder
+        assert re.match(r"20\d\d-\d\d-\d\d_", kept.name)   # a dated folder, whatever the year
         assert dlg._report_dir() == kept / "reports"
 
         # ONLY THE MEASUREMENT ON SCREEN TICKED → its own dated folder

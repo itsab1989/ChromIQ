@@ -104,7 +104,7 @@ def test_a_dual_scan_window_gives_the_two_passes(qapp, monkeypatch):
     how = M._CAL_DONE_DUAL_HOW
     for words in ("<b>ruler</b>", "<b>two passes</b>", "Pass 1, with the lamp",
                   "Pass 2, with the UV light", "Do not lift the instrument",
-                  "in either direction", "one short press",
+                  "in either direction", "one press of its button",
                   "Without the ruler only M0 is measured"):
         assert words in how, words
     # the key list stays, with the dual line under it

@@ -1,5 +1,22 @@
 # Changelog
 
+## v4.3.145
+
+**Dual scan with an i1Pro 2: when the first pass of a strip looks wrong, ChromIQ now tells you right away, before you read the second pass.**
+
+### Changed
+
+- **A wrong strip is noticed after pass 1.** Until now, ChromIQ compared a strip with the chart only after both passes, so you read the second one for nothing. Now the box in the Measure tab tells you right after pass 1 what looks wrong, for example "Strip B: pass 1 looks like strip C", or that the strip was read back to front or looks shifted. Press the button on the instrument once, without sliding, and read pass 1 again.
+  - Are you sure that pass 1 was right? Then read pass 2 instead: slide along the same strip again. ChromIQ asks you afterwards whether to keep the strip, as before.
+  - When you click another strip before the current one is finished, the box now says for a few seconds what to do first, for example "Change strip? Press the button first". Until now this was a small grey line at the very bottom.
+  - ChromIQ still needs both passes when a strip is read again. The windows that offer to read it again now say so.
+  - We tested this with recorded and simulated measurements, not yet with a real i1Pro 2. Please tell us how it works for you.
+- **The enlarged box in the Measure tab** now also shows longer instructions in large letters, so you can read them from a distance.
+- **Clearer wording in the box of the Measure tab,** in all languages and for every instrument. For example, it now says to wait for the beep before you slide, and "almost too fast" instead of "close to the limit". After a calibration with a ColorMunki or i1Studio it reminds you to turn the dial back, and then says how to start.
+- **The box names every way to go on:** the button on the instrument, the space bar and Return, wherever they work. It names the Calibrate button only when that button is shown.
+- **The box no longer shows an old result.** After a strip or a patch that was not read, it always says so, instead of leaving the previous one there. When a CR30 could not read a patch, it says that a click on the patch tries it again. On the i1iO table, a row whose readings were not kept is no longer shown as read.
+- **No speed judgement for instruments whose speed ChromIQ does not know.** Until now, they were judged by the speed limit of the i1Pro.
+
 ## v4.3.144
 
 **On Windows 11 computers with an ARM processor, ChromIQ now installs the USB driver for your instrument by itself: without Windows' test mode, and Secure Boot stays on.**

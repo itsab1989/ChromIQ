@@ -93,7 +93,11 @@ def _dialog(qapp, mode: str, accent: str | None = None):
 def test_the_default_is_filled_in_the_app_accent(qapp, mode):
     _dlg, other, default = _dialog(qapp, mode)
     assert default.isDefault() and not other.isDefault()
-    assert _near(_fill(default), app_accent(mode)), (mode, _fill(default).name())
+    # Red once, in the 4.3.145 gate (1 Jan 2027, Light, #fff6f8), never alone: the message says what was on the button.
+    assert _near(_fill(default), app_accent(mode)), (
+        mode, _fill(default).name(), "under mouse", default.underMouse(), "size", default.size(),
+        "own sheet", default.styleSheet()[:200], "app sheet", qapp.styleSheet()[:200],
+        "effect", default.graphicsEffect(), "palette", default.palette().button().color().name())
     assert _near(_fill(other), PLAIN_FILL[mode]), (mode, _fill(other).name())
 
 

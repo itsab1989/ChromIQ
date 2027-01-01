@@ -24,7 +24,7 @@ def test_bastis_strip_ad_is_close_to_the_limit_not_too_fast():
     assert p.too_fast is False
     assert p.marginal is True
     msg = strip_pace_message(p, CM)
-    assert "close to the limit" in msg and "398 ms" in msg
+    assert "almost too fast" in msg and "398 ms" in msg
 
 
 def test_the_tolerance_is_two_percent_of_the_limit():

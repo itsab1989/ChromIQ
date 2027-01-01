@@ -228,6 +228,7 @@ static void *cq_lights_it = (void *)1;
 static void cq_emit_raw(const char *fmt, ...) {
 	va_list a; va_start(a, fmt); vprintf(fmt, a); va_end(a); printf("\n");
 }
+static int cq_dd_first_wrong = 0;		/* 2026-12-31: tests/test_dual_pass_one_checked_at_once.py */
 static int cq_red_state = 0;			/* 4.3.130, the opt-in red: tests/test_4430_red_at_once.py */
 static void cq_red_send(void) { printf("RED\n"); }
 @@SOURCE@@
@@ -295,7 +296,7 @@ def test_the_bundled_helper_takes_the_waits():
     if not exe.is_file():
         pytest.skip("no bundled helper in this checkout")
     data = exe.read_bytes()
-    assert b"chromiq-chartread 2026-12-28d " in data and b"+instrument-waits" in data
+    assert b"chromiq-chartread 2026-12-31a " in data and b"+instrument-waits" in data
     for s in (b"--lamp-off-ms", b"--lights-blue-quiet-ms", b"--lights-blue-after-ms",
               b"instrument_waits"):
         assert s in data, s

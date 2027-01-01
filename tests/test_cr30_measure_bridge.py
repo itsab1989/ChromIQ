@@ -351,6 +351,21 @@ def test_a_refused_reading_re_arms_so_the_session_survives():
     assert h.sent == []
 
 
+@pytest.mark.parametrize("chosen", ["A1", "B3"])
+def test_a_click_after_giving_up_reads_again(chosen):
+    """The box offers it (`reading_now.gave_up`): the patch that was given up, or any other one."""
+    h = Harness()
+    h.raise_with = RuntimeError("the magnet gate is set")
+    h.ready("A1")
+    assert h.gave_up and not h.bridge.armed_for("A1")
+    before = len(h.read_calls)
+    h.raise_with = None                     # the cap is off now
+    h.bridge.note_goto(chosen)
+    h.ready(chosen)
+    assert len(h.read_calls) == before + 1
+    assert h.sent == [{"cmd": "value", "xyz": "10.000000 20.000000 30.000000"}]
+
+
 def test_a_vanished_instrument_is_NOT_re_armed():
     """The opposite case, and it needs the opposite answer: re-arming would
     wait for a button on a device that cannot answer, and "press it again" is

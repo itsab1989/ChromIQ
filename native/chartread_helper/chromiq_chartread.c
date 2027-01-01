@@ -680,9 +680,11 @@ static void cq_cx_json(char *b, size_t n, chcol *c);	/* 4.3.134, below cq_cx_of 
 
 /* Emit the full per-patch payload for an accepted strip. Everything here
  * is data chartread already computed — it was simply discarded before. */
-static void cq_emit_strip_read(chcol **scb, int stipa, const char *label,
-	int bdir, double bcorr, double xbcorr, double werror, int verifiable,
-	int misaligned) {
+/* *event*: "strip_read", or "dual_pass_one" with *extra* fields (2026-12-31: a copy of
+ * the chart's patches, which has no other conditions). */
+static void cq_emit_strip(const char *event, const char *extra, chcol **scb, int stipa,
+	const char *label, int bdir, double bcorr, double xbcorr, double werror,
+	int verifiable, int misaligned) {
 	int i;
 
 	if (!cq_json)
@@ -690,17 +692,19 @@ static void cq_emit_strip_read(chcol **scb, int stipa, const char *label,
 
 	cq_out_lock();		/* #202: one whole line, see cq_emit_raw */
 	fprintf(stdout,
-	        "\n{\"event\":\"strip_read\",\"strip\":\"%s\",\"reversed\":%s,"
+	        "\n{\"event\":\"%s\",\"strip\":\"%s\",\"reversed\":%s,"
 	        "\"corr\":%.3f,\"expected_corr\":%.3f,\"worst_de\":%.3f,"
-	        "\"verifiable\":%s,\"misaligned\":%d,\"patches\":[",
-	        label, bdir ? "true" : "false", bcorr, xbcorr, werror,
-	        verifiable ? "true" : "false", misaligned);
+	        "\"verifiable\":%s,\"misaligned\":%d%s,\"patches\":[",
+	        event, label, bdir ? "true" : "false", bcorr, xbcorr, werror,
+	        verifiable ? "true" : "false", misaligned, extra != NULL ? extra : "");
 	for (i = 0; i < stipa; i++) {
 		double lab_m[3], lab_e[3], xyz[3];
 		double de;
 		char cond[160];
 		int j;
-		cq_cx_json(cond, sizeof(cond), scb[i]);
+		cond[0] = '\0';
+		if (extra == NULL)
+			cq_cx_json(cond, sizeof(cond), scb[i]);
 		for (j = 0; j < 3; j++)
 			xyz[j] = scb[i]->XYZ[j] / 100.0;
 		icmXYZ2Lab(&icmD50, lab_m, xyz);
@@ -718,6 +722,13 @@ static void cq_emit_strip_read(chcol **scb, int stipa, const char *label,
 	fprintf(stdout, "]}\n");
 	fflush(stdout);
 	cq_out_unlock();
+}
+
+static void cq_emit_strip_read(chcol **scb, int stipa, const char *label,
+	int bdir, double bcorr, double xbcorr, double werror, int verifiable,
+	int misaligned) {
+	cq_emit_strip("strip_read", NULL, scb, stipa, label, bdir, bcorr, xbcorr, werror,
+	              verifiable, misaligned);
 }
 
 /* CHROMIQ_EXT (Knut #182 6102031563): the row index of strip *label*, or -1. */
@@ -2322,6 +2333,213 @@ static int cq_detect_misalign(ipatch *vals, int navail, chcol **scb, int stipa,
 	return 0;
 }
 
+/* CHROMIQ_EXT (2026-12-31): WHICH ROW WAS READ, AND WHICH WAY ROUND. ArgyllCMS's own
+ * search with ChromIQ's marked changes, moved out of read_strips word for word, so
+ * the check right after the first pass of an i1Pro 2 dual strip (cq_pass_one_check)
+ * asks exactly what is asked after both passes. */
+typedef struct {
+	int boroi, boff, bdir;		/* best row overall, its offset and direction */
+	double bcorr, werror;		/* its correlation and worst patch */
+	int xboff, xbdir;			/* the same for the expected row */
+	double xbcorr, xwerror;
+	double xdcorr[2];			/* (R1) the expected row's best fit per direction */
+	int dirrg;					/* 1 = forward, 2 = fwd & bwd */
+	int n;						/* patches compared */
+} cq_fit;
+
+static void cq_fit_strip(cq_fit *f, ipatch *vals, int skipp, chcol **scols, int totpa,
+                         int stipa, int oroi, int rand, int disbidi,
+                         inst2_capability cap2, instType dtype) {
+	int choroi, toff, dir, i, loff = 0, hoff = 0;	/* DTP51 offset test range */
+	double corr;
+	chcol **scb;
+
+	memset(f, 0, sizeof(*f));
+	f->boroi = -1;
+	f->dirrg = 1;
+	f->bcorr = f->xbcorr = f->xdcorr[0] = f->xdcorr[1] = 1e9;
+
+	if (((rand && disbidi == 0) || disbidi == 2
+	     /* CHROMIQ_EXT (F7-R): also for fixed-order charts
+	      * when this row is distinguishable from its own
+	      * reverse — recognition only, never rejection. */
+	     || (cq_json && !rand && disbidi == 0 && cq_bidi_ok(oroi)))
+	 && (cap2 & inst2_bidi_scan))
+		f->dirrg = 2;			/* Enable bi-directional strip recognition */
+
+	/* DTP51 has a nasty habit of misaligning test squares by +/- 1 */
+	/* See if this might have happened */
+	if (dtype == instDTP51) {
+		loff = -1;
+		hoff = 1;
+	}
+
+	/* Explore the rows */
+	for (choroi = 0; choroi < totpa; choroi++) {
+
+		/* Explore strip direction */
+		for (dir = 0; dir < f->dirrg; dir++) {
+			double pwerr;	/* This rows worst error */
+			scb = &scols[choroi * stipa];
+
+			/* Explore off by +/-1 error for DTP51 */
+			for (toff = loff; toff <= hoff; toff++) {
+				double ynorm = 1.0, ex[3];
+
+				/* Compute a Y scaling value to give correlation */
+				/* a chance for absolute readings */
+				if (vals[skipp+toff].XYZ_v != 0) {
+					double refnorm = 0.0;
+					ynorm = 0.0;
+					for (i = 0; i < stipa; i++) {
+						int ix = i+skipp+toff;
+						if (dir != 0)
+							ix = stipa - 1 - ix;
+						refnorm += cq_expected(ex, scb[i]->eXYZ)[1];
+						ynorm += vals[ix].XYZ[1];
+					}
+					if (fabs(ynorm) > 1e-6)
+						ynorm = refnorm/ynorm;
+					else
+						ynorm = 1.0;
+				}
+
+				/* Compare just sample patches (not padding Max/Min) */
+#ifdef USESTRDELTA
+				for (pwerr = corr = 0.0, f->n = 0, i = 0; i < (stipa-1); i++, f->n++)
+#else
+				for (pwerr = corr = 0.0, f->n = 0, i = 0; i < stipa; i++, f->n++)
+#endif
+				{
+					double vcorr;
+					int ix = i+skipp+toff, ix1 = ix+1;
+					if (dir != 0) {
+						ix = stipa - 1 - ix;
+						ix1 = stipa - 1 - ix1;
+					}
+					if (vals[ix].XYZ_v == 0)
+						error("Instrument didn't return XYZ value");
+#ifdef USESTRDELTA
+					vcorr = xyzLabcorr(vals[ix].XYZ, scb[i]->eXYZ,
+					                   vals[ix1].XYZ, scb[i+1]->eXYZ);
+#else
+					vcorr = xyzLabDE(ynorm, vals[ix].XYZ, cq_expected(ex, scb[i]->eXYZ));
+#endif
+//printf("DE %f from vals[%d] %f %f %f and scols[%d] %f %f %f\n", vcorr, ix, vals[ix].XYZ[0], vals[ix].XYZ[1], vals[ix].XYZ[2], i + choroi * stipa, scb[i]->eXYZ[0], scb[i]->eXYZ[1], scb[i]->eXYZ[2]);
+					corr += vcorr;
+					if (vcorr > pwerr)	/* Worsed patch error */
+						pwerr = vcorr;
+				}
+				corr /= (double)f->n;
+#ifdef DEBUG
+				printf("  Strip %d dir %d offset %d correlation = %f worsterror = %f\n",choroi,dir,toff,corr,pwerr);
+
+#endif
+				/* If this is the expected strip, */
+				/* note correlation and best fit to off by 1 and direction */
+				if (choroi == oroi && corr < f->xdcorr[dir])
+					f->xdcorr[dir] = corr;	/* CHROMIQ_EXT (R1) */
+				if (choroi == oroi && corr < f->xbcorr) { 
+					f->xbcorr = corr;		/* Expected strip correlation */
+					f->xboff = toff;
+					f->xbdir = dir;
+					f->xwerror = pwerr;	/* Expected passes worst error */
+				}
+
+				/* Best overall matched strip correlation */
+				if (corr < f->bcorr) {
+					f->boroi = choroi;
+					f->bcorr = corr;
+					f->boff = toff;
+					f->bdir = dir;
+					f->werror = pwerr;
+				}
+			}
+		}
+	}
+
+}
+
+/* The wrong-strip check's own rule (F7-R, 4.3.129), asked at both moments. */
+static int cq_seems_other_strip(const cq_fit *f, int oroi, int rand, int accurate_expd,
+                                int emit_warnings) {
+	return (cq_wrong_strip >= 0 ? cq_wrong_strip : emit_warnings != 0)
+	    && (rand || (cq_json && cq_elig(oroi)))
+	    && f->boroi != oroi			/* Looks like the wrong strip */
+	    && (cq_wrong_strip < 0
+	     || cq_other_strip_fits(rand, accurate_expd, f->n, f->bcorr, f->xbcorr));
+}
+
+/* Filed with the expected row's own direction and figures although another row
+ * fits a little better: R1 (4.3.39) or 4.3.129, explained in read_strips. */
+static int cq_files_as_own(const cq_fit *f, int oroi, int rand) {
+	return f->boroi != oroi
+	    && ((cq_json && !rand && f->dirrg == 2
+	      && f->xdcorr[f->xbdir] <= CQ_OWN_DIR_RATIO * f->xdcorr[1 - f->xbdir])
+	     || cq_wrong_strip > 0);
+}
+
+/* CHROMIQ_EXT (2026-12-31): THE FIRST PASS OF A DUAL STRIP, LOOKED AT AT ONCE. The
+ * lamp pass alone holds everything the checks after both passes look at (vals: the
+ * UV pass goes into cq_dd's own record and never changes them), so they are asked
+ * here too, by the same functions: which row it is, which way round it would be
+ * filed, the misalignment net. Event "dual_pass_one": the strip_read it would
+ * become, with "other" (the strip it looks like, "" none). NOTHING IS DECIDED OR
+ * FILED HERE and nothing goes to the instrument: the app runs its own checks on
+ * the patches and may answer dual_pass with {"cmd":"dual_pass_one_wrong"}. */
+static void cq_pass_one_check(ipatch *vals, int navail, int skipp, chcol **scols, int totpa,
+                              int stipa, int oroi, const char *label, alphix *paix, int rand,
+                              int disbidi, inst2_capability cap2, instType dtype,
+                              int accurate_expd, int emit_warnings) {
+	cq_fit f;
+	chcol **scb = &scols[oroi * stipa], *rd, **rp;
+	char extra[96];
+	double base_de = 0.0, best_de = 0.0;
+	int i, j, mis = 0, flipped = 0, boff, bdir;
+	char *mm = NULL;
+
+	if (!cq_json || dtype == instDTP51)
+		return;
+	for (i = 0; i < stipa; i++)
+		if (i + skipp >= navail || vals[i + skipp].XYZ_v == 0)
+			return;				/* never an error over the open ruler stream */
+	cq_fit_strip(&f, vals, skipp, scols, totpa, stipa, oroi, rand, disbidi, cap2, dtype);
+	if (cq_seems_other_strip(&f, oroi, rand, accurate_expd, emit_warnings)) {
+		mm = paix->aix(paix, f.boroi);
+		boff = f.xboff;
+		bdir = f.xbdir;
+	} else if (cq_files_as_own(&f, oroi, rand)) {
+		boff = f.xboff;
+		bdir = f.xbdir;
+	} else {
+		boff = f.boff;
+		bdir = f.bdir;
+	}
+	rd = (chcol *)calloc((size_t)stipa, sizeof(chcol));
+	rp = (chcol **)calloc((size_t)stipa, sizeof(chcol *));
+	if (rd != NULL && rp != NULL) {
+		for (i = 0; i < stipa; i++) {	/* the transfer in read_strips, into a copy */
+			int ix = i + skipp + boff;
+			if (bdir != 0)
+				ix = stipa - 1 - ix;
+			rd[i] = *scb[i];
+			for (j = 0; j < 3; j++)
+				rd[i].XYZ[j] = vals[ix].XYZ[j];
+			rp[i] = &rd[i];
+		}
+		if (cq_safenet)
+			mis = cq_detect_misalign(vals, navail, scb, stipa, skipp, boff, bdir,
+			                         &base_de, &best_de, &flipped);
+		snprintf(extra, sizeof(extra), ",\"other\":\"%s\",\"offset\":%d,\"other_direction\":%s",
+		         mm != NULL ? mm : "", mis, flipped ? "true" : "false");
+		cq_emit_strip("dual_pass_one", extra, rp, stipa, label, bdir, f.bcorr, f.xbcorr,
+		              f.xwerror, rand || cq_elig(oroi), mis);
+	}
+	free(rd);
+	free(rp);
+	free(mm);
+}
+
 /* JSON-mode replacement for the blocking error/confirm prompts: identical
  * key semantics, but the answer arrives as a command, never from the
  * console (stdin belongs to the command channel in JSON mode). */
@@ -2926,6 +3144,10 @@ static void cq_lights_second_pass_poll(void) {
 	cq_lights_blue_due = 0;
 	if (!cq_lights_signals_on() || cq_lights_gen != 2)
 		return;
+	if (cq_dd_first_wrong) {	/* 2026-12-31: pass 1 is to be read again, no "second pass due" */
+		cq_emit_raw("{\"event\":\"lights\",\"second_pass\":\"skipped\",\"why\":\"pass_one_wrong\"}");
+		return;
+	}
 	if (cq_red_due) {
 		cq_red_send();
 		return;
@@ -5160,6 +5382,17 @@ a1log *log			/* verb, debug & error log */
 				cq_usbwatch_begin();	/* CHROMIQ_EXT 4.3.36: a reading begins */
 				cq_dd.can_keep = 0;		/* CHROMIQ_EXT 2026-12-28 */
 				rv = it->read_strip(it, "STRIP", stipa+nextrap, nn, guide, plen, glen, tlen, vals);
+				/* CHROMIQ_EXT (2026-12-31): pass 1 is looked at before pass 2 is asked
+				 * for (the replay instrument says it too, for the tests) */
+				if (rv == inst_ok && ((cq_dd_this_strip && cq_dd.uncal == NULL)
+				  || (cq_cond_replay && cq_cond_dual && cq_cond_live()))) {
+					cq_pass_one_check(vals, stipa+nextrap, skipp, scols, totpa, stipa, oroi, nn,
+					                  paix, rand, disbidi, cap2, it->dtype, accurate_expd,
+					                  emit_warnings);
+					if (cq_cond_replay && cq_replay_pass_one())	/* a test holds pass 2 back */
+						rv = it->read_strip(it, "STRIP", stipa+nextrap, nn, guide, plen, glen,
+						                    tlen, vals);
+				}
 				if (cq_dd_this_strip)	/* CHROMIQ_EXT: i1Pro 2 dual scan, pass 2 of 2 */
 					cq_dd_strip(it, nn, &rv, stipa+nextrap, guide, plen, glen, tlen);
 				else if (rv == inst_ok && cq_cond_dual && cq_cond_live()
@@ -5663,12 +5896,6 @@ a1log *log			/* verb, debug & error log */
 				/* See which expected row best correlates with the one we've read. */
 				/* Figure out if there is an "off by one" error for a DTP51 */
 				} else {
-					int choroi;				/* Check overall row index */
-					double corr;			/* Correlation with expected value */
-					int loff = 0, hoff = 0;	/* DTP51 offset test range */
-					int toff;				/* Test offset */
-					int dir, dirrg = 1;		/* Direction range, 1 = forward, 2 = fwd & bwd */
-
 					int boroi = -1;			/* Best overall row index */
 
 					double bcorr = 1e9;		/* Best correlation value */
@@ -5678,106 +5905,16 @@ a1log *log			/* verb, debug & error log */
 					int xboff;				/* Expected pass best offset */
 					int xbdir;				/* Expected pass overall pass direction */
 					double xwerror = 0.0;	/* Expected pass worst patcch error */
-					double xdcorr[2] = { 1e9, 1e9 };	/* CHROMIQ_EXT (R1): expected row's best fit per direction */
 
-					if (((rand && disbidi == 0) || disbidi == 2
-					     /* CHROMIQ_EXT (F7-R): also for fixed-order charts
-					      * when this row is distinguishable from its own
-					      * reverse — recognition only, never rejection. */
-					     || (cq_json && !rand && disbidi == 0 && cq_bidi_ok(oroi)))
-					 && (cap2 & inst2_bidi_scan))
-						dirrg = 2;			/* Enable bi-directional strip recognition */
-
-					/* DTP51 has a nasty habit of misaligning test squares by +/- 1 */
-					/* See if this might have happened */
-					if (it->dtype == instDTP51) {
-						loff = -1;
-						hoff = 1;
-					}
-
-					/* Explore the rows */
-					for (choroi = 0; choroi < totpa; choroi++) {
-
-						/* Explore strip direction */
-						for (dir = 0; dir < dirrg; dir++) {
-							double pwerr;	/* This rows worst error */
-							scb = &scols[choroi * stipa];
-
-							/* Explore off by +/-1 error for DTP51 */
-							for (toff = loff; toff <= hoff; toff++) {
-								double ynorm = 1.0, ex[3];
-
-								/* Compute a Y scaling value to give correlation */
-								/* a chance for absolute readings */
-								if (vals[skipp+toff].XYZ_v != 0) {
-									double refnorm = 0.0;
-									ynorm = 0.0;
-									for (i = 0; i < stipa; i++) {
-										int ix = i+skipp+toff;
-										if (dir != 0)
-											ix = stipa - 1 - ix;
-										refnorm += cq_expected(ex, scb[i]->eXYZ)[1];
-										ynorm += vals[ix].XYZ[1];
-									}
-									if (fabs(ynorm) > 1e-6)
-										ynorm = refnorm/ynorm;
-									else
-										ynorm = 1.0;
-								}
-
-								/* Compare just sample patches (not padding Max/Min) */
-#ifdef USESTRDELTA
-								for (pwerr = corr = 0.0, n = 0, i = 0; i < (stipa-1); i++, n++)
-#else
-								for (pwerr = corr = 0.0, n = 0, i = 0; i < stipa; i++, n++)
-#endif
-								{
-									double vcorr;
-									int ix = i+skipp+toff, ix1 = ix+1;
-									if (dir != 0) {
-										ix = stipa - 1 - ix;
-										ix1 = stipa - 1 - ix1;
-									}
-									if (vals[ix].XYZ_v == 0)
-										error("Instrument didn't return XYZ value");
-#ifdef USESTRDELTA
-									vcorr = xyzLabcorr(vals[ix].XYZ, scb[i]->eXYZ,
-									                   vals[ix1].XYZ, scb[i+1]->eXYZ);
-#else
-									vcorr = xyzLabDE(ynorm, vals[ix].XYZ, cq_expected(ex, scb[i]->eXYZ));
-#endif
-//printf("DE %f from vals[%d] %f %f %f and scols[%d] %f %f %f\n", vcorr, ix, vals[ix].XYZ[0], vals[ix].XYZ[1], vals[ix].XYZ[2], i + choroi * stipa, scb[i]->eXYZ[0], scb[i]->eXYZ[1], scb[i]->eXYZ[2]);
-									corr += vcorr;
-									if (vcorr > pwerr)	/* Worsed patch error */
-										pwerr = vcorr;
-								}
-								corr /= (double)n;
-#ifdef DEBUG
-								printf("  Strip %d dir %d offset %d correlation = %f worsterror = %f\n",choroi,dir,toff,corr,pwerr);
-
-#endif
-								/* If this is the expected strip, */
-								/* note correlation and best fit to off by 1 and direction */
-								if (choroi == oroi && corr < xdcorr[dir])
-									xdcorr[dir] = corr;	/* CHROMIQ_EXT (R1) */
-								if (choroi == oroi && corr < xbcorr) { 
-									xbcorr = corr;		/* Expected strip correlation */
-									xboff = toff;
-									xbdir = dir;
-									xwerror = pwerr;	/* Expected passes worst error */
-								}
-
-								/* Best overall matched strip correlation */
-								if (corr < bcorr) {
-									boroi = choroi;
-									bcorr = corr;
-									boff = toff;
-									bdir = dir;
-									werror = pwerr;
-								}
-							}
-						}
-					}
+					/* CHROMIQ_EXT (2026-12-31): the search itself is cq_fit_strip, so the
+					 * check right after pass 1 of a dual strip asks the same one */
+					cq_fit fit;
+					cq_fit_strip(&fit, vals, skipp, scols, totpa, stipa, oroi, rand, disbidi,
+					             cap2, it->dtype);
+					boroi = fit.boroi; bcorr = fit.bcorr; werror = fit.werror;
+					boff = fit.boff; bdir = fit.bdir;
+					xbcorr = fit.xbcorr; xboff = fit.xboff; xbdir = fit.xbdir;
+					xwerror = fit.xwerror; n = fit.n;
 
 
 					/* CHROMIQ_EXT: capture recognition figures for the
@@ -5791,11 +5928,7 @@ a1log *log			/* verb, debug & error log */
 					 * fixed-order charts when this row's identity is
 					 * verifiable — upstream skips it entirely for rand==0,
 					 * silently booking a wrong swipe under the expected row. */
-					if ((cq_wrong_strip >= 0 ? cq_wrong_strip : emit_warnings != 0)
-					 && (rand || (cq_json && cq_elig(oroi)))
-					 && boroi != oroi			/* Looks like the wrong strip */
-					 && (cq_wrong_strip < 0
-					  || cq_other_strip_fits(rand, accurate_expd, n, bcorr, xbcorr))) {
+					if (cq_seems_other_strip(&fit, oroi, rand, accurate_expd, emit_warnings)) {
 						char *mm = NULL;
 						mm = paix->aix(paix, boroi);
 #ifdef DEBUG
@@ -5858,13 +5991,6 @@ a1log *log			/* verb, debug & error log */
 					 * per-channel noise, the guard is what keeps a reading
 					 * that is filed the right way today from being turned.
 					 * Randomised charts keep upstream's behaviour. */
-					if (cq_json && !rand && boroi != oroi && dirrg == 2
-					 && xdcorr[xbdir] <= CQ_OWN_DIR_RATIO * xdcorr[1 - xbdir]) {
-						bcorr = xbcorr;
-						boff = xboff;
-						bdir = xbdir;
-						werror = xwerror;
-					}
 					/* CHROMIQ_EXT (4.3.129): the check is on, another row
 					 * fits a little better, and it did not ask: the strip is
 					 * the expected one, so it is filed the way round and with
@@ -5872,7 +5998,7 @@ a1log *log			/* verb, debug & error log */
 					 * other row's, back to front in half of these cases (981
 					 * real prints: the own row was right in all shuffled
 					 * ones). */
-					if (cq_wrong_strip > 0 && boroi != oroi) {
+					if (cq_files_as_own(&fit, oroi, rand)) {
 						bcorr = xbcorr;
 						boff = xboff;
 						bdir = xbdir;

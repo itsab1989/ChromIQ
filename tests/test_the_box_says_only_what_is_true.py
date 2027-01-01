@@ -40,6 +40,7 @@ def test_a_strip_under_the_minimum_with_another_reason_blames_nothing(tab, monke
     clock = [100.0]
     monkeypatch.setattr("time.monotonic", lambda: clock[0])
     tab._last_strip_patches, tab._current_strip_letter = 15, "F"
+    monkeypatch.setattr(type(tab), "_reader_reports_readings", lambda _s: True)
     said = []
     monkeypatch.setattr(type(tab), "_say_last", lambda _s, last: said.append(last))
     tab._on_scan_started()
@@ -134,7 +135,7 @@ def test_reading_patches_again_is_not_ended_early(tab, qtbot, complete_before): 
 
 
 @pytest.mark.parametrize("family, patch, keys", [
-    ("i1pro", True, "the space bar or Return"), ("cr30", True, "the space bar or Return"), ("spectroscan", True, "Press Return")])
+    ("i1pro", True, "the space bar or Return"), ("cr30", True, "the space bar or Return"), ("spectroscan", True, "the space bar or Return")])
 def test_the_status_line_names_the_keys_that_work(family, patch, keys):
     assert keys in R.ready_for_patch("A5", R.starts_it(family, patch))
     assert "bar" not in R.ready_for_patch("A5", R.starts_it("cr30", True, space=False))
@@ -196,9 +197,9 @@ def test_a_log_switched_off_in_preferences_stays_away(tab, qtbot, monkeypatch): 
 # ---- what has to be done now stands in the box, not under the chart (the owner, 2026-12-31) ----
 @pytest.mark.parametrize("instrument, title", [
     ("X-Rite i1 Pro 2", "Keep the instrument on its white tile"),
-    ("X-Rite ColorMunki", "Leave the dial on the calibration position"),
-    ("X-Rite i1Studio", "Leave the dial on the calibration position"),
-    ("ColorChecker Studio", "Leave the dial on the calibration position"),
+    ("X-Rite ColorMunki", "Leave the dial in the calibration position"),
+    ("X-Rite i1Studio", "Leave the dial in the calibration position"),
+    ("ColorChecker Studio", "Leave the dial in the calibration position"),
     ("Something else", "Leave the instrument where it is"), (None, "Leave the instrument where it is")])
 def test_while_it_calibrates_the_box_says_what_to_leave_alone(tab, qtbot, instrument, title):       # noqa: F811
     tab.measurement_active.emit(True)
@@ -222,7 +223,7 @@ def test_a_calibration_in_between_gives_the_strip_back(tab, qtbot):             
     tab._dual_calibrating()
     tab._box_calibrated(failed=True)
     now = _card(tab, qtbot).now
-    assert now.title == "The instrument is not calibrated" and now.lines[0].startswith("Press K or Calibrate")
+    assert now.title == "The instrument is not calibrated" and now.lines[0].startswith("Press K to try again")
     # once more, and it works
     tab._dual_calibrating()
     tab._box_calibrated()

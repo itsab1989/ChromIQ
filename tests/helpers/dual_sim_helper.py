@@ -107,6 +107,16 @@ press fails) ends the session as there: ``dual_red_replug``, the REAL helper
 saves what it has read, and the process ends. The instrument's own reaction to
 this light at this moment is NOT simulated: nobody knows it.
 
+THE FIRST PASS CHECKED AT ONCE (2026-12-31). The REAL helper's replay reads the first
+swipe on its own (``"pass": "one"``) and says its own ``dual_pass_one`` (the pass
+compared with the chart), before the ``dual_pass`` of this simulation; the strip is
+then read by the second swipe, which takes the first one's "as" / "reversed" when it
+has none. ``{"cmd":"dual_pass_one_wrong"}``: no blue (``"why":"pass_one_wrong"``), and
+a second swipe with ``"tap": true`` (one press in place) ends the strip as
+cq_dd_press_in_place does: ``dual_pass_one_closed``, "lamp", a misread. Without the
+command such a press is a second pass that is too short. A real helper without the
+check (``--caps``) is driven as before.
+
 LIMITS (said, not hidden): without that suffix the replay instrument
 computes M1 / M2 for every strip it reads, so after ``needs_ruler`` the files
 still hold M1 / M2 where the real helper would hold none; patch by patch the
@@ -184,6 +194,8 @@ def main(argv: "list[str]") -> int:
                 blue_after_ms = q
         except (ValueError, IndexError):
             pass
+    checks_one = b"dual-pass-one-check" in subprocess.run(
+        [str(REAL), "--caps"], capture_output=True, timeout=60).stdout
     child = subprocess.Popen([str(REAL), *argv], stdin=subprocess.PIPE,
                              stdout=subprocess.PIPE, bufsize=0)
     out_lock = threading.Lock()
@@ -202,7 +214,12 @@ def main(argv: "list[str]") -> int:
           # sent, the fault asked for, and "no second red" after its press
           "red_due": None, "red_at": None, "red_fault": "", "red_over": False,
           # 4.3.72: a Stop / End measurement kept until the press
-          "kept": None, "kept_token": None}
+          "kept": None, "kept_token": None,
+          # 2026-12-31: the first swipe while the replay reads it on its own,
+          # what it read ("as", "reversed"), and "pass 1 looks wrong"
+          "one": False, "first": {}, "doubt": False,
+          "verdict": None}         # a result said before a question about the strip
+    one_done = threading.Event()
 
     def emit(obj) -> None:
         line = (json.dumps(obj) if isinstance(obj, dict) else obj) + "\n"
@@ -336,8 +353,15 @@ def main(argv: "list[str]") -> int:
             if kind == "strip_interrupted" and st.get("must_end"):
                 to_child({"cmd": "quit"})      # the real helper asks nothing here
                 continue
+            if st["one"] and kind in ("scan_started", "scan_ready"):
+                continue                   # the simulation has said both itself
             if kind == "scan_ready":
                 ready.set()
+            if kind == "dual_pass_one":
+                emit(text)
+                st["one"] = False
+                one_done.set()
+                continue
             if kind == "conditions" and ev.get("active") and ev.get("dual"):
                 st["dual"] = True
             if (kind == "conditions" and not ev.get("active") and st["spot"]
@@ -362,6 +386,13 @@ def main(argv: "list[str]") -> int:
                 st["cal_ok"], st["asked"] = cal["ok"], False
                 emit(cal)
             verdict = None
+            if kind == "strip_warning" and st["pending"]:
+                # as cq_dd_strip: the passes' result comes before ArgyllCMS's question
+                st["verdict"] = bool(st["pending"].get("ok"))
+                emit(st["pending"])
+                st["pending"] = None
+            elif kind in ("strip_read", "error") and st["verdict"] is not None:
+                verdict, st["verdict"] = st["verdict"] and kind == "strip_read", None
             if kind in ("strip_read", "patch_read", "error") and st["pending"]:
                 verdict = bool(st["pending"].get("ok"))
                 emit(st["pending"])
@@ -398,6 +429,14 @@ def main(argv: "list[str]") -> int:
             cmd = json.loads(text) if text.startswith("{") else None
         except ValueError:
             cmd = None
+        if cmd and cmd.get("cmd") == "dual_pass_one_wrong":
+            if st["phase"] == "uv":
+                st["doubt"] = True
+                if lights_sim and st["blue_due"] is not None:
+                    st["blue_due"] = None
+                    emit({"event": "lights", "second_pass": "skipped",
+                          "why": "pass_one_wrong"})
+            continue
         if (cmd and st["dual"] and not st["spot"] and st["phase"] == "uv"
                 and cmd.get("cmd") in HELD):
             # the second pass is due: the helper holds the command and goes
@@ -452,7 +491,7 @@ def main(argv: "list[str]") -> int:
         if not (cmd and cmd.get("cmd") == "swipe" and st["dual"]):
             if cmd is not None:
                 cmd = {k: v for k, v in cmd.items()
-                       if k not in ("uv_fault", "uv_harm", "lamp_fault", "pairing",
+                       if k not in ("uv_fault", "uv_harm", "lamp_fault", "pairing", "tap",
                                     "needs_ruler", "red_fault", "uv_fewest", "uv_s", "lamp_s",
                                     "patches", "uv_median")}
                 to_child(cmd)
@@ -519,7 +558,14 @@ def main(argv: "list[str]") -> int:
             st["lamp_fault"] = str(cmd.get("lamp_fault") or "")
             st["lamp_reason"] = str(cmd.get("reason") or "Misread")
             red = red_sim and bool(st["lamp_fault"])
-            st["phase"] = "uv"
+            st["phase"], st["doubt"], st["verdict"] = "uv", False, None
+            st["first"] = {}
+            if checks_one and not st["lamp_fault"]:
+                one_done.clear()
+                st["one"] = True
+                st["first"] = {k: v for k, v in plain.items() if k in ("as", "reversed")}
+                to_child({**plain, "pass": "one"})
+                one_done.wait(20)
             emit({"event": "dual_pass", "strip": strip, "pass": "uv",
                   "of": 2, "lamp_ok": not st["lamp_fault"],
                   **({"red_at_once": True} if red else {})})
@@ -598,11 +644,16 @@ def main(argv: "list[str]") -> int:
             st["blue_at"] = None
         emit({"event": "scan_ready"})    # ... the beep, then the slide
         time.sleep(PASS_S)
-        if st["lamp_fault"]:
+        plain = {**st["first"], **plain}
+        if st["lamp_fault"] or (cmd.get("tap") and st["doubt"]):
+            if not st["lamp_fault"]:
+                emit({"event": "dual_pass_one_closed", "strip": strip,
+                      "was": "uv_pass_short"})
             st["pending"] = result("strip", strip, False, "lamp")
             to_child({"cmd": "swipe", "fault": "misread",
                       "reason": st["lamp_reason"]})
-        elif cmd.get("uv_fault"):
+        elif cmd.get("uv_fault") or cmd.get("tap"):
+            cmd.setdefault("uv_fault", "uv_pass_short")
             why = str(cmd["uv_fault"])
             # the cut ran for these (the pace is known), not for the others
             pc = pace_of(cmd, why) if why in (

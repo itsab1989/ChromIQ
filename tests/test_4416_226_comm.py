@@ -182,7 +182,8 @@ def test_a_communication_failure_enters_no_pace_list_and_no_advice(qapp):
         _log=SimpleNamespace(appendPlainText=logged.append,
                              ensureCursorVisible=lambda: None),
         _refresh_pace_panel=lambda *a: panel.append(a),
-        _dual_lamp_refused=None, _dual_failed_ev=None)
+        _dual_lamp_refused=None, _dual_failed_ev=None,
+        _manager=SimpleNamespace(engine_active=True))
     fake._pace_tracker = lambda: pytest.fail("no pace is worked out")
     TabMeasure._report_failed_strip_pace(fake, "communication problem")
     assert fake._pace_times == {}, "32 s of USB timeout is not a swipe time"

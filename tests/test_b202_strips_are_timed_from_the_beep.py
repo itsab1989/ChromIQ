@@ -157,7 +157,7 @@ def test_every_json_writer_holds_the_stdout_lock():
     """A multi-part event must be written under cq_out_lock, or the helper
     thread's line can land inside it."""
     text = (SRC / "chromiq_chartread.c").read_text(encoding="utf-8")
-    for event in (r'"\n{\"event\":\"strip_read\",',
+    for event in (r'"\n{\"event\":\"%s\",\"strip\":\"%s\",\"reversed\"',
                   r'"\n{\"event\":\"session_start\",',
                   r'"\n{\"event\":\"%s\",\"patches\":['):
         i = text.index(event)

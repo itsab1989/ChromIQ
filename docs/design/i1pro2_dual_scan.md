@@ -1100,7 +1100,8 @@ after a lamp pass ArgyllCMS did not recognise" (M-DUAL-PASS-TWO-UNREAD, "Read pa
   second pass (M-DUAL-PASS-TWO-UNREAD), the person read it, and only then did "Strip Read
   Failed" open and both passes were read again. A tester read 10 such second passes in one
   morning (22 Nov 2026), each thrown away.
-* **What counts as refused.** Only a first pass that ArgyllCMS's patch recognition refused
+* **What counts as refused.** (Since 2026-12-31 a first pass that was read but looks wrong is said at
+  once too, section 34.) Only a first pass that ArgyllCMS's patch recognition refused
   (`dual_pass` with `lamp_ok` false: "not enough patches", "too many patches", "swipe did not
   start and end on the media", "not enough samples per patch", an inconsistent reading). Nothing
   else is known at the end of the first pass: the ruler, the cut, the pairing check, ArgyllCMS's
@@ -2056,3 +2057,75 @@ that hardly anybody sees a difference. Tests: `tests/test_4439_reading_speed_on_
 more than its default (at most 11 of 20, 9 of 66, 19 of 20 readings). 714 Guided layouts, all papers: no new note. All
 accepted dual strips in the testers' logs (482, real i1Pro 2, default of 20): no window and no red line, as in 4.3.138;
 57 amber lines, all "good, but quick", where 4.3.138 had 63. None of the 77 normal strips of the first log is too fast.
+
+### 34. ⏳ Awaiting confirmation: a first pass that looks wrong is said before the second one (2026-12-31, helper 2026-12-31a)
+
+**Confirmed by:** *nobody yet.* Asked for by a tester (issue 228). Built and tested against the real helper's replay
+instrument, the fake USB layer and the simulated helper; never on a real instrument. Texts §M-PROPOSED:
+M-DUAL-PASS-ONE-DOUBT, M-DUAL-PASS-ONE-AGAIN-DOUBT, M-DUAL-PRESS-FIRST. Tests: `tests/test_dual_pass_one_checked_at_once.py`.
+
+* **Why.** ChromIQ compares only the first (lamp) pass with the chart; the second pass changes nothing in it. Still it
+  said "wrong strip", "back to front" or "shifted" only after both passes, so the second one was read for nothing.
+* **What is asked at once.** The same questions, by the same functions, with the same limits and colours: ArgyllCMS's
+  "another strip fits better", ChromIQ's misalignment net, its slip and back-to-front check, and "read twice"
+  (`cq_pass_one_check` in the helper, event `dual_pass_one`; `MeasureManager._pass_one_doubt`). What stays silent after
+  both passes stays silent here. "Unexpected values" alone is not asked early: it says nothing about which strip was read.
+* **What the person sees.** The box says why in its title (like another strip, read again, back to front, shifted), with
+  the "Strip read failed" sound, before a second pass is asked for: press the button once in place, then read pass 1 again. No window. The press ends the
+  strip as after a refused first pass (section 18); M1 and M2 go on.
+* **The words of the box** (2027-01-01: the wording before was questioned by the owner). The first doubt names one way
+  only: one press without sliding, which clears pass 1, then pass 1 again. "Sure the strip is right? Then read pass 2"
+  was a trap: someone who has just moved to the right strip reads it as "yes, now it is", and slides. The other way
+  (read pass 2 now) is named when the same strip is doubted again directly afterwards, and always in the log. The count
+  starts anew with another strip, a strip whose pass 1 was read well, Stop, and a new session. A pass 1 that was not
+  read in between changes nothing.
+* **No text calls the press short**, and none asks to leave the instrument where it is: only sliding during the press
+  matters, and very short presses are the risky ones. The same in the older texts about a refused first pass.
+* **Another strip clicked meanwhile** is held as during every wait. The answer stands in the lower half of the box, in
+  place of the last reading (the place: agreed by the owner, 2027-01-01): a question, so that it is
+  read only by who wants another strip ("ChromIQ stays on strip X" with a step below it was read as an order to
+  everybody), and what to do first: "Change strip? Press the button first" (M-DUAL-PRESS-FIRST, also after a refused
+  first pass) or "Change strip? Read pass 2 first" (M-DUAL-PASS-HELD). Neutral mark,
+  a slightly tinted ground, nothing moves, no sound. It goes 8 seconds after the last click, and at once when another
+  step is wanted, a result comes, a window or a pause opens, or the measurement ends. With the settings open the one
+  line says it. The status line, which pushed Stop and the log up, is used only where there is no box.
+* **The box beside the strip, for every instrument** (2027-01-01, a fact review against the drivers):
+  * What to do names the beep: "Hold the button, wait for the beep, then slide along the strip". The reading starts with
+    the beep (`issue_scan_ready`, i1Pro family and ColorMunki), and the second pass of a dual strip has it too: it runs
+    through the same measurement function as the first. Instruments without that beep are not promised one.
+  * Pass 2 says what is new in it: "Do not lift the instrument. Read the strip once more".
+  * A strip that failed is always named, also with the reading speed check off, after a connection error, and where no
+    start was seen. An instrument that names itself and has no speed of its own in `core/measure_pace.py` gets its time
+    and no judgement.
+  * ColorMunki after a calibration: it calibrates only with its dial on the calibration position, so the dial comes first
+    and how to start second, until the next reading begins. CR30: a patch that failed is named, and after the last try the
+    box names the click on a patch, which makes ChromIQ listen again (tested with the bridge), and Stop.
+    An i1Pro or ColorMunki patch by patch: a patch that failed is named. With ArgyllCMS's own chartread as the reader
+    neither a failed strip nor the dial is named: nothing would tell when the line is out of date.
+    A complete chart: a click on a strip or patch makes the box ask for it, until it is read. i1iO table: a row whose readings were dropped no longer stands there as read. SpectroScan: lining up the
+    sheet stands in the box, and patch by patch the head is moved by hand first. Dual scan patch by patch: keep still
+    until both readings are done. A dual calibration that is due: "Press K or Calibrate".
+  * Every way that works is named, and none that does not (the owner, 2027-01-01): patch by patch the button, the space bar
+    and Return (SpectroScan and the lining up of its sheet: the keys); a pause between pages or made by the button: also
+    Continue; everything read: a click in the chart. "Calibrate" is named only while that button is shown (Preferences
+    shows it on request), else K alone. A strip never starts from the keyboard, so no key is named for it. One exception:
+    after the first doubt on pass 1 the box names the main way only, and the log has the others; the larger box hides the
+    log, so it adds "Other options are in the log." where there is room.
+  * All of it is pinned in `tests/test_what_the_box_says_for_every_instrument.py`, family by family.
+* **Keeping the strip.** Whoever is sure reads the second pass instead. The strip is then complete (M0, M1, M2), and the
+  windows that have always asked (Use Anyway, Keep) ask as before.
+* **A press in place or a second pass?** The helper tells them apart by the ruler: readings that cannot be placed on it,
+  or that cover less than half of the first pass's way, are a press (`cq_dd_press_in_place`). Such a pass could never
+  give M1 and M2. Anything longer is judged as a second pass. Where the press alone meets a calibration that does not fit,
+  nobody is asked to calibrate for it, and the next strip is still asked for once.
+* **How short a press may be.** On the fake USB layer a press of 12 readings and fewer makes the driver give its ruler up,
+  and M1 and M2 end at the next strip, as after a refused first pass. In the testers' logs all 492 UV passes with readings
+  came in blocks of 20 and the shortest real press was one block, after which M1 and M2 went on.
+* **The instrument.** No new command. The app's answer `dual_pass_one_wrong` goes to the helper only. The one difference
+  on the wire: the blue "second pass due" light is not sent (`why=pass_one_wrong`), as after a refused first pass. The
+  opt-in red at once is not used for it.
+* **Unchanged.** The dual scan switched off, other instruments, patch by patch, and the i1iO tables' dual rows: they have
+  no wait between two passes by hand, so the event never comes. An older helper sends no event and an older ChromIQ
+  ignores it: then the question comes after both passes.
+* **Windows after both passes** ("Wrong Strip Read", "Strip may be misaligned", "read twice") now say in a dual scan that
+  reading the strip again means both passes. It is not possible to repeat only the second one.

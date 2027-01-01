@@ -935,6 +935,14 @@ int cq_replay_not_lined_up(void) {
 	return r;
 }
 
+/* 2026-12-31: the swipe just read was only the first pass of a dual strip (a test
+ * asked): the strip loop then reads once more, for the second. */
+int cq_replay_pass_one(void) {
+	int r = strcmp(cq_swipe_pass, "one") == 0;
+	cq_swipe_pass[0] = '\0';
+	return r;
+}
+
 int cq_replay_dual_take(int n, const cq_dual_cal **cal, const double **lamp,
                         const double **uv) {
 	if (n <= 0 || n != cq_rd_n)

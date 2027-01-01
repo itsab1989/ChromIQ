@@ -98,6 +98,9 @@ EVENT_ROWS = [
     # dual scan's first pass was not read; said at once, before pass 2.
     (tr("The first pass of a dual scan strip was not read (i1Pro 2)"),
      tr("Strip reading"), tr("Strip read failed")),
+    # 2026-12-31 (awaiting confirmation): ...or it was read, but looks wrong.
+    (tr("The first pass of a dual scan strip looks wrong (i1Pro 2)"),
+     tr("Strip reading"), tr("Strip read failed")),
     # 4.3.140 (awaiting confirmation): ...and when it did read.
     (tr("The first pass of a dual scan strip was read (i1Pro 2)"),
      tr("Strip reading"), tr("First pass read (dual scan)")),

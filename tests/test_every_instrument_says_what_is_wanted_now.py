@@ -70,10 +70,10 @@ def test_a_cr30_takes_the_space_bar_only_when_its_white_tile_is_known():
 
 
 def test_a_dual_scan_names_the_pass_and_its_light():
-    one = R.say_want(R.Want("strip", "F", passes=1), "Hold the button and slide")
-    two = R.say_want(R.Want("strip", "F", passes=2), "Hold the button and slide")
-    assert one.lines == ["pass 1 of 2", "lamp · Hold the button and slide"]
-    assert two.lines == ["pass 2 of 2", "UV light · Hold the button and slide"] and two.passes == 2
+    one = R.say_want(R.Want("strip", "F", passes=1), R.starts_it("i1pro", False))
+    two = R.say_want(R.Want("strip", "F", passes=2), R.starts_it("i1pro", False))
+    assert one.lines == ["pass 1 of 2", "lamp · Hold the button, wait for the beep, then slide along the strip"]
+    assert two.lines == ["pass 2 of 2", "UV light · Do not lift the instrument. Read the strip once more"] and two.passes == 2
 
 
 def test_an_instrument_that_says_nothing_is_measuring_with_a_count():
@@ -282,7 +282,18 @@ def test_the_line_names_only_what_this_measurement_was_started_with(tab, qtbot):
 
 
 # ---- the look ---------------------------------------------------------------------------------
+#: every reason the box can name for a doubtful first pass (2026-12-31)
+def _doubts():
+    return [R.say_want(R.pass_one_doubt("AB", kind, "BD", again)) for kind in ("other", "twice", "reversed", "slip")
+            for again in (False, True)]
+
+
 LANGS = ["en"] + sorted(p.stem for p in (ROOT / "data" / "i18n").glob("*.json"))
+
+
+def _dual_calibration():
+    return [R.say_want(R.calibrate_first(m.render(strip="AB")[0]))
+            for m in (M.M_DUAL_PASS_ONE_NO_CAL, M.M_DUAL_PASS_ONE_NO_CAL_KEPT)]
 
 
 @pytest.mark.parametrize("lang", LANGS)
@@ -294,9 +305,10 @@ def test_no_text_is_cut_in_any_language(qapp, lang):
         calibrating = [R.say_want(R.calibrating(x)) for x in ("i1pro", "colormunki", None)] + [
             R.say_want(R.calibrating("i1pro", *M.M_DUAL_CAL_TILE.render())), R.say_want(R.not_calibrated())]
         for sizes, high in ((C.NORMAL, 1), (C.SMALL, 1), (C.large_sizes(420), 2)):
-            for now in (*calibrating, R.paused_by_button("strip", "AB"), R.window_open("A"), R.say_want(R.press_to_end("AB")),
+            for now in (*calibrating, R.say_want(R.gave_up("AB12")), R.say_want(R.line_up("AB12")), R.say_want(
+                    R.not_calibrated(False)), R.say_want(R.Want("all_read", how="patches")), *_dual_calibration(), R.paused_by_button("strip", "AB"), R.window_open("A"), R.say_want(R.press_to_end("AB")),
                         R.say_want(R.pass_one_refused("AB")), R.say_want(R.pass_one_refused("AB", red=True)),
-                        R.say_want(R.paused_unsaved("Continue Measurement", "Stop")), R.say_want(R.Want("all_read", how="strips")),
+                        *_doubts(), R.say_want(R.paused_unsaved("Continue Measurement", "Stop")), R.say_want(R.Want("all_read", how="strips")),
                         R.say_want(R.Want("measuring"), "", (1234, 2345))):
                 f, rows, size, told = C.title_and_told(
                     now, sizes, width - 70, width - 40, sizes is C.SMALL, high == 2)
@@ -309,7 +321,8 @@ def test_no_text_is_cut_in_any_language(qapp, lang):
                     assert C.QFontMetrics(font).horizontalAdvance(line) <= width - 40, line
             for last in [R.strip_read("AB", v) for v in ("read", "ok", "close", "fast", "failed", "failed_fast",
                                                          "failed_slow", "failed_unclear")] + [
-                    R.patch_read("AB12", True, (1, 2, 3), (1, 2, 3)), R.row_read("AB", False)]:
+                    R.patch_read("AB12", True, (1, 2, 3), (1, 2, 3)), R.row_read("AB", False),
+                    R.row_dropped("AB"), R.patch_failed("AB12")]:
                 room = width - 40 - sizes.head - 13 - (max(40, sizes.swatch) + 14 if last.expected else 0)
                 font = C.fitted(last.headline, C._f(sizes.head, True), room)
                 assert C.QFontMetrics(font).horizontalAdvance(last.headline) <= room, last.headline
@@ -317,7 +330,19 @@ def test_no_text_is_cut_in_any_language(qapp, lang):
         set_language("en")
 
 
-@pytest.mark.parametrize("form", ["normal", "low", "large"])
+def _stays_inside(card, now) -> None:
+    """The rows beside the letter stay above the line and do not run under the icon."""
+    if not now.label or card.line:
+        return
+    if card.large and card.beside_at and card.beside_from < card.kicker_at[0]:
+        y, high, _end = card.beside_at[0]
+        assert y - high * .36 >= card.kicker_at[1] + 4, (now.lines, "the first row touches the words above the letter")
+    for y, high, end in card.beside_at:
+        assert y - high / 2 >= 3 and y + high / 2 <= card.sizes().top - 1, (now.lines, y, high, card.low, card.large)
+        assert end <= card.width() - 18 + 1 and (y - high / 2 > 39 or end <= card.width() - 39), (now.lines, y, end)
+
+
+@pytest.mark.parametrize("form", ["normal", "low", "large", "line"])
 @pytest.mark.parametrize("lang", LANGS)
 def test_the_drawn_box_cuts_nothing(qapp, lang, form, monkeypatch):
     """The box as it is drawn: on screen a Japanese line was cut in the large form (no spaces, so it was never broken)
@@ -337,22 +362,59 @@ def test_the_drawn_box_cuts_nothing(qapp, lang, form, monkeypatch):
         slide, press = R.starts_it("i1pro", False), R.starts_it("cr30", True)
         wanted = [R.say_want(R.Want("strip", "AB", page=2, pages=13, passes=n), slide) for n in (0, 1, 2)]
         wanted.append(R.say_want(R.Want("patch", "AB12", page=2, pages=13, colour=(9, 9, 9)), press))
+        starts = {(p, R.starts_it(f, p, sp, dial_back=d, two_readings=two)) for f in ("i1pro", "colormunki", "cr30", "spectroscan")
+                  for p in (False, True) for sp in (False, True) for d in (False, True) for two in (False, True)}
+        for patch, start in sorted(x for x in starts if x[1]):
+            wanted += [R.say_want(R.Want(kind, "AB12" if kind == "patch" else "AB", page=page, pages=13, colour=colour), start)
+                       for kind, colour in (("strip", ()), ("patch", ()), ("patch", (9, 9, 9))) for page in (0, 12)
+                       if patch == (kind == "patch")]
+        wanted += [R.say_want(w) for w in (R.gave_up("AB12"), R.line_up("AB12"))] + _dual_calibration()
         wanted += [R.say_want(w) for w in (
             R.Want("all_read", how="strips"), R.pass_one_refused("AB", red=True), R.press_to_end("AB"),
             R.paused_unsaved("Continue Measurement", "Stop"), R.sheet_wanted("Put the sheet into the FD-9"))]
+        wanted += _doubts()
         read = (*(R.strip_read("AB", v, "2.1 s (needs 3.4 s)") for v in (
-            "failed", "failed_fast", "failed_slow", "failed_unclear")), R.patch_read("AB12", True, (1, 2, 3), (1, 2, 3)))
+            "failed", "failed_fast", "failed_slow", "failed_unclear")), R.patch_read("AB12", True, (1, 2, 3), (1, 2, 3)),
+                R.held_back("AB", True), R.held_back("AB", False))
         for width in (548, 541):
-            card.fit(form == "low", form == "large", False, 0)
+            card.fit(form == "low", form == "large", form == "line", 0)
             card.resize(width, 400 if form == "large" else card.height())
-            for now in wanted:
-                for last in read:
+            for n, now in enumerate(wanted):
+                for last in read if n < 12 else read[:1]:       # (the lower half does not know the upper one)
                     card.say(now, last)
                     card.grab()
+                    _stays_inside(card, now)
     finally:
         set_language("en")
         card.deleteLater()
+    if form == "line":          # (one line has its words only as far as there is room; the strip's are made for it)
+        cut = [x for x in cut if x[0] in (slide, R.in_short(slide)) or x[0] in {y.short for y in read if y.short}]
     assert not cut, cut
+
+
+@pytest.mark.parametrize("lang", LANGS)
+def test_the_pass_is_never_torn_apart(qapp, lang, monkeypatch):
+    """In the larger box "pass 1 of" stood above what to do and the "2" below it (seen on screen, 2027-01-01)."""
+    from ui import reading_card as C
+    drawn, real = [], C.shown
+    monkeypatch.setattr(C, "shown", lambda text, font, room: drawn.append(text) or real(text, font, room))
+    card = C.ReadingCard()
+    set_language(lang)
+    try:
+        for form, high in ((False, 0), (True, 560), (True, 400)):
+            card.fit(False, form)
+            for width in (548, 541, 500):
+                card.resize(width, high or card.height())
+                for name in ("A", "M", "AB"):
+                    for n in (1, 2):
+                        now = R.say_want(R.Want("strip", name, passes=n), R.starts_it("i1pro", False))
+                        card.say(now, R.strip_read("A", "ok"))
+                        drawn.clear()
+                        card.grab()
+                        assert now.lines[0] in drawn, (width, high, name, drawn)
+    finally:
+        set_language("en")
+        card.deleteLater()
 
 
 # ---- a route of its own is found --------------------------------------------------------------

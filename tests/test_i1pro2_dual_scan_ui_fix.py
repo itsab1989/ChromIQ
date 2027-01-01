@@ -73,7 +73,7 @@ def _fake(tmp_path, strips=("A", "B"), **kw):
         _pace_tracker=lambda: None, **kw)
     fake._dual_strip_labels = lambda: TabMeasure._dual_strip_labels(fake)
     fake._dual_status = lambda t, d="": None
-    fake._dual_prompt = lambda t, b: fake.__dict__.setdefault(
+    fake._dual_prompt = lambda t, b, want=None: fake.__dict__.setdefault(
         "prompts", []).append((t, b))
     fake._dual_tile_released = lambda: TabMeasure._dual_tile_released(fake)
     fake._dual_calibration_parts = (

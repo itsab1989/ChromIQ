@@ -163,11 +163,11 @@ def test_the_dual_scan_note_matches_the_calibration_complete_window(
     window = M._CAL_DONE_DUAL_HOW + M._CAL_DONE_DUAL_KEYS + M._CAL_DONE_DUAL_SPOT
     note = hb.dual_scan_note()[1]
     for fact in ("ruler", "Do not lift", "pass 2 of 2", "only M0",
-                 "either direction", "press its button once",
+                 "either direction", "press the button on the instrument once",
                  "starts after pass 2", "reads the patch twice"):
         assert fact.lower() in note.lower(), fact
     for fact in ("ruler", "Do not lift", "pass 2 of 2", "only M0",
-                 "either direction", "press once", "starts after pass 2",
+                 "either direction", "press it once, without sliding", "starts after pass 2",
                  "reads the patch twice"):
         assert fact.lower() in window.replace("<b>", "").replace(
             "</b>", "").lower(), f"the window no longer says {fact!r}"
