@@ -24,6 +24,9 @@ LOW_COLUMN = 560
 #: The height of its one line, while the settings are open below it.
 ONE_LINE = 46
 
+#: The ground of the lower half while it answers a click that did nothing: Light, Dark, Neutral.
+HELD_GROUND = ("#e4eee9", "#2c3733", "#d3d3d3")
+
 #: letter, height of the upper and of the lower part, headline and details of the last reading, words above the letter,
 #: a title without a letter, the gap below the words above the letter, the first line beside it, swatch, round
 Sizes = namedtuple("Sizes", "letter top low head small kick title gap first swatch round")
@@ -94,6 +97,7 @@ class ReadingCard(QWidget):
         self.now, self.last = Now(), Last()
         self.low = self.large = self.line = False
         self.extra = 0              # higher by this much (a pause in a low window)
+        self.beside_at = []         # where the rows beside the letter were drawn: (middle, height, end)
         self.covered = False        # another page lies on it (`ui/reading_pause.py`): only the frame is drawn
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.icon = SizeButton(self)
@@ -155,11 +159,19 @@ class ReadingCard(QWidget):
         if self.covered:
             p.end()
             return
+        s = self.sizes()
+        if self.last.kind == "held":        # the lower half's own ground, still: something was answered here
+            p.save()
+            p.setClipPath(path)
+            top = 0 if self.line else s.top
+            p.fillRect(QRectF(5, top, self.width() - 5, self.height() - top), QColor(by_mode(*HELD_GROUND)))
+            p.restore()
+            p.setPen(QPen(QColor(by_mode("#cfcac4", "#3a3a3a", "#9a9a9a")), 1))
+            p.drawPath(path)
         if self.line:
             self._one_line(p)
             p.end()
             return
-        s = self.sizes()
         if self.now.label:
             self._now(p, s)
         else:
@@ -180,11 +192,17 @@ class ReadingCard(QWidget):
     def _one_line(self, p) -> None:
         n, room = self.now, self.width() - LEFT - RIGHT
         p.setPen(self.ink)
+        if self.last.kind == "held":
+            ring = QRectF(LEFT, self.height() / 2 - 10, 20, 20)
+            self._ring(p, ring, False, self.ink)
+            p.setPen(self.ink)
+            self._text(p, LEFT + 29, self.height() / 2, self.last.short, _f(17, True), room - 29)
+            return
         head = n.in_one_line() if n.label else n.title
         x = self._text(p, LEFT, self.height() / 2, head, _f(17, True), room) + 12
         if n.lines and self.width() - RIGHT - x > 40:
             p.setPen(self.dim)
-            self._text(p, x, self.height() / 2, n.lines[0], _f(13), self.width() - RIGHT - x)
+            self._text(p, x, self.height() / 2, n.brief or n.lines[0], _f(13), self.width() - RIGHT - x)
 
     def _title(self, p, s) -> None:
         """No letter: a pause, an open window. The title stands on up to three lines, what to do on up to two."""
@@ -228,6 +246,16 @@ class ReadingCard(QWidget):
         if not n.lines:
             return
         room, quiet, two = self.width() - x - RIGHT, bool(n.colour), len(n.lines) > 1
+        rows = self._beside(n, s, room if self.large else min(room, self.width() - x - 42))
+        self.beside_at = []
+        if rows:
+            high = [f.pixelSize() * 1.25 for _t, f, _d in rows]
+            y = min(mid, s.top - 5 - sum(high) / 2) - sum(high) / 2
+            for (text, f, dim), h in zip(rows, high):
+                p.setPen(self.dim if dim else self.ink)
+                self.beside_at.append((y + h / 2, h / 1.25, self._text(p, x, y + h / 2, text, f, room)))
+                y += h
+            return
         step = s.first * .72 if two else 0
         p.setPen(self.dim if quiet else self.ink)
         self._text(p, x, mid - step, n.lines[0], _f(s.kick if quiet else s.first, not quiet), room)
@@ -236,6 +264,29 @@ class ReadingCard(QWidget):
             f, rows = self._second(n.lines[1], s, room)
             for i, row in enumerate(rows):
                 self._text(p, x, mid + step + i * f.pixelSize() * 1.25, row, f, room)
+
+    def _beside(self, n, s, room) -> list:
+        """The words beside the letter where they need more than the usual two rows: what to do on two, as large as
+        there is room. [(row, font, is it the quieter ink)], or nothing where the usual two rows have room."""
+        start = 0 if not n.passes and not n.colour else 1
+        if len(n.lines) <= start:
+            return []
+        most, top = (3 if self.low else 4), s.first if start == 0 else max(12, int(s.first * .78))
+        alone = _f(top, start == 0)
+        if QFontMetrics(alone).horizontalAdvance(n.lines[start]) <= room:
+            return []
+        others = [(x, _f(s.first if i == 0 and not n.colour else s.kick if i == 0 else max(12, int(s.first * .78)),
+                         i == 0 and not n.colour), bool(i) or bool(n.colour))
+                  for i, x in enumerate(n.lines) if i != start]
+        # (the larger box is read from a distance: a third row before the letters become small)
+        for allowed, least in (((2, 15), (3, 10)) if self.large else ((min(2, most - len(others)), 10),)):
+            for size in range(top, least, -1):
+                f = _f(size, start == 0)
+                rows = rows_of(n.lines[start], f, room, 99)
+                if len(rows) <= allowed:
+                    told = [(x, f, start == 1) for x in rows]
+                    return told + others if start == 0 else others[:1] + told + others[1:]
+        return []
 
     def _second(self, text, s, room) -> tuple:
         """The second line beside the letter: on one line, a little smaller if need be, or on two where two have room."""
@@ -254,8 +305,9 @@ class ReadingCard(QWidget):
                 - (2 * (s.round + 6) + 8 if n.passes else 0))
         first = _f(max(16, (s.kick if n.colour else s.first) * .7), not n.colour)
         second = _f(max(13, s.first * .78 * .7))
-        return all(QFontMetrics(first).horizontalAdvance(x) <= room for x in n.lines[:1]) and all(
-            len(rows_of(x, second, room, 99)) <= 2 for x in n.lines[1:2])
+        one = bool(n.passes or n.colour)    # (then the first is short, and what to do comes second)
+        return all(len(rows_of(x, first, room, 99)) <= (1 if one else 2) for x in n.lines[:1]) and all(
+            len(rows_of(x, second, room, 99)) <= (3 if n.passes else 2) for x in n.lines[1:2])
 
     def _rounds(self, p, x, mid, wanted, d) -> float:
         """Two rounds: the pass that is done has a tick, the wanted one is filled."""
@@ -303,6 +355,12 @@ class ReadingCard(QWidget):
             p.drawLine(QPointF(c.x(), c.y() - d * .24), QPointF(c.x(), c.y() + d * .06))
             p.drawPoint(QPointF(c.x(), c.y() + d * .24))
 
+    def _ring(self, p, r, good, ink) -> None:
+        p.setPen(QPen(ink, 1.5))
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawEllipse(r)
+        self._mark(p, r, good, ink)
+
     def _last(self, p, r, s) -> None:
         from ui.preview_details_fold import verdict_text_ink
         from ui.theme import active_mode
@@ -311,7 +369,7 @@ class ReadingCard(QWidget):
             p.setPen(self.dim)
             self._text(p, x, mid, g.headline, _f(s.small + 1), r.width())
             return
-        ink = self.ink if active_mode() == "neutral" else QColor(verdict_text_ink(g.kind))
+        ink = self.ink if active_mode() == "neutral" or g.kind == "held" else QColor(verdict_text_ink(g.kind))
         side = min(r.height() - 26, max(40, s.swatch)) if g.expected else 0
         mark = s.head + 4
         room = r.width() - (side + 14 if side else 0) - mark - 9
@@ -324,13 +382,13 @@ class ReadingCard(QWidget):
             self._swatch(p, QRectF(x, mid - side / 2, side, side), g.expected, g.measured)
             x += side + 14
         ring = QRectF(x, y - mark / 2, mark, mark)
-        p.setPen(QPen(ink, 1.5))
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        p.drawEllipse(ring)
-        self._mark(p, ring, g.kind == "ok", ink)
+        self._ring(p, ring, g.kind == "ok", ink)
         x += mark + 9
         p.setPen(ink)
-        self._text(p, x, y, g.headline, _f(s.head, True), r.right() - x)
+        head = _f(s.head, True)             # (in the larger box a long one goes smaller than `fitted` takes it)
+        while head.pixelSize() > 12 and QFontMetrics(head).horizontalAdvance(g.headline) > r.right() - x:
+            head.setPixelSize(head.pixelSize() - 1)
+        self._text(p, x, y, g.headline, head, r.right() - x)
         p.setPen(self.dim)
         y += fm_h.capHeight() / 2 + gap + fm_s.capHeight() / 2
         for row in rows:

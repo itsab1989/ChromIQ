@@ -2627,6 +2627,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # D. Spot / XY mode defensive handlers
         self._manager.save_needs_you.connect(self._on_save_needs_you)
         self._manager.xy_place_sheet.connect(self._on_xy_place_sheet)
+        if hasattr(self._manager, "xy_locate"):
+            self._manager.xy_locate.connect(self._on_xy_locate)
         self._manager.spot_ready.connect(self._on_spot_ready)
         self._manager.abort_confirm.connect(self._on_abort_confirm)
         self._runner.keypress_failed.connect(self._on_keypress_failed)
@@ -3940,7 +3942,22 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return reading_now.starts_it("cr30", patch,
                                          TabMeasure._cr30_space_takes_it(self))
         return reading_now.starts_it(
-            instrument_family(getattr(self, "_detected_instrument", None)), patch)
+            instrument_family(getattr(self, "_detected_instrument", None)), patch,
+            dial_back=getattr(self, "_dial_on_calibration", False),
+            two_readings=patch and getattr(self, "_dual_live", False))
+
+    def _dial_was_turned_to_calibration(self) -> None:
+        """A ColorMunki calibrates only with its dial on the calibration position, so that is where it stands
+        afterwards, until the next reading begins."""
+        from ui.ti2_loader import instrument_family
+        self._dial_on_calibration = instrument_family(
+            getattr(self, "_detected_instrument", None)) == "colormunki"
+        TabMeasure._box_again(self)
+
+    def _dial_is_back(self) -> None:
+        if getattr(self, "_dial_on_calibration", False):
+            self._dial_on_calibration = False
+            TabMeasure._box_again(self)
 
     def _reader_reports_readings(self) -> bool:
         """ChromIQ's own reader says how each reading went; ArgyllCMS's
@@ -4028,6 +4045,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             want = reading_now.Want("row", name or str(ev.get("row") or ""),
                                     int(ev.get("page") or 1),
                                     len(self._tiff_pages), who=who)
+        elif kind == "row_dropped":         # (its "read" stood there; the last one of several stands)
+            strips = {self._strip_of(str(x)) for x in ev.get("locs") or []} if who == "table" else set()
+            self._say_last(reading_now.row_dropped(
+                (strips.pop() if len(strips) == 1 else "") or str(ev.get("row") or "")))
+            return
         elif now is None or now.kind != "row":
             return
         elif kind in ("patch_next", "patch_read"):
@@ -7968,6 +7990,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         except Exception:      # noqa: BLE001
             return False
 
+    def _speed_is_known(self) -> bool:
+        """False for an instrument that named itself and has no speed of its own in `core.measure_pace` (a DTP41, a
+        new one): it is not judged with the i1Pro's. One that said no name is judged as before, with the slowest."""
+        from core.measure_pace import model_key
+        name = getattr(self, "_reported_instrument", None)
+        return not name or model_key(name) is not None
+
     def _pace_config(self):
         """Build the pace thresholds for the instrument this chart was laid out
         for (#131 Phase 2). The sampling rate is only used when it has been set
@@ -10526,14 +10555,21 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # time is the USB timeout (32.5 s for a tester's i1Pro 2), so it
         # gets no speed advice and no place in the pace list.
         from core.measure_pace import failure_kind as _failure_kind
+        # Nothing is said of the speed: the box still says that this strip was not read, and does not keep the one
+        # before it (once for each strip: the box counts what it is told).
+        def unjudged() -> None:
+            TabMeasure._say_last(self, reading_now.strip_read(
+                getattr(self, "_current_strip_letter", "") or "?", "failed_unclear"))
         if _failure_kind(reason) == "coms":
             self._dual_second_due = False
+            unjudged()
             return
         # 2026-12-31: one press in place after a first pass that looked wrong:
         # that pass was read, only not the strip asked for, so no speed advice
         if getattr(self, "_dual_doubt", None):
             return
         if not self._settings.get("pace_hint_enabled", True):
+            unjudged()
             return
         try:
             import time
@@ -10541,6 +10577,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                                            strip_seconds_text)
             patches = TabMeasure._patches_per_strip(self)
             if not started:
+                unjudged()
                 return
             elapsed = time.monotonic() - started
             # 4.3.58 (item 17): a dual strip whose first pass was refused ends
@@ -10549,6 +10586,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if getattr(self, "_dual_lamp_refused", None) is not None:
                 lamp_s = getattr(self, "_dual_lamp_refused_s", None)
                 if lamp_s is None:
+                    unjudged()
                     return
                 elapsed = lamp_s
             from workflow.dual_scan import pace as _P
@@ -10562,7 +10600,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # 4.3.118 (issue 226): judged with the pace really measured, so a
             # well-paced "Not enough patches" is not called too quick
             _mean = (elapsed / patches) if patches else None
-            kind = failed_strip_case(reason, tracker.config, _mean)
+            known = TabMeasure._speed_is_known(self)
+            kind = failed_strip_case(reason, tracker.config, _mean) if known else "unclear"
 
             pace = tracker.strip_timed(elapsed, patches) if patches else None
             # after 4.3.54: a refused second pass with a text of its own
@@ -10609,7 +10648,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             TabMeasure._note_dual_passes(self, letter)
             self._pace_times[letter] = (elapsed, False)
             TabMeasure._note_pace_fact(
-                self, letter, tracker.config.strip_target_seconds(patches), speed)
+                self, letter, tracker.config.strip_target_seconds(patches) if known else None, speed)
             self._pace_last = letter
             self._refresh_pace_panel(
                 TabMeasure._with_both_passes(self, letter, headline), speed)
@@ -10617,7 +10656,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 letter, {"too_fast": "failed_fast", "too_slow": "failed_slow",
                          "unclear": "failed_unclear"}.get(kind, "failed")))
 
-            note = failure_advice(reason, tracker.config, _mean)
+            note = failure_advice(reason, tracker.config, _mean) if known else headline
             if pace is not None and pace.mean_seconds > 0:
                 note = tr("That strip took {secs} s, about {ms} ms per patch. "
                           ).format(secs=strip_seconds_text(elapsed, speed == "fast"),
@@ -13734,6 +13773,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if choice is None:
             return                       # the user is carrying on
         self._ending_chosen = True
+        self._dual_doubted = ""
         # AN ENDING THE USER CHOSE NEVER CHANGES TAB.
         #
         # Moving to tab 4 by itself is the all-done window's accept button and
@@ -15134,6 +15174,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._dual_lamp_refused = None   # 4.3.58: strip whose pass 1 was refused
         self._dual_lamp_refused_s = None  # ...and its lamp pass's seconds
         self._dual_doubt = None          # 2026-12-31: ...or was read and looks wrong
+        self._dual_doubted = ""          # the strip whose pass 1 was doubted last, with nothing between
+        self._dial_on_calibration = False
         # for the strip's bar (`_note_dual_passes`):
         self._dual_second_due = False    # a second pass follows this strip's first
         self._dual_lamp_s = None         # its first pass's seconds, by the clock
@@ -16636,6 +16678,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         again = getattr(self, "_dual_pass_again", None)
         self._dual_pass_again = None
         self._dual_lamp_refused = self._dual_doubt = None
+        if str(strip_id) != getattr(self, "_dual_doubted", ""):
+            self._dual_doubted = ""         # another strip: a later doubt is a first one
         if not _dual_cal_unusable(self) and again and str(again[0]) == str(strip_id):
             # 4.3.58 (item 17): pass 1 of the same strip again, after a refused one
             from workflow.measure_manager import shown_reason
@@ -16675,7 +16719,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._dual_prompt(title, body)
             TabMeasure._say_dual_strip(self, strip_id, 1)
         else:
-            self._dual_prompt(title, body)
+            self._dual_prompt(title, body, reading_now.calibrate_first(title))
         self._dual_pass_one_shown = title
         self._log.appendPlainText(f"[{title}]\n{body}")
         if msg is M.M_DUAL_PASS_ONE and getattr(self, "_dual_tip_due", False):
@@ -16730,8 +16774,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # as before (`_on_dual_pass_result`).
         doubt = (ev.get("doubt") or None) if lamp_ok else None
         self._dual_doubt = doubt
+        strip = str(ev.get("strip") or "")
         if doubt:
             lamp_ok = False
+        elif lamp_ok:
+            self._dual_doubted = ""         # read well: a later doubt is a first one
         self._dual_lamp_refused = None if lamp_ok else str(ev.get("strip") or "")
         self._dual_lamp_refused_s = None
         self._dual_second_due = lamp_ok
@@ -16756,7 +16803,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._dual_prompt(title, body)
         if doubt:
             TabMeasure._say_now(self, reading_now.pass_one_doubt(
-                name, str(doubt.get("kind") or ""), self._strip_name(like) or like))
+                name, str(doubt.get("kind") or ""), self._strip_name(like) or like,
+                again=getattr(self, "_dual_doubted", "") == strip))
+            self._dual_doubted = strip
         elif not lamp_ok:                   # the box has it in fewer words
             TabMeasure._say_now(self, reading_now.pass_one_refused(
                 name, red=bool(ev.get("red_at_once"))))
@@ -16816,16 +16865,19 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
     def _on_dual_pass_held(self, strip: str) -> None:
         """A jump or a move asked for while the second pass of *strip* is
-        due was held, not made (4.3.49, M-DUAL-PASS-HELD): flashed in the
-        status line, which then gives the pass prompt back, and said once in
-        the log per wait. After a first pass that was refused or looks wrong
+        due was held, not made (4.3.49, M-DUAL-PASS-HELD): answered in the
+        lower half of the box for 8 seconds (the owner, 2027-01-01; the status
+        line, which pushed Stop up, only where there is no box), and said once
+        in the log per wait. After a first pass that was refused or looks wrong
         it is one press that is due, not a second pass (M-DUAL-PRESS-FIRST)."""
         from workflow import measurement_messages as M
         name = self._strip_name(str(strip or "")) or str(strip or "")
         press = getattr(self, "_dual_lamp_refused", None) is not None
         title, body = (M.M_DUAL_PRESS_FIRST if press else
                        M.M_DUAL_PASS_HELD).render(strip=name)
-        self._flash_status(title, 8000)
+        box = getattr(self, "_reading_box", None)
+        if box is None or not box.say_held(reading_now.held_back(name, press)):
+            self._flash_status(title, 8000)
         if not getattr(self, "_dual_held_said", False):
             self._dual_held_said = True
             self._log.appendPlainText(f"[{title}]\n{body}")
@@ -17449,6 +17501,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._dual_tile_wait = False
         self._dual_lamp_refused = None   # 4.3.58
         self._dual_doubt = None
+        self._dual_doubted = ""
         self._dual_pass_again = None
         self._dual_ended_text = ""
         if getattr(self, "_dual_status_text", ""):
@@ -17764,6 +17817,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._log.appendPlainText(text)
         self._log.ensureCursorVisible()
         self._flash_status(text, duration_ms=8000)
+        TabMeasure._say_last(self, reading_now.patch_failed(loc))
         self._show_cr30_read_failed_window(loc, message)
 
     def _show_cr30_read_failed_window(self, loc: str, message: str) -> None:
@@ -18122,6 +18176,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # everywhere else.
         self._close_cr30_read_failed_window()
         title, body = M.M_CR30_PATCH_GAVE_UP.render(loc=loc, reason=message)
+        TabMeasure._say_last(self, reading_now.patch_failed(loc))
+        TabMeasure._say_now(self, reading_now.gave_up(loc))
         self._log.appendPlainText(f"\n[{title}]\n{body}")
         self._log.ensureCursorVisible()
         self._flash_status(title, duration_ms=10000)
@@ -18245,6 +18301,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     # Group D: spot/XY mode defensive dialogs. They only fire if someone
     # invokes chartread in a non-strip mode (e.g. through extra-args). In
     # strip mode these signals are never emitted.
+    def _on_xy_locate(self, patch: str) -> None:
+        """A SpectroScan waits for its sight over *patch* (before, only the log said so)."""
+        self._say_now(reading_now.line_up(patch))
+
     def _on_xy_place_sheet(self, sheet_n: int, total: int) -> None:
         QApplication.instance().removeEventFilter(self)
 
@@ -19995,6 +20055,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._dual_tile_released()
         TabMeasure._box_calibrated(self, failed=bool(damaged) and result != "done")
         if result == "done":
+            TabMeasure._dial_was_turned_to_calibration(self)
             self._calibrate_log(tr(
                 "Calibration complete. Measuring carries on where you were."),
                 flash=not prompted)
@@ -20246,6 +20307,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
     def _on_calibration_done(self) -> None:
         TabMeasure._box_calibrated(self)
+        TabMeasure._dial_was_turned_to_calibration(self)
         from PyQt6.QtWidgets import (
             QDialog, QDialogButtonBox, QFrame, QGridLayout, QHBoxLayout, QLabel,
             QVBoxLayout,
@@ -26059,13 +26121,18 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # preview"*.
         from core.measure_pace import (measured_phrase, strip_limit_fact,
                                        strip_limit_phrase)
+        if not TabMeasure._speed_is_known(self):        # (the box says already that it was read)
+            TabMeasure._note_pace_fact(self, key, None, "ok")
+            self._refresh_pace_panel(tr("{ms} ms per patch").format(
+                ms=int(pace.mean_seconds * 1000)), "ok")
+            return
         measured = measured_phrase(pace)
         if pace.too_fast:
             kind, verdict = "fast", tr("Too fast — read more slowly")
             limit = tr("Aim for {limit}.").format(
                 limit=strip_limit_phrase(config, pace.patches))
         elif pace.marginal:
-            kind, verdict = "close", tr("Close to the limit")
+            kind, verdict = "close", tr("Almost too fast")
             limit = tr("Aim for {limit}.").format(
                 limit=strip_limit_phrase(config, pace.patches))
         else:
@@ -26272,7 +26339,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 if active_mode() == APPEARANCE_NEUTRAL else tr(
                 "Green: good reading speed. The strip you read last is a "
                 "stronger green.\n"
-                "Amber: close to the limit or, in a dual scan, good but with "
+                "Amber: almost too fast or, in a dual scan, good but with "
                 "a quick pass; or reading the strip failed for a reason other "
                 "than being too fast.\n"
                 "Magenta: too fast or, in a dual scan, the two passes did "
@@ -26854,6 +26921,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         the user's positioning to the swipe and make every strip look slow.
         """
         import time
+        TabMeasure._dial_is_back(self)
         self._scan_started_at = time.monotonic()
         # #202: the instrument's ready beep follows for this strip, and the
         # clock moves to it. Until it comes, the press is the start: a device
@@ -26951,6 +27019,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     _passes = _P.Passes(True, _P.NOT_COUNTED)
             self._show_strip_pace(str((ev or {}).get("strip", "")), pace,
                                   tracker.config, *([_passes] if _passes else []))
+            if not TabMeasure._speed_is_known(self):    # its time is shown, and nothing said of it
+                self._strip_verdict(ev, too_fast=False)
+                return
             msg = strip_pace_message(pace, tracker.config)
             if msg:
                 self._log.appendPlainText("\n" + msg)
@@ -28439,6 +28510,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # answered it FOR. A mis-paired patch is a wrong colour in the .ti3
             # that nothing downstream can detect (#159 B.6).
             bridge.on_patch_measured(ev)
+        TabMeasure._dial_is_back(self)
         loc = str(ev.get("loc", ""))
         page, box = self._locate_patch(loc)
         by_hand = getattr(self, "_table_window", None) is None

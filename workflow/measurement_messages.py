@@ -6500,7 +6500,7 @@ M_CAL_DONE_STEPS_PATCH_SPECTROSCAN = _m(
 #: always (press, hold, slide, let go); then the engine's `dual_pass` and
 #: M-DUAL-PASS-TWO: pass 2 with the UV light over the same strip, without
 #: lifting the instrument, either direction, white paper to white paper; a
-#: refused pass 1 asks for one short press in place and pass 1 again
+#: refused pass 1 asks for one press in place and pass 1 again
 #: (M-DUAL-PASS-ONE-REFUSED). While pass 2 is due a move or a jump is held
 #: and forgotten, a calibration starts after pass 2, and d, Esc and q are
 #: kept until the press (M-DUAL-PASS-HELD, M-DUAL-PRESS-TO-END). Patch by
@@ -6522,8 +6522,8 @@ _CAL_DONE_DUAL_HOW = (
     "white paper at the other, at an even speed, in either direction. Then "
     "let go of the button.<br><br>"
     "If pass 1 was not read, ChromIQ does not ask for pass 2. The instrument "
-    "then waits for one short press of its button: leave it where it is, "
-    "press once (ChromIQ uses nothing from that press), then read pass 1 "
+    "then waits for one press of its button: press it once, without sliding "
+    "(ChromIQ uses nothing from that press), then read pass 1 "
     "again.")
 _CAL_DONE_DUAL_KEYS = (
     "<b>Between the two passes of a strip</b> only the button press goes "
@@ -17230,7 +17230,7 @@ M_DUAL_PASS_ONE_REFUSED = _m(
     "The first pass of strip {strip} was not read, so ChromIQ does not ask for "
     "its second pass. Do not read the second pass. The instrument is not "
     "stuck: it is waiting for one press of its button, and that press lets it "
-    "go on. Leave it where it is and press the button once, briefly. ChromIQ "
+    "go on. Press the button on the instrument once, without sliding. ChromIQ "
     "uses nothing from that press. Then read pass 1 of strip {strip} again, as "
     "usual. Start on the white paper just before the first patch, not at the "
     "edge of the paper. Its second pass follows as always.",
@@ -17242,17 +17242,16 @@ M_DUAL_PASS_ONE_REFUSED = _m(
 #: passes). One press in place, then pass 1 again; or the second pass, to keep it.
 M_DUAL_PASS_ONE_DOUBT = _m(
     "M-DUAL-PASS-ONE-DOUBT",
-    "Strip {strip}: pass 1 looks wrong. Press the button once, then read pass 1 again",
+    "Strip {strip}: pass 1 looks wrong",
     "{finding}\n\n"
-    "ChromIQ tells you now, so that you do not read the second pass for "
-    "nothing. Leave the instrument where it is and press its button once, "
-    "briefly, without sliding it: this press is not the second pass, and "
-    "ChromIQ uses nothing from it. Then read pass 1 of strip "
-    "{strip} again, as usual. Start on the white paper just before the first "
-    "patch, not at the edge of the paper. Its second pass follows as always.\n\n"
-    "If you are sure that you read strip {strip} correctly, read its second "
-    "pass now instead. ChromIQ then asks you whether to keep the strip, and a "
-    "strip you keep has M0, M1 and M2.",
+    "Press the button on the instrument once, without sliding. This clears "
+    "pass 1; ChromIQ saves nothing from it. Then read pass 1 of strip {strip} "
+    "again, starting on the white paper just before the first patch.\n\n"
+    "Do you want another strip next? Press the button once first, then click "
+    "the strip on the screen.\n\n"
+    "Are you sure that pass 1 was right? Then do not press in place: slide "
+    "along strip {strip} again as pass 2. ChromIQ recognises it by the "
+    "movement and asks you afterwards whether to keep the strip.",
     approved=False)
 
 #: {finding} of M-DUAL-PASS-ONE-DOUBT, by the kind of the finding.
@@ -17311,9 +17310,9 @@ M_DUAL_PASS_ONE_REFUSED_RED = _m(
     "Strip {strip}: pass 1 was not read. Wait until the red light has flashed twice, then press the button once",
     "The first pass of strip {strip} was not read, so ChromIQ does not ask for "
     "its second pass. Do not read the second pass. The instrument now flashes "
-    "red twice, then its light goes dark. Leave it where it is and wait until "
-    "it has done so. Then press "
-    "its button once, briefly. If no red light comes within about three "
+    "red twice, then its light goes dark. Wait until "
+    "it has done so. Then press the button on the instrument once, without "
+    "sliding. If no red light comes within about three "
     "seconds, press once anyway. That press lets the instrument go on; ChromIQ "
     "uses nothing from it. Then read pass 1 of strip {strip} again, as "
     "usual. Start on the white paper just before the first patch, not at the "
@@ -17348,8 +17347,8 @@ M_DUAL_PRESS_TO_END = _m(
     "M-DUAL-PRESS-TO-END",
     "Strip {strip}: press the instrument's button once, then ChromIQ does what you asked",
     "The instrument is still in the middle of strip {strip}, and only one press "
-    "of its button finishes it. Leave the instrument where it is and press its "
-    "button once, briefly. ChromIQ uses nothing from that press, and then does "
+    "of its button finishes it. Press the button on the instrument once, "
+    "without sliding. ChromIQ uses nothing from that press, and then does "
     "what you asked. If there is no press within {seconds} seconds, ChromIQ "
     "ends the measurement anyway, and the instrument then has to be "
     "unplugged and plugged in again before it can measure again.",
@@ -18186,12 +18185,12 @@ M_DUAL_PASS_HELD = _m(
 #: Clicking the strip that the warning names is what a person does then.
 M_DUAL_PRESS_FIRST = _m(
     "M-DUAL-PRESS-FIRST",
-    "Strip {strip}: press the instrument's button once, then choose the strip",
+    "Strip {strip}: press the button once, then click the strip again",
     "The instrument is still in the middle of strip {strip}, and only one press "
     "of its button finishes it, so ChromIQ did not move to another strip or "
-    "patch now. Leave the instrument where it is and press its button once, "
-    "briefly, without sliding it. ChromIQ uses nothing from that press. Then "
-    "choose the strip you want to read. A calibration you ask for now starts "
+    "patch now. Press the button on the instrument once, without sliding. "
+    "ChromIQ uses nothing from that press. Then click the strip on the screen "
+    "again. A calibration you ask for now starts "
     "after that press. To end the measurement instead, use Stop.",
     approved=False)
 

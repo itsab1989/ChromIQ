@@ -9,7 +9,7 @@ bars are Basti's choice (2026-12-29, 4.3.135):
   thin line across all strips marks that time, and a bar that reaches it was
   read slowly enough;
 * a bar has the colour the verdict line had for that strip: green, amber
-  (close to the limit, or failed for a reason other than speed) or magenta
+  (almost too fast, or failed for a reason other than speed) or magenta
   (too fast); a quick pass of a good dual scan strip is amber and ends below
   the line (4.3.139); the older green ones are paler. Neutral, which has no hues,
   has dark and quiet bars instead;

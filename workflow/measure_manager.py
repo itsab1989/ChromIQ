@@ -826,6 +826,7 @@ class MeasureManager(QObject):
 
     # D. Spot / XY mode (defensive coverage — won't fire in strip mode)
     xy_place_sheet             = pyqtSignal(int, int)  # (sheet_n, total_sheets)
+    xy_locate                  = pyqtSignal(str)       # the patch to bring the table's sight over
     spot_ready                 = pyqtSignal(str)       # patch id
     abort_confirm              = pyqtSignal()
 
@@ -6626,6 +6627,7 @@ class MeasureManager(QObject):
         elif kind == "xy_locate":
             on_line(tr("[Engine] Locate patch {p} with the table sight, then "
                        "continue.").format(p=ev.get("patch", "?")))
+            self.xy_locate.emit(str(ev.get("patch", "?")))
 
         elif kind == "saved":
             self._engine_progress = True

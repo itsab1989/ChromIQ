@@ -6117,7 +6117,7 @@ class SettingsDialog(QDialog):
             "Reading a strip too quickly is the most common reason a scan is "
             "rejected: the instrument simply does not gather enough light per "
             "patch. ChromIQ times each patch as you read it and, after a strip "
-            "that was accepted but read close to the limit, tells you so. A "
+            "that was accepted but read almost too fast, tells you so. A "
             "strip read at a comfortable pace says nothing at all."), self)
         intro.setWordWrap(True)
         v.addWidget(intro)
@@ -6348,7 +6348,7 @@ class SettingsDialog(QDialog):
         # the Per-instrument frame because it applies to all of them at once:
         # it is a percentage of whichever limit that row defines, so one number
         # is right for every instrument however fast each has to be read.
-        band = QGroupBox(tr("Close to the limit"), self)
+        band = QGroupBox(tr("Almost too fast"), self)
         bl = QHBoxLayout(band)
         bl.setContentsMargins(12, 12, 12, 12)
         bl.setSpacing(8)
@@ -6364,7 +6364,7 @@ class SettingsDialog(QDialog):
             self._pace_marginal_spin.setValue(10)
         bl.addWidget(self._pace_marginal_spin)
         self._pace_marginal_tip = TooltipButton(
-            tr("Close to the limit"), "", self)
+            tr("Almost too fast"), "", self)
         bl.addWidget(self._pace_marginal_tip)
         bl.addStretch(1)
         v.addWidget(band)
@@ -6440,12 +6440,12 @@ class SettingsDialog(QDialog):
             else:
                 example = tr(
                     "\n\nRight now the {name} limit is {limit} ms per patch, so "
-                    "a strip is called close to the limit between {limit} and "
+                    "a strip is called almost too fast between {limit} and "
                     "{upper} ms per patch. Anything slower than {upper} ms is "
                     "simply reported as a good speed."
                 ).format(name=name, limit=limit_ms, upper=upper_ms)
             break
-        tip.set_content(tr("Close to the limit"), tr(
+        tip.set_content(tr("Almost too fast"), tr(
             "ChromIQ can also tell you when a strip was only just slow "
             "enough, so that you read the next one a little more slowly. The "
             "strip itself is fine and is kept. This number says how close to "
@@ -11878,8 +11878,8 @@ def i1pro2_red_at_once_help() -> str:
            "the button once. With this on, the instrument flashes red twice "
            "right away, about half a second after the pass. Its light then stays "
            "dark until the next one."),
-        tr("**What you do then:** leave the instrument where it is, wait until "
-           "it has flashed red twice, then press the button once, briefly. If no "
+        tr("**What you do then:** wait until the instrument "
+           "has flashed red twice, then press the button once, without sliding. If no "
            "red light comes within about three seconds, press once anyway. If "
            "you press too early, your press is not lost: ChromIQ uses it about "
            "two seconds after the red light. No second red light follows. Then "
@@ -11957,7 +11957,7 @@ def i1pro2_lights_help() -> str:
             blue=decimal_text(_lq.BLUE_QUIET_MS / 1000.0)),
         tr("If the first pass does not read, the light does not change yet: the "
            "screen says so, and the instrument is waiting for one press of its "
-           "button. Leave it where it is and press once. Then the light shows red "
+           "button. Press it once, without sliding. Then the light shows red "
            "twice, and you read the first pass again.")
         + " " + tr(
            "With “{option}” below switched on, the order is different: the red "

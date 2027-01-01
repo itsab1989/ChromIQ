@@ -26,6 +26,8 @@ log = logging.getLogger(__name__)
 LARGE_KEY = "measure_card_large"
 #: After the end the next question may follow the last one: the box waits this long before it goes.
 GOES_AFTER_MS = 200
+#: The answer to a click or a key that did nothing stands in the lower half this long after the last one.
+HELD_MS = 8000
 
 _WINDOW_EVENTS = (QEvent.Type.WindowBlocked, QEvent.Type.WindowUnblocked, QEvent.Type.WindowTitleChange,
                   QEvent.Type.Show, QEvent.Type.Hide)
@@ -40,6 +42,11 @@ class ReadingBox(QWidget):
         self.want = R.Want()
         self.last: "R.Last | None" = None
         self._also, self._also_for = "", 0
+        self._held: "R.Last | None" = None
+        self._held_goes = QTimer(self)
+        self._held_goes.setSingleShot(True)
+        self._held_goes.setInterval(HELD_MS)
+        self._held_goes.timeout.connect(self._held_over)
         self._continued = None
         self._reading = 1
         self._watched: list = []
@@ -84,6 +91,7 @@ class ReadingBox(QWidget):
         self._goes.stop()
         self.want, self.last = R.Want("measuring"), None
         self._also, self._also_for = "", 0
+        self._drop_held()
         self._continued = t._patches_read_now()
         self._reading = t._number_of_this_reading()
         self._watch(t.window())
@@ -95,6 +103,9 @@ class ReadingBox(QWidget):
 
     def end(self) -> None:
         self.live = False
+        if self._held is not None:          # (nothing else is said any more: the card is drawn here)
+            self._drop_held()
+            self.card.say(self.card.now, self.last_reading())
         if self.shown:
             self._goes.start()
 
@@ -120,11 +131,14 @@ class ReadingBox(QWidget):
 
     # ---- what stands in it ---------------------------------------------------------------------
     def say_now(self, want: R.Want) -> None:
+        if want != self.want:
+            self._drop_held()               # another step is wanted: the answer is out of date
         self.want = want
         self.again()
 
     def say_last(self, last: R.Last) -> None:
         self.last = last
+        self._drop_held()
         self._also_for -= 1
         self.again()
 
@@ -132,6 +146,24 @@ class ReadingBox(QWidget):
         """A warning that keeps its line under the chart: the box has it too when it comes, with the reading that
         stands there and the next one. "" takes it away."""
         self._also, self._also_for = text, 2
+        self.again()
+
+    def say_held(self, answer: R.Last) -> bool:
+        """A click or a key did nothing, and why: in the lower half until `HELD_MS` after the last one, then the last
+        reading is back. False: the box is not there to say it."""
+        if not (self.shown and self.live):
+            return False
+        self._held = answer
+        self._held_goes.start()             # (one timer: every click begins the time anew)
+        self.again()
+        return True
+
+    def _drop_held(self) -> None:
+        self._held = None
+        self._held_goes.stop()
+
+    def _held_over(self) -> None:
+        self._drop_held()
         self.again()
 
     def again(self) -> None:
@@ -146,10 +178,18 @@ class ReadingBox(QWidget):
                 and self._tab._log.parentWidget().isHidden():
             self._place(True)               # (the reader changed to ArgyllCMS's own after the start)
         now = self.now()
+        if self._held is not None and not self._says_what_is_wanted():
+            self._drop_held()
         if now is not None:
-            self.card.say(now, self.last_reading())
+            self.card.say(now, self._held or self.last_reading())
         self._show_the_pause()
         self.line.set_text(self._tab._settings_in_words())
+
+    def _says_what_is_wanted(self) -> bool:
+        """No window and no pause goes before the step that is wanted."""
+        t = self._tab
+        return (self.live and self.open_window() is None and not getattr(t, "_gesture_paused", None)
+                and (getattr(t, "_page_pause", None) or {}).get("said") is None)
 
     def page_paused(self) -> None:
         """The pause after a page begins: the settings close, or its buttons would not be there."""

@@ -373,7 +373,7 @@ def strip_pace_message(pace: StripPace, config: PaceConfig) -> str:
         ).format(measured=measured,
                  limit=strip_limit_phrase(config, pace.patches))
     return tr(
-        "That strip read fine, but it was close to the limit: {measured}. "
+        "That strip read fine, but it was almost too fast: {measured}. "
         "{limit}. A slightly slower swipe leaves more margin, so fewer strips "
         "need reading twice."
     ).format(measured=measured,

@@ -46,6 +46,7 @@ class Now:
     passes: int = 0
     colour: tuple = ()
     title: str = ""             # in place of the letter: a pause, an open window
+    brief: str = ""             # the first line in fewer words, where the box has only one line
 
     def in_one_line(self) -> str:
         """What is wanted and its name, as "Read strip: F": side by side without the colon the words of some
@@ -64,7 +65,8 @@ class Now:
 
 @dataclass
 class Last:
-    """The lower part: how the last reading went. *kind*: "ok", "close", "fast", or "" for nothing read yet."""
+    """The lower part: how the last reading went. *kind*: "ok", "close", "fast", or "" for nothing read yet; "held"
+    stands there for a moment in its place: why a click or a key did nothing (`held_back`)."""
     kind: str = ""
     headline: str = ""
     detail: str = ""
@@ -72,6 +74,8 @@ class Last:
     measured: tuple = ()
     #: the strip that *detail* asks to read again
     again: str = ""
+    #: the whole of it in one line, where the box has only one ("held")
+    short: str = ""
 
     def beside(self, want: "Want | None") -> "Last":
         """Another strip is asked for now (this one was skipped): only that it was not read, not to read it again."""
@@ -84,20 +88,36 @@ class Last:
 
 
 # ---- what starts a reading --------------------------------------------------------------------
-def starts_it(family: "str | None", patch: bool, space: bool = True) -> str:
+def starts_it(family: "str | None", patch: bool, space: bool = True, dial_back: bool = False,
+              two_readings: bool = False) -> str:
     """What the hand does, for an instrument *family* (`ui.ti2_loader.instrument_family`); "" where it is not known.
 
     Read in the drivers: a strip never starts from the keyboard ("don't trigger on user key if scan"). A patch starts
     with the instrument's button or the space bar; a CR30 takes the space bar only once its white tile is known
-    (*space*). An unknown instrument gets no words: none are better than wrong ones."""
+    (*space*). An unknown instrument gets no words: none are better than wrong ones.
+
+    The beep: `issue_scan_ready` in the drivers of the i1Pro family and of the ColorMunki, for every strip, the second
+    pass of a dual scan as well. Who slides at once loses the first patches. *dial_back*: a ColorMunki was just
+    calibrated, which it only does with its dial on the calibration position. *two_readings*: a dual scan patch by
+    patch reads the patch twice for one press. A SpectroScan patch by patch never moves its head by itself."""
     if family == "spectroscan":
-        return tr("Press Return") if patch else ""
+        return tr("Move the measuring head over the patch, then press Return") if patch else ""
     if family not in ("i1pro", "colormunki", "cr30"):
         return ""
+    if family == "colormunki" and dial_back:
+        return tr("First turn the dial back to the measuring position")
+    if patch and two_readings:
+        return tr("Press the button, and keep still until both readings are done")
     if not patch and family != "cr30":
-        return tr("Hold the button and slide")
+        return tr("Hold the button, wait for the beep, then slide along the strip")
     return tr("Press the button on the instrument, or the space bar") if patch and space else tr(
         "Press the button on the instrument")
+
+
+def in_short(start: str) -> str:
+    """`starts_it` in fewer words, for the box in one line; "" where there are none."""
+    return tr("Hold the button and slide along the strip") if start and start == tr(
+        "Hold the button, wait for the beep, then slide along the strip") else ""
 
 
 def ready_for_patch(patch: str, start: str) -> str:
@@ -130,12 +150,14 @@ def say_want(w: Want, start: str = "", progress: "tuple[int, int] | None" = None
     if w.kind == "strip":
         lines = []
         if w.passes:
-            lines = [tr("pass 2 of 2") if w.passes == 2 else tr("pass 1 of 2"),
-                     " · ".join(x for x in (tr("UV light") if w.passes == 2 else tr("lamp"), start) if x)]
+            # (pass 2 starts like pass 1; what is new is that the ruler loses its place when the instrument is lifted)
+            lines = [tr("pass 2 of 2"), " · ".join((tr("UV light"), tr(
+                "Do not lift the instrument. Read the strip once more")))] if w.passes == 2 else [
+                    tr("pass 1 of 2"), " · ".join(x for x in (tr("lamp"), start) if x)]
         elif start:
             lines = [start]
         return Now(PERSON, tr("Read again: strip") if w.again else tr("Read strip"), w.name,
-                   [*lines, page][:2] if page else lines, w.passes)
+                   [*lines, page][:2] if page else lines, w.passes, brief="" if w.passes else in_short(start))
     if w.kind == "patch":
         lines = [tr("expected")] if w.colour else []
         return Now(PERSON, tr("Read again: patch") if w.again else tr("Read patch"), w.name,
@@ -146,7 +168,7 @@ def say_want(w: Want, start: str = "", progress: "tuple[int, int] | None" = None
     if w.kind in ("told", "calibrating"):
         return Now(PERSON, title=w.name, lines=[w.how] if w.how else [])
     if w.kind == "all_read":
-        return Now(NOBODY, title=tr("Everything is read"),
+        return Now(NOBODY, title=tr("Everything has been read"),
                    lines=[*([tr("To read a strip again, click it in the chart.")] if w.how == "strips" else []),
                           tr("To finish, press “{stop}”.").format(stop=tr("Stop"))])
     if w.kind == "measuring":
@@ -209,16 +231,33 @@ def pass_one_refused(strip: str, red: bool = False) -> Want:
                 tr("Press the button on the instrument once, then read pass 1 again"))
 
 
-def pass_one_doubt(strip: str, kind: str = "", like: str = "") -> Want:
+def pass_one_doubt(strip: str, kind: str = "", like: str = "", again: bool = False) -> Want:
     """The first pass is not what was asked for: why (`MeasureManager._pass_one_doubt`'s *kind*, *like* the strip it
-    looks like), and the two ways on (M-DUAL-PASS-ONE-DOUBT has it all)."""
+    looks like), and what to do. *again*: the same strip was doubted just before. Only then is the other way on named,
+    to read pass 2: someone who has just moved to the right strip read "sure the strip is right?" as "yes, now it is",
+    and slid (2027-01-01). M-DUAL-PASS-ONE-DOUBT has it all."""
     why = {"other": tr("Strip {strip}: pass 1 looks like strip {like}"),
-           "twice": tr("Strip {strip}: pass 1 looks like strip {like} read again"),
+           "twice": tr("Strip {strip}: was that strip {like} again?"),
            "reversed": tr("Strip {strip}: pass 1 looks back to front")}.get(
-               kind, tr("Strip {strip}: pass 1 looks shifted"))
+               kind, tr("Strip {strip}: patches look shifted in pass 1"))
     return Want("told", why.format(strip=strip, like=like),
-                how=tr("Do not slide the instrument: press its button once, then read pass 1 again. "
-                       "Sure the strip is right? Then read pass 2."))
+                how=tr("Sure that pass 1 was right? Then read pass 2 now. If not, press the button on the "
+                       "instrument once and read pass 1 again.") if again else
+                tr("Press the button on the instrument once, without sliding: this clears pass 1. "
+                   "Then read pass 1 of strip {strip} again.").format(strip=strip))
+
+
+def held_back(strip: str, press: bool) -> "Last":
+    """A click or a key asked for another strip while this one is not finished (M-DUAL-PRESS-FIRST, M-DUAL-PASS-HELD).
+    *press*: one press is due, not a second pass."""
+    if press:
+        detail = tr("Press the button on the instrument once, without sliding. Then click the strip on the screen again.")
+        short = tr("Strip {strip}: press the button once, then click the strip again")
+    else:
+        detail = tr("Read pass 2 of strip {strip} first. Then click the strip on the screen again.")
+        short = tr("Strip {strip}: read its second pass first")
+    return Last("held", tr("ChromIQ stays on strip {strip} for now").format(strip=strip), detail.format(strip=strip),
+                short=short.format(strip=strip))
 
 
 def sheet_wanted(title: str) -> Want:
@@ -236,7 +275,7 @@ def calibrating(family: "str | None", title: str = "", how: str = "") -> Want:
     """The calibration runs, and the person must leave the instrument alone until it is done. *title*, *how*: a scan
     with words of its own for it (the dual scan reads the tile a second time)."""
     title = title or {"i1pro": tr("Keep the instrument on its white tile"),
-                      "colormunki": tr("Leave the dial on the calibration position")}.get(
+                      "colormunki": tr("Leave the dial in the calibration position")}.get(
                           family or "", tr("Leave the instrument where it is"))
     return Want("calibrating", title, how=how or tr("ChromIQ tells you when the calibration is done."))
 
@@ -245,6 +284,24 @@ def not_calibrated() -> Want:
     """A calibration asked for during the measurement failed: nothing is read until one succeeds."""
     return Want("told", tr("The instrument is not calibrated"),
                 how=tr("Press K or Calibrate to try again, or Stop to end."))
+
+
+def calibrate_first(title: str) -> Want:
+    """A dual scan whose calibration cannot give M1 and M2: *title* says what is lost without a new one."""
+    return Want("told", title, how=tr("Press K or Calibrate"))
+
+
+def gave_up(patch: str) -> Want:
+    """A CR30 refused this patch again and again, and ChromIQ stopped listening (M-CR30-PATCH-GAVE-UP has it all)."""
+    return Want("told", tr("Patch {patch} could not be read").format(patch=patch),
+                how=tr("Check that the magnetic cap is off. Then press “{stop}”, choose “{save}” and start the "
+                       "measurement again to continue it.").format(stop=tr("Stop"), save=tr("Save and stop")))
+
+
+def line_up(patch: str) -> Want:
+    """A SpectroScan asks where its sheet lies: the sight goes over three patches, one after the other."""
+    return Want("told", tr("Line up the sheet: patch {patch}").format(patch=patch),
+                how=tr("Move the sight over this patch with the table's own controls, then press Return"))
 
 
 def press_to_end(strip: str) -> Want:
@@ -259,7 +316,7 @@ def strip_read(strip: str, verdict: str, detail: str = "") -> Last:
     kind, text = {
         "read": ("ok", tr("Strip {strip}: read")),
         "ok": ("ok", tr("Strip {strip}: good reading speed")),
-        "close": ("close", tr("Strip {strip}: close to the limit")),
+        "close": ("close", tr("Strip {strip}: almost too fast")),
         "fast": ("fast", tr("Strip {strip}: too fast, read more slowly")),
         "failed": ("close", tr("Strip {strip} was not read")),
         "failed_fast": ("fast", tr("Strip {strip} was not read")),
@@ -280,6 +337,15 @@ def patch_read(patch: str, suspicious: bool, expected: tuple = (), measured: tup
                                        tr("expected / measured") if expected else "") if x), tuple(expected), tuple(measured))
 
 
+def patch_failed(patch: str) -> Last:
+    return Last("close", tr("Patch {patch} was not read").format(patch=patch), tr("Please read the patch again."))
+
+
+def row_dropped(row: str) -> Last:
+    """The table read the row, and the check of its place did not let its readings stand."""
+    return Last("close", tr("Row {row}: readings not kept").format(row=row), tr("This row counts as not read."))
+
+
 def row_read(row: str, ok: bool) -> Last:
     return Last("ok" if ok else "close", (tr("Row {row}: read") if ok else tr("Row {row}: could not be read")).format(
         row=row))
@@ -288,7 +354,7 @@ def row_read(row: str, ok: bool) -> Last:
 def nothing_yet(kind: str, continued: "tuple[int, int] | None" = None, reading: int = 1) -> Last:
     """Before the first reading: what a continued measurement starts from, or which reading of the chart this is."""
     if continued and continued[0]:
-        return Last("", tr("Continued: {done} of {total} patches are read already").format(
+        return Last("", tr("Continued: {done} of {total} patches have already been read").format(
             done=continued[0], total=continued[1]))
     first = {"strip": tr("No strip read yet"), "patch": tr("No patch read yet"), "row": tr("No row read yet")}.get(kind, "")
     if reading > 1:
