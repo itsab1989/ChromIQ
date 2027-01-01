@@ -15925,7 +15925,9 @@ class TabChart(QWidget):
             return
         while self._grid_lines_todo:
             p = self._grid_lines_todo.pop(0)
-            if p.key not in _PRESET_GRID_CACHE:
+            # (only what is in the list: the table's presets have no layout while their Beta is off, and an
+            # empty line worked out now would be kept after it is switched on)
+            if p.key not in _PRESET_GRID_CACHE and self._preset_combo.findData(p.key) >= 0:
                 self._preset_grid_line(p)
                 return
         timer.stop()

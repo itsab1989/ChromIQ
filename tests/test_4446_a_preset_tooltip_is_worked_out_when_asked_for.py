@@ -134,5 +134,6 @@ def test_the_rest_is_done_one_by_one_later(tab, monkeypatch):
         tab._work_out_one_grid_line()
     assert not timer.isActive()
     assert len(T._PRESET_GRID_CACHE) >= 185
+    assert T.I1IO_PRESET_KEYS and not T.I1IO_PRESET_KEYS & set(tab.laid_out), "not in the list: their Beta is off"
     tab._work_out_grid_lines_soon()
     assert tab._grid_line_timer is timer, "once"
