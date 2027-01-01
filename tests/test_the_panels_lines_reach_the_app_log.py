@@ -104,4 +104,19 @@ def test_a_tool_line_the_runner_logged_is_not_mirrored_again(qapp, caplog):
 def test_the_runner_notes_every_line_it_logs():
     from core import argyll_runner as ar
     src = inspect.getsource(ar)
-    assert src.count('log.debug("[argyll] %s", line)') == src.count("_note_tool_line(line)") == 3
+    assert (src.count('log.debug("[argyll] %s", _for_the_log(line))')
+            == src.count("_note_tool_line(line)") == 3)
+    # no second way past it
+    assert 'log.debug("[argyll] %s", line)' not in src
+
+
+def test_only_the_strip_lights_long_lists_are_left_out():
+    """4.3.148 (issue 230): the light along a strip goes into the diagnostics
+    file; the app log keeps that line's numbers, and every other line whole."""
+    from core.argyll_runner import _for_the_log
+    for ln in ("Re-seeding", "", '{"event":"strip_read","strip":"A","trace":[1,2,3]}',
+               '{"event":"ruler_strip","strip":"B","changes":[1,2,3]}'):
+        assert _for_the_log(ln) == ln
+    for ev in ("strip_light", "dual_trace"):
+        ln = '{"event":"%s","strip":"A","readings":980,"trace":[1,2,3],"why":"x"}' % ev
+        assert _for_the_log(ln) == '{"event":"%s","strip":"A","readings":980,"why":"x"}' % ev
