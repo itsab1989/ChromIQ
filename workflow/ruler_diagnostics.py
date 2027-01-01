@@ -67,6 +67,32 @@ needs and nothing personal:
   out, the reason ArgyllCMS gave, ``fit``, ``rival``, ``fit_to_rival``,
   ``halves_worst``, ``largest_step`` and ``back``) and ``refused_strips``
   (``strip``, ``entry``, ``why``).
+* WHAT THE PATCH FINDER SAW (revision 5, ChromIQ 4.3.148, i1Pro 2): per strip
+  ``record.recogniser``: ``found`` (the stretches of even colour ArgyllCMS cut
+  the reading into, the white paper at both ends included), ``need`` (the
+  strip's patches and two), ``limit`` and ``scale`` (the change of colour, on
+  a scale from ``scale[0]`` to ``scale[1]``, above which a stretch ends) and
+  ``stretches`` (first reading and count of each, in swipe order).
+  ``record.trace_step``: readings per point of ``trace``.
+* A STRIP WITHOUT A RULER RECORD (revision 5; issue 230, `workflow.strip_light`):
+  with the ruler check off, for an i1Pro, i1Pro 2, i1Pro 3 or ColorMunki, every
+  refused strip and the first accepted one, ``verdict`` "light_refused" or
+  "light_read", ``ruler`` false and ``figures`` null. ``record`` has the light,
+  the cut and the patch finder's numbers and no ruler key at all. These strips
+  stand in a file of their own, ``strip_diagnostics_<stamp>.json``, begun at the
+  first refused strip (``ruler_check`` false); ``not_kept`` counts the strips
+  left out once it was full.
+  These entries and the dual scan's also hold ``ends`` (the light at the first
+  and last points of ``trace``: paper, or already a patch?) and ``expected`` (the
+  chart's Y along this row and the rows beside it).
+* A HAND DUAL SCAN (revision 5; issue 230, `workflow.strip_light`):
+  every refused strip and the first accepted one, ``verdict`` "dual_refused"
+  or "dual_read". ``record`` is the LAMP pass, in the form of a single scan's;
+  ``dual`` says ``refused`` ("lamp", "uv" or ""), ``why``, ``align`` and
+  ``uv_readings``; ``record.uv_trace`` is the UV pass's own light at 380-400 nm
+  along the row, 0..1000 of its maximum, ``uv_trace_step`` readings a point
+  (empty when the strip was refused before the two passes were lined up).
+  With the ruler check off they stand in ``strip_diagnostics_<stamp>.json``.
 * NOT IN: a serial number (this code never reads one), calibration data,
   file paths, project, chart or user names.
 """
@@ -93,8 +119,10 @@ VERSION = 1
 #: "margin_summary" (at the top; see the module text); 4 = ChromIQ 4.3.47:
 #: the thresholds' "i1pro2_pair_tolerance" (64 samples) is replaced by
 #: "i1pro2_pair_tolerance_readings" (0.5: under half a reading), and
-#: "i1pro2_pair_offset" is 2, ChromIQ's own engine (`workflow.ruler_check`).
-REVISION = 4
+#: "i1pro2_pair_offset" is 2, ChromIQ's own engine (`workflow.ruler_check`);
+#: 5 = ChromIQ 4.3.148: the record's "recogniser" and "trace_step", and the
+#: strips of a hand dual scan (see the module text).
+REVISION = 5
 
 #: Keys of the engine's ruler record copied into the file. Anything else the
 #: engine might add is left out until it is reviewed for privacy.
@@ -103,7 +131,9 @@ RECORD_KEYS = ("instrument", "ended", "icom_err", "samples", "bytes",
                "changes_dropped", "argyll_used", "cut_domain", "cut",
                "trace", "trace_domain", "result",
                # revision 3: numbers and fixed words only (no names, no paths)
-               "trigger_wait_ms", "margin")
+               "trigger_wait_ms", "margin",
+               # revision 5: numbers only
+               "recogniser", "trace_step", "uv_trace", "uv_trace_step")
 
 _MM_PER_INCH = 25.4
 
@@ -235,7 +265,11 @@ class Diagnostics:
             # as the engine reports it (review item 9)
             "argyllcms": argyll or None, "os": _os_text(),
             "instrument": instrument, "firmware": firmware,
-            "measurement": "verification" if verification else "profiling",
+            # 4.3.148: "calibration" for a file in cal/reports/ (until then it
+            # said "profiling"); a refinement is a run like any other
+            "measurement": ("verification" if verification else
+                            "calibration" if self.path.parent.parent.name == "cal"
+                            else "profiling"),
             # 4.3.37: the condition chosen with -F (M0 / M1 / M2 / M3), or
             # null without -F: the instrument's normal mode
             "measurement_condition": condition,
@@ -248,7 +282,7 @@ class Diagnostics:
             "strips": [],
         }
 
-    def add_strip(self, record: dict, *, strip: str, figures: dict,
+    def add_strip(self, record: dict, *, strip: str, figures: "dict | None",
                   verdict: str, extra: "dict | None" = None) -> None:
         try:
             entry = {"strip": strip, "verdict": verdict, "figures": figures,

@@ -865,6 +865,13 @@ def _instrument_beta_rows():
                 "order file with which the IMPORT module pairs i1Profiler's "
                 "measurement with the chart's patches."),
              tr("Create Chart (beta option)")),
+            ("isis-raw-scans-*.json", "runs/runN/isis-scans",
+             tr("Beta. What the i1iSis sent when ChromIQ measured with it: "
+                "one file for every page, about 8 to 10 MB each. ChromIQ "
+                "never deletes these files. If everything was read well, you "
+                "may delete them. If something went wrong, please keep them, "
+                "they help to find the cause."),
+             tr("Measure tab (beta option)")),
         ]
     from workflow.barbieri.support import barbieri_enabled
     if barbieri_enabled():
@@ -1008,6 +1015,11 @@ def _rows(turned: "bool | None" = None):
             ("Verify_Reference_1_{name}.txt", "runs/runN/reports", tr(
                 "A readable report from “Verify against reference”: result "
                 "summary and full output."), tr("Verify against reference (Tools)")),
+            ("strip_diagnostics_*.json", "runs/runN/reports", tr(
+                "Written when your instrument could not find the patches in a "
+                "strip. It holds the brightness along that strip, to send to "
+                "the project if strips keep being refused. Nothing personal is "
+                "in it."), tr("Measure tab")),
             # #182 B1/B2 and Knut 5950106034 (2026-10-02).
             (tr("Measurement inspection") + " - {name} - <date_time>.txt", "runs/runN/reports", tr("Saved by Tools \u25b8 Inspect a measurement when you press \u201cSave inspection\u2026\u201d."), tr("Inspect a measurement (Tools)")),
             (tr("Profile inspection") + " - {name} - <date_time>.txt", "runs/runN/reports", tr("The text of Tools \u25b8 Inspect a profile, saved the same way. For a profile in the system's profile folders the save window opens in your ChromIQ folder."), tr("Inspect a profile (Tools)")),

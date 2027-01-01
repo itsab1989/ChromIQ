@@ -137,6 +137,10 @@ RAW_PHOTOS_DIRNAME = "raw-photos"
 VERIFICATIONS_DIRNAME = "verifications"
 #: The FD-9 Beta's per-Start session evidence (`Run.fd9_sessions_dir`).
 FD9_SESSIONS_DIRNAME = "fd9-sessions"
+#: The i1iSis drive (Beta): the raw scans of every page read, one file per
+#: page (`I1ioTablePlace.isis_scans_dir`). Not in cache/: no tool can make
+#: them again, and every new chart sweeps cache/.
+ISIS_SCANS_DIRNAME = "isis-scans"
 #: The i1iO table drive (part of the i1iO Beta; written by the table panel's job
 #: since 4.3.45): one folder per START under it (`Run.i1io_table_session_dir`). At the run root,
 #: not in cache/: raw readings and the pending marker are not recreatable.
@@ -2030,6 +2034,12 @@ class I1ioTablePlace:
     @property
     def i1io_table_dir(self) -> Path:         return self._i1io_table_root() / I1IO_TABLE_DIRNAME
 
+    @property
+    def isis_scans_dir(self) -> Path:
+        """``isis-scans/`` beside the chart, for every run type: what the
+        i1iSis sent, page by page (`workflow.isis.drive.job`). Path only."""
+        return Path(self.dir) / ISIS_SCANS_DIRNAME
+
     def i1io_table_session_dir(self, stamp: str) -> Path:
         """``i1io-table/<stamp>/``: one START of the table. *stamp* is
         ``YYYYMMDD-HHMMSS``, with ``_N`` when two starts share a second;
@@ -3370,6 +3380,11 @@ class Run(I1ioTablePlace):
     def ruler_diagnostics_path(self, stamp: str) -> Path:
         """``reports/ruler_diagnostics_<stamp>.json`` (stamp YYYYMMDD-HHMMSS)."""
         return self.reports_dir / f"ruler_diagnostics_{stamp}.json"
+
+    def strip_diagnostics_path(self, stamp: str) -> Path:
+        """``reports/strip_diagnostics_<stamp>.json``: the light along the strips
+        that were refused (4.3.148, `workflow.strip_light`)."""
+        return self.reports_dir / f"strip_diagnostics_{stamp}.json"
 
     def ruler_diagnostics_files(self) -> "list[Path]":
         """This run's ruler diagnostics files, oldest first."""

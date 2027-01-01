@@ -142,6 +142,11 @@ HELPER_MAY_CALL = _LIBC | {
     # its own. No instrument handle is given to it: nothing here can send
     "new_athread", "cq_dd_rl_th->wait", "cq_dd_rl_th->del", "atexit",
     "cq_out_lock", "cq_out_unlock", "fprintf", "fflush",
+    # 4.3.148 (issue 230): the same line's second part, a refused strip's light for the
+    # diagnostics file: words for two codes, a print of the record, the firmware number the
+    # driver read at the open, and ArgyllCMS's text for an error code. Nothing is sent
+    "cq_ruler_end_name", "cq_ruler_giveup_name", "cq_ruler_rec_print_recogniser",
+    "i1pro2_cq_ruler_firmware", "it->interp_error",
 }
 
 

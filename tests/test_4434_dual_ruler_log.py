@@ -147,10 +147,12 @@ def test_the_app_log_takes_the_line_whole(moved):
     from core.log_privacy import ScrubbingFormatter
     src = (ROOT / "core" / "argyll_runner.py").read_text(encoding="utf-8")
     # the Measure tab runs the helper over plain pipes (use_pty=False): _on_ready_read
-    assert 'log.debug("[argyll] %s", line)' in src
+    assert 'log.debug("[argyll] %s", _for_the_log(line))' in src
+    from core.argyll_runner import _for_the_log      # 4.3.148: shortens dual_trace alone
     fmt = ScrubbingFormatter("%(message)s")
     for kind in ("moves", "tremble"):
         text = json.dumps(one(moved(kind)), separators=(",", ":"))
+        assert _for_the_log(text) == text
         rec = logging.LogRecord("t", logging.DEBUG, "", 0, "[argyll] %s", (text,), None)
         assert fmt.format(rec) == "[argyll] " + text
 

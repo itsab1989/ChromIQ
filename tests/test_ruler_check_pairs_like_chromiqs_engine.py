@@ -63,4 +63,4 @@ def test_the_diagnostics_file_records_the_rule():
     assert rc.THRESHOLDS["i1pro2_pair_tolerance_readings"] == 0.5
     assert "i1pro2_pair_tolerance" not in rc.THRESHOLDS
     from workflow import ruler_diagnostics as rd
-    assert rd.REVISION == 4
+    assert rd.REVISION == 5

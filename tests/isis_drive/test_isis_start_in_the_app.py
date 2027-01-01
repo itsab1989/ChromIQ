@@ -141,8 +141,10 @@ def test_on_a_whole_chart_is_read_and_filed(win, drive, qtbot):
     assert "Measuring with the i1iSis" in log and "[OK] Measurement complete." in log
     # the commands are in the app log only, never in the tab's log
     assert "i1iSis: > " not in log
-    # the raw scans are kept in the run's cache
-    raws = list((ti2.parent / "cache").glob("isis-raw-scans-*.json"))
+    # the raw scans are kept in the run, not in cache/ (a new chart sweeps it)
+    raws = list(run.isis_scans_dir.glob("isis-raw-scans-*.json"))
+    assert run.isis_scans_dir == ti2.parent / "isis-scans"
+    assert not list((ti2.parent / "cache").glob("isis-raw-scans-*"))
     assert len(raws) == 1, raws          # one per START, named by its time
     assert f"raw scans kept in {raws[0].name}" in log
 
@@ -159,6 +161,23 @@ def test_stop_feeds_the_sheet_out_and_files_nothing(win, drive, qtbot):
     sim = drive["sim"]
     assert sim.sent[-2:] == ["m T 0000 0000", "m F 0000 0000"]
     assert tm._start_btn.isEnabled()
+
+
+def test_the_app_log_says_where_and_why_it_ended(win, drive, qtbot, caplog):
+    import logging
+    caplog.set_level(logging.INFO)
+    tm = win._tab_measure
+    win._settings.set("isis_drive_beta", True)
+    run, side, ti2 = _chart(win)
+    drive["faults"] = ("bad_check",)
+    assert tm._started_the_isis_drive() is True
+    _wait_ended(qtbot, tm)
+    end, = [r.getMessage() for r in caplog.records
+            if r.getMessage().startswith("isis drive end:")]
+    raw, = run.isis_scans_dir.glob("isis-raw-scans-*.json")
+    for part in ("kind=answer", "page=1", "row=-", 'step="finding the bar"',
+                 "reason=", "safe_ending=on", f"raw_scans={raw.name}"):
+        assert part in end, (part, end)
 
 
 def test_no_i1isis_says_so(win, drive, qtbot, monkeypatch):

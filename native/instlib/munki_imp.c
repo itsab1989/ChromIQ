@@ -150,6 +150,8 @@
 
 #include "munki.h"
 #include "munki_imp.h"
+#include <stddef.h>
+#include "chromiq_striplight.h"	/* CHROMIQ PATCH 4.3.148: a strip's light, copies only */
 #include "xrga.h"
 
 /* - - - - - - - - - - - - - - - - - - */
@@ -5373,6 +5375,7 @@ munki_code munki_extract_patches_multimeas(
 		if (maxval[j] < 1.0)
 			maxval[j] = 1.0;
 	}
+	cq_strip_light_trace(multimeas, nummeas, maxval, m->nraw, 0, inttime);	/* CHROMIQ PATCH: a copy */
 
 #ifdef PATREC_DEBUG
 	plot = dmatrixz(0, 10, 0, nummeas-1);			/* Up to 11 values */  
@@ -5664,6 +5667,8 @@ munki_code munki_extract_patches_multimeas(
 		npat++;
 	}
 	a1logd(p->log,6,"Number of patches = %d\n",npat);
+	cq_strip_light_stretches(pat, sizeof(*pat), offsetof(munki_patch, ss), offsetof(munki_patch, no),
+	                         npat, tnpatch + 2, minslope, maxslope, thresh);	/* CHROMIQ PATCH: a copy */
 
 	/* We don't count the first and last patches, as we assume they are white leader. */
 	/* (They are marked !use in list anyway) */
@@ -5993,6 +5998,8 @@ munki_code munki_extract_patches_multimeas(
 
 		if (pat[k].use == 0)
 			continue;
+
+		cq_strip_light_cut(pix, pat[k].ss, pat[k].no, 0);	/* CHROMIQ PATCH: a copy */
 
 		if (pat[k].no <= MIN_SAMPLES) {
 			a1logd(p->log,6,"Too few samples\n");

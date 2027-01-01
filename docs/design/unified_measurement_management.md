@@ -21037,3 +21037,31 @@ Tests: `tests/test_4446_cr30_and_calibration_words.py`.
 * **Warnings** keep their windows, their lines under the chart and in the log. A warning that stays true for the rest of
   the measurement (M1 and M2 stopped, the automatic save failed, another i1Pro than expected) keeps its line under the
   chart, and the box says it too when it comes, with that reading and the next one.
+
+#### ⏳ Awaiting confirmation: a refused strip leaves the light along the row, with every instrument (2027-01-01, for 4.3.148)
+
+**Confirmed by:** *nobody yet.* **Never run on a real instrument.** Asked for by issue 230 (the dual scan: section 35 of
+`i1pro2_dual_scan.md`). Only a record: nothing sent, no timing, no judgement, no order of events and no value changes.
+Tests: `tests/test_4448_every_refused_strip_leaves_its_light.py`, `tests/test_4448_a_refused_dual_strip_leaves_its_light.py`.
+
+* **Which instruments.** Those whose strips ArgyllCMS itself cuts into patches, read by hand with ChromIQ's reading
+  engine: i1Pro, i1Pro 2, i1Pro 3 and 3 Plus, ColorMunki and i1Studio. No option has to be on. Every run type: profile,
+  refinement, calibration, verification.
+* **Not covered.** The FD-9 (contributed code, left as it is), the i1iO tables, the i1iSis, the CR30 and instruments that
+  cut a strip themselves. With the reading engine off, ArgyllCMS's own chartread passes on text only, so there is no
+  light to keep.
+* **When.** For every strip the instrument's driver refused after it had looked for the patches, and for the first
+  accepted one of the session, to compare with. Not for a Stop, not for a strip made as a gesture, and not where the
+  reading ended before the patches were looked for. A strip ChromIQ itself asks about later ("Wrong Strip Read") was
+  accepted by the driver and is none.
+* **What.** The light in three colour bands (at most 1000 points), the cut, ArgyllCMS's reason, and what its patch
+  finder saw: stretches found, how many are needed, the limit. A record without a ruler says `ruler` false and holds no
+  ruler field at all.
+  Beside it stand the light at both ends of the scan (paper, or already a patch?) and the chart's own brightness along
+  that row and the rows beside it: so a scan beside the row can be told from a fault.
+* **Where.** With the ruler check on and an i1Pro 2 or 3, in that measurement's `ruler_diagnostics_<stamp>.json` as before.
+  Otherwise in `strip_diagnostics_<stamp>.json` in the same `reports` folder, in the same format, begun at the first
+  refused strip; the Measure log names it once. Without a refused strip there is no file.
+* **Size.** At most 30 refused strips a measurement, and no further strip once the file has about 1 MB; the rest are
+  counted (`not_kept`). The app log takes one short line with the numbers.
+* **Private.** No serial number, no path, no name. The rough colours of the chart can be seen, and the text says so.

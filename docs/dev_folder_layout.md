@@ -73,6 +73,7 @@ path construction are owned by `core/file_manager.py` via three classes:
                                      #   <stem>.ti3 is written once all are in
       reports/                       # #127: things ChromIQ tells the user
         Quality_Check_N_<name>.txt / Refine_Strips_<name>.txt / report_*.json
+        strip_diagnostics_<stamp>.json  # 4.3.148: the light along refused strips
       exports/                       # #127: hand-off files for other programs
                                      # …and the printed sheets of an i1iO chart in
                                      #   pieces: <stem>-sheet_01.tif, <stem>-sheets.json
@@ -95,6 +96,9 @@ path construction are owned by `core/file_manager.py` via three classes:
         <session id>/                #   scan.pgm, wire/, progress.json, the
                                      #   staged measurement, metadata; filed.json
                                      #   once its measurement was saved
+      isis-scans/                    # i1iSis drive (Beta): Run.isis_scans_dir
+        isis-raw-scans-<YYYYMMDD-HHMMSS>[-pageN].json   # what the i1iSis sent, one
+                                     #   file per page (-pageN on a chart of several)
       <target-name>.i1io.json        # i1iO (Beta): marks, strips, patches in mm (Run.i1io_side_file)
       i1io-table/                    # i1iO table drive (Beta, since 4.3.45): Run.i1io_table_dir
         <YYYYMMDD-HHMMSS>[_N]/       #   one folder per START (Run.i1io_table_session_dir):
@@ -127,6 +131,15 @@ one**, which stays for diagnosis. The layout preview goes to the run's
 `cache/`, also for a verification chart. None of this is under the system temp
 folder, so `scripts/session_cleanup.py` and the suite's temp sweep never touch
 it (and must not: it is the user's project).
+
+**i1iSis raw scans** (the i1iSis Beta's drive). Every START keeps what the
+i1iSis sent in `isis-scans/` beside the chart: the run folder, the run's
+`verifications/` folder or `cal/`. One file per page, written when the page has
+been read and its sheet fed out, or when the measurement ended early; it names
+the chart by its checksum and says how the page ended. ChromIQ only writes these
+files, and never deletes them. Until 4.3.147 they were written to `cache/`, all
+pages in one file at the end, and the next chart made in the run swept them;
+those files have the same form and may be deleted.
 
 **i1iO table sessions** (the i1iO Beta's table drive; the paths exist since
 2026-11-17, and the Measure tab's table panel writes them since 4.3.45, for a

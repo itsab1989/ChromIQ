@@ -1003,6 +1003,9 @@ static void cq_lights_second_pass_due(int lamp_ok);
 static void cq_lights_second_pass_over(void);
 static void cq_lights_second_pass_poll(void);
 static void cq_dd_rlog_flush(void);	/* 4.3.134: the last dual strip's ruler record into the log */
+static const char *cq_ruler_end_name(int e);	/* 4.3.148: the same words as ruler_strip */
+static const char *cq_ruler_giveup_name(int g);
+static void cq_strip_light_flush(void);	/* 4.3.148: the last refused strip's light */
 #include "chromiq_dualcal.h"
 #include "chromiq_dualdev.c"
 
@@ -2545,6 +2548,7 @@ static void cq_pass_one_check(ipatch *vals, int navail, int skipp, chcol **scols
  * console (stdin belongs to the command channel in JSON mode). */
 static int cq_prompt_char(void) {
 	cq_dd_rlog_flush();		/* 4.3.134: the question is out, the helper waits */
+	cq_strip_light_flush();		/* 4.3.148 */
 	if (cq_json)
 		return cq_wait_char();
 	empty_con_chars();
@@ -3790,6 +3794,7 @@ static void cq_margin_try(cq_ruler_rec *r, inst_code *rv, const char *reason,
  * for this strip. One line, written whole (cq_out_lock); numbers only. With
  * the margin tolerance in use, a reading ArgyllCMS refused may be rescued
  * here (*rv becomes inst_ok); without it *rv is never touched. */
+static int cq_ruler_said = 0;	/* 4.3.148: this strip's ruler record went out */
 static void cq_ruler_after_strip(const char *label, inst_code *prv) {
 	cq_ruler_rec r;
 	char esc[64], reason[256], mjs[4096];
@@ -3805,6 +3810,7 @@ static void cq_ruler_after_strip(const char *label, inst_code *prv) {
 	cq_ruler_arm(0);
 	if (!got)
 		return;
+	cq_ruler_said = 1;
 	state = cq_ruler_replay ? r.giveup
 	      : cq_ruler_gen == 3 ? i1pro3_cq_ruler_state(cq_ruler_it)
 	                          : i1pro2_cq_ruler_state(cq_ruler_it);
@@ -3857,10 +3863,131 @@ static void cq_ruler_after_strip(const char *label, inst_code *prv) {
 	        r.trace_domain, r.trace_step);
 	for (i = 0; i < r.ntrace * 3 && r.trace != NULL; i++)
 		fprintf(stdout, "%s%u", i ? "," : "", (unsigned)r.trace[i]);
-	fprintf(stdout, "]}\n");
+	fprintf(stdout, "]");
+	cq_ruler_rec_print_recogniser(stdout, &r);	/* 4.3.148 */
+	fprintf(stdout, "}\n");
 	fflush(stdout);
 	cq_out_unlock();
 	cq_ruler_rec_clear(&r);
+}
+
+/* ---- 4.3.148 (issue 230): THE LIGHT OF A REFUSED STRIP, FOR ANY INSTRUMENT ----
+ * One event "strip_light" for every strip read by hand that the instrument's
+ * driver refused after it had looked for the patches, and for the first
+ * accepted one of the session to compare with: the fields of "ruler_strip"
+ * that have nothing to do with a ruler, under the same names ("trace", "cut",
+ * "readings", "recogniser", "reason", ...), and "ruler": false. Nothing when
+ * the strip's ruler record already said it (ruler_strip, dual_trace).
+ * Like the dual scan's (chromiq_dualdev.c) it is only put aside here and
+ * written by a thread of its own once the strip's events are out and the
+ * helper waits for the person. Nothing is sent and nothing waits for it. */
+#include "chromiq_striplight.h"
+
+typedef struct {
+	cq_ruler_rec r;			/* owned */
+	char strip[64], reason[256];	/* escaped */
+	const char *inst;
+	int read;
+} cq_sl_line;
+
+static cq_sl_line *cq_sl = NULL;	/* waits to be written */
+static athread *cq_sl_th = NULL;
+static int cq_sl_compared = 0;		/* the accepted one is out */
+
+static void cq_sl_free(cq_sl_line *g) {
+	if (g != NULL) {
+		cq_ruler_rec_clear(&g->r);
+		free(g);
+	}
+}
+
+static int cq_sl_write(void *pp) {
+	cq_sl_line *g = (cq_sl_line *)pp;
+	const cq_ruler_rec *r = &g->r;
+	int i;
+	cq_out_lock();
+	fprintf(stdout, "\n{\"event\":\"strip_light\",\"strip\":\"%s\",\"reason\":\"%s\","
+	        "\"instrument\":\"%s\",\"result\":\"%s\",\"ruler\":false,\"readings\":%d",
+	        g->strip, g->reason, g->inst, g->read ? "read" : "misread", r->readings);
+	if (r->inttime > 0.0)
+		fprintf(stdout, ",\"inttime\":%.9g", r->inttime);
+	cq_ruler_rec_print_recogniser(stdout, r);
+	fprintf(stdout, ",\"cut_domain\":%d,\"cut\":[", r->cut_domain);
+	for (i = 0; i < r->ncut; i++)
+		fprintf(stdout, "%s%d,%d", i ? "," : "", r->cut_ss[i], r->cut_no[i]);
+	fprintf(stdout, "],\"trace_domain\":%d,\"trace_step\":%d,\"trace\":[",
+	        r->trace_domain, r->trace_step);
+	for (i = 0; i < r->ntrace * 3 && r->trace != NULL; i++)
+		fprintf(stdout, "%s%u", i ? "," : "", (unsigned)r->trace[i]);
+	fprintf(stdout, "]}\n");
+	fflush(stdout);
+	cq_out_unlock();
+	cq_sl_free(g);
+	return 0;
+}
+
+static void cq_sl_join(void) {
+	if (cq_sl_th == NULL)
+		return;
+	cq_sl_th->wait(cq_sl_th);
+	cq_sl_th->del(cq_sl_th);
+	cq_sl_th = NULL;
+}
+
+static void cq_strip_light_drop(void) {
+	cq_sl_free(cq_sl);
+	cq_sl = NULL;
+}
+
+static void cq_strip_light_flush(void) {
+	cq_sl_line *g = cq_sl;
+	if (g == NULL)
+		return;
+	cq_sl = NULL;
+	cq_sl_join();			/* the strip before: long done */
+	if ((cq_sl_th = new_athread(cq_sl_write, (void *)g)) == NULL)
+		cq_sl_write((void *)g);
+}
+
+static void cq_sl_atexit(void) {
+	cq_sl_line *g = cq_sl;
+	if (cq_exiting_on_signal)
+		return;
+	cq_sl_join();
+	cq_sl = NULL;
+	if (g != NULL)
+		cq_sl_write((void *)g);
+}
+
+/* After the strip: *lrv* what its read_strip said, *rv* what became of it. */
+static void cq_strip_light_keep(inst *it, const char *label, inst_code lrv, inst_code rv) {
+	static int registered = 0;
+	cq_sl_line *g;
+	cq_ruler_rec r;
+	if (!cq_strip_light_take(&r))
+		return;
+	if (cq_ruler_said || cq_dd_rl != NULL		/* the ruler's record has it all */
+	 || (rv & inst_mask) == inst_user_abort
+	 || (lrv == inst_ok && (rv != inst_ok || cq_sl_compared))
+	 || (g = (cq_sl_line *)calloc(1, sizeof(cq_sl_line))) == NULL) {
+		cq_ruler_rec_clear(&r);
+		return;
+	}
+	g->r = r;
+	g->read = lrv == inst_ok;
+	if (g->read)
+		cq_sl_compared = 1;
+	cq_json_escape(g->strip, sizeof(g->strip), label != NULL ? label : "");
+	if (!g->read && it->interp_error != NULL)
+		cq_json_escape(g->reason, sizeof(g->reason), it->interp_error(it, lrv));
+	g->inst = it->dtype == instI1Pro ? "i1pro" : it->dtype == instI1Pro2 ? "i1pro2"
+	        : it->dtype == instI1Pro3 ? "i1pro3" : it->dtype == instColorMunki ? "colormunki" : "";
+	if (!registered) {
+		registered = 1;
+		atexit(cq_sl_atexit);
+	}
+	cq_sl_free(cq_sl);
+	cq_sl = g;
 }
 
 /* A scan that took longer than this from its trigger to its end was a real
@@ -3882,6 +4009,7 @@ static int cq_gesture_hold(const char *unit, const char *label, int n,
 	char js[160];
 	char esc[64];
 	int hk;
+	cq_strip_light_drop();		/* 4.3.148: the taps of a gesture are no refused strip */
 	cq_press_group_json(js, sizeof(js), n, gaps);
 	cq_json_escape(esc, sizeof(esc), label != NULL ? label : "");
 	cq_emit_raw("{\"event\":\"gesture\"%s,\"where\":\"%s\",\"%s\":\"%s\"}",
@@ -5144,6 +5272,7 @@ a1log *log			/* verb, debug & error log */
 		int pai;				/* Current pass/row in current strip */
 		int oroi;				/* Overall row index */
 		double cq_scan_ms = -1.0;	/* CHROMIQ_EXT: trigger to end of scan */
+		inst_code sl_rv = inst_ok;	/* CHROMIQ_EXT 4.3.148: what read_strip itself said */
 
 		if (
 		    itype != instDTP20 &&
@@ -5362,6 +5491,7 @@ a1log *log			/* verb, debug & error log */
 				}
 				do_fflush();
 				cq_dd_rlog_flush();		/* CHROMIQ_EXT 4.3.134: the strip before, for the log */
+				cq_strip_light_flush();	/* CHROMIQ_EXT 4.3.148: the same for a refused strip's light */
 				/* CHROMIQ_EXT: a requested calibration may start only while
 				 * the instrument waits here for the next strip. */
 				if (cq_json)
@@ -5381,7 +5511,11 @@ a1log *log			/* verb, debug & error log */
 				cq_cond_arm(1);			/* CHROMIQ_EXT: M0/M1/M2 (Beta) */
 				cq_usbwatch_begin();	/* CHROMIQ_EXT 4.3.36: a reading begins */
 				cq_dd.can_keep = 0;		/* CHROMIQ_EXT 2026-12-28 */
+				cq_ruler_said = 0;
+				cq_strip_light_arm(cq_json);	/* CHROMIQ_EXT 4.3.148: a copy of its light */
 				rv = it->read_strip(it, "STRIP", stipa+nextrap, nn, guide, plen, glen, tlen, vals);
+				cq_strip_light_arm(0);
+				sl_rv = rv;
 				/* CHROMIQ_EXT (2026-12-31): pass 1 is looked at before pass 2 is asked
 				 * for (the replay instrument says it too, for the tests) */
 				if (rv == inst_ok && ((cq_dd_this_strip && cq_dd.uncal == NULL)
@@ -5404,6 +5538,7 @@ a1log *log			/* verb, debug & error log */
 				              skipp != 0 || nextrap != 0);	/* CHROMIQ_EXT: margin tolerance (Beta) */
 				if (!cq_dd_this_strip)	/* a dual strip was armed for the dual scan, never for the ruler check */
 					cq_ruler_after_strip(nn, &rv);	/* CHROMIQ_EXT: ruler check (Beta); may rescue (margin tolerance) */
+				cq_strip_light_keep(it, nn, sl_rv, rv);	/* CHROMIQ_EXT 4.3.148 */
 				cq_cond_after_read(rv, stipa+nextrap);	/* CHROMIQ_EXT: M0/M1/M2 (Beta) */
 				cq_cond_arm(0);
 				if (cq_json)

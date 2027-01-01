@@ -38,6 +38,11 @@ Every line was missing from the first brief of the i1iO 2 table drive and cost a
       a move; a hands-off answer is accepted (also by Return) only after it has been visible for
       a moment.
 - [ ] An "in use" marker written on open, cleared on a clean close, asked about at the next START.
+- [ ] After a refusal or fault, the files show what the instrument saw: its raw readings or
+      light trace, plus the step, page, row and reason. Without a Beta option, saved as it
+      happens (while nothing moves) and not only at the end, never in `cache/` (every new chart
+      sweeps it), with nothing personal in it; a file that cannot be written is logged and the
+      measurement goes on (`workflow/isis/drive/job.py::ChartJob._save_raw`).
 - [ ] "Switch it off" first wherever a move may still be waiting; truthful state texts.
 - [ ] A level check after calibration; the chart's identity (and a verification's date)
       recorded per session, so readings never complete another chart.

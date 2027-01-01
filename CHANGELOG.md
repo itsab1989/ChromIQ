@@ -1,5 +1,19 @@
 # Changelog
 
+## v4.3.148
+
+**Refused strips leave a trace that helps to find the cause.**
+
+### New
+
+- **When a strip is refused, ChromIQ saves what the instrument saw along that strip.** You find the file in the folder `reports/` of your run. Its name begins with `strip_diagnostics_`; with the ruler check on, it is all in the ruler file (`ruler_diagnostics_`). This works with the i1Pro family and the ColorMunki / i1Studio, also in both passes of a dual scan. You do not have to switch anything on.
+- **X-Rite i1iSis (Beta, a first try): the raw scans are kept after every page**, so they are still there if something goes wrong later. They are in the folder `isis-scans/` of your run, about 8 to 10 MB per page. ChromIQ never deletes them, but you may.
+
+### Good to know
+
+- **If strips keep being refused, please send us this file together with the app log.** It contains no names and no serial number, but the rough colours of your chart can be seen in it.
+- **Nothing about measuring itself has changed.** The file helps us to find out why a strip is refused.
+
 ## v4.3.147
 
 **Black and white pictures (Beta): soft gradients without rings.**

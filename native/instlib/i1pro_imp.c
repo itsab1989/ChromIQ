@@ -7049,6 +7049,7 @@ i1pro_code i1pro_extract_patches_multimeas(
 	}
 	a1logd(p->log,6,"Number of patches = %d\n",npat);
 	i1pro2_cq_tol_segments(p, pat, npat);	/* CHROMIQ PATCH: margin tolerance (Beta), a copy */
+	i1pro2_cq_ruler_segments(p, pat, npat, tnpatch, minslope, maxslope, thresh);	/* CHROMIQ PATCH: for the diagnostics file, a copy */
 
 	/* We don't count the first and last patches, as we assume they are white leader */
 	if (npat < (tnpatch + 2)) {
@@ -13100,6 +13101,8 @@ int i1pro2_cq_lights_end(void *pp) {
  *     (cq_ruler_rec_cut) and a coarse trace (cq_ruler_rec_trace).
  */
 #include "cq_ruler.h"
+#include <stddef.h>
+#include "chromiq_striplight.h"	/* 4.3.148 */
 
 #define CQ_RULER_CHUNK        4096	/* i1Profiler's read size */
 #define CQ_RULER_KEEP         (1 << 20)	/* bytes kept, about 37 s of stream */
@@ -13424,6 +13427,7 @@ void i1pro2_cq_ruler_trace(void *pp, double **multimeas, int nummeas,
                            double *maxval) {
 	i1pro *p = (i1pro *)pp;
 	i1proimp *m = (i1proimp *)p->m;
+	cq_strip_light_trace(multimeas, nummeas, maxval, m->nraw, 0, m->c_inttime);	/* 4.3.148 */
 	if (m->cq_ruler_recording && cq_ruler_r(m) != NULL)
 		cq_ruler_rec_trace(cq_ruler_r(m), multimeas, nummeas, maxval,
 		                   m->nraw, 0);
@@ -13432,8 +13436,33 @@ void i1pro2_cq_ruler_trace(void *pp, double **multimeas, int nummeas,
 void i1pro2_cq_ruler_cut(void *pp, int pix, int ss, int no) {
 	i1pro *p = (i1pro *)pp;
 	i1proimp *m = (i1proimp *)p->m;
+	cq_strip_light_cut(pix, ss, no, 0);	/* 4.3.148 */
 	if (m->cq_ruler_recording && cq_ruler_r(m) != NULL)
 		cq_ruler_rec_cut(cq_ruler_r(m), pix, ss, no, 0);
+}
+
+/* 4.3.148: the stretches the recogniser cut and its limit, before it counts
+ * them: a refused reading says with this what it found. A copy only. */
+void i1pro2_cq_ruler_segments(void *pp, const void *vpat, int npat, int tnpatch,
+                              double lo, double hi, double thresh) {
+	i1pro *p = (i1pro *)pp;
+	i1proimp *m = (i1proimp *)p->m;
+	const i1pro_patch *pat = (const i1pro_patch *)vpat;
+	cq_ruler_rec *r;
+	int i;
+	cq_strip_light_stretches(pat, sizeof(*pat), offsetof(i1pro_patch, ss),
+	                         offsetof(i1pro_patch, no), npat, tnpatch + 2, lo, hi, thresh);
+	if (!m->cq_ruler_recording || (r = cq_ruler_r(m)) == NULL)
+		return;
+	r->nseg = npat;
+	r->seg_need = tnpatch + 2;
+	r->seg_lo = lo;
+	r->seg_hi = hi;
+	r->seg_thresh = thresh;
+	for (i = 0; i < npat && i < CQ_RULER_MAXPATCH; i++) {
+		r->seg_ss[i] = pat[i].ss;
+		r->seg_no[i] = pat[i].no;
+	}
 }
 
 /* del_i1proimp, before anything is torn down: a stream still drained is

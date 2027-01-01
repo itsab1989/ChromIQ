@@ -39,6 +39,7 @@
  * AGPL-3.0 - see ../instlib/License.txt. */
 
 int i1pro2_cq_ruler_take(void *pp, void *vout);	/* the ruler check's record (cq_ruler.h) */
+int i1pro2_cq_ruler_firmware(void *pp);	/* read at the open; nothing sent */
 
 static struct {
 	int on;					/* a real i1Pro 2 dual session */
@@ -521,8 +522,25 @@ static int cq_dd_positions(const cq_ruler_rec *r, int n1, int n2, double **lp, d
  *              back, ! two at once
  * About 4 bytes a change: 4 to 5 kB for a long strip. A ruler edge that
  * trembles could make many more, so only the LAST CQ_DD_RLOG_MAX changes are
- * written ("skipped" says how many were left out before them). */
+ * written ("skipped" says how many were left out before them).
+ *
+ * 4.3.148 (issue 230): A SECOND LINE, "dual_trace", for every strip that was
+ * refused (the lamp pass, or the UV pass after it) and for the first accepted
+ * one of the session to compare with. It is the event "ruler_strip" of a
+ * single scan, field for field, for the LAMP pass: how the light went along
+ * the row ("trace"), where the patches were cut ("cut", none when refused),
+ * the ruler of that pass ("changes") and what ArgyllCMS's recogniser saw
+ * ("recogniser"), and besides
+ *   "refused"  "lamp", "uv" or "" (accepted); "why" as in dual_pass_result
+ *   "uv_readings", "uv_trace", "uv_trace_step"  the UV pass's own light at
+ *              380-400 nm along the row, one number a point, 0..1000 of its
+ *              maximum; empty when the UV pass was not lined up (refused before)
+ * The app puts it into the diagnostics file and keeps the long lists out of
+ * its log. Written by the same thread at the same moment: nothing waits. */
 #define CQ_DD_RLOG_MAX 6000
+/* ... and "dual_trace" has the lamp pass's first 3000 (a long strip has about 500);
+ * the others count as "changes_dropped" there. */
+#define CQ_DD_TRACE_MAX 3000
 
 typedef struct {
 	char strip[64];			/* escaped */
@@ -535,6 +553,9 @@ typedef struct {
 	int nl, nu;				/* readings behind the two signals */
 	double *lsig, *usig;	/* owned: what the passes were lined up by */
 	double lo, hi, off;
+	int lamp_ok, aborted;	/* 4.3.148: the lamp pass was read / the strip was left with a key */
+	char reason[128];		/* escaped: why ArgyllCMS refused the lamp pass */
+	int firmware;
 } cq_dd_rlog;
 
 static cq_dd_rlog *cq_dd_rl = NULL;		/* waits to be written */
@@ -549,6 +570,66 @@ static void cq_dd_rlog_free(cq_dd_rlog *g) {
 	free(g->lsig);
 	free(g->usig);
 	free(g);
+}
+
+/* 4.3.148: the event "dual_trace" (above). The caller holds the output lock. */
+static void cq_dd_rlog_trace(const cq_dd_rlog *g) {
+	static int accepted_said = 0;
+	const cq_ruler_rec *r = &g->r;
+	long lend = r->clocks > 0 ? (long)g->n1 * r->clocks : 0, at = 0;
+	int i, n, nch, step = 1;
+	double top = 0.0;
+	if (g->why[0] == '\0') {
+		if (accepted_said)
+			return;
+		accepted_said = 1;
+	} else if (g->lamp_ok && g->aborted)
+		return;				/* a Stop before the second pass: nothing was refused */
+	if (lend > r->kept)
+		lend = r->kept;
+	for (nch = 0; nch < r->nch && (at += r->ch_gap[nch]) < lend; nch++)
+		;
+	n = nch < CQ_DD_TRACE_MAX ? nch : CQ_DD_TRACE_MAX;
+	fprintf(stdout, "\n{\"event\":\"dual_trace\",\"strip\":\"%s\",\"reason\":\"%s\","
+	        "\"refused\":\"%s\",\"why\":\"%s\",\"align\":\"%s\",\"firmware\":%d,"
+	        "\"instrument\":\"i1pro2\",\"result\":\"%s\",\"ended\":\"%s\",\"icom_err\":%d,"
+	        "\"samples\":%ld,\"bytes\":%ld,\"readings\":%d,\"clocks\":%d,\"clock_s\":%.9g,"
+	        "\"inttime\":%.9g,\"first\":%d,\"changes_dropped\":%ld,\"argyll_used\":false,"
+	        "\"giveup\":\"%s\",\"cut_domain\":%d,\"trace_domain\":%d,\"trace_step\":%d,"
+	        "\"uv_readings\":%d",
+	        g->strip, g->reason, g->why[0] == '\0' ? "" : g->lamp_ok && strcmp(g->why, "lamp") != 0
+	        ? "uv" : "lamp", g->why, g->align, g->firmware, g->lamp_ok ? "read" : "misread",
+	        cq_ruler_end_name(r->ended), r->icom_err, lend, r->bytes, g->n1, r->clocks,
+	        r->clock_s, r->clock_s * r->clocks, r->first, (long)(nch - n),
+	        cq_ruler_giveup_name(r->giveup), r->cut_domain, r->trace_domain, r->trace_step, g->n2);
+	cq_ruler_rec_print_recogniser(stdout, r);
+	fprintf(stdout, ",\"cut\":[");
+	for (i = 0; i < r->ncut; i++)
+		fprintf(stdout, "%s%d,%d", i ? "," : "", r->cut_ss[i], r->cut_no[i]);
+	fprintf(stdout, "],\"changes\":[");
+	for (i = 0; i < n; i++)
+		fprintf(stdout, "%s%d,%d", i ? "," : "", r->ch_gap[i], r->ch_code[i]);
+	fprintf(stdout, "],\"trace\":[");
+	for (i = 0; i < r->ntrace * 3 && r->trace != NULL; i++)
+		fprintf(stdout, "%s%u", i ? "," : "", (unsigned)r->trace[i]);
+	n = g->usig != NULL ? g->nu : 0;
+	for (i = 0; i < n; i++)
+		if (g->usig[i] > top)
+			top = g->usig[i];
+	if (!(top > 0.0))
+		n = 0;
+	if (n > CQ_RULER_MAXTRACE_OUT)
+		step = (n + CQ_RULER_MAXTRACE_OUT - 1) / CQ_RULER_MAXTRACE_OUT;
+	fprintf(stdout, "],\"uv_trace_step\":%d,\"uv_trace\":[", step);
+	for (i = 0; i < n; i += step) {
+		double a = 0.0;
+		int k;
+		for (k = i; k < i + step && k < n; k++)
+			a += g->usig[k];
+		a = a / (k - i) / top;
+		fprintf(stdout, "%s%d", i ? "," : "", a > 0.0 ? (int)(a * 1000.0 + 0.5) : 0);
+	}
+	fprintf(stdout, "]}\n");
 }
 
 static int cq_dd_rlog_write(void *pp) {
@@ -618,6 +699,7 @@ static int cq_dd_rlog_write(void *pp) {
 		prev = c;
 	}
 	fprintf(stdout, "\"}\n");
+	cq_dd_rlog_trace(g);		/* 4.3.148 */
 	fflush(stdout);
 	cq_out_unlock();
 	cq_dd_rlog_free(g);
@@ -809,6 +891,7 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	const char *harm_by = "";	/* "harm", "flatness" (too few judged) or "" */
 	char *wjs = NULL;	/* 4.3.118: the per-patch UV windows for the log (cq_dd_windows_json) */
 	cq_dd_rlog *rl = NULL;	/* 4.3.134: the ruler record for the log */
+	inst_code lamp_rv;		/* 4.3.148: what the lamp pass's read said, for the same */
 	double align_off = 0.0, align_rise = -1.0;	/* the UV pass's measured offset */
 	const char *align_state = "not_reached";
 	const char *why = NULL, *pairing = "";
@@ -823,6 +906,7 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	if (!cq_dd.on)
 		return;
 	lamp_ok = *rv == inst_ok;
+	lamp_rv = *rv;
 	if (!i1pro2_cq_dual_take_lamp(it, &l))
 		memset(&l, 0, sizeof(l));
 	/* an aborted or commanded lamp pass ends here (nothing to close: a
@@ -1148,9 +1232,15 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 		}
 		cq_dd_result("strip", strip, why, u.n, why == NULL || counts != NULL ? counts : NULL,
 		             counts != NULL ? npatch : 0, &u, pairing, calibrate, &pc);
-		if (rl != NULL)		/* 4.3.134: written later (cq_dd_rlog_flush) */
+		if (rl != NULL) {	/* 4.3.134: written later (cq_dd_rlog_flush) */
+			rl->lamp_ok = lamp_ok;
+			rl->aborted = (*rv & inst_mask) == inst_user_abort;
+			rl->firmware = i1pro2_cq_ruler_firmware(it);
+			if (!lamp_ok && it->interp_error != NULL)
+				cq_json_escape(rl->reason, sizeof(rl->reason), it->interp_error(it, lamp_rv));
 			cq_dd_rlog_keep(rl, sb, why, align_state, &r, pc.n1, pc.n2, &lp, &up,
 			                cq_dd_after(pc.t.uv_trigger, pc.t.lamp_done));
+		}
 	}
 	free(l.L);
 	free(u.U);

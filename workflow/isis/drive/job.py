@@ -58,6 +58,10 @@ class PageResult:
     moved: bool = True
     #: the page (1-based) the job was on when it ended
     page_at_end: int = 1
+    #: what it was doing then (`ChartJob.step`), and the row (1-based) being
+    #: read, None outside a row: for the app log
+    step_at_end: str = ""
+    row_at_end: "int | None" = None
 
 
 def chart_locs(chart_ti2: "str | Path", side: dict) -> "list[str]":
@@ -86,7 +90,8 @@ class ChartJob:
                  cache_dir: "str | Path | None" = None,
                  out_ti3: "str | Path | None" = None,
                  first_open: bool = True, progress=None,
-                 keep_pages: bool = True):
+                 keep_pages: bool = True,
+                 raw_dir: "str | Path | None" = None):
         self.t = transport
         self.chart = Path(chart_ti2)
         self.side = side
@@ -99,6 +104,9 @@ class ChartJob:
         self.ask = ask or (lambda _kind, **_kw: True)
         self.stop = stop or threading.Event()
         self.cache_dir = Path(cache_dir) if cache_dir else None
+        #: where the raw scans go (the app: ``isis_scans_dir`` beside the
+        #: chart, which a new chart does not sweep); not given: *cache_dir*
+        self.raw_dir = Path(raw_dir) if raw_dir else self.cache_dir
         self.out_ti3 = Path(out_ti3) if out_ti3 else None
         self.first_open = first_open
         #: ``progress(event)``: the row being read, for the chart preview
@@ -110,7 +118,10 @@ class ChartJob:
         self.geo = T.ChartGeometry.from_side(side)
         self.session = Session(transport, log=self.log, stop=self.stop,
                                sheet_len_mm=self.geo.paper_h)
-        self.scans: list = []
+        #: the raw scans not yet in a file, by page (0-based): (label, scan)
+        self.scans: "dict[int, list]" = {}
+        self.raw_path: "Path | None" = None       # the newest file written
+        self.step = "identify"
         self.spectra: "dict[str, list[float]]" = {}
         #: pages (0-based) read in this job or kept from an earlier START
         self.pages_done: "list[int]" = []
@@ -151,9 +162,11 @@ class ChartJob:
                 if width:
                     s.identify(sheet_w_mm=float(width))
             moved = True
+            self.step = "start-up"
             s.start_up(self.first_open)
             for k, page in enumerate(self.pages):
                 self.page = page
+                self.step = "sheet question"
                 # Stop pressed while the last sheet was fed out: no question
                 if self.stop.is_set():
                     raise Stopped()
@@ -165,8 +178,14 @@ class ChartJob:
                                         "cancelled", "no sheet was laid in")
                 self._sheet_inside = True
                 self._page()
+                self.step = "feeding the sheet out"
                 s.ending(sheet_inside=True)
                 self._sheet_inside = False
+                # the lamp is off, the sheet is out, the motors are off, and
+                # nothing is sent until the next sheet question is answered:
+                # the one moment to write a file (a crash later on loses at
+                # most the page being read)
+                self._save_raw({"kind": "read"})
                 self._page_finished(page)
                 self.log(f"i1iSis: page {page + 1} read and fed out")
         except StepFailed as exc:
@@ -189,6 +208,12 @@ class ChartJob:
     def _failed(self, kind: str, detail: str, said: str, moved: bool
                 ) -> PageResult:
         inside = self._sheet_inside
+        row = self._row_now[1] + 1 if self._row_now else None
+        step = self.step
+        last = self.session.last_scan
+        if kind != "stopped" and last is not None:
+            # a scan that came broken or in part, or the start-up's last one
+            self._keep("last scan before the end", last)
         self._row_end("failed")
         self.log(f"i1iSis: the measurement ended: {said}")
         ending_ok = True
@@ -198,13 +223,20 @@ class ChartJob:
                      + "motors off")
             ending_ok = self._safe_ending(inside)
         self._sheet_inside = False
+        # an unexpected error's own words can hold a path: its kind only
+        self._save_raw({"kind": kind, "step": step, "row": row,
+                        "detail": (detail.split(":", 1)[0] if kind == "other"
+                                   else detail)})
         return self._result(False, kind, detail, sheet_was_inside=inside,
-                            ending_ok=ending_ok, moved=moved)
+                            ending_ok=ending_ok, moved=moved,
+                            step_at_end=step, row_at_end=row)
 
     def _result(self, ok: bool, kind: str, detail: str = "", **kw
                 ) -> PageResult:
+        self._save_raw()           # what an earlier write could not keep
+        kw.setdefault("step_at_end", self.step)
         return PageResult(ok, kind, detail, expected=self._expected_all(),
-                          measured=len(self.spectra), raw=self._save_raw(),
+                          measured=len(self.spectra), raw=self.raw_path,
                           first_try_model=self._first_try(),
                           pages_kept=([p + 1 for p in sorted(self.pages_done)]
                                       if self.keep_pages else []),
@@ -255,14 +287,16 @@ class ChartJob:
     def _page(self) -> None:
         s, g = self.session, self.geo
         prof = s.profile
+        self.step = "taking the sheet in"
         s.motors(True)
         s.lamp(None)
         s.lamp(s.lamp_level)
         for y in F.Y_TAKE_IN.value:
             s.move(F.X_PAGE_CENTRE.value, y)
+        self.step = "finding the bar"
         s.send("L b 00")
         ys = s.scan(F.Y_SCAN_N.value, 0, 0x0009)
-        self.scans.append((f"page {self.page + 1} y-scan", ys))
+        self._keep("y-scan", ys)
         try:
             top, bottom = T.find_bar_y(ys, g.bar_h * prof.y_per_mm)
         except T.TrackingError as exc:
@@ -283,7 +317,7 @@ class ChartJob:
                      f"head's range, {run_out:.0f} mm past the last column "
                      f"(recorded: {F.SWEEP_PAST_LAST_PATCH_MM.value:.0f} mm)")
         bs = s.scan(nb, 0x0017, 0)
-        self.scans.append((f"page {self.page + 1} bar-sweep", bs))
+        self._keep("bar-sweep", bs)
         try:
             left, right = T.find_bar_x(bs, g.bar_w * prof.x_per_mm)
         except T.TrackingError as exc:
@@ -300,16 +334,21 @@ class ChartJob:
         locs = chart_locs(self.chart, self.side)
         per = g.columns * g.rows
         for r0 in range(0, g.rows, 2):
+            self.step = "reading the rows"
             y0 = T.row_y(g, place, r0, prof.y_per_mm)
             self._row_start(r0, "forward", locs, per)
             s.move(0, y0)
             s.lamp(None)
-            dark = SP.mean_pixels(s.scan(F.DARK_WHITE_N.value).records)
+            ds = s.scan(F.DARK_WHITE_N.value)
+            self._keep(f"row {r0 + 1} dark", ds)
+            dark = SP.mean_pixels(ds.records)
             s.lamp(s.lamp_level)
-            white = SP.mean_pixels(s.scan(F.DARK_WHITE_N.value).records)
+            ws = s.scan(F.DARK_WHITE_N.value)
+            self._keep(f"row {r0 + 1} white", ws)
+            white = SP.mean_pixels(ws.records)
             s.send("L b 00")
             fw = s.scan(n, 0x0017, 0)
-            self.scans.append((f"page {self.page + 1} row {r0 + 1}", fw))
+            self._keep(f"row {r0 + 1}", fw)
             self._patches(fw, 1, r0, place, dark, white, locs, per)
             self._row_end("read")
             if r0 + 1 < g.rows:
@@ -318,8 +357,7 @@ class ChartJob:
                 s.move(x_back, y1)
                 s.send("L b 00")
                 bw = s.scan(n, 0xFFE9, 0)
-                self.scans.append((f"page {self.page + 1} row {r0 + 2}",
-                                   bw))
+                self._keep(f"row {r0 + 2}", bw)
                 self._patches(bw, -1, r0 + 1, place, dark, white, locs, per)
                 self._row_end("read")
             self.log(f"i1iSis: rows {r0 + 1}"
@@ -373,16 +411,62 @@ class ChartJob:
             self.spectra[locs[slot]] = SP.reflectance(
                 SP.mean_pixels(recs), dark, white, w_table)
 
-    def _save_raw(self) -> "Path | None":
-        if self.cache_dir is None or not self.scans:
-            return None
+    # ---- the raw scans ----------------------------------------------------------
+    def _keep(self, what: str, scan) -> None:
+        """Remember one scan for the page's raw file (in memory only: the
+        page is being read, and nothing is written then)."""
+        self.scans.setdefault(self.page, []).append(
+            (f"page {self.page + 1} {what}", scan))
+        if self.session.last_scan is scan:
+            self.session.last_scan = None
+
+    def _raw_name_of(self, page: int) -> str:
+        """One file per page, so a long chart never makes one huge file (and
+        no page is written twice); a chart of one page keeps the plain name."""
+        if self.n_pages == 1:
+            return self.raw_name
+        p = Path(self.raw_name)
+        return f"{p.stem}-page{page + 1}{p.suffix}"
+
+    def _raw_about(self, page: int, ended: "dict | None") -> dict:
+        """What the raw file says beside the scans. No name, no path, no
+        serial: the chart by its checksum and its numbers."""
+        info, chart = self.session.info, {}
+        for key in ("columns", "rows", "pages", "patches", "paper_mm",
+                    "grid_mm", "bar_mm", "patch_mm"):
+            if key in self.side:
+                chart[key] = self.side[key]
         try:
-            out = SP.save_raw(self.cache_dir, self.raw_name, self.scans)
+            chart["sha256"] = hashlib.sha256(
+                self.chart.read_bytes()).hexdigest()
+        except OSError:
+            pass
+        about = {"page": page + 1, "chart": chart,
+                 "model": info.choice.profile.name if info.choice else "",
+                 "firmware": info.firmware}
+        if ended:
+            about["ended"] = ended
+        return about
+
+    def _save_raw(self, ended: "dict | None" = None) -> None:
+        """Write the pages not yet in a file, each to its own. *ended* says
+        how the page the job is on ended. Called only while the i1iSis is
+        idle. A page that cannot be written is said, kept in memory and
+        tried again at the next call; the measurement goes on."""
+        if self.raw_dir is None:
+            return
+        for page in sorted(self.scans):
+            try:
+                out = SP.save_raw(
+                    self.raw_dir, self._raw_name_of(page), self.scans[page],
+                    self._raw_about(page, ended if page == self.page
+                                    else None))
+            except Exception as exc:      # noqa: BLE001 - never ends a page
+                self.log(f"i1iSis: the raw scans could not be kept: {exc}")
+                continue
+            del self.scans[page]
+            self.raw_path = out
             self.log(f"i1iSis: raw scans kept in {out.name}")
-            return out
-        except OSError as exc:
-            self.log(f"i1iSis: the raw scans could not be kept: {exc}")
-            return None
 
     def _finish(self) -> PageResult:
         expected = self._expected_all()

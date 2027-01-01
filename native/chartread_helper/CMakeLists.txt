@@ -59,6 +59,8 @@ set(INSTLIB_SOURCES "")
 foreach(u ${INSTLIB_UNITS})
   list(APPEND INSTLIB_SOURCES "${INSTLIB}/${u}.c")
 endforeach()
+# ChromIQ's own (4.3.148): the drivers hand it copies of a strip's light.
+list(APPEND INSTLIB_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/chromiq_striplight.c")
 
 # The non-macOS USB/HID backends need icmUTF16 / icmUTF16toUTF8 from Argyll's
 # icc library (macOS's IOKit backend doesn't). We supply them ourselves rather
@@ -174,6 +176,16 @@ add_executable(i1pro3_ruler_test EXCLUDE_FROM_ALL
 target_include_directories(i1pro3_ruler_test PRIVATE
   ${INSTLIB} ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(i1pro3_ruler_test PRIVATE instlib)
+# 4.3.148: the four recognisers with ChromIQ's copy of a strip's light off and
+# armed (tests/test_4448_every_refused_strip_leaves_its_light.py).
+add_executable(strip_light_test EXCLUDE_FROM_ALL
+  ${CMAKE_CURRENT_SOURCE_DIR}/tests/strip_light_test.c
+  ${CMAKE_CURRENT_SOURCE_DIR}/chromiq_stubs.c
+  ${INSTLIB}/alphix.c
+)
+target_include_directories(strip_light_test PRIVATE
+  ${INSTLIB} ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(strip_light_test PRIVATE instlib)
 # ...and against the base branch's i1pro.c / i1pro_imp.c / i1pro_imp.h
 # (feat/lights-i1pro3-signals 6de402163) for tests/data/i1pro_ruler_base_trace.txt
 # (scripts/make_ruler_base_fixtures.py, -DCQ_BASE_I1PRO_DIR=<folder>).
@@ -611,7 +623,7 @@ set(_cq_link_targets chromiq-chartread i1pro2_lights_test i1pro3_lights_test
 list(APPEND _cq_link_targets i1pro2_lights_modes_test i1pro3_lights_modes_test)
 list(APPEND _cq_link_targets i1pro2_dual_test i1io_table_dual_test i1pro2_dual_lights_test)
 list(APPEND _cq_link_targets i1pro2_startcal_test spot_session_wire_test dual_strip_wire_test)
-list(APPEND _cq_link_targets i1pro_ruler_scan_test i1pro3_ruler_test)
+list(APPEND _cq_link_targets i1pro_ruler_scan_test i1pro3_ruler_test strip_light_test)
 list(APPEND _cq_link_targets stock_chartread_sim chartread_replay_dual_spots)
 list(APPEND _cq_link_targets i1pro2_lights_modes_test_watched
      i1pro3_lights_modes_test_watched i1pro_ruler_scan_test_watched

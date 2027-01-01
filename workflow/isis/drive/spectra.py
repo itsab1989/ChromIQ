@@ -14,8 +14,9 @@ home, both read before every pair of rows. 380 nm lies below the shortest
 pixel used (about 390 nm) and takes its nearest value. This is ChromIQ's own
 conversion, a first try; i1Profiler's exact one is not known.
 
-The raw scans are kept in the run's ``cache/`` so they can be converted
-again when the conversion improves.
+The raw scans are kept beside the chart (`core.file_manager`,
+``isis_scans_dir``), one file per page, so they can be converted again when
+the conversion improves, and a fault can be looked into.
 """
 from __future__ import annotations
 
@@ -84,18 +85,32 @@ def reflectance(patch: "list[float]", dark: "list[float]",
     return [r * wt for r, wt in zip(bands, w_table)]
 
 
-def save_raw(cache_dir: "str | Path", name: str, scans: "list") -> Path:
+def save_raw(folder: "str | Path", name: str, scans: "list",
+             about: "dict | None" = None) -> Path:
     """The raw scans of a page, for a later conversion: what was sent, where
-    it started, and the scan bytes (hex). No memory, no serial."""
-    cache_dir = Path(cache_dir)
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    out = cache_dir / name
+    it started, and the scan bytes (hex). *about*: more top-level entries
+    (the page, the chart's numbers, how the page ended). No memory, no
+    serial, no name. Written to a temporary name first, so a crash while
+    writing leaves no half file under the real one."""
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    out = folder / name
     doc = {"what": "ChromIQ i1iSis raw scans (first try); the bytes as the "
                    "i1iSis sent them",
+           **(about or {}),
            "scans": [{"label": label, "sent": s.text, "start_x": s.start_x,
                       "start_y": s.start_y, "bytes": s.raw.hex()}
                      for label, s in scans]}
-    out.write_text(json.dumps(doc), encoding="utf-8")
+    tmp = out.with_suffix(".tmp")
+    try:
+        tmp.write_text(json.dumps(doc), encoding="utf-8")
+        os.replace(tmp, out)
+    except BaseException:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+        raise
     return out
 
 

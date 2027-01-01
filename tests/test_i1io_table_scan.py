@@ -310,7 +310,10 @@ def test_the_driver_file_is_4_3_44s_plus_one_include():
     # 4.3.59: the wavelength report, applied last (undone first)
     # 4.3.130: the opt-in red at once, one include at the end; 4.3.131: its short red (undone first)
     # 4.3.134: two numbers of the ruler record for the app log, applied last (undone first)
-    for old, new in (list(reversed(_vendor_module()["I1PRO_IMP_C_RULERLOG_4434"]))
+    # 4.3.148: what the patch finder saw, copies only (undone first)
+    for old, new in (list(reversed(_vendor_module()["I1PRO_IMP_C_LIGHT_4448"]))
+                     + list(reversed(_vendor_module()["I1PRO_IMP_C_RECOG_4448"]))
+                     + list(reversed(_vendor_module()["I1PRO_IMP_C_RULERLOG_4434"]))
                      + list(reversed(_vendor_module()["I1PRO_IMP_C_RED_4431"]))
                      + list(reversed(_vendor_module()["I1PRO_IMP_C_RED_4430"]))
                      + list(reversed(_vendor_module()["I1PRO_IMP_C_WL_459"]))
@@ -442,14 +445,15 @@ def test_the_build_string():
     # refused and the factory tables (4.3.115, issue 226; nothing sent changes), last
     # 2026-12-28d = 28c + a hand strip whose UV pass cannot be lined up is refused, and
     # {"cmd":"keep_m0"} (2026-12-28; nothing for the table); 2026-12-31a = 28d + the first pass of a
-    # hand dual strip compared with the chart at once (nothing for the table)
-    assert "chromiq-chartread 2026-12-31a " in h
+    # hand dual strip compared with the chart at once (nothing for the table); 2027-01-01b = 31a +
+    # a refused hand strip's light for the diagnostics file (nothing for the table)
+    assert "chromiq-chartread 2027-01-01b " in h
     assert ("+i1io-table-scan+i1io-press-wait+i1pro2-dual-conditions+i1pro2-dual-resume-rule"
             "+i1pro2-dual-device+i1pro2-dual-safety+i1io-table-dual+i1io-table-dual-fix2"
             "+i1io-table-dual-calreset+i1pro2-dual-gaps+conditions-kept+lights-quiet"
             "+i1pro2-dual-blue+blue-own-quiet+blue-quiet-return-only+instrument-waits"
             "+blue-side+i1pro2-dual-fresh-start+uv-whole-middle+i1pro2-dual-pace+uv-window-gate+lamp-off-i1pro2+uv-aligned+uv-fallback-window+lamp-refused-no-blue+dual-startup-wavelength+wavelength-report"
-            "+dual-tile-restore+spot-session+dual-stop-waits-for-press+dual-tile-wavelength+goto-whole-name+dual-cal-reason-strip+dual-table-rule-log+tdual-rule-log+dual-ka-zero-band+dual-pace-zeroed+dual-pass-windows+dual-uv-read-failed+dual-window-harm+dual-window-min-inner+dual-inner-bounds+first-i1pro-table+first-i1pro-rows+dual-two-readings+wrong-strip-switch+dual-harm-15+expected-d65+red-at-once+red-short+i1pro2-dual-ready-light+dual-ruler-log+condition-values+dual-not-lined-up+dual-pass-one-check\"") in h
+            "+dual-tile-restore+spot-session+dual-stop-waits-for-press+dual-tile-wavelength+goto-whole-name+dual-cal-reason-strip+dual-table-rule-log+tdual-rule-log+dual-ka-zero-band+dual-pace-zeroed+dual-pass-windows+dual-uv-read-failed+dual-window-harm+dual-window-min-inner+dual-inner-bounds+first-i1pro-table+first-i1pro-rows+dual-two-readings+wrong-strip-switch+dual-harm-15+expected-d65+red-at-once+red-short+i1pro2-dual-ready-light+dual-ruler-log+condition-values+dual-not-lined-up+dual-pass-one-check+dual-trace+strip-light\"") in h
 
 
 def _base_tree(tmp: Path) -> Path:
