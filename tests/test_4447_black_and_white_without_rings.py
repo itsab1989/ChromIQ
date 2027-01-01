@@ -159,12 +159,49 @@ def test_the_older_profile_for_picture_programs_is_named_until_installed(
     was = (folder / export.GREYSCALE_PRINT_ICC).read_bytes()
     assert export.outdated(made)
     assert (folder / export.GREYSCALE_PRINT_ICC).read_bytes() == was
-    export.write(made)                  # what "Install Profile" does first
+    export.write(made)          # what "Install Profile" does in the end
     assert not export.outdated(made)
     (folder / export.GREYSCALE_PRINT_ICC).write_bytes(b"cut")
     assert not export.outdated(made)
     (folder / export.GREYSCALE_PRINT_ICC).unlink()
     assert not export.outdated(made)
+
+
+def test_a_few_dirty_patches_do_not_smooth_an_older_profile_too_much():
+    """Three patches 8 L* off, "used as measured": the plain spread in a record
+    of 4.3.146 is then five times the real one."""
+    was, new, old = [], [], []
+    for seed in range(12):
+        rng = np.random.default_rng(seed)
+        r = read(FLAT, .2, 3, seed)
+        xyz = r.xyz.copy()
+        for k in rng.choice(range(51, 100), 3, False):
+            xyz[k] = l_to_y(max(r.all_L[k] - 8, 0)) * D50
+        r = Reading(r.loc, r.v, xyz)
+        plain = round(r.spread(), 2)
+        assert plain > .8
+        g = Greys(r.greys, r.mid, r.count)
+        rec = {"facts": {"spread_of_equal_greys": plain}}
+        for off, equals in ((was, plain), (new, r.equals),
+                            (old, profile._equals(rec, g))):
+            g.equals = equals
+            off.append(np.abs(Correction(g).printed_l(GREYS / 255)
+                              - FLAT).mean())
+    assert np.mean(was) > .25
+    assert np.mean(old) < .15 and np.mean(old) < np.mean(new) + .03
+
+
+def test_a_normal_older_record_counts_as_it_is():
+    for truth in (SOFT, FLAT):
+        for noise in (.05, .17, .4, .8):
+            for seed in range(20):
+                r = read(truth, noise, 3, seed)
+                v = round(r.spread(), 2)
+                rec = {"facts": {"spread_of_equal_greys": v}}
+                assert profile._equals(rec, r) == v
+                # a record of today is never second-guessed
+                assert profile._equals({**rec, "equals": 9.0}, r) == 9.0
+    assert profile._equals({"facts": {"spread_of_equal_greys": None}}, r) is None
 
 
 # ------------------------------------------------------------ fine noise

@@ -147,6 +147,13 @@ def _bends(x, y):
     return np.diff(np.diff(y) / h) * h.mean()
 
 
+def _share(count):
+    """The uncertainty of a middle value, as a share of a single reading's:
+    the median of 3 normal readings has .67 of it."""
+    return np.where(count < 3, 1, np.where(count < 5, 1.16, 1.25)
+                    ) * count ** -.5
+
+
 def uncertainty(x, L, count, spread=None):
     """How uncertain the middle value of each grey is (standard deviation,
     L*). From equal greys on the chart where there are enough of them
@@ -156,9 +163,7 @@ def uncertainty(x, L, count, spread=None):
     smooth curve hardly has, and which a few real bends do not move."""
     count = np.maximum(np.asarray(count, float), 1)
     if spread is not None and (count - 1).sum() >= ENOUGH_EQUALS:
-        # the median of 3 normal readings has .67 of the deviation of one
-        one, share = spread, np.where(
-            count < 3, 1, np.where(count < 5, 1.16, 1.25)) * count ** -.5
+        one, share = spread, _share(count)
     elif len(L) < 8:
         return np.zeros(len(L))
     else:
@@ -289,6 +294,21 @@ class Greys:
         self.white = np.maximum(self.mid[-1], 1e-6)
         self.L = y_to_l(self.mid[:, 1] / self.white[1])
         self.equals = equals
+
+
+def plain_spread(g: Greys, spread: "float | None") -> "float | None":
+    """:attr:`Greys.equals` from a plain :meth:`Reading.spread`, where the
+    single readings are not at hand (a record from before 4.3.147). A few
+    dirty patches blow that up, and they hardly move the middle values: more
+    than twice what these say of a single reading is not the chart's
+    unevenness, and then theirs counts. (In 7200 calculated charts without
+    such patches it was never more than twice, on real ones less than once it.)"""
+    if spread is None or len(g.L) < 8:
+        return spread
+    x = g.greys / 255
+    near = float(np.median(uncertainty(x, g.L, np.ones(len(x)))))
+    near /= float(np.median(_share(np.maximum(g.count, 1))))
+    return near if spread > 2 * near else spread
 
 
 class Reading(Greys):

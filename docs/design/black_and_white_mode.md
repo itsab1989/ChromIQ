@@ -170,8 +170,9 @@ tones, with black fitted to the darkest black of the ink and paper.
   profile of the same name.
 * The file is `Black and white only.icc` in the run (`Run.greyscale_print_icc`),
   named in the build log (4.3.140; `greyscale.icc` is not),
-  written at the build, and again at every installation (into a temporary folder
-  when the run's may not be written). It is another one than
+  written at the build, and again after every successful installation (4.3.147;
+  what is installed is made in a temporary folder, so a project that may only be
+  read can be installed too). It is another one than
   `greyscale.icc`, which stays inside ChromIQ. No run has it as its colour profile,
   and no project can have its name, because project names have no spaces.
 * A project may be called "Greyscale". Its colour profile then has the name of
@@ -246,8 +247,14 @@ the rest of this section. All numbers are calculated; nothing was printed yet.
   exists is rewritten: copies already saved, `greyscale.icc`, `Black and white
   only.icc` and an installed profile stay as they are. When the run's profile for
   picture programs differs from today's calculation by more than half a number
-  of 255, the box on Build Profile says so until "Install Profile" was clicked,
-  which makes that file again.
+  of 255, the box on Build Profile says so until "Install Profile" has
+  installed today's. Only then is the file in the run made again: after Cancel
+  or a copy that failed, it and the reminder stay. In a project that may only be
+  read the reminder ends when the installed copy is today's (if it has the name
+  that ChromIQ gives it).
+* A record from before 4.3.147 knows only the plain spread of equal greys, which
+  a few dirty patches "used as measured" blow up. When it is more than twice what
+  the neighbouring greys say, theirs counts (`correction.plain_spread`).
 
 ### Quitting while copies are saved (4.3.139)
 

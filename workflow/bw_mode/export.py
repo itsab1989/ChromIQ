@@ -28,6 +28,8 @@ from workflow.bw_mode.profile import (BWProfile, _encoded_lab, _file, _lut16,
 NAME = "Black and white only"
 #: The most letters of a name; lists get narrow well before that.
 LONGEST = 80
+#: Half a number of 255, in 65535ths: less is not worth a reminder.
+NOTICED = 128
 #: Stands for the letters left out of a long one.
 MARK = "\u2026"
 
@@ -148,20 +150,25 @@ def _curve(data: bytes) -> "np.ndarray | None":
     return None
 
 
+def difference(bw: BWProfile, icc: Path) -> "int | None":
+    """How far the correction in the file *icc* lies from today's, of 65535;
+    None when it holds none."""
+    try:
+        was = _curve(icc.read_bytes())
+    except OSError:
+        return None
+    now = _curve(rgb_icc_bytes(bw.greys, bw.correction, NAME,
+                               datetime(2027, 1, 1)))
+    return None if was is None else int(np.abs(was - now).max())
+
+
 def outdated(bw: BWProfile) -> bool:
     """Whether the profile for picture programs in the run was made with a
     calculation that gives other greys than today's (before 4.3.147), by more
     than half a number of 255. A copy of it that was installed is the same.
     "Install Profile" makes it again, and then this is over. Nothing is
     rewritten here."""
-    try:
-        was = _curve((bw.path.parent / GREYSCALE_PRINT_ICC).read_bytes())
-        now = _curve(rgb_icc_bytes(bw.greys, bw.correction, NAME,
-                                   datetime(2027, 1, 1)))
-    except OSError:
-        return False
-    return (was is not None and now is not None
-            and int(np.abs(was - now).max()) > 128)
+    return (difference(bw, bw.path.parent / GREYSCALE_PRINT_ICC) or 0) > NOTICED
 
 
 def write(bw: BWProfile, folder: "Path | None" = None) -> Path:

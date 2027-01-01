@@ -39,6 +39,21 @@ def button_row(parent: QWidget, clicked) -> "tuple[QHBoxLayout, QPushButton]":
     return row, b
 
 
+def to_install_again(bw) -> bool:
+    """Whether the reminder is due: the run's file is from an older
+    calculation, and the copy in the system is not already today's (a project
+    that may only be read keeps its old file for ever)."""
+    from workflow.bw_mode import export
+    from workflow.profile_builder import (install_destination,
+                                          sanitise_install_stem)
+    if not export.outdated(bw):
+        return False
+    there = install_destination(Path(export.GREYSCALE_PRINT_ICC),
+                                sanitise_install_stem(export.installed_name(bw)))
+    off = export.difference(bw, there)
+    return off is None or off > export.NOTICED
+
+
 def install(parent: QWidget, folder: "Path | str", say=lambda line: None
             ) -> "Path | None":
     """Install the black and white profile of the run folder *folder*, as it
@@ -62,11 +77,7 @@ def install(parent: QWidget, folder: "Path | str", say=lambda line: None
         return None
     spare = tempfile.TemporaryDirectory(prefix="chromiq-bw-")
     try:
-        try:
-            icc = export.write(bw)
-        except OSError as exc:      # a project that may only be read
-            log.info("the profile is not kept in %s: %s", folder, exc)
-            icc = export.write(bw, Path(spare.name))
+        icc = export.write(bw, Path(spare.name))
         name = sanitise_install_stem(export.installed_name(bw))
         planned = install_destination(icc, name)
         chosen = ask_install_path(parent, planned)
@@ -83,6 +94,12 @@ def install(parent: QWidget, folder: "Path | str", say=lambda line: None
         return None
     finally:
         spare.cleanup()
+    # Only now: an older file in the run is what the reminder on Build Profile
+    # goes by, and it must stay after Cancel or a copy that failed.
+    try:
+        export.write(bw)
+    except OSError as exc:          # a project that may only be read
+        log.info("the profile is not kept in %s: %s", folder, exc)
     say(f"[OK] Profile installed to {dest}")
     InfoDialog(*M.M_BW_ICC_INSTALLED.render(name=inside), parent,
                min_width=620).exec()
