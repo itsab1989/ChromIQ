@@ -2082,8 +2082,10 @@ M-DUAL-PASS-ONE-DOUBT, M-DUAL-PASS-ONE-AGAIN-DOUBT, M-DUAL-PRESS-FIRST. Tests: `
 * **No text calls the press short**, and none asks to leave the instrument where it is: only sliding during the press
   matters, and very short presses are the risky ones. The same in the older texts about a refused first pass.
 * **Another strip clicked meanwhile** is held as during every wait. The answer stands in the lower half of the box, in
-  place of the last reading (the place: agreed by the owner, 2027-01-01): "ChromIQ stays on strip X for now" and what to
-  do first, one press (M-DUAL-PRESS-FIRST, also after a refused first pass) or pass 2 (M-DUAL-PASS-HELD). Neutral mark,
+  place of the last reading (the place: agreed by the owner, 2027-01-01): a question, so that it is
+  read only by who wants another strip ("ChromIQ stays on strip X" with a step below it was read as an order to
+  everybody), and what to do first: "Another strip? Press the button first" (M-DUAL-PRESS-FIRST, also after a refused
+  first pass) or "Another strip? Read pass 2 first" (M-DUAL-PASS-HELD). Neutral mark,
   a slightly tinted ground, nothing moves, no sound. It goes 8 seconds after the last click, and at once when another
   step is wanted, a result comes, a window or a pause opens, or the measurement ends. With the settings open the one
   line says it. The status line, which pushed Stop and the log up, is used only where there is no box.
@@ -2095,9 +2097,12 @@ M-DUAL-PASS-ONE-DOUBT, M-DUAL-PASS-ONE-AGAIN-DOUBT, M-DUAL-PRESS-FIRST. Tests: `
   * A strip that failed is always named, also with the reading speed check off, after a connection error, and where no
     start was seen. An instrument that names itself and has no speed of its own in `core/measure_pace.py` gets its time
     and no judgement.
-  * ColorMunki after a calibration: it calibrates only with its dial on the calibration position, so the dial comes first,
-    until the next reading begins. CR30: a patch that failed is named, and after the last try the box no longer asks for
-    the button. i1iO table: a row whose readings were dropped no longer stands there as read. SpectroScan: lining up the
+  * ColorMunki after a calibration: it calibrates only with its dial on the calibration position, so the dial comes first
+    and how to start second, until the next reading begins. CR30: a patch that failed is named, and after the last try the
+    box names the click on a patch, which makes ChromIQ listen again (tested with the bridge), and Stop.
+    An i1Pro or ColorMunki patch by patch: a patch that failed is named. With ArgyllCMS's own chartread as the reader
+    neither a failed strip nor the dial is named: nothing would tell when the line is out of date.
+    A complete chart: a click on a strip or patch makes the box ask for it, until it is read. i1iO table: a row whose readings were dropped no longer stands there as read. SpectroScan: lining up the
     sheet stands in the box, and patch by patch the head is moved by hand first. Dual scan patch by patch: keep still
     until both readings are done. A dual calibration that is due: "Press K or Calibrate".
   * Every way that works is named, and none that does not (the owner, 2027-01-01): patch by patch the button, the space bar
