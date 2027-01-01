@@ -37,7 +37,7 @@ def recognisers(tmp_path_factory) -> "list[str]":
     from tests._native_build_cache import build_target
     exe = build_target(SRC, "strip_light_test",
                        scratch=tmp_path_factory.mktemp("strip_light"))
-    r = subprocess.run([str(exe)], capture_output=True, text=True, timeout=300)
+    r = subprocess.run([str(exe)], capture_output=True, text=True, encoding="utf-8", timeout=300)
     assert r.returncode == 0, r.stderr[-2000:]
     return r.stdout.splitlines()
 
@@ -204,7 +204,8 @@ def test_every_run_type_gets_its_file(tmp_path, where, inst):
     text = p.read_text(encoding="utf-8")
     doc = json.loads(text)
     assert doc["ruler_check"] is False and doc["instrument"] == inst
-    assert doc["measurement"] == ("verification" if "verif" in where else "profiling")
+    assert doc["measurement"] == ("verification" if "verif" in where else
+                                  "calibration" if where == "cal" else "profiling")
     assert [s["verdict"] for s in doc["strips"]] == ["light_read"] + ["light_refused"] * 2
     for s in doc["strips"]:
         assert s["ruler"] is False and s["figures"] is None

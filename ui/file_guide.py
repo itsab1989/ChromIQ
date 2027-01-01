@@ -865,6 +865,13 @@ def _instrument_beta_rows():
                 "order file with which the IMPORT module pairs i1Profiler's "
                 "measurement with the chart's patches."),
              tr("Create Chart (beta option)")),
+            ("isis-raw-scans-*.json", "runs/runN/isis-scans",
+             tr("Beta. What the i1iSis sent when ChromIQ measured with it: "
+                "one file for every page, about 8 to 10 MB each. ChromIQ "
+                "never deletes these files. If everything was read well, you "
+                "may delete them. If something went wrong, please keep them, "
+                "they help to find the cause."),
+             tr("Measure tab (beta option)")),
         ]
     from workflow.barbieri.support import barbieri_enabled
     if barbieri_enabled():

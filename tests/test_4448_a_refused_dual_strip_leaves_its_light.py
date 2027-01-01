@@ -175,7 +175,7 @@ def test_without_the_ruler_check_a_refusal_begins_a_file(tmp_path):
     assert b["refused_because"] == "Not enough patches" and b["dual"]["refused"] == "lamp"
     assert b["record"]["trace"] == [1, 2, 3] and b["record"]["recogniser"]["found"] == 5
     assert doc["firmware"] == 634 and doc["ruler_check"] is False and doc["revision"] >= 5
-    assert "1234567" not in p.read_text() and "/Users" not in p.read_text()
+    assert "1234567" not in p.read_text(encoding="utf-8") and "/Users" not in p.read_text(encoding="utf-8")
 
 
 def test_with_the_ruler_check_it_goes_into_that_file(tmp_path):

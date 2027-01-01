@@ -265,7 +265,11 @@ class Diagnostics:
             # as the engine reports it (review item 9)
             "argyllcms": argyll or None, "os": _os_text(),
             "instrument": instrument, "firmware": firmware,
-            "measurement": "verification" if verification else "profiling",
+            # 4.3.148: "calibration" for a file in cal/reports/ (until then it
+            # said "profiling"); a refinement is a run like any other
+            "measurement": ("verification" if verification else
+                            "calibration" if self.path.parent.parent.name == "cal"
+                            else "profiling"),
             # 4.3.37: the condition chosen with -F (M0 / M1 / M2 / M3), or
             # null without -F: the instrument's normal mode
             "measurement_condition": condition,
