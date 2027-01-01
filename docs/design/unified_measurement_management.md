@@ -6362,6 +6362,9 @@ several times and is still failing, so the user is not left pressing a button
 with nothing changing. `{loc}` is the patch; `{reason}` is what the instrument
 reported.*
 
+*Revised 2027-01-01 (4.3.145): the click on the patch is named too. It starts the reading again, and it is the
+simplest way on.*
+
 > **That patch could not be read**
 >
 > ChromIQ has tried several times to read patch {loc} and each attempt was refused, so it has stopped asking rather than leave you pressing the button with nothing changing on screen.
@@ -6370,10 +6373,12 @@ reported.*
 >
 > The two things that cause this, and both are quick to check:
 >
-> •  The magnetic cap is still on the instrument. That is where the cap lives when the CR30 is not in use, so it is an easy one to miss — and with a magnet at the opening the instrument stops measuring and hands back its own white-tile value instead, which ChromIQ refuses. Take the cap right off and put it aside.
+> •  The magnetic cap is still on the instrument. That is where the cap lives when the CR30 is not in use, so it is easy to miss, and with a magnet at the opening the instrument stops measuring and hands back its own white-tile value instead, which ChromIQ refuses. Take the cap right off and put it aside.
 > •  The instrument was lifted before it had finished. Hold it flat on the patch until it has beeped.
 >
-> When you have checked those, end this session with "Save and stop" and start it again with "Refine / resume existing measurement (-r)" ticked — you will be offered only the patches that are still missing.
+> When you have checked those, end this session with "Save and stop" and start it again with "Refine / resume existing measurement (-r)" ticked: you will be offered only the patches that are still missing.
+>
+> Or try it again at once: click the patch in the chart preview, and ChromIQ listens for it again.
 >
 > What the instrument reported: {reason}
 
@@ -13529,21 +13534,21 @@ alone.
 
 *New 2026-11-19 for 4.3.49 (a first try, never run on a real instrument): flashed in the Measure tab's status line (and once in the log) when a jump (a click on the chart preview), a navigation key, “I read strip B” or “turn round” is asked for while the engine waits for the second pass (UV light) of a hand dual strip. The command is held, not sent: the first pass's ruler stream is closed only by the second pass's trigger, so leaving the wait used to end M1 and M2 for the whole measurement without a word. Shown in the beta while awaiting approval.*
 
-*Revised 2027-01-01 (4.3.145; the place agreed by the owner that day): the answer stands in the lower half of the box for 8 seconds: "ChromIQ stays on strip {strip} for now", and "Read pass 2 of strip {strip} first. Then click the strip on the screen again." This title is the box in one line, and the status line where there is no box; the log has it all, once per wait.*
+*Revised 2027-01-01 (4.3.145; the place agreed by the owner that day): the answer stands in the lower half of the box for 8 seconds: this title, and "Read pass 2 of strip {strip}. Then click the strip you want on the screen." The title begins with a question, because it only concerns who wants another strip. It is also the box in one line, and the status line where there is no box; the log has it all, once per wait.*
 
-> **Strip {strip}: read its second pass first**
+> **Another strip? Read pass 2 first**
 >
 > ChromIQ is waiting for the second pass of strip {strip}, with the UV light, so it did not move to another strip or patch now. The first pass of strip {strip} can only be paired with this second pass: moving away now would end M1 and M2 for the rest of this measurement. Read the second pass first, then choose where to go next. A calibration you ask for now starts after the second pass. To end the measurement instead, use Stop.
 
 ### M-DUAL-PRESS-FIRST · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-12-31
 
-*New 2026-12-31: in place of M-DUAL-PASS-HELD while the instrument waits for one press and not for a second pass, that is after a first pass that was refused (M-DUAL-PASS-ONE-REFUSED) or looks wrong (M-DUAL-PASS-ONE-DOUBT). "Read its second pass first" contradicted both. It stands in the log once per wait. The answer itself is in the lower half of the box for 8 seconds (the owner, 2027-01-01): "ChromIQ stays on strip {strip} for now", and "Press the button on the instrument once, without sliding. Then click the strip on the screen again." The title here is the box in one line, and the status line where there is no box. The command is held, as before.*
+*New 2026-12-31: in place of M-DUAL-PASS-HELD while the instrument waits for one press and not for a second pass, that is after a first pass that was refused (M-DUAL-PASS-ONE-REFUSED) or looks wrong (M-DUAL-PASS-ONE-DOUBT). "Read its second pass first" contradicted both. It stands in the log once per wait. The answer itself is in the lower half of the box for 8 seconds (the owner, 2027-01-01): "Another strip? Press the button first", and "Press the button on the instrument once, without sliding. Then click the strip you want on the screen." The title here is the box in one line, and the status line where there is no box. The command is held, as before.*
 
 *Revised 2027-01-01 (4.3.145): the press is no longer called brief, and "leave it where it is" is gone: only sliding during the press matters, and a very short press is the risky one.*
 
-> **Strip {strip}: press the button once, then click the strip again**
+> **Another strip? Press the button once, then click it**
 >
-> The instrument is still in the middle of strip {strip}, and only one press of its button finishes it, so ChromIQ did not move to another strip or patch now. Press the button on the instrument once, without sliding. ChromIQ uses nothing from that press. Then click the strip on the screen again. A calibration you ask for now starts after that press. To end the measurement instead, use Stop.
+> The instrument is still in the middle of strip {strip}, and only one press of its button finishes it, so ChromIQ did not move to another strip or patch now. Press the button on the instrument once, without sliding. ChromIQ uses nothing from that press. Then click the strip you want on the screen. A calibration you ask for now starts after that press. To end the measurement instead, use Stop.
 
 ### M-DUAL-HIGHRES-REFUSED · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-11-19
 

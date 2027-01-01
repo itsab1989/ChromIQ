@@ -100,14 +100,16 @@ def starts_it(family: "str | None", patch: bool, space: bool = True, dial_back: 
 
     The beep: `issue_scan_ready` in the drivers of the i1Pro family and of the ColorMunki, for every strip, the second
     pass of a dual scan as well. Who slides at once loses the first patches. *dial_back*: a ColorMunki was just
-    calibrated, which it only does with its dial on the calibration position. *two_readings*: a dual scan patch by
+    calibrated, which it only does with its dial on the calibration position: two steps, one on each line. *two_readings*: a dual scan patch by
     patch reads the patch twice for one press. A SpectroScan patch by patch never moves its head by itself."""
     if family == "spectroscan":
         return tr("Move the measuring head over the patch, then press the space bar or Return") if patch else ""
     if family not in ("i1pro", "colormunki", "cr30"):
         return ""
     if family == "colormunki" and dial_back:
-        return tr("First turn the dial back to the measuring position")
+        return tr("First turn the dial back to the measuring position") + "\n" + (
+            tr("Then press the button, the space bar or Return") if patch else
+            tr("Then hold the button, wait for the beep and slide"))
     if patch and two_readings:
         return tr("Press the button, the space bar or Return, and keep still until both readings are done")
     if not patch and family != "cr30":
@@ -125,6 +127,8 @@ def in_short(start: str) -> str:
 def ready_for_patch(patch: str, start: str) -> str:
     """The status line patch by patch, with every key that takes the reading, as the box says it."""
     ready = tr("Ready to read patch {patch}.").format(patch=patch)
+    if "\n" in start:
+        return sentences(ready, *start.split("\n"), " ").rstrip()
     return f"{ready} {start}." if start else ready
 
 
@@ -154,13 +158,15 @@ def say_want(w: Want, start: str = "", progress: "tuple[int, int] | None" = None
                 "Do not lift the instrument. Read the strip once more")))] if w.passes == 2 else [
                     tr("pass 1 of 2"), " · ".join(x for x in (tr("lamp"), start) if x)]
         elif start:
-            lines = [start]
+            lines = start.split("\n")       # (two steps leave no room for the page)
         return Now(PERSON, tr("Read again: strip") if w.again else tr("Read strip"), w.name,
                    [*lines, page][:2] if page else lines, w.passes, brief="" if w.passes else in_short(start))
     if w.kind == "patch":
-        lines = [tr("expected")] if w.colour else []
+        steps = start.split("\n")
+        # (two steps need the room of the expected colour, which the preview shows as well)
+        colour = () if len(steps) > 1 else tuple(w.colour)
         return Now(PERSON, tr("Read again: patch") if w.again else tr("Read patch"), w.name,
-                   [x for x in (*lines, start, page) if x][:2], colour=tuple(w.colour))
+                   [x for x in (tr("expected") if colour else "", *steps, page) if x][:2], colour=colour)
     if w.kind == "row":
         return Now(MACHINE, tr("The i1iSis is reading row") if w.who == "isis" else tr("The table is reading row"),
                    w.name, [x for x in (tr("patch {patch}").format(patch=w.at) if w.at else "", page) if x])
@@ -250,15 +256,15 @@ def pass_one_doubt(strip: str, kind: str = "", like: str = "", again: bool = Fal
 
 def held_back(strip: str, press: bool) -> "Last":
     """A click or a key asked for another strip while this one is not finished (M-DUAL-PRESS-FIRST, M-DUAL-PASS-HELD).
-    *press*: one press is due, not a second pass."""
+    *press*: one press is due, not a second pass. The question comes first: the owner read "ChromIQ stays on strip C" and
+    a step below it as an order to everybody, and it is only for who wants another strip (2027-01-01)."""
     if press:
-        detail = tr("Press the button on the instrument once, without sliding. Then click the strip on the screen again.")
-        short = tr("Strip {strip}: press the button once, then click the strip again")
-    else:
-        detail = tr("Read pass 2 of strip {strip} first. Then click the strip on the screen again.")
-        short = tr("Strip {strip}: read its second pass first")
-    return Last("held", tr("ChromIQ stays on strip {strip} for now").format(strip=strip), detail.format(strip=strip),
-                short=short.format(strip=strip))
+        return Last("held", tr("Another strip? Press the button first"),
+                    tr("Press the button on the instrument once, without sliding. Then click the strip you want on the screen."),
+                    short=tr("Another strip? Press the button once, then click it"))
+    title = tr("Another strip? Read pass 2 first")
+    return Last("held", title, tr("Read pass 2 of strip {strip}. Then click the strip you want on the screen.").format(
+        strip=strip), short=title)
 
 
 def sheet_wanted(title: str) -> Want:
@@ -295,10 +301,11 @@ def calibrate_first(title: str, button: bool = True) -> Want:
 
 
 def gave_up(patch: str) -> Want:
-    """A CR30 refused this patch again and again, and ChromIQ stopped listening (M-CR30-PATCH-GAVE-UP has it all)."""
+    """A CR30 refused this patch again and again, and ChromIQ stopped listening (M-CR30-PATCH-GAVE-UP has it all). A
+    click on a patch, this one too, starts it again (`MeasureBridge.on_patch_ready`), and that is the simplest way."""
     return Want("told", tr("Patch {patch} could not be read").format(patch=patch),
-                how=tr("Check that the magnetic cap is off. Then press “{stop}”, choose “{save}” and start the "
-                       "measurement again to continue it.").format(stop=tr("Stop"), save=tr("Save and stop")))
+                how=tr("Check that the magnetic cap is off. Then click the patch in the chart to try again, or press "
+                       "“{stop}”.").format(stop=tr("Stop")))
 
 
 def line_up(patch: str) -> Want:

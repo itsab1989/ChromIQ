@@ -3953,9 +3953,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
     def _dial_was_turned_to_calibration(self) -> None:
         """A ColorMunki calibrates only with its dial on the calibration position, so that is where it stands
-        afterwards, until the next reading begins."""
+        afterwards, until the next reading begins. ArgyllCMS's chartread does not tell when one begins, so the line
+        would never go."""
         from ui.ti2_loader import instrument_family
-        self._dial_on_calibration = instrument_family(
+        self._dial_on_calibration = TabMeasure._reader_reports_readings(self) and instrument_family(
             getattr(self, "_detected_instrument", None)) == "colormunki"
         TabMeasure._box_again(self)
 
@@ -4000,9 +4001,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         name = TabMeasure._strip_name(self, strip_id) or str(strip_id)
         read = getattr(self, "_engine_read", {}).get(str(strip_id), False)
         if getattr(self._manager, "_completion_shown", False) \
-                and str(strip_id) == getattr(self, "_box_last_strip", ""):
+                and str(strip_id) == getattr(self, "_box_last_strip", "") \
+                and str(strip_id) != getattr(self, "_box_clicked", ""):
             # every strip is read: the reader offers the last one once more,
-            # which is not a request to read it
+            # which is not a request to read it (a click on it is one)
             self._say_now(reading_now.Want("all_read", how="strips"))
             return
         page = self._locate_strip(str(strip_id))[0] + 1
@@ -10525,6 +10527,15 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         else:
             self._sound.play(_snd.PATCH_OK)
 
+    def _say_patch_failed(self) -> None:
+        """Patch by patch with the instrument in the hand: the patch that is asked for was not read. (A CR30 says it in
+        `_on_cr30_read_failed`, a table in its own rows.)"""
+        want = getattr(getattr(self, "_reading_box", None), "want", None)
+        if (getattr(self, "_spot_session", False) and want is not None and want.kind == "patch"
+                and getattr(self, "_table_window", None) is None and getattr(self, "_cr30_bridge", None) is None
+                and TabMeasure._reader_reports_readings(self)):
+            TabMeasure._say_last(self, reading_now.patch_failed(want.name))
+
     def _report_failed_strip_pace(self, reason: str) -> None:
         """When a strip FAILS, say how fast it was read and whether speed was
         the likely cause (#131, Knut 2026-07-26).
@@ -10555,6 +10566,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # first patch…") describes something the user is not doing (Knut,
         # #131 2026-07-27).
         if not TabMeasure._session_reads_strips_by_hand(self):
+            TabMeasure._say_patch_failed(self)
             return
         # 4.3.116 (issue 226): a communication failure is not a swipe. Its
         # time is the USB timeout (32.5 s for a tester's i1Pro 2), so it
@@ -10562,9 +10574,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         from core.measure_pace import failure_kind as _failure_kind
         # Nothing is said of the speed: the box still says that this strip was not read, and does not keep the one
         # before it (once for each strip: the box counts what it is told).
+        # With ArgyllCMS's own chartread nothing tells that the strip was read well after it: the line would stay for good.
+        def say(last) -> None:
+            if TabMeasure._reader_reports_readings(self):
+                TabMeasure._say_last(self, last)
+
         def unjudged() -> None:
-            TabMeasure._say_last(self, reading_now.strip_read(
-                getattr(self, "_current_strip_letter", "") or "?", "failed_unclear"))
+            say(reading_now.strip_read(getattr(self, "_current_strip_letter", "") or "?", "failed_unclear"))
         if _failure_kind(reason) == "coms":
             self._dual_second_due = False
             unjudged()
@@ -10632,8 +10648,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 self._pace_last = letter
                 self._refresh_pace_panel(TabMeasure._with_both_passes(
                     self, letter, " · ".join(x for x in dual_line if x)), _P.TOO_FAST)
-                TabMeasure._say_last(self, reading_now.Last(
-                    "fast", dual_line[0], dual_line[1]))
+                say(reading_now.Last("fast", dual_line[0], dual_line[1]))
                 return
             if kind == "too_fast":
                 headline = tr("Too fast: that is probably why the strip failed")
@@ -10657,7 +10672,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._pace_last = letter
             self._refresh_pace_panel(
                 TabMeasure._with_both_passes(self, letter, headline), speed)
-            TabMeasure._say_last(self, reading_now.strip_read(
+            say(reading_now.strip_read(
                 letter, {"too_fast": "failed_fast", "too_slow": "failed_slow",
                          "unclear": "failed_unclear"}.get(kind, "failed")))
 
@@ -12502,7 +12517,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._manager.set_guided_strips(strips)
 
         # The box is there before the reader is: its first window belongs to it.
-        self._box_last_strip = ""
+        self._box_last_strip = self._box_clicked = ""
         self._began_all_read = None     # patch by patch: every patch had a reading before the first press
         self._box_expected = None
         self._started_with = params
@@ -26053,7 +26068,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # the reader over (jctay, forum 149834; `user_goto_strip`).
             # False: held (4.3.49, a dual strip's second pass is due), and
             # M-DUAL-PASS-HELD says so instead.
+            before, self._box_clicked = getattr(self, "_box_clicked", ""), letter
             if self._manager.user_goto_strip(letter) is False:
+                self._box_clicked = before
                 return
             self._log.appendPlainText(
                 tr("[Engine] Jumping to strip {strip}…").format(strip=letter))
@@ -26970,7 +26987,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._scan_awaiting_ready = False
         strip = str((ev or {}).get("strip", ""))
         if strip:                           # (its speed, below, says more)
-            self._box_last_strip = strip
+            self._box_last_strip, self._box_clicked = strip, ""
             TabMeasure._say_last(self, reading_now.strip_read(strip, "read"))
         if not self._settings.get("pace_hint_enabled", True) or \
                 not TabMeasure._session_reads_strips_by_hand(self):
@@ -28493,7 +28510,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         done = bool(ev.get("all_done"))
         if getattr(self, "_began_all_read", None) is None:
             self._began_all_read = done
-        if done and not self._began_all_read:
+        if done and not self._began_all_read and loc != getattr(self, "_box_clicked", ""):
             # (a click in the chart goes to the patch with ChromIQ's reader only: `_on_preview_patch_clicked`)
             self._say_now(reading_now.Want("all_read", how="patches" if self._manager.engine_active is True else ""))
         else:
@@ -28518,6 +28535,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # that nothing downstream can detect (#159 B.6).
             bridge.on_patch_measured(ev)
         TabMeasure._dial_is_back(self)
+        self._box_clicked = ""
         loc = str(ev.get("loc", ""))
         page, box = self._locate_patch(loc)
         by_hand = getattr(self, "_table_window", None) is None
@@ -30636,7 +30654,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         bridge = getattr(self, "_cr30_bridge", None)
         if bridge is not None:
             bridge.note_goto(loc)
+        before, self._box_clicked = getattr(self, "_box_clicked", ""), loc
         if self._manager.goto_patch(loc) is False:
+            self._box_clicked = before
             return       # held (4.3.49, M-DUAL-PASS-HELD says so)
         self._log.appendPlainText(
             tr("[Engine] Jumping to patch {loc}…").format(loc=loc))

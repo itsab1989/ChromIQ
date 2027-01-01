@@ -680,16 +680,17 @@ M_CR30_PATCH_GAVE_UP = _m(
     "Everything you have already measured is safe on disk.\n\n"
     "The two things that cause this, and both are quick to check:\n\n"
     "•  The magnetic cap is still on the instrument. That is where the cap "
-    "lives when the CR30 is not in use, so it is an easy one to miss — and "
+    "lives when the CR30 is not in use, so it is easy to miss, and "
     "with a magnet at the opening the instrument stops measuring and hands "
     "back its own white-tile value instead, which ChromIQ refuses. Take the "
     "cap right off and put it aside.\n"
     "•  The instrument was lifted before it had finished. Hold it flat on the "
     "patch until it has beeped.\n\n"
     "When you have checked those, end this session with “Save and stop” and "
-    "start it again with “Refine / resume existing measurement (-r)” ticked "
-    "— you "
-    "will be offered only the patches that are still missing.\n\n"
+    "start it again with “Refine / resume existing measurement (-r)” ticked: "
+    "you will be offered only the patches that are still missing.\n\n"
+    "Or try it again at once: click the patch in the chart preview, and "
+    "ChromIQ listens for it again.\n\n"
     "What the instrument reported: {reason}",
     approved=False)
 
@@ -18172,7 +18173,7 @@ M_COND_FILL_NOT_NOW = _m(
 #: waits for the second pass (UV light) of a hand dual strip: held, not made.
 M_DUAL_PASS_HELD = _m(
     "M-DUAL-PASS-HELD",
-    "Strip {strip}: read its second pass first",
+    "Another strip? Read pass 2 first",
     "ChromIQ is waiting for the second pass of strip {strip}, with the UV "
     "light, so it did not move to another strip or patch now. The first "
     "pass of strip {strip} can only be paired with this second pass: moving "
@@ -18184,15 +18185,14 @@ M_DUAL_PASS_HELD = _m(
 
 #: 2026-12-31: the same while ONE PRESS is due and not a second pass: pass 1 was
 #: refused, or looks wrong (M-DUAL-PASS-ONE-REFUSED, M-DUAL-PASS-ONE-DOUBT).
-#: Clicking the strip that the warning names is what a person does then.
 M_DUAL_PRESS_FIRST = _m(
     "M-DUAL-PRESS-FIRST",
-    "Strip {strip}: press the button once, then click the strip again",
+    "Another strip? Press the button once, then click it",
     "The instrument is still in the middle of strip {strip}, and only one press "
     "of its button finishes it, so ChromIQ did not move to another strip or "
     "patch now. Press the button on the instrument once, without sliding. "
-    "ChromIQ uses nothing from that press. Then click the strip on the screen "
-    "again. A calibration you ask for now starts "
+    "ChromIQ uses nothing from that press. Then click the strip you want on the "
+    "screen. A calibration you ask for now starts "
     "after that press. To end the measurement instead, use Stop.",
     approved=False)
 

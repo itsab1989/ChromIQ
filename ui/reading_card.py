@@ -294,8 +294,16 @@ class ReadingCard(QWidget):
                     told = [(x, f, start == 1) for x in rows]
                     for _text, f, quiet in others:      # (the page is never larger than what to do)
                         f.setPixelSize(min(f.pixelSize(), size) if quiet else f.pixelSize())
+                    if self.large:          # (a second step is as long as the first: on two rows as well)
+                        others = [(x, f, quiet) for text, f, quiet in others for x in self._on_two(text, f, room)]
                     return told + others if start == 0 else others[:1] + told + others[1:]
         return []
+
+    def _on_two(self, text, f, room) -> list:
+        """*text* on one or two rows; *f* gets smaller until it is."""
+        while len(rows_of(text, f, room, 99)) > 2 and f.pixelSize() > 11:
+            f.setPixelSize(f.pixelSize() - 1)
+        return rows_of(text, f, room, 2)
 
     def _second(self, text, s, room) -> tuple:
         """The second line beside the letter: on one line, a little smaller if need be, or on two where two have room."""
