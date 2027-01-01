@@ -12983,9 +12983,11 @@ alone.
 
 *Revised 2026-12-25 (4.3.129): the sentence about where to start is new. In a tester's logs refused first passes had begun on the paper's edge or on the first patch. The revision awaits approval.*
 
+*Revised 2027-01-01 (4.3.145): the press is no longer called brief, and "leave it where it is" is gone: only sliding during the press matters, and a very short press is the risky one.*
+
 > **Strip {strip}: pass 1 was not read. The instrument is waiting: press its button once, then read pass 1 again**
 >
-> The first pass of strip {strip} was not read, so ChromIQ does not ask for its second pass. Do not read the second pass. The instrument is not stuck: it is waiting for one press of its button, and that press lets it go on. Leave it where it is and press the button once, briefly. ChromIQ uses nothing from that press. Then read pass 1 of strip {strip} again, as usual. Start on the white paper just before the first patch, not at the edge of the paper. Its second pass follows as always.
+> The first pass of strip {strip} was not read, so ChromIQ does not ask for its second pass. Do not read the second pass. The instrument is not stuck: it is waiting for one press of its button, and that press lets it go on. Press the button on the instrument once, without sliding. ChromIQ uses nothing from that press. Then read pass 1 of strip {strip} again, as usual. Start on the white paper just before the first patch, not at the edge of the paper. Its second pass follows as always.
 
 ### M-DUAL-PASS-ONE-AGAIN · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-11-23
 
@@ -13004,17 +13006,21 @@ alone.
 * "The colours of the first pass of strip {strip} fit the chart much better the other way round, so ChromIQ would save the strip back to front."
 * "The colours of the first pass of strip {strip} look shifted along the strip: patches have the colour of their neighbour. This happens, for example, when the white paper beside the chart is counted as the first patch."
 
-*The box beside the chart says why in its title: "Strip {strip}: pass 1 looks like strip {like}", "… looks like strip {like} read again", "… looks back to front" or "… looks shifted", and below it: "Do not slide the instrument: press its button once, then read pass 1 again. Sure the strip is right? Then read pass 2."*
+*The box beside the chart says why in its title: "Strip {strip}: pass 1 looks like strip {like}", "… was that strip {like} again?", "… pass 1 looks back to front" or "… patches look shifted in pass 1". Below it, the first time: "Press the button on the instrument once, without sliding: this clears pass 1. Then read pass 1 of strip {strip} again." Only when the same strip is doubted again directly afterwards: "Sure that pass 1 was right? Then read pass 2 now. If not, press the button on the instrument once and read pass 1 again." (2027-01-01: the owner could not make sense of the wording; "Sure the strip is right? Then read pass 2" is read as "yes, now it is" by someone who has just moved to the right strip.)*
 
 *On the same day the windows "Wrong Strip Read", "Strip may be misaligned" (and its back to front form) and M-STRIP-READ-TWICE got one more sentence, in a dual scan only: "In a dual scan, reading a strip again always means both passes: first the lamp, then the UV light."*
 
-> **Strip {strip}: pass 1 looks wrong. Press the button once, then read pass 1 again**
+*Revised 2027-01-01 (4.3.145): the press is no longer called brief, and "leave it where it is" is gone: only sliding during the press matters, and a very short press is the risky one.*
+
+> **Strip {strip}: pass 1 looks wrong**
 >
 > {finding}
 >
-> ChromIQ tells you now, so that you do not read the second pass for nothing. Leave the instrument where it is and press its button once, briefly, without sliding it: this press is not the second pass, and ChromIQ uses nothing from it. Then read pass 1 of strip {strip} again, as usual. Start on the white paper just before the first patch, not at the edge of the paper. Its second pass follows as always.
+> Press the button on the instrument once, without sliding. This clears pass 1; ChromIQ saves nothing from it. Then read pass 1 of strip {strip} again, starting on the white paper just before the first patch.
 >
-> If you are sure that you read strip {strip} correctly, read its second pass now instead. ChromIQ then asks you whether to keep the strip, and a strip you keep has M0, M1 and M2.
+> Do you want another strip next? Press the button once first, then click the strip on the screen.
+>
+> Are you sure that pass 1 was right? Then do not press in place: slide along strip {strip} again as pass 2. ChromIQ recognises it by the movement and asks you afterwards whether to keep the strip.
 
 ### M-DUAL-PASS-ONE-AGAIN-DOUBT · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-12-31
 
@@ -13028,9 +13034,11 @@ alone.
 
 *New 2026-11-29 for 4.3.72 (helper 2026-11-29a; a tester's i1Pro 2 lost its connection twice when a measurement was stopped during this wait, never when the press came first): Stop or End measurement while a strip waits for its press (after a refused first pass, M-DUAL-PASS-ONE-REFUSED) or for its second pass (M-DUAL-PASS-TWO). The first pass opened the instrument's ruler stream and only that press closes it, so the engine keeps the request until the press and acts on it right after (event dual_press_to_end; docs/design/i1pro2_dual_scan.md section 21). {seconds} is how long it waits (60); after it the measurement ends (M-DUAL-REPLUG). Revised 2026-11-29 (safety review): the headline says "goes on as you asked", true for a Stop, an End measurement and a kept hold alike. Same place as M-DUAL-PASS-TWO (the status line headline, the whole sentence on hover and in the log). Shown in the beta while awaiting approval.*
 
+*Revised 2027-01-01 (4.3.145): the press is no longer called brief, and "leave it where it is" is gone: only sliding during the press matters, and a very short press is the risky one.*
+
 > **Strip {strip}: press the instrument's button once, then ChromIQ does what you asked**
 >
-> The instrument is still in the middle of strip {strip}, and only one press of its button finishes it. Leave the instrument where it is and press its button once, briefly. ChromIQ uses nothing from that press, and then does what you asked. If there is no press within {seconds} seconds, ChromIQ ends the measurement anyway, and the instrument then has to be unplugged and plugged in again before it can measure again.
+> The instrument is still in the middle of strip {strip}, and only one press of its button finishes it. Press the button on the instrument once, without sliding. ChromIQ uses nothing from that press, and then does what you asked. If there is no press within {seconds} seconds, ChromIQ ends the measurement anyway, and the instrument then has to be unplugged and plugged in again before it can measure again.
 
 ### M-DUAL-REPLUG · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-11-29
 
@@ -13044,9 +13052,11 @@ alone.
 
 *New 2026-12-25 for 4.3.130 (the owner's wish: one tester can try the red light at once, opt-in, off by default): in place of M-DUAL-PASS-ONE-REFUSED while that option is on and applies (dual_pass with red_at_once). 2026-12-26 for 4.3.131: the light goes dark after the two flashes.*
 
+*Revised 2027-01-01 (4.3.145): the press is no longer called brief, and "leave it where it is" is gone: only sliding during the press matters, and a very short press is the risky one.*
+
 > **Strip {strip}: pass 1 was not read. Wait until the red light has flashed twice, then press the button once**
 >
-> The first pass of strip {strip} was not read, so ChromIQ does not ask for its second pass. Do not read the second pass. The instrument now flashes red twice, then its light goes dark. Leave it where it is and wait until it has done so. Then press its button once, briefly. If no red light comes within about three seconds, press once anyway. That press lets the instrument go on; ChromIQ uses nothing from it. Then read pass 1 of strip {strip} again, as usual. Start on the white paper just before the first patch, not at the edge of the paper. Its second pass follows as always.
+> The first pass of strip {strip} was not read, so ChromIQ does not ask for its second pass. Do not read the second pass. The instrument now flashes red twice, then its light goes dark. Wait until it has done so. Then press the button on the instrument once, without sliding. If no red light comes within about three seconds, press once anyway. That press lets the instrument go on; ChromIQ uses nothing from it. Then read pass 1 of strip {strip} again, as usual. Start on the white paper just before the first patch, not at the edge of the paper. Its second pass follows as always.
 
 ### M-DUAL-RED-REPLUG · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-12-25
 
@@ -13519,17 +13529,21 @@ alone.
 
 *New 2026-11-19 for 4.3.49 (a first try, never run on a real instrument): flashed in the Measure tab's status line (and once in the log) when a jump (a click on the chart preview), a navigation key, “I read strip B” or “turn round” is asked for while the engine waits for the second pass (UV light) of a hand dual strip. The command is held, not sent: the first pass's ruler stream is closed only by the second pass's trigger, so leaving the wait used to end M1 and M2 for the whole measurement without a word. Shown in the beta while awaiting approval.*
 
+*Revised 2027-01-01 (4.3.145; the place agreed by the owner that day): the answer stands in the lower half of the box for 8 seconds: "ChromIQ stays on strip {strip} for now", and "Read pass 2 of strip {strip} first. Then click the strip on the screen again." This title is the box in one line, and the status line where there is no box; the log has it all, once per wait.*
+
 > **Strip {strip}: read its second pass first**
 >
 > ChromIQ is waiting for the second pass of strip {strip}, with the UV light, so it did not move to another strip or patch now. The first pass of strip {strip} can only be paired with this second pass: moving away now would end M1 and M2 for the rest of this measurement. Read the second pass first, then choose where to go next. A calibration you ask for now starts after the second pass. To end the measurement instead, use Stop.
 
 ### M-DUAL-PRESS-FIRST · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-12-31
 
-*New 2026-12-31: in place of M-DUAL-PASS-HELD while the instrument waits for one press and not for a second pass, that is after a first pass that was refused (M-DUAL-PASS-ONE-REFUSED) or looks wrong (M-DUAL-PASS-ONE-DOUBT). "Read its second pass first" contradicted both. Same place: flashed in the status line and once in the log. The command is held, as before.*
+*New 2026-12-31: in place of M-DUAL-PASS-HELD while the instrument waits for one press and not for a second pass, that is after a first pass that was refused (M-DUAL-PASS-ONE-REFUSED) or looks wrong (M-DUAL-PASS-ONE-DOUBT). "Read its second pass first" contradicted both. It stands in the log once per wait. The answer itself is in the lower half of the box for 8 seconds (the owner, 2027-01-01): "ChromIQ stays on strip {strip} for now", and "Press the button on the instrument once, without sliding. Then click the strip on the screen again." The title here is the box in one line, and the status line where there is no box. The command is held, as before.*
 
-> **Strip {strip}: press the instrument's button once, then choose the strip**
+*Revised 2027-01-01 (4.3.145): the press is no longer called brief, and "leave it where it is" is gone: only sliding during the press matters, and a very short press is the risky one.*
+
+> **Strip {strip}: press the button once, then click the strip again**
 >
-> The instrument is still in the middle of strip {strip}, and only one press of its button finishes it, so ChromIQ did not move to another strip or patch now. Leave the instrument where it is and press its button once, briefly, without sliding it. ChromIQ uses nothing from that press. Then choose the strip you want to read. A calibration you ask for now starts after that press. To end the measurement instead, use Stop.
+> The instrument is still in the middle of strip {strip}, and only one press of its button finishes it, so ChromIQ did not move to another strip or patch now. Press the button on the instrument once, without sliding. ChromIQ uses nothing from that press. Then click the strip on the screen again. A calibration you ask for now starts after that press. To end the measurement instead, use Stop.
 
 ### M-DUAL-HIGHRES-REFUSED · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-11-19
 

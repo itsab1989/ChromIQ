@@ -244,7 +244,7 @@ strip it belongs to:
   strips of the page have the same; without a limit the bars are grey and
   there is no line;
 * its colour is the colour the verdict line had for that strip: green (good),
-  amber (close to the limit, or failed for a reason other than speed) or
+  amber (almost too fast, or failed for a reason other than speed) or
   magenta (too fast). In Light the line's green and amber are darkened, as
   text; bars, ✕ and badge keep the plain accents. The verdict and the limit
   are kept when the strip is

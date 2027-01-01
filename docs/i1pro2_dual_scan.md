@@ -294,15 +294,18 @@ has been read. They mean: one more pass, please. When the whole strip is done, t
 of its own: usually the bell, or "Slow down" if it was read too quickly. Always wait for the
 instrument's beep before you slide.
 
-If pass 1 was not read, ChromIQ does not ask for pass 2. The instrument then waits for **one short press**
-of its button: leave it where it is, press once (ChromIQ uses nothing from that press), then read
+If pass 1 was not read, ChromIQ does not ask for pass 2. The instrument then waits for **one press**
+of its button: press it once, without sliding (ChromIQ uses nothing from that press), then read
 pass 1 again.
 
 **If pass 1 looks wrong**, ChromIQ tells you before you read pass 2 (from version 4.3.145 on). The box says
 what it noticed, for example "Strip B: pass 1 looks like strip C", or that the strip looks back to front or
-shifted. Do the same as above: leave the instrument where it is, press its button once, then read pass 1
-again. Are you sure that you read the right strip? Then read pass 2 instead of pressing once. ChromIQ asks you
-afterwards whether to keep the strip, and a strip you keep has M0, M1 and M2.
+shifted. Press the button on the instrument once, **without sliding**: this clears pass 1. Then read pass 1 of
+the strip again. Do you want another strip next? Press the button once first, then click the strip.
+
+Are you sure that pass 1 was right? Then do not press in place: slide along the same strip again, as pass 2.
+ChromIQ recognises it by the movement and asks you afterwards whether to keep the strip. A strip you keep has M0,
+M1 and M2. When ChromIQ doubts the same strip twice in a row, the box names this way too.
 
 ![Strip A, pass 1 of 2 (lamp)](i1pro2_dual_scan/06-strip-pass-1-lamp.png)
 
@@ -325,9 +328,10 @@ What to look for:
   glow stays under the instrument. ChromIQ measures the light instead, on the white tile and on every
   strip, and tells you if it did not come on.
 * While pass 2 is due, ChromIQ does not move to another strip or patch: a click on the preview,
-  an arrow key or "I read strip B" is held, and the line under the log says **"Strip A: read its
-  second pass first"**. The same for a click while pass 1 is being read: it is held, and the line
-  says so as soon as pass 2 is due. Read pass 2, then choose again. A calibration you ask for then starts
+  an arrow key or "I read strip B" is held, and the lower half of the box says for a few seconds
+  **"ChromIQ stays on strip A for now"** and what to do first. The same for a click while pass 1 is being
+  read: it is held, and the box says so as soon as pass 2 is due. Read pass 2, then choose again. When pass 1
+  was not read or looks wrong, press the button once, without sliding, then choose again. A calibration you ask for then starts
   after pass 2. Stop still ends the measurement at any time.
 
 ChromIQ checks that the second pass really belongs to the same strip: it matches the two passes

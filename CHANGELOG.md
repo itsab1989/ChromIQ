@@ -6,11 +6,15 @@
 
 ### Changed
 
-- **A wrong strip is noticed after pass 1.** Until now, ChromIQ compared a strip with the chart only after both passes, so you read the second one for nothing. Now the box in the Measure tab tells you right after pass 1 what looks wrong, for example "Strip B: pass 1 looks like strip C", or that the strip was read back to front or looks shifted. Leave the instrument where it is, press its button once, and read pass 1 again.
-  - Are you sure that the strip was right? Then simply read pass 2. ChromIQ asks you afterwards whether to keep the strip, as before.
+- **A wrong strip is noticed after pass 1.** Until now, ChromIQ compared a strip with the chart only after both passes, so you read the second one for nothing. Now the box in the Measure tab tells you right after pass 1 what looks wrong, for example "Strip B: pass 1 looks like strip C", or that the strip was read back to front or looks shifted. Press the button on the instrument once, without sliding, and read pass 1 again.
+  - Are you sure that pass 1 was right? Then read pass 2 instead: slide along the same strip again. ChromIQ asks you afterwards whether to keep the strip, as before.
+  - When you click another strip before the current one is finished, the box now says for a few seconds why ChromIQ stays, and what to do first. Until now this was a small grey line at the very bottom.
   - ChromIQ still needs both passes when a strip is read again. The windows that offer to read it again now say so.
   - We tested this with recorded and simulated measurements, not yet with a real i1Pro 2. Please tell us how it works for you.
 - **The enlarged box in the Measure tab** now also shows longer instructions in large letters, so you can read them from a distance.
+- **Clearer wording in the box of the Measure tab,** in all languages and for every instrument. For example, it now says to wait for the beep before you slide, and "almost too fast" instead of "close to the limit". After a calibration with a ColorMunki or i1Studio it reminds you to turn the dial back.
+- **The box no longer shows an old result.** After a strip or a patch that was not read, it always says so, instead of leaving the previous one there. On the i1iO table, a row whose readings were not kept is no longer shown as read.
+- **No speed judgement for instruments whose speed ChromIQ does not know.** They were measured against the i1Pro before.
 
 ## v4.3.144
 
