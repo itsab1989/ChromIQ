@@ -20,7 +20,7 @@ from workflow import measurement_messages as M
 from workflow import strip_reasons as R
 
 ROOT = Path(__file__).resolve().parent.parent
-STRIPS = json.loads(gzip.open(ROOT / "tests/data/refused_strips_i1pro2.json.gz").read())["strips"]
+STRIPS = json.loads(gzip.decompress((ROOT / "tests/data/refused_strips_i1pro2.json.gz").read_bytes()))["strips"]
 SKIPPED = [s for s in STRIPS if s["expect_skipped"]]
 
 

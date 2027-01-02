@@ -197,7 +197,7 @@ def test_every_run_types_chart_gives_its_spacing(qapp, tmp_path, stem):
     px = 300 / 25.4 * s["pitch_mm"]
     (at.parent / (at.name + ".channels.json")).write_text(json.dumps({"layout": {
         "engine": "chromiq", "dpi": 300, "patches": [
-            {"loc": f"B{i + 1}", "x": 0, "y": 100 + i * px, "w": 80, "h": px - 6} for i in range(s["patches"])]}}))
+            {"loc": f"B{i + 1}", "x": 0, "y": 100 + i * px, "w": 80, "h": px - 6} for i in range(s["patches"])]}}), encoding="utf-8")
     lights = MeasureManager._new_strip_lights(SimpleNamespace(
         ti1_path=at.with_suffix(".ti1"), engine_helper="", extra_args=[])) or StripLights(ti1_path=at.with_suffix(".ti1"))
     assert lights.geometry()["B"]["pitch_mm"] == pytest.approx(s["pitch_mm"], abs=0.01)
@@ -364,7 +364,7 @@ def test_a_later_refused_second_pass_is_told_as_always(qapp, tmp_path, monkeypat
     tab._on_scan_started()
     tab._on_dual_pass_result({"what": "strip", "strip": "B", "ok": False, "why": "uv_pass_wrong_strip"})
     tab._report_failed_strip_pace("Misread")
-    assert len(tab._reading_box.told) == 2
+    assert len([t for t in tab._reading_box.told if t.again]) == 2
     tab.close()
 
 
@@ -375,7 +375,7 @@ def test_the_next_strips_own_failure_is_told(qapp, tmp_path, monkeypatch):
     tab._dual_pass_one("B")
     tab._on_scan_started()
     tab._report_failed_strip_pace("Misread")
-    assert len(tab._reading_box.told) == 2
+    assert len([t for t in tab._reading_box.told if t.again]) == 2
     tab.close()
 
 
@@ -463,3 +463,20 @@ def test_the_texts_are_proposed():
     for msg in M.STRIP_REFUSAL_ADVICE.values():
         assert msg.approved is False and msg in M.STRIP_FAILED_MESSAGES
     assert json.dumps(sorted(M.STRIP_REFUSAL_ADVICE)) == json.dumps(sorted(KINDS))
+
+
+def test_a_first_pass_read_after_a_refusal_takes_the_old_line_away(qapp, tmp_path, monkeypatch):
+    """Found in the walkthrough: "pass 2 of 2" above, and below it still "Strip B was not read. Please read the strip again."."""
+    tab, refused, _keys, _windows = _timed(tmp_path, monkeypatch)
+    due = {"strip": "B", "pass": "uv", "of": 2, "lamp_ok": True}
+    good = RN.strip_read("A", "ok")
+    tab._reading_box.say_last(good)
+    tab._on_dual_pass(due)
+    assert tab._reading_box.last is good, "the verdict of a strip that was read stays"
+    refused(_why("ends"))
+    assert tab._reading_box.last.again
+    tab._on_dual_pass_result({"what": "strip", "strip": "B", "ok": False, "why": "lamp"})
+    tab._dual_pass_one("B")
+    tab._on_dual_pass(due)
+    assert not tab._reading_box.last.again and not tab._reading_box.last.detail
+    tab.close()

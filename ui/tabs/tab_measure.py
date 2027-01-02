@@ -16877,9 +16877,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             TabMeasure._say_dual_strip(self, str(ev.get("strip") or ""), 2)
         self._log.appendPlainText(f"[{title}]\n{body}")
         self._log.ensureCursorVisible()
-        if doubt:
+        if doubt or lamp_ok:        # read after all: "was not read" of the try before goes
             TabMeasure._forget_refusal_in_the_box(self)
-        elif not lamp_ok:
+        else:
             TabMeasure._say_refused_pass_one(self, str(ev.get("reason") or ""), refusal if why is not None else None)
         # 4.3.52 (pharmacist, thread 17593): a first pass that did not read is
         # heard at once, not only after pass 2 (measurement_window_sounds.md
@@ -16910,8 +16910,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._dual_refusal_told = True
 
     def _forget_refusal_in_the_box(self) -> None:
-        """A first pass that was read, but looks wrong: "was not read, read it
-        again" of an earlier refusal must not stand below the new reason."""
+        """A first pass that was read, well or not: "was not read, read it
+        again" of an earlier refusal must not stand below it."""
         last = getattr(getattr(self, "_reading_box", None), "last", None)
         if last is not None and last.again:
             TabMeasure._say_last(self, reading_now.Last())

@@ -2209,5 +2209,6 @@ Tests: `tests/test_4448_a_refused_dual_strip_leaves_its_light.py`.
   and asks for it again, not "Probably too fast".
 * **The lower line belongs to the refusal above it.** After a refused first pass it comes at once, with the strip's bar
   and its time, not only after the press that ends the strip; until then the line of the refusal before stood there. The
-  press adds nothing. After a first pass that looks wrong, the line of an earlier refusal goes.
+  press adds nothing. After a first pass that was read, well or not, the line of an earlier
+  refusal goes.
 * **Skipping a strip after a refused first pass** is now said there: press once without sliding, then click the strip.
