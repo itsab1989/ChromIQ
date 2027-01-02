@@ -2,6 +2,8 @@
 
 ## v4.3.149
 
+**Clearer help when a strip is refused, and a newer USB driver for Windows on ARM.**
+
 ### New
 
 - **i1Pro 2: ChromIQ notices when a patch was skipped.** Sometimes a strip is accepted although one patch was passed over. Some readings then belong to the patch next to them. The ruler of the i1Pro 2 shows this, and ChromIQ now asks whether you want to read the strip again. In a dual scan it says so right after the first pass. For single scans the ruler check must be switched on (Preferences > Beta). We tested this with 115 recorded strips, not yet with an instrument.
