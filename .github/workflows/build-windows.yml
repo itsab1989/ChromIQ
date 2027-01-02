@@ -605,6 +605,17 @@ jobs:
           mv USB-driver-for-instruments-arm64.zip "$VERSIONED"
           gh release upload "$RELEASE_TAG" "$VERSIONED" --clobber
 
+      # A dry run keeps this one file for a few days, so that the small program can be
+      # brought up to date on a release without a new ChromIQ (first time: driver 1.5.0.1).
+      - name: Keep the USB driver program of a dry run (Windows on ARM only)
+        if: ${{ inputs.dry_run && matrix.arch == 'arm64' && steps.usbdrv_zip.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: USB-driver-for-instruments-arm64
+          path: USB-driver-for-instruments-arm64.zip
+          retention-days: 5
+
       - name: Say that the USB driver program is missing (Windows on ARM only)
         if: ${{ matrix.arch == 'arm64' && (steps.usbdrv_build.outcome == 'failure' || steps.usbdrv_zip.outcome == 'failure' || steps.usbdrv_upload.outcome == 'failure') }}
         continue-on-error: true

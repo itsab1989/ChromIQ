@@ -237,16 +237,20 @@ def test_the_release_builds_it_for_arm64_only_and_never_in_a_dry_run():
     text = (ROOT / ".github" / "workflows" / "build-windows.yml").read_text(encoding="utf-8")
     steps = yaml.safe_load(text)["jobs"]["build"]["steps"]
     ours = [s for s in steps if "USB driver program" in s.get("name", "")]
-    assert [s["name"].split()[0] for s in ours] == ["Build", "Package", "Upload", "Say"]
+    assert [s["name"].split()[0] for s in ours] == ["Build", "Package", "Upload", "Keep", "Say"]
     assert all("matrix.arch == 'arm64'" in s["if"] for s in ours)
     assert "!inputs.dry_run" in ours[2]["if"] and "--check" in ours[0]["run"]
     names = [s.get("name", "") for s in steps]
     # after ChromIQ's own file, and unable to fail the job: ChromIQ's download comes first
     assert names.index("Upload ZIP to release") < names.index(ours[0]["name"])
-    assert steps[-4:] == ours and all(s["continue-on-error"] is True for s in ours)
-    assert "::error::" in ours[3]["run"]
+    assert steps[-5:] == ours and all(s["continue-on-error"] is True for s in ours)
+    assert "::error::" in ours[4]["run"]
+    # a dry run keeps the file with its own run only, never on a release
+    keep = ours[3]
+    assert "inputs.dry_run" in keep["if"] and "!inputs.dry_run" not in keep["if"]
+    assert "run" not in keep and keep["uses"].startswith("actions/upload-artifact@")
     # the download statistics count a name with "windows" as a download of ChromIQ
-    assert all("instruments-windows" not in s["run"].lower() for s in ours)
+    assert all("instruments-windows" not in s.get("run", "").lower() for s in ours)
     # one folder in the ZIP: loose files in Downloads would load the DLLs that lie there
     assert "-Path dist\\USB-driver-for-instruments -DestinationPath" in ours[1]["run"]
     compile(ours[0]["run"], "step", "exec")

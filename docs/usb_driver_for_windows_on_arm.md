@@ -188,8 +188,8 @@ takes a few more steps, because Windows first has to forget the newer one.
    ```
 
    Windows says that the driver package was deleted.
-5. Download the older version of this program, `USB-driver-for-instruments-arm64_v4.3.148.zip`,
-   from [the release 4.3.148](https://github.com/itsab1989/ChromIQ/releases/tag/v4.3.148) (under
+5. Download the older version of this program, `USB-driver-for-instruments-arm64_v4.3.147.zip`,
+   from [the release 4.3.147](https://github.com/itsab1989/ChromIQ/releases/tag/v4.3.147) (under
    **Assets**), unpack it and start it. Click **Install driver**. If you have several
    instruments, do this for each of them.
 
