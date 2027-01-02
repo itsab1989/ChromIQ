@@ -423,7 +423,7 @@ follows the press, so its sound does not play a second time: the failure is hear
 No blue after a refused first pass (docs/design/i1pro2_dual_scan.md section 18).
 
 2026-12-31 (awaiting confirmation): a first pass that was read but looks wrong (another strip, back
-to front, shifted, read twice) plays **Strip read failed** too, in place of "First pass read"
+to front, shifted, read twice, and since 2027-01-02 a patch passed over) plays **Strip read failed** too, in place of "First pass read"
 (M-DUAL-PASS-ONE-DOUBT, docs/design/i1pro2_dual_scan.md section 34). If the second pass is read all
 the same, the question that follows plays its own sound as before.
 

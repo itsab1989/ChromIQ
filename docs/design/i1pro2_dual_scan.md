@@ -1146,7 +1146,7 @@ after a lamp pass ArgyllCMS did not recognise" (M-DUAL-PASS-TWO-UNREAD, "Read pa
   press. On 2026-12-25 a red at that moment was looked at and not built as normal behaviour,
   because no recording covers it. The same day Basti asked for a way in which one tester can try
   it "without any regression for others". So: Preferences > Beta, "Dual scan, red light at once
-  when the first pass was not read (new version, not tried yet)" (`i1pro2_red_short_at_once`),
+  when the first pass was not read (new version)" (`i1pro2_red_short_at_once`),
   under the lights option
   with the other dual scan rows, greyed unless the lights with result signals and the dual scan
   are on. Off, the command line and every request sent are those of 4.3.129.
@@ -1168,8 +1168,13 @@ after a lamp pass ArgyllCMS did not recognise" (M-DUAL-PASS-TWO-UNREAD, "Read pa
     instrument. Used at this one moment only; every other red stays as recorded. The log also gets
     how long the request and the bytes took (`request_ms`, `data_ms`) and, for a failed red, which of
     the two failed (`failed_step`). It cannot say how many bytes were taken.
-  * *The light afterwards.* Dark until the next light (the blue of the pass read again, or its red).
-    Nothing is sent to light it again. The driver goes on treating it as lit once the stream is closed (dark
+  * *The light afterwards.* Dark until the press has closed the ruler stream and the strip is asked
+    for again. Then the ready light of a calibration (PULSE) is sent once, at the strip prompt
+    (4.3.149, helper 2027-01-02a, issue 228; until 4.3.148 nothing was sent, and a tester's real
+    i1Pro 2 stayed dark although it was ready). Every other red is RED2, which goes on into the same
+    white by itself. The next trigger then waits the ordinary quiet time, as after RED2. The same
+    log has the first two short reds a real i1Pro 2 (firmware 634) took: 2 of 2, 62 and 78 ms, the
+    stream closed by the press. The driver goes on treating it as lit once the stream is closed (dark
     before a calibration, off at the close), since nobody has seen yet that it ends dark. While the
     stream is still open no "off" is sent for it.
   * *Switched on by hand again.* 4.3.130's stored choice (`i1pro2_red_at_once`) is not read any more.
@@ -2158,3 +2163,52 @@ Tests: `tests/test_4448_a_refused_dual_strip_leaves_its_light.py`.
   `uv_pass_short`, `uv_pass_shifted`, `uv_pass_misaligned`). It is kept only where the end lies behind or in the last
   patch, and then no patch moved by more than 0.11 dE00, within the limit for an accepted pass (0.15). So a long wait
   before the second pass costs a strip, and gives no wrong value.
+
+### 36. ⏳ Awaiting confirmation: what the ruler says about a strip read by hand (2027-01-02, for 4.3.149, helper 2027-01-02b)
+
+**Confirmed by:** *nobody yet.* **Never run on a real instrument; proved on 115 recorded strips of real i1Pro 2s**
+(numbers only: `tests/data/refused_strips_i1pro2.json.gz`). Single scans and dual scans, every run type. Code:
+`workflow/strip_reasons.py`. Tests: `tests/test_4449_skipped_patch.py`,
+`tests/test_4449_refusal_reasons.py`.
+
+* **The record.** A single scan: `ruler_strip`, as before (the ruler check has to be on). The first pass of a hand dual
+  scan: the new event `dual_pass_one_ruler`, right before `dual_pass`: the ruler so far, ArgyllCMS's cut and, when it was
+  refused, its reason, what its patch finder saw and the light along the row. It is a copy of bytes the instrument sends
+  anyway. The helper waits at most 0.2 s for the block with the last patch; no command, no lamp and no timing on the wire
+  changes (compared byte for byte with the helper before, seven courses on the fake USB layer).
+* **Only the i1Pro 2.** The i1Pro 3 places its patches by the ruler itself, and there is no recorded strip of one to
+  prove the limits with. The ColorMunki, the i1iO tables, patch by patch, and a strip whose ruler cannot be read: nothing
+  is said and nothing changes.
+* **A skipped patch.** ArgyllCMS can accept a strip although one patch was passed over: another stretch, often a piece of
+  the white paper, then fills its place. When two neighbouring patches of an accepted cut lie more than 1.5 patches apart
+  on the ruler, ChromIQ asks (M-STRIP-SKIPPED-PATCH): the window, buttons, sound and switch of the slip questions. Only
+  when no question about the colours asks about the strip already. Of 90 accepted strips 3 had such a gap (2.0 to 2.05
+  patches); in the other 87 the largest was 1.19.
+* **In a dual scan** it is said right after pass 1, like the doubts of section 34 (M-DUAL-PASS-ONE-DOUBT), and one press
+  clears the pass. Someone who reads pass 2 all the same is asked afterwards. If the passes then do not fit together, the
+  reason given is the first pass (M-DUAL-PASS-ONE-SKIPPED), not "second pass too short"; that holds with the switch off too.
+  A second pass refused as too fast keeps its own reason.
+* **Another cause looks the same:** a ruler that slips by about half a patch or more while the strip is read (simulated:
+  from 4 mm). The rule cannot tell them apart, so every text says "probably" and names it.
+* **Plain reasons for "Not enough patches"**, in this order, each only when the record shows it beyond doubt:
+  1. three patches or more too many or too few, at a spacing more than 10 % off the chart's, every gap within 10 % of
+     the middle one, and at least three quarters of the row's patches seen: is this the right sheet?
+     (M-STRIP-FAILED-SHEET). With fewer or less even patches it was wrong for dark and low-contrast rows without dividers,
+     where neighbours run together (simulated strips);
+  2. one or two too few, and one end of the reading darker than 85 % of the lightest stretch: it began or ended on a
+     patch (M-STRIP-FAILED-ENDS);
+  3. all patches seen, evenly spaced, both ends at 90 % or more: they could not be separated reliably
+     (M-STRIP-FAILED-UNEVEN). An uneven speed is the likely cause, not a proven one, so the text says "often";
+  4. otherwise the general text as before.
+  Of the 16 recorded refusals of this kind 2 get the first, 4 the second, 9 the third and 1 the general text. The other 9
+  refusals have another reason from ArgyllCMS and keep its text.
+* **Where.** The first line of "Strip Read Failed"; after a refused first pass the title of the box beside the chart and
+  the first sentence in the log. No new window, no further click, sounds unchanged, never for a second pass. ArgyllCMS's
+  own words stay in the log. The reason does not depend on the switch "Warn me if a strip looks misaligned".
+* **No guess about the speed beside a shown reason.** The lower line of the box then says only that the strip was not read
+  and asks for it again, not "Probably too fast".
+* **The lower line belongs to the refusal above it.** After a refused first pass it comes at once, with the strip's bar
+  and its time, not only after the press that ends the strip; until then the line of the refusal before stood there. The
+  press adds nothing. After a first pass that was read, well or not, the line of an earlier
+  refusal goes.
+* **Skipping a strip after a refused first pass** is now said there: press once without sliding, then click the strip.

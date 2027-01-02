@@ -72,15 +72,17 @@ HELPER_C = (Path(__file__).resolve().parent.parent
 # lines (a move, nothing else changed)
 # +128 on 2027-01-01 (4.3.148, helper 2027-01-01b): the light of a refused strip, above these
 # lines (a move, nothing in them changed)
+# +3 on 2027-01-02 (4.3.149, helper 2027-01-02a): the ready light after the red at once, in
+# cq_lights_prompt above these lines (a move, nothing in them changed)
 HELPER_LINES = {
     "capability":  ("Need reflection spot, strip, xy or chart reading capability,",
-                    "Need reflection spot, strip, xy or chart reading capability", 4367),
+                    "Need reflection spot, strip, xy or chart reading capability", 4370),
     "ccmx_set":    ("Setting Colorimeter Correction Matrix failed with error :'x' (0x1)",
-                    "Setting Colorimeter Correction Matrix failed with error", 4426),
+                    "Setting Colorimeter Correction Matrix failed with error", 4429),
     "ccmx_read":   ("Reading CCMX/CCSS File 'x.ccmx' failed with error 2:'nope'",
-                    "Reading CCMX/CCSS File", 4448),
+                    "Reading CCMX/CCSS File", 4451),
     "mode_set":    ("Setting instrument mode failed with error :'unsupported' (0x2)",
-                    "Setting instrument mode failed with error", 4794),
+                    "Setting instrument mode failed with error", 4797),
     "init_fail":   ("Initialising instrument failed with message 'Communications failure'",
                     None, None),
     "coms_fail":   ("Establishing communications with instrument failed with message 'timeout'",

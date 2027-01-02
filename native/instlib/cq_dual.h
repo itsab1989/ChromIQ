@@ -100,6 +100,10 @@ void i1pro2_cq_dual_times(void *pp, cq_dual_times *out);
  * (malloc'd, the caller frees it). */
 #define CQ_DUAL_LS_BANDS 3
 int i1pro2_cq_dual_take_lamp_readings(void *pp, double **ls, int *n);
+/* 4.3.149: a copy of the lamp pass's ruler, cut, trace and stretches while its
+ * ruler stream still runs (cq_ruler_rec *out, the caller clears it with
+ * cq_ruler_rec_clear). 1 = there is one. Read only; nothing is sent. */
+int i1pro2_cq_dual_look(void *pp, void *out);
 
 /* Phases of one hand strip (i1pro2_cq_dual_arm). */
 #define CQ_DUAL_PHASE_OFF   0

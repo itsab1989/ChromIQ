@@ -331,6 +331,7 @@ def main(argv: "list[str]") -> int:
             red_ends_session("write")
             return
         st["red_at"] = time.monotonic()
+        st["red_dark"] = True              # it ends dark (no white after it, as after red2)
         emit({"event": "lights", "sent": "red2_short"})
         emit({"event": "lights", "red_at_once": "sent", "write_ms": 63, "request_ms": 0, "data_ms": 63})
 
@@ -400,6 +401,8 @@ def main(argv: "list[str]") -> int:
                     emit({"event": "lights", "red_at_once": "no_second_red"})
                 st["pending"] = None
             emit(text)
+            if kind == "strip_ready" and st.pop("red_dark", False):
+                emit({"event": "lights", "sent": "pulse"})     # 4.3.149: cq_lights_prompt
             if st["red_over"] and verdict is not None:
                 st["red_over"] = False      # its red has been shown already
                 continue

@@ -13,7 +13,7 @@ import pytest
 from core import usb_signed_driver as signed
 from core.usb_driver_installer import KNOWN_COLORIMETERS, InstallAttempt as A
 from core.usb_signed_driver import Ending as E, Look
-from tests.test_signed_usb_driver import ARGYLL, NEW, FakeWindows, node
+from tests.test_signed_usb_driver import ARGYLL, NEW, OLD, PACK, FakeWindows, node
 
 ROOT = Path(__file__).resolve().parent.parent
 _spec = importlib.util.spec_from_file_location("usb_driver_app_main",
@@ -81,6 +81,25 @@ def test_remove_is_offered_only_for_the_signed_driver():
     assert labels(app.overview(signed.instruments(win))) == ["Check again"]
 
 
+@pytest.mark.parametrize("installed", [[OLD], [OLD, NEW]])
+def test_who_has_the_driver_of_the_first_version_may_keep_it(installed):
+    """1.5.0.0, alone or beside 1.5.0.1: it is the signed driver, and nobody has to update."""
+    win = FakeWindows(node(service="libusb0", inf=OLD.inf, problem=0), installed=installed)
+    page = app.overview(signed.instruments(win))
+    assert labels(page) == ["Install driver", "Remove driver", "Check again"]
+    assert "driver installed, an older version" in page.head
+    assert "If it works, you do not have to do anything" in page.text
+    assert signed.remove(*STUDIO, win) == (E.DONE, 0) and win.installed == installed
+
+
+def test_its_notice_and_its_page_name_the_package_it_carries():
+    notice = (ROOT / "usb_driver_app" / "NOTICE.txt").read_text(encoding="utf-8")
+    page = (ROOT / app.PAGE.split("/blob/master/")[1]).read_text(encoding="utf-8")
+    for text in (notice, page):
+        assert f"libusb-win32 {PACK.version}" in text
+        assert f"releases/tag/release_{PACK.version}" in text
+
+
 def test_remove_is_not_offered_when_the_driver_could_not_come_back():
     has = node(service="libusb0", inf=NEW.inf, problem=0)
     newer = NEW._replace(inf="oem20.inf", hash="d" * 64, version="1.6.0.0")
@@ -89,6 +108,11 @@ def test_remove_is_not_offered_when_the_driver_could_not_come_back():
         page = app.overview(signed.instruments(FakeWindows(has, installed=[NEW, there])))
         assert labels(page) == ["Check again"]
         assert why in page.text and "You can use it with ArgyllCMS" in page.text
+
+
+def test_it_says_which_version_a_real_instrument_was_tested_with():
+    text = app.explain("i1 Studio", Look(E.READY))
+    assert f"before this one ({OLD.version}), and version {PACK.version} with simulated" in text
 
 
 def test_another_instrument_that_moves_too_is_named():
@@ -213,16 +237,20 @@ def test_the_release_builds_it_for_arm64_only_and_never_in_a_dry_run():
     text = (ROOT / ".github" / "workflows" / "build-windows.yml").read_text(encoding="utf-8")
     steps = yaml.safe_load(text)["jobs"]["build"]["steps"]
     ours = [s for s in steps if "USB driver program" in s.get("name", "")]
-    assert [s["name"].split()[0] for s in ours] == ["Build", "Package", "Upload", "Say"]
+    assert [s["name"].split()[0] for s in ours] == ["Build", "Package", "Upload", "Keep", "Say"]
     assert all("matrix.arch == 'arm64'" in s["if"] for s in ours)
     assert "!inputs.dry_run" in ours[2]["if"] and "--check" in ours[0]["run"]
     names = [s.get("name", "") for s in steps]
     # after ChromIQ's own file, and unable to fail the job: ChromIQ's download comes first
     assert names.index("Upload ZIP to release") < names.index(ours[0]["name"])
-    assert steps[-4:] == ours and all(s["continue-on-error"] is True for s in ours)
-    assert "::error::" in ours[3]["run"]
+    assert steps[-5:] == ours and all(s["continue-on-error"] is True for s in ours)
+    assert "::error::" in ours[4]["run"]
+    # a dry run keeps the file with its own run only, never on a release
+    keep = ours[3]
+    assert "inputs.dry_run" in keep["if"] and "!inputs.dry_run" not in keep["if"]
+    assert "run" not in keep and keep["uses"].startswith("actions/upload-artifact@")
     # the download statistics count a name with "windows" as a download of ChromIQ
-    assert all("instruments-windows" not in s["run"].lower() for s in ours)
+    assert all("instruments-windows" not in s.get("run", "").lower() for s in ours)
     # one folder in the ZIP: loose files in Downloads would load the DLLs that lie there
     assert "-Path dist\\USB-driver-for-instruments -DestinationPath" in ours[1]["run"]
     compile(ours[0]["run"], "step", "exec")

@@ -111,20 +111,24 @@ class Run:
 
 
 def run(exe: Path, chart: Path, work: Path, passes, flags=(), env=None,
-        timeout: float = 240.0) -> Run:
+        timeout: float = 240.0, name: str = "run/chart", resume=None, at_ready=None) -> Run:
     """One life of the helper. *passes*: per dual_pass event a list of
     (seconds, action); an action is "press" or a command. ("red", action)
     instead of the seconds: as soon as the red's bytes begin. Pass 1 is pressed
-    for while *passes* has entries left, then the measurement is stopped."""
+    for while *passes* has entries left, then the measurement is stopped.
+    *name*: the measurement's folder and stem. *resume*: the answer to
+    "interrupted" in place of the stop. *at_ready*: {n: action}, sent at the nth
+    strip prompt (from 0) in place of the press."""
     cache = work / "cache"
     cache.mkdir(parents=True)
-    rdir = work / "run"
-    rdir.mkdir()
+    base = work / name
+    rdir = base.parent
+    rdir.mkdir(parents=True)
     for suf in (".ti1", ".ti2"):
-        shutil.copy(chart.with_suffix(suf), rdir / ("chart" + suf))
+        shutil.copy(chart.with_suffix(suf), rdir / (base.name + suf))
     (rdir / "cond").mkdir()
     args = [str(exe), str(cache), "--", "--json", "--ruler", "--condition-dir",
-            str(rdir / "cond"), *DUAL, *flags, "-v", str(rdir / "chart")]
+            str(rdir / "cond"), *DUAL, *flags, "-v", str(base)]
     e = {k: v for k, v in os.environ.items() if not k.startswith(("CQ_WIRE_", "CQ_DD_"))}
     e.update(env or {})
     t0 = time.monotonic()
@@ -159,7 +163,7 @@ def run(exe: Path, chart: Path, work: Path, passes, flags=(), env=None,
             pass
 
     later, on_red = [], []
-    seen = wseen = step = 0
+    seen = wseen = step = prompts = 0
     while p.poll() is None and time.monotonic() - t0 < timeout:
         now = time.monotonic()
         for item in [x for x in later if x[0] <= now]:
@@ -175,7 +179,10 @@ def run(exe: Path, chart: Path, work: Path, passes, flags=(), env=None,
             if k == "cal_required":
                 do({"cmd": "ok"})
             elif k == "strip_ready":
-                if step >= len(passes):
+                prompts += 1
+                if (prompts - 1) in (at_ready or {}):
+                    later.append((now + 0.3, at_ready[prompts - 1]))
+                elif step >= len(passes):
                     do(QUIT)
                 else:
                     later.append((now + 0.3, "press"))
@@ -189,7 +196,8 @@ def run(exe: Path, chart: Path, work: Path, passes, flags=(), env=None,
             elif k == "error":
                 do({"cmd": "ok"} if ev.get("kind") == "misread" else QUIT)
             elif k == "strip_interrupted":
-                do(QUIT)
+                do(resume or QUIT)
+                resume = None                 # once; the run's own stop then ends it
         time.sleep(0.01)
     if p.poll() is None:
         p.kill()
@@ -521,9 +529,9 @@ def test_the_red_is_opt_in_and_only_for_the_i1pro_2():
     imp = (ROOT / "native/instlib/i1pro_imp.c").read_text(encoding="utf-8")
     assert (drv + imp).count("CQ_LIGHTS_RED2_SHORT, CQ_RED2_SHORT_TOUT") == 1    # one sender
     ext = (ROOT / "native/chartread_helper/chromiq_ext.h").read_text(encoding="utf-8")
-    assert '"chromiq-chartread 2027-01-01b ' in ext and "+red-at-once+red-short" in ext
+    assert '"chromiq-chartread 2027-01-02b ' in ext and "+red-at-once+red-short" in ext
     data = (ROOT / "native/chromiq-chartread").read_bytes()
-    assert b"chromiq-chartread 2027-01-01b " in data and b"i1pro2_red_short" in data
+    assert b"chromiq-chartread 2027-01-02b " in data and b"i1pro2_red_short" in data
     assert b"i1pro2_red_at_once" not in data       # an older app never switches this one on
 
 
@@ -731,6 +739,7 @@ def test_strips_read_before_a_failure_are_kept_and_the_measurement_goes_on(
         s.wait_event("error", after=i, kind="misread")
         s.send(cmd="retry")
         s.wait_event("strip_ready", after=i)
+        s.wait_event("lights", after=i, sent="pulse")        # 4.3.149: ready again
         again = _names(s.events[i:])
         _good_strip(s)
         i = _refused_pass_one(s, red_fault=fault)
@@ -743,7 +752,7 @@ def test_strips_read_before_a_failure_are_kept_and_the_measurement_goes_on(
         failed = _names(s.events[i:])
     assert [e for e in again if e[0] == "lights"] == [
         ("lights", "start"), ("lights", "red2_short"), ("lights", "sent"), ("lights", "held"),
-        ("lights", "over"), ("lights", "no_second_red")]
+        ("lights", "over"), ("lights", "no_second_red"), ("lights", "pulse")]
     assert ("dual_red_replug", None) in failed and failed[-1][0] in ("saved", "aborted")
     kept = rows()
     with session("-r") as s:
@@ -857,7 +866,9 @@ def test_preferences_has_the_box_off_greyed_with_its_parents_and_saved(qapp, tmp
 def test_the_texts_say_what_a_tester_must_know():
     from ui.dialogs.settings_dialog import i1pro2_red_at_once_help, red_at_once_label
     h = i1pro2_red_at_once_help()
-    for part in ("The first one, in ChromIQ 4.3.130, failed on a real i1Pro 2", "has not been tried on a real instrument yet",
+    for part in ("in ChromIQ 4.3.130, failed on a real i1Pro 2",
+                 "has worked on one real instrument so far", "only been tried with a simulated instrument",
+                 "stays dark until you press the button",
                  "off after the update", "unplug it and plug it in again",
                  "already read are kept", "**Default:** off", "app log"):
         assert part in h

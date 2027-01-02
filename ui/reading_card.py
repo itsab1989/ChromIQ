@@ -471,7 +471,8 @@ def title_and_told(n: Now, s: Sizes, room: float, wide: float, low: bool, large:
     if large and n.lines and n.larger:      # (never at the price of what to do in letters that read from a distance)
         more = _large_title_and_told(n.title, (*n.lines, n.larger), s, room, wide)
         usual = _large_title_and_told(n.title, tuple(n.lines), s, room, wide)
-        if more[2] >= min(LARGE_TOLD, s.kick, usual[2]) and more[3][-1] == n.larger:
+        if more[2] >= min(LARGE_TOLD, s.kick, usual[2]) and "".join(more[3]).replace(" ", "").endswith(
+                n.larger.replace(" ", "")):     # (all of it, on one row or on several)
             return QFont(more[0]), list(more[1]), more[2], list(more[3])
     f, rows = title_rows(n.title, s.title, room, 2 if low and not large else 3)
     if len(rows) > 1 and not large and n.lines:

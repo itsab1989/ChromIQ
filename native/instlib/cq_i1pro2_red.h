@@ -62,6 +62,25 @@ int i1pro2_cq_lights_first_pass_red(void *pp) {
 	return m->cq_lights == CQ_LIGHTS_LIT && m->cq_lights_prog == CQ_LIGHTS_RED2_SHORT ? 1 : -1;
 }
 
+/* The ready light after the short red (4.3.149, issue 228). RED2, the red every
+ * other refusal gets, goes on into PULSE's soft white by itself; the short red
+ * ends dark, so the strip waited for next showed no light at all. Called by the
+ * helper where it has just asked for a strip and waits (cq_lights_prompt),
+ * where PULSE also stands after a calibration between two strips: nothing
+ * unless the short red is the last light sent, its ruler stream is closed, no
+ * reading is under way and no trigger is pending. PULSE as after a calibration,
+ * the same bytes and limit; the next trigger then waits the ordinary quiet time
+ * (RULE B). Once: the last light is PULSE afterwards. */
+void i1pro2_cq_lights_ready_after_red(void *pp) {
+	i1pro *p = (i1pro *)pp;
+	i1proimp *m = cq_lights_m(p);
+	if (m == NULL || !m->cq_lights_signals || m->cq_lights != CQ_LIGHTS_LIT
+	 || m->cq_lights_prog != CQ_LIGHTS_RED2_SHORT || m->cq_lights_reading
+	 || cq_lights_trigger_pending(m) || cq_lights_red_over_stream(m))
+		return;
+	cq_lights_send(p, cq_lights_ready_prog(m), CQ_LIGHTS_TOUT);
+}
+
 /* No light request any more in this session, not even an off: the ruler
  * stream may still be open. Sends nothing. */
 void i1pro2_cq_lights_give_up(void *pp) {

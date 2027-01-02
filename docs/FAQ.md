@@ -190,9 +190,17 @@ Instrument drivers window and the log file
 ChromIQ's **Instrument drivers…** button installs libusb-win32, the driver
 ArgyllCMS reads these instruments through. On ordinary Intel and AMD PCs it
 installs version 1.2.7.3, the very same driver file that ArgyllCMS itself
-ships. On Windows 11 on ARM it installs version 1.5.0.0, which Microsoft has
-signed (since ChromIQ 4.3.144):
+ships. On Windows 11 on ARM it installs version 1.5.0.1, which Microsoft has
+signed:
 see [Windows on ARM: the USB driver is not installed](#windows-on-arm-the-usb-driver-is-not-installed).
+
+ChromIQ 4.3.144 to 4.3.148 installed version 1.5.0.0 on Windows on ARM, which is
+signed by Microsoft too. **If your instrument works with it, you don't have to do
+anything.** The newer version corrects a fault: when an instrument stops answering
+while ChromIQ sends it something, Windows now reports that, instead of treating it
+as sent. If you would like to have it, update the driver as described below. And if an
+instrument should work worse with it,
+[this page](usb_driver_for_windows_on_arm.md#back-to-the-older-version) shows the way back.
 
 Earlier versions of ChromIQ installed version 1.4.0.0. With that driver an
 i1Pro 2 sometimes sent the readings of a strip too late, so the strip read
@@ -232,7 +240,9 @@ Boot stays on.
 4. After a few seconds ChromIQ says that it worked. You can start measuring.
 
 **What we have tested, honestly.** An X-Rite i1Studio, on Windows 11 on ARM in a
-virtual machine, with Secure Boot on. We expect other instruments and real
+virtual machine, with Secure Boot on. That was version 1.5.0.0 of the driver. We have
+tested the present version, 1.5.0.1, only with simulated instruments there: installing,
+updating and removing it. We expect other instruments and real
 computers to behave in the same way, but we have not tried them. If you do, please
 [tell us how it went](https://github.com/itsab1989/ChromIQ/issues), also when it
 worked. If something goes wrong, ChromIQ tries to put your instrument back as it

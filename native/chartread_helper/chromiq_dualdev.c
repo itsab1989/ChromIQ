@@ -873,6 +873,46 @@ static int cq_dd_press_in_place(inst *it, const cq_ruler_rec *r, int got_r, int 
 	return in_place;
 }
 
+/* 4.3.149: what the app needs to say why a lamp pass was refused, or that a patch was
+ * skipped in an accepted one, BEFORE the press or the second pass: the event
+ * "dual_pass_one_ruler", right before "dual_pass", with the fields of "ruler_strip"
+ * that describe the pass (workflow/strip_reasons.py works on both alike). The light
+ * ("trace") only for a refused pass. A copy: the strip goes on as before, and no line
+ * comes when the ruler has nothing to say. */
+static void cq_dd_say_lamp_ruler(inst *it, const char *sb, int lamp_ok, inst_code lamp_rv) {
+	cq_ruler_rec r;
+	char why[128];
+	int i;
+	if (!i1pro2_cq_dual_look(it, &r))
+		return;
+	why[0] = '\0';
+	if (!lamp_ok)
+		cq_json_escape(why, sizeof(why), it->interp_error(it, lamp_rv));
+	if (r.nch > 0 && r.nch <= CQ_DD_TRACE_MAX && (lamp_ok ? r.ncut > 0 : r.ntrace > 0)) {
+		cq_out_lock();
+		fprintf(stdout, "\n{\"event\":\"dual_pass_one_ruler\",\"strip\":\"%s\",\"reason\":\"%s\","
+		        "\"instrument\":\"i1pro2\",\"result\":\"%s\",\"ended\":\"%s\",\"readings\":%d,"
+		        "\"clocks\":%d,\"clock_s\":%.9g,\"first\":%d,\"cut_domain\":%d,\"trace_domain\":%d,"
+		        "\"trace_step\":%d", sb, why, lamp_ok ? "read" : "misread",
+		        cq_ruler_end_name(r.ended), r.readings, r.clocks, r.clock_s, r.first,
+		        r.cut_domain, r.trace_domain, r.trace_step);
+		cq_ruler_rec_print_recogniser(stdout, &r);
+		fprintf(stdout, ",\"cut\":[");
+		for (i = 0; i < r.ncut; i++)
+			fprintf(stdout, "%s%d,%d", i ? "," : "", r.cut_ss[i], r.cut_no[i]);
+		fprintf(stdout, "],\"changes\":[");
+		for (i = 0; i < r.nch; i++)
+			fprintf(stdout, "%s%d,%d", i ? "," : "", r.ch_gap[i], r.ch_code[i]);
+		fprintf(stdout, "],\"trace\":[");
+		for (i = 0; !lamp_ok && i < r.ntrace * 3; i++)
+			fprintf(stdout, "%s%u", i ? "," : "", (unsigned)r.trace[i]);
+		fprintf(stdout, "]}\n");
+		fflush(stdout);
+		cq_out_unlock();
+	}
+	cq_ruler_rec_clear(&r);
+}
+
 /* (c) a hand strip, right after the lamp pass's read_strip. */
 static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, int sguide,
                         double pwid, double gwid, double twid) {
@@ -969,6 +1009,7 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	 * the app asks for ONE press in place there, not a second pass, answers
 	 * the misread that follows with Retry itself, and asks for pass 1 again.
 	 * Nothing changes on the wire; only the blue is not sent then. */
+	cq_dd_say_lamp_ruler(it, sb, lamp_ok, lamp_rv);	/* 4.3.149: before the app is asked for anything */
 	cq_dd_first_wrong = 0;		/* the app may say so once it has this event */
 	cq_emit_raw("{\"event\":\"dual_pass\",\"strip\":\"%s\",\"pass\":\"uv\",\"of\":2,"
 	            "\"lamp_ok\":%s%s}", sb, lamp_ok ? "true" : "false",

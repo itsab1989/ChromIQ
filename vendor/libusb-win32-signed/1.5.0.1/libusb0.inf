@@ -6,7 +6,7 @@ VendorName = "libusb-win32"
 SourceName = "libusb-win32 Install Disk"
 DeviceID   = "VID_0B05&PID_190E"
 DeviceGUID = "{5F8D32C5-376F-4D7C-8D2D-9DBC25967D54}"
-ServiceDisplayName = "libusb-win32 - Kernel Driver 12/27/2026 1.5.0.0"
+ServiceDisplayName = "libusb-win32 - Kernel Driver 01/02/2027 1.5.0.1"
 
 [Version]
 Signature   = "$Windows NT$"
@@ -14,7 +14,7 @@ Class       = "libusb-win32 devices"
 ClassGuid   = {EB781AAF-9C70-4523-A5DF-642A87ECA567}
 Provider    = "libusb-win32"
 CatalogFile = libusb0.cat
-DriverVer   = 12/27/2026, 1.5.0.0
+DriverVer   = 01/02/2027, 1.5.0.1
 PnpLockdown = 1
 
 [ClassInstall32]

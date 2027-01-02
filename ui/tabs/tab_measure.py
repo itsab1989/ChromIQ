@@ -587,11 +587,15 @@ def _fit_text_window(dlg, scroll, label) -> int:
     return height
 
 
-def _strip_failed_advice_html(reason: str) -> str:
+def _strip_failed_advice_html(reason: str, refusal: "dict | None" = None) -> str:
     """The Strip Read Failed window's advice for the driver's *reason*: its
-    own cause and remedy per error (B1/M1, M-STRIP-FAILED-*)."""
+    own cause and remedy per error (B1/M1, M-STRIP-FAILED-*). *refusal*: what
+    the ruler shows about "Not enough patches" (4.3.149), in its place."""
     from core.measure_pace import misread_kind
     from workflow import measurement_messages as M
+    seen = M.strip_refusal(refusal)
+    if seen is not None:
+        return _catalogue_html(*seen)
     from workflow.measure_manager import shown_reason
     msg = M.STRIP_FAILED_ADVICE[misread_kind(reason)]
     return _catalogue_html(*msg.render(reason=shown_reason(reason or "misread")))
@@ -10499,7 +10503,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if deferred is not None:
                 self._deferred_strip_error = None
                 self._on_strip_error(deferred, bool(getattr(
-                    self, "_deferred_strip_error_button", False)))
+                    self, "_deferred_strip_error_button", False)),
+                    getattr(self, "_deferred_strip_error_refusal", None) or {})
             if box.clickedButton() is not go:
                 self._manager.abort()
                 # Measuring was declined, so a calibration for it would be a
@@ -10549,7 +10554,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 and TabMeasure._reader_reports_readings(self)):
             TabMeasure._say_last(self, reading_now.patch_failed(want.name))
 
-    def _report_failed_strip_pace(self, reason: str) -> None:
+    def _report_failed_strip_pace(self, reason: str, refusal: "dict | None" = None) -> None:
         """When a strip FAILS, say how fast it was read and whether speed was
         the likely cause (#131, Knut 2026-07-26).
 
@@ -10564,7 +10569,17 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         it reads every strip of a chart with that many). Without it the count
         comes from the last strip that did succeed, and without one the time
         is still shown but no per-patch figure is claimed.
+
+        *refusal*: a first pass of a dual scan refused just now, said before
+        the press that ends the strip (`_say_refused_pass_one`): what the
+        ruler shows about it, {} for nothing.
         """
+        # 4.3.149: that press's misread is the refusal already told
+        told, self._dual_refusal_told = getattr(self, "_dual_refusal_told", False), False
+        if told and "communication" not in str(reason or "").lower():
+            self._scan_started_at = None
+            self._scan_awaiting_ready = False
+            return
         # The swipe clock is consumed HERE whatever the preference says. Leaving
         # it set meant the next strip was timed from the failed swipe — so the
         # reading time it reported included however long the user spent in the
@@ -10635,7 +10650,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # well-paced "Not enough patches" is not called too quick
             _mean = (elapsed / patches) if patches else None
             known = TabMeasure._speed_is_known(self)
-            kind = failed_strip_case(reason, tracker.config, _mean) if known else "unclear"
+            # 4.3.149: where the ruler shows the reason, no guess about the speed beside it
+            shown = (bool(refusal) or isinstance(getattr(self._manager, "misread_refusal", None), dict)
+                     or TabMeasure._dual_pass_one_skipped(self, getattr(self, "_dual_failed", None)))
+            kind = failed_strip_case(reason, tracker.config, _mean) if known and not shown else "unclear"
 
             pace = tracker.strip_timed(elapsed, patches) if patches else None
             # after 4.3.54: a refused second pass with a text of its own
@@ -10645,7 +10663,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # the number the texts state (review m3)
             fev = getattr(self, "_dual_failed_ev", None)
             dual_line = None
-            if fev:
+            if fev and not shown:
                 if str(fev.get("why") or "") == "uv_pass_shifted":
                     _t = _P.refusal_text(fev)
                     dual_line = (_t[0], "") if _t else None
@@ -10689,7 +10707,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 letter, {"too_fast": "failed_fast", "too_slow": "failed_slow",
                          "unclear": "failed_unclear"}.get(kind, "failed")))
 
-            note = failure_advice(reason, tracker.config, _mean) if known else headline
+            note = failure_advice(reason, tracker.config, _mean) if known and not shown else headline
             if pace is not None and pace.mean_seconds > 0:
                 note = tr("That strip took {secs} s, about {ms} ms per patch. "
                           ).format(secs=strip_seconds_text(elapsed, speed == "fast"),
@@ -14262,7 +14280,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         -EARLY, M-STRIP-REVERSED, and for a short slip (agent 19's study,
         approved by Basti 2026-10-23) M-STRIP-ONE-SLIPPED-LATE / -EARLY,
         M-STRIP-END-SLIPPED-EARLY, M-STRIP-MID-SLIPPED-LATE / -EARLY,
-        proposed.
+        proposed. Since 4.3.149 also a patch the instrument passed over, seen by
+        the ruler (`MeasureManager._skipped_patch`): M-STRIP-SKIPPED-PATCH.
 
         SINCE 4.3.11 ALSO THE ENGINE'S OWN NET (#50). Its window gave CIE76
         figures as "ΔE", named no patch, and said the LAST patch read the
@@ -14280,7 +14299,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # R2 (4.3.39): a strip filed back to front IN STEP can be turned
             # round by the engine, on the person's click only.
             turnable = False
-            if f.get("reversed"):
+            if f.get("kind") == "skipped":
+                message = M.M_STRIP_SKIPPED_PATCH       # 4.3.149, by the ruler
+            elif f.get("reversed"):
                 message = M.M_STRIP_REVERSED
                 try:
                     in_step = not int(f.get("offset") or 0)
@@ -15206,6 +15227,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._dual_tip_due = True        # 4.3.140: `_dual_sound_tip`, once
         self._dual_lamp_refused = None   # 4.3.58: strip whose pass 1 was refused
         self._dual_lamp_refused_s = None  # ...and its lamp pass's seconds
+        self._dual_refusal_told = False   # ...and said in the box already
         self._dual_doubt = None          # 2026-12-31: ...or was read and looks wrong
         self._dual_doubted = ""          # the strip whose pass 1 was doubted last, with nothing between
         self._dial_on_calibration = False
@@ -16711,6 +16733,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         again = getattr(self, "_dual_pass_again", None)
         self._dual_pass_again = None
         self._dual_lamp_refused = self._dual_doubt = None
+        self._dual_refusal_told = False
         if str(strip_id) != getattr(self, "_dual_doubted", ""):
             self._dual_doubted = ""         # another strip: a later doubt is a first one
         if not _dual_cal_unusable(self) and again and str(again[0]) == str(strip_id):
@@ -16792,6 +16815,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._dual_kept_m0 = ""
         self._dual_failed_ev = self._dual_result_ev = None
         self._dual_held_said = False  # M-DUAL-PASS-HELD once per wait
+        self._dual_skipped = ev.get("skipped") or None      # 4.3.149
+        self._dual_refusal_told = False
         # (4.3.49: after a calibration that cannot give M1 / M2 the engine
         # reads the strip once and asks for none, so this is never that case)
         # 4.3.58 (item 17, approved as a direction by Basti, 23 Nov 2026): a
@@ -16831,9 +16856,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             like = str(doubt.get("like") or "")
             title, body = M.M_DUAL_PASS_ONE_DOUBT.render(
                 strip=name, finding=M.pass_one_finding(
-                    str(doubt.get("kind") or ""), name, self._strip_name(like) or like))
+                    str(doubt.get("kind") or ""), name, self._strip_name(like) or like,
+                    first=str(doubt.get("first") or ""), last=str(doubt.get("last") or "")))
         else:
             title, body = msg.render(strip=name)
+        refusal = None if lamp_ok or doubt else ev.get("refusal")
+        why = M.strip_refusal(refusal)      # 4.3.149: the reason first
+        if why is not None:
+            body = f"{why[0]}\n\n{body}"
         self._dual_prompt(title, body)
         if doubt:
             TabMeasure._say_now(self, reading_now.pass_one_doubt(
@@ -16842,11 +16872,15 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._dual_doubted = strip
         elif not lamp_ok:                   # the box has it in fewer words
             TabMeasure._say_now(self, reading_now.pass_one_refused(
-                name, red=bool(ev.get("red_at_once"))))
+                name, red=bool(ev.get("red_at_once")), refusal=None if why is None else refusal))
         if lamp_ok:
             TabMeasure._say_dual_strip(self, str(ev.get("strip") or ""), 2)
         self._log.appendPlainText(f"[{title}]\n{body}")
         self._log.ensureCursorVisible()
+        if doubt or lamp_ok:        # read after all: "was not read" of the try before goes
+            TabMeasure._forget_refusal_in_the_box(self)
+        else:
+            TabMeasure._say_refused_pass_one(self, str(ev.get("reason") or ""), refusal if why is not None else None)
         # 4.3.52 (pharmacist, thread 17593): a first pass that did not read is
         # heard at once, not only after pass 2 (measurement_window_sounds.md
         # 4l). Nothing goes to the instrument's lights for it.
@@ -16862,6 +16896,25 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # sign of a finished strip. Not while a Stop is under way: then no
             # second pass is wanted.
             self._sound.play(_snd.DUAL_PASS_ONE_OK)
+
+    def _say_refused_pass_one(self, reason: str, refusal: "dict | None") -> None:
+        """4.3.149: the lower line of the box, the strip's bar and its time
+        belong to THIS refusal at once, not only after the press that ends the
+        strip: the line of the refusal before it stood below the new reason."""
+        if not reason:                      # a reading program that does not say why yet: the press tells
+            if TabMeasure._reader_reports_readings(self):
+                TabMeasure._say_last(self, reading_now.strip_read(
+                    getattr(self, "_current_strip_letter", "") or "?", "failed_unclear"))
+            return
+        TabMeasure._report_failed_strip_pace(self, reason, refusal or {})
+        self._dual_refusal_told = True
+
+    def _forget_refusal_in_the_box(self) -> None:
+        """A first pass that was read, well or not: "was not read, read it
+        again" of an earlier refusal must not stand below it."""
+        last = getattr(getattr(self, "_reading_box", None), "last", None)
+        if last is not None and last.again:
+            TabMeasure._say_last(self, reading_now.Last())
 
     def _dual_both_passes_html(self, gap: str = "<br><br>") -> str:
         """For a window that offers to read a strip again: in a dual scan that is
@@ -17096,6 +17149,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 self._dual_buffer.append(("lamp_only", strip, rid))
         log.info("dual scan: %s %s refused (%s)", what, strip, why)
 
+    def _dual_pass_one_skipped(self, failed) -> bool:
+        """4.3.149: this dual strip was refused after its second pass, and the ruler had shown a
+        skipped patch in its FIRST one, which brings about a refusal of this kind."""
+        from workflow.dual_scan import session as D
+        skipped = getattr(self, "_dual_skipped", None)
+        return bool(isinstance(failed, tuple) and isinstance(skipped, dict) and failed[0] == "strip" and str(skipped.get("strip") or "") == str(failed[1])
+                    and D.reason_id(failed[2]) in D.LAMP_CUT_REASONS)
+
     def _dual_failure_html(self) -> str:
         """M-DUAL-PASS-FAILED / M-DUAL-SPOT-FAILED for the failure window,
         once, or ""."""
@@ -17131,6 +17192,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             else:
                 title, body = M.M_DUAL_PASS_NOT_LINED_UP.render(
                     strip=name, retry=tr("Retry"))
+        elif TabMeasure._dual_pass_one_skipped(self, failed):
+            # 4.3.149: the cut of the FIRST pass was wrong, so "too short" or "too
+            # fast" would send the person after the wrong pass
+            title, body = M.M_DUAL_PASS_ONE_SKIPPED.render(
+                strip=self._strip_name(strip) or strip,
+                first=str(self._dual_skipped.get("first") or "?"),
+                last=str(self._dual_skipped.get("last") or "?"))
         else:
             # after 4.3.54: "too fast" says by how much when the engine tells
             from workflow.dual_scan import pace as _P
@@ -18667,7 +18735,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         unread = [s for s, done in read_map.items() if not done]
         return unread == [current] if current else False
 
-    def _on_strip_error(self, reason: str, button: "bool | None" = None) -> None:
+    def _on_strip_error(self, reason: str, button: "bool | None" = None,
+                        refusal: "dict | None" = None) -> None:
         from PyQt6.QtWidgets import QDialog, QLabel, QVBoxLayout
 
         # B1: can the instrument's button answer this window? The engine says
@@ -18675,6 +18744,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # while this signal is delivered); a deferred window keeps the answer.
         if button is None:
             button = bool(getattr(self._manager, "misread_button_retry", False))
+        if refusal is None:             # 4.3.149: why, when the ruler shows it
+            refusal = getattr(self._manager, "misread_refusal", None)
 
         # ONE QUESTION AT A TIME. A pre-measurement window — "This chart was
         # made for a different instrument" — runs its own event loop, so
@@ -18688,6 +18759,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if getattr(self, "_pre_measure_window_open", False):
             self._deferred_strip_error = reason
             self._deferred_strip_error_button = bool(button)
+            self._deferred_strip_error_refusal = refusal
             return
 
         # 4.3.58 (item 17, approved as a direction by Basti, 23 Nov 2026): the
@@ -18781,7 +18853,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # B1/M1 (Basti, 2026-10-21): each error its own cause and remedy,
             # from the §M catalogue (M-STRIP-FAILED-*), instead of one text
             # for all that told "Too many patches" to scan more slowly.
-            advice = _strip_failed_advice_html(reason)
+            advice = _strip_failed_advice_html(reason, refusal)
             advice += self._inconsistent_again_html(reason)
             if button:
                 advice += _strip_failed_button_html()
