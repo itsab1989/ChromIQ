@@ -368,6 +368,17 @@ def test_a_later_refused_second_pass_is_told_as_always(qapp, tmp_path, monkeypat
     tab.close()
 
 
+def test_the_next_strips_own_failure_is_told(qapp, tmp_path, monkeypatch):
+    """The press of the refusal before was never answered; a failure without a second pass asked for is a new one."""
+    tab, refused, _keys, _windows = _timed(tmp_path, monkeypatch)
+    refused(None)
+    tab._dual_pass_one("B")
+    tab._on_scan_started()
+    tab._report_failed_strip_pace("Misread")
+    assert len(tab._reading_box.told) == 2
+    tab.close()
+
+
 def test_a_reading_program_without_the_reason_leaves_no_old_line_either(qapp, tmp_path, monkeypatch):
     tab, refused, _keys, _windows = _timed(tmp_path, monkeypatch)
     refused(None)
