@@ -20,7 +20,9 @@ stays on.
   i1iSis are not listed here: they work from ChromIQ, which installs their driver itself.
 
 **What we have tested, honestly.** An X-Rite i1Studio, on Windows 11 on ARM in a
-virtual machine: installing, measuring, removing and restarting. We expect other
+virtual machine: installing, measuring, removing and restarting. That was version 1.5.0.0 of
+the driver. We have tested the present version, 1.5.0.1, only with simulated instruments there:
+installing, updating and removing it, and the way back to the older one. We expect other
 instruments and real computers to behave in the same way, but we have not tried them.
 
 ## Step by step
@@ -145,6 +147,63 @@ Then it has a reason, and it has changed nothing. The window tells you which one
 the driver again afterwards, because another driver with the name "libusb0", or a newer
 version, is on the computer too. A driver that works would then be gone.
 
+## The program says "driver installed, an older version"
+
+The first version of this program, and ChromIQ 4.3.144 to 4.3.148, installed the driver
+libusb-win32 1.5.0.0. It is signed by Microsoft too. **If your instrument works, you don't
+have to do anything.**
+
+The newer version, 1.5.0.1, corrects a fault: when an instrument stops answering while a
+program sends it something, Windows now reports that, instead of treating it as sent. If
+you would like to have it, click **Install driver**. You don't have to remove the older one
+first.
+
+**Do you have several instruments with this driver?** Then the others use the newer version
+too, at once, because they all share one driver file. In our test there was no need to unplug
+them. The program still says "an older version" behind their names. That is only the label
+Windows keeps for each instrument, and you can leave it like that. If you would like to have
+it tidy, click **Install driver** for each of them.
+
+### Back to the older version
+
+Does your instrument work worse with version 1.5.0.1? Then you can go back to 1.5.0.0. This
+takes a few more steps, because Windows first has to forget the newer one.
+
+1. Do you use ChromIQ? Then first download this small program (see
+   [step 1](#1-download-and-unpack)). Connect your instrument, start the program and click
+   **Remove driver**. If you have several instruments with this driver, do this for each of
+   them.
+2. Right-click the Start button and choose **Terminal (Admin)** (German: "Terminal
+   (Administrator)"). Windows asks for your permission. Type this line and press Enter:
+
+   ```
+   pnputil /enum-drivers /class "libusb-win32 devices"
+   ```
+
+3. Windows lists one or two drivers. Look for the one with the version **1.5.0.1**. The first
+   line of its block gives its name in Windows, for example `oem12.inf`. The number is
+   different on every computer.
+4. Type this line, but with your own number instead of XX. Please check the number twice,
+   because the other ones belong to other devices. Then press Enter:
+
+   ```
+   pnputil /delete-driver oemXX.inf
+   ```
+
+   Windows says that the driver package was deleted. If it refuses, please add nothing to the
+   command. Stop here and [tell us](https://github.com/itsab1989/ChromIQ/issues).
+5. Download the older version of this program, `USB-driver-for-instruments-arm64_v4.3.147.zip`,
+   from [the release 4.3.147](https://github.com/itsab1989/ChromIQ/releases/tag/v4.3.147) (under
+   **Assets**) and unpack it. Close the newer program and start the older one: it names
+   libusb-win32 1.5.0.0 in its window. Click **Install driver**. If you have several
+   instruments, do this for each of them.
+
+This also works if you use ChromIQ: it goes on with the older driver. In ChromIQ, please
+don't click **Reinstall Driver** afterwards, because that would install the newer version again.
+
+And please [tell us](https://github.com/itsab1989/ChromIQ/issues) what went worse, so that we
+can look into it.
+
 ## It did not work
 
 1. Restart the computer and try once more.
@@ -167,7 +226,7 @@ Then you don't need this program. The same installation is built into ChromIQ: o
 ## What the program does, exactly
 
 - It contains the driver package of
-  [libusb-win32 1.5.0.0](https://github.com/mcuee/libusb-win32/releases/tag/release_1.5.0.0)
+  [libusb-win32 1.5.0.1](https://github.com/mcuee/libusb-win32/releases/tag/release_1.5.0.1)
   for ARM64, unchanged, with Microsoft's signature. It checks every file before it uses it.
 - It asks for administrator rights only for the one step that you click, installing or
   removing.
