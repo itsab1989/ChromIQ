@@ -231,12 +231,22 @@ def page_pause(pause: PagePause) -> Now:
     return Now(PERSON, title=pause.title, lines=[pause.text, " ".join([pause.head, *pause.full])])
 
 
-def pass_one_refused(strip: str, red: bool = False) -> Want:
+def pass_one_refused(strip: str, red: bool = False, refusal: "dict | None" = None) -> Want:
     """The first pass did not read, and the instrument waits for one press (M-DUAL-PASS-ONE-REFUSED has it all).
-    *red*: it flashes red twice first, and the press comes after that (M-DUAL-PASS-ONE-REFUSED-RED)."""
-    return Want("told", tr("Strip {strip}: pass 1 was not read").format(strip=strip),
-                how=tr("Wait for the two red flashes, then press the button once") if red else
-                tr("Press the button on the instrument once, then read pass 1 again"))
+    *red*: it flashes red twice first, and the press comes after that (M-DUAL-PASS-ONE-REFUSED-RED). *refusal*: what
+    the ruler shows about it (`strip_reasons.refusal`): then the title says why, and the step below how to do it."""
+    kind = (refusal or {}).get("kind")
+    why = {"sheet": tr("Strip {strip}: about {seen} patches seen, not {expected}. Is this the right sheet?"),
+           "ends": tr("Strip {strip}: pass 1 began or ended on a patch"),
+           "uneven": tr("Strip {strip}: all {expected} patches seen, but not clearly separated")}.get(
+               kind, tr("Strip {strip}: pass 1 was not read"))
+    how = {"ends": tr("Press the button on the instrument once. Then read pass 1 again: start and stop on the white paper"),
+           "uneven": tr("Press the button on the instrument once. Then read pass 1 again: slide evenly from start to end")}.get(
+               kind, tr("Press the button on the instrument once, then read pass 1 again"))
+    return Want("told", why.format(strip=strip, seen=(refusal or {}).get("seen"), expected=(refusal or {}).get("expected")),
+                how=tr("Wait for the two red flashes, then press the button once") if red else how,
+                larger=tr("To skip this strip: press the button once, without sliding, then click the strip you want "
+                          "on the screen."))
 
 
 def pass_one_doubt(strip: str, kind: str = "", like: str = "", again: bool = False) -> Want:

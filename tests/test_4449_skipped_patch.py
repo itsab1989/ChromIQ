@@ -132,6 +132,17 @@ def test_a_dual_scan_says_it_right_after_pass_one(qapp):
     assert m._runner.sent == [WRONG] and m.found == []
 
 
+def test_reading_pass_two_all_the_same_is_asked_about_afterwards(qapp):
+    """Found on screen: with the ruler check on, a record of the strip comes after pass 2 as well, and it hid pass 1's."""
+    m = _dual(SKIPPED[0])
+    clean = next(x for x in STRIPS if x["result"] == "read" and x["patches"] == SKIPPED[0]["patches"]
+                 and not x["expect_skipped"])
+    _feed(m, _record(clean), _read(SKIPPED[0]))
+    assert [f["kind"] for f in m.found] == ["skipped"]
+    _feed(m, {"event": "strip_ready", "strip": "C"}, _record(clean, strip="C"), _read(clean, "C"))
+    assert len(m.found) == 1, "the next strip has its own record"
+
+
 def test_switched_off_only_the_true_reason_is_kept(qapp):
     m = _dual(SKIPPED[0], on=False)
     assert "doubt" not in m.said[0] and m.said[0]["skipped"]["kind"] == "skipped" and m._runner.sent == []

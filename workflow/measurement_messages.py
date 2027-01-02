@@ -16059,6 +16059,57 @@ M_STRIP_FAILED_OLD_USB_DRIVER = _m(
     "Your measurements and settings are not touched.",
     approved=False)
 
+#: 4.3.149 (docs/design/i1pro2_dual_scan.md section 36): three plain reasons for "Not enough
+#: patches", shown in place of M-STRIP-FAILED-TOO-FEW when the i1Pro 2's ruler record shows one
+#: beyond doubt (`workflow.strip_reasons.refusal`). The title is also the first line of the log
+#: after a refused first pass of a dual scan. ArgyllCMS's own words stay in the log.
+def _failed_what_to_do() -> str:
+    """The closing paragraphs the three share (a function: see `_slip_tail`)."""
+    return (
+        "What to do: put the instrument down on the white paper before the first "
+        "patch. If your instrument gives a short beep when it is ready, wait for "
+        "it. Then move in one smooth movement at an even speed, and keep going "
+        "until the instrument is on the white paper after the last patch. Try not "
+        "to stop or slow down on the way. A ruler or a straight edge along the "
+        "strip helps to keep the movement straight and even.\n\n"
+        "Nothing from this reading was kept. The strips you have already read are "
+        "not affected.")
+
+
+M_STRIP_FAILED_SHEET = _m(
+    "M-STRIP-FAILED-SHEET",
+    "ChromIQ saw about {seen} patches, but this strip has {expected}. Is this the right sheet?",
+    "Compare the sheet under your instrument with the chart on the screen. If "
+    "it is another sheet, take the right one. Then read the strip again.\n\n"
+    + _failed_what_to_do(),
+    approved=False)
+
+M_STRIP_FAILED_ENDS = _m(
+    "M-STRIP-FAILED-ENDS",
+    "The reading began or ended on a patch",
+    "Start and stop on the white paper.\n\n"
+    + _failed_what_to_do(),
+    approved=False)
+
+M_STRIP_FAILED_UNEVEN = _m(
+    "M-STRIP-FAILED-UNEVEN",
+    "All {expected} patches were seen, but ChromIQ could not separate them reliably",
+    "Often the speed was uneven. Slide evenly from start to end.\n\n"
+    + _failed_what_to_do(),
+    approved=False)
+
+#: by the kind `strip_reasons.refusal` gives
+STRIP_REFUSAL_ADVICE = {
+    "sheet": M_STRIP_FAILED_SHEET, "ends": M_STRIP_FAILED_ENDS, "uneven": M_STRIP_FAILED_UNEVEN}
+
+
+def strip_refusal(refusal) -> "tuple[str, str] | None":
+    """The title and body for what `strip_reasons.refusal` found, or None."""
+    msg = STRIP_REFUSAL_ADVICE.get(refusal.get("kind")) if isinstance(refusal, dict) else None
+    return None if msg is None else msg.render(
+        seen=refusal.get("seen"), expected=refusal.get("expected"))
+
+
 #: misread_kind() -> the message for it.
 STRIP_FAILED_ADVICE = {
     "too_many": M_STRIP_FAILED_TOO_MANY,
@@ -16069,7 +16120,8 @@ STRIP_FAILED_ADVICE = {
     "too_short": M_STRIP_FAILED_TOO_SHORT,
     "other": M_STRIP_FAILED_OTHER,
 }
-STRIP_FAILED_MESSAGES = (*STRIP_FAILED_ADVICE.values(), M_STRIP_FAILED_BUTTON)
+STRIP_FAILED_MESSAGES = (*STRIP_FAILED_ADVICE.values(), *STRIP_REFUSAL_ADVICE.values(),
+                         M_STRIP_FAILED_BUTTON)
 
 #: 4.3.117 (issue 226): paragraphs that are only ever a PART of another
 #: message's window (a footnote, an added paragraph), so they never name the
@@ -17250,7 +17302,9 @@ M_DUAL_PASS_ONE_REFUSED = _m(
     "go on. Press the button on the instrument once, without sliding. ChromIQ "
     "uses nothing from that press. Then read pass 1 of strip {strip} again, as "
     "usual. Start on the white paper just before the first patch, not at the "
-    "edge of the paper. Its second pass follows as always.",
+    "edge of the paper. Its second pass follows as always.\n\n"
+    "To skip this strip: press the button once, without sliding, then click the "
+    "strip you want on the screen.",
     approved=False)
 
 #: 2026-12-31 (a tester read the second pass for nothing, issue 228): the first
@@ -17342,7 +17396,9 @@ M_DUAL_PASS_ONE_REFUSED_RED = _m(
     "seconds, press once anyway. That press lets the instrument go on; ChromIQ "
     "uses nothing from it. Then read pass 1 of strip {strip} again, as "
     "usual. Start on the white paper just before the first patch, not at the "
-    "edge of the paper. Its second pass follows as always.",
+    "edge of the paper. Its second pass follows as always.\n\n"
+    "To skip this strip: press the button once, without sliding, then click the "
+    "strip you want on the screen.",
     approved=False)
 
 #: 4.3.130 (opt-in): the red could not be sent, or the press after it did not close
@@ -17401,7 +17457,8 @@ M_DUAL_PASS_ONE_AGAIN = _m(
     "The first pass was not read ({reason}). Read strip {strip} again as "
     "usual. Start on the white paper just before the first patch, not at the "
     "edge of the paper. ChromIQ then asks for its second pass, with the UV "
-    "light.",
+    "light.\n\n"
+    "To skip this strip, click the strip you want on the screen.",
     approved=False)
 
 #: In "Strip Read Failed" / "Patch Read Failed" when the second pass (or a

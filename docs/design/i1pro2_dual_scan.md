@@ -2168,7 +2168,8 @@ Tests: `tests/test_4448_a_refused_dual_strip_leaves_its_light.py`.
 
 **Confirmed by:** *nobody yet.* **Never run on a real instrument; proved on 115 recorded strips of real i1Pro 2s**
 (numbers only: `tests/data/refused_strips_i1pro2.json.gz`). Single scans and dual scans, every run type. Code:
-`workflow/strip_reasons.py`. Tests: `tests/test_4449_skipped_patch.py`.
+`workflow/strip_reasons.py`. Tests: `tests/test_4449_skipped_patch.py`,
+`tests/test_4449_refusal_reasons.py`.
 
 * **The record.** A single scan: `ruler_strip`, as before (the ruler check has to be on). The first pass of a hand dual
   scan: the new event `dual_pass_one_ruler`, right before `dual_pass`: the ruler so far, ArgyllCMS's cut and, when it was
@@ -2186,3 +2187,19 @@ Tests: `tests/test_4448_a_refused_dual_strip_leaves_its_light.py`.
 * **In a dual scan** it is said right after pass 1, like the doubts of section 34 (M-DUAL-PASS-ONE-DOUBT), and one press
   clears the pass. Someone who reads pass 2 all the same is asked afterwards. If the passes then do not fit together, the
   reason given is the first pass (M-DUAL-PASS-ONE-SKIPPED), not "second pass too short"; that holds with the switch off too.
+* **Plain reasons for "Not enough patches"**, in this order, each only when the record shows it beyond doubt:
+  1. three patches or more too many or too few, evenly spaced, at a spacing more than 10 % off the chart's: is this the
+     right sheet? (M-STRIP-FAILED-SHEET);
+  2. one or two too few, and one end of the reading darker than 85 % of the lightest stretch: it began or ended on a
+     patch (M-STRIP-FAILED-ENDS);
+  3. all patches seen, evenly spaced, both ends at 90 % or more: they could not be separated reliably
+     (M-STRIP-FAILED-UNEVEN). An uneven speed is the likely cause, not a proven one, so the text says "often";
+  4. otherwise the general text as before.
+  Of the 16 recorded refusals of this kind 2 get the first, 4 the second, 9 the third and 1 the general text. The other 9
+  refusals have another reason from ArgyllCMS and keep its text.
+* **Where.** The first line of "Strip Read Failed"; after a refused first pass the title of the box beside the chart and
+  the first sentence in the log. No new window, no further click, sounds unchanged, never for a second pass. ArgyllCMS's
+  own words stay in the log. The reason does not depend on the switch "Warn me if a strip looks misaligned".
+* **No guess about the speed beside a shown reason.** The lower line of the box then says only that the strip was not read
+  and asks for it again, not "Probably too fast".
+* **Skipping a strip after a refused first pass** is now said there: press once without sliding, then click the strip.

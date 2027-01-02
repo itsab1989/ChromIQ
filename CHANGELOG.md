@@ -5,6 +5,8 @@
 ### New
 
 - **i1Pro 2: ChromIQ notices when a patch was skipped.** Sometimes a strip is accepted although one patch was passed over. Some readings then belong to the patch next to them. The ruler of the i1Pro 2 shows this, and ChromIQ now asks whether you want to read the strip again. In a dual scan it says so right after the first pass. For single scans the ruler check must be switched on (Preferences > Beta). We tested this with 115 recorded strips, not yet with an instrument.
+- **i1Pro 2: clearer reasons when a strip is refused.** Instead of a general text, ChromIQ now tells you what it saw, when the ruler shows it: perhaps another sheet is under the instrument, the reading began or ended on a patch, or all patches were seen but could not be separated reliably. This works under the same conditions, also for the first pass of a dual scan.
+- **i1Pro 2 dual scan:** after a failed first pass, ChromIQ now also says how to skip the strip: press the button once without sliding, then click the strip you want.
 
 ### Changed
 

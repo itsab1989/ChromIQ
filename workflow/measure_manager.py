@@ -710,6 +710,11 @@ class MeasureManager(QObject):
     #: True only while strip_error is being delivered for an engine misread
     #: whose instrument can answer it with its button ("button_retry").
     misread_button_retry: bool = False
+    #: 4.3.149: in the same moment, why the ruler says the strip was refused
+    #: (`workflow.strip_reasons.refusal`), or None.
+    misread_refusal: "dict | None" = None
+    #: 4.3.149: the ruler record of the reading just made, until the next strip.
+    _strip_look: "dict | None" = None
     #: 4.3.36: the technical line of the last engine communication failure
     #: (`coms_failure_detail`), "" when it said nothing more. The Strip Read
     #: Failed window shows it as M-STRIP-FAILED-COMS-DETAIL.
@@ -3763,6 +3768,31 @@ class MeasureManager(QObject):
                     "patch was probably skipped", strip, f["pitches"], f["first"], f["last"])
         return {"strip": str(strip).strip(), "kind": "skipped", **f}
 
+    def _refusal_reason(self, strip: "str | None" = None) -> "dict | None":
+        """4.3.149: what the ruler record of the refused reading shows about "Not enough
+        patches" (`workflow.strip_reasons.refusal`), or None. *strip*: the event's strip,
+        when it names one. Never for the second pass of a dual scan: the record is the
+        first pass's, and that one was read."""
+        look = getattr(self, "_strip_look", None)
+        if not look or look.get("result") != "misread":
+            return None
+        label = str(look.get("strip") or "").strip()
+        if strip and str(strip).strip() != label:
+            return None
+        from workflow.strip_reasons import refusal
+        pitch = None
+        try:
+            lights = getattr(self, "_strip_lights", None)
+            if lights is not None:
+                pitch = lights.geometry().get(label, {}).get("pitch_mm")
+        except Exception:      # noqa: BLE001 - without it "another sheet" is never said
+            log.debug("strip %s: no patch spacing of the chart", label, exc_info=True)
+        f = refusal(look, pitch)
+        if f is not None:
+            log.info("strip %s refused (%s): the ruler shows %s, %s of %s patches seen",
+                     label, look.get("reason"), f["kind"], f["seen"], f["expected"])
+        return f
+
     def _pass_one_doubt(self, strip: str, skipped: "dict | None" = None) -> "dict | None":
         """What ChromIQ would ask about dual strip *strip* once both its passes
         are read, found from its first pass alone (2026-12-31), or None.
@@ -6136,6 +6166,8 @@ class MeasureManager(QObject):
             _skip = self._skipped_patch(_s1, _one) if ev.get("lamp_ok", True) else None
             if _skip is not None:
                 ev["skipped"] = _skip     # the reason, should pass 2 be refused
+            if not ev.get("lamp_ok", True):
+                ev["refusal"] = self._refusal_reason(_s1)
             _doubt = (self._pass_one_doubt(_s1, _skip)
                       if ev.get("lamp_ok", True) else None)
             if _doubt is not None:
@@ -6235,7 +6267,10 @@ class MeasureManager(QObject):
         elif kind in ("ruler", "ruler_strip"):
             if kind == "ruler_strip":
                 self._ruler_strip_now = str(ev.get("strip") or "").strip()
-                self._strip_look = ev       # 4.3.149 (`_skipped_patch`)
+                # 4.3.149 (`_skipped_patch`). In a dual scan the first pass's own record
+                # stands until the next strip: after pass 2 this event can come too.
+                if (self._strip_look or {}).get("event") != "dual_pass_one_ruler":
+                    self._strip_look = ev
             # The ruler check (Preferences > Beta, 2026-11-14): lines for the
             # log and the diagnostics file; never a window, never a reading.
             self._on_ruler_event(kind, ev, on_line)
@@ -6869,8 +6904,11 @@ class MeasureManager(QObject):
                         self._strip_that_failed(ev),
                         "refused", reason="misread", detail=detail or None,
                         mode="patch" if self._spot_mode else "strip")
+                self.misread_refusal = None if self._spot_mode else self._refusal_reason(
+                    ev.get("strip"))
                 self.strip_error.emit(detail or "misread")
                 self.misread_button_retry = False
+                self.misread_refusal = None
             elif ekind == "patch_not_found":
                 # A goto the engine could not make. During guided refinement
                 # patch by patch, leave that patch out instead of asking for

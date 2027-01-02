@@ -587,11 +587,15 @@ def _fit_text_window(dlg, scroll, label) -> int:
     return height
 
 
-def _strip_failed_advice_html(reason: str) -> str:
+def _strip_failed_advice_html(reason: str, refusal: "dict | None" = None) -> str:
     """The Strip Read Failed window's advice for the driver's *reason*: its
-    own cause and remedy per error (B1/M1, M-STRIP-FAILED-*)."""
+    own cause and remedy per error (B1/M1, M-STRIP-FAILED-*). *refusal*: what
+    the ruler shows about "Not enough patches" (4.3.149), in its place."""
     from core.measure_pace import misread_kind
     from workflow import measurement_messages as M
+    seen = M.strip_refusal(refusal)
+    if seen is not None:
+        return _catalogue_html(*seen)
     from workflow.measure_manager import shown_reason
     msg = M.STRIP_FAILED_ADVICE[misread_kind(reason)]
     return _catalogue_html(*msg.render(reason=shown_reason(reason or "misread")))
@@ -10499,7 +10503,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if deferred is not None:
                 self._deferred_strip_error = None
                 self._on_strip_error(deferred, bool(getattr(
-                    self, "_deferred_strip_error_button", False)))
+                    self, "_deferred_strip_error_button", False)),
+                    getattr(self, "_deferred_strip_error_refusal", None) or {})
             if box.clickedButton() is not go:
                 self._manager.abort()
                 # Measuring was declined, so a calibration for it would be a
@@ -10635,7 +10640,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # well-paced "Not enough patches" is not called too quick
             _mean = (elapsed / patches) if patches else None
             known = TabMeasure._speed_is_known(self)
-            kind = failed_strip_case(reason, tracker.config, _mean) if known else "unclear"
+            # 4.3.149: where the ruler shows the reason, no guess about the speed beside it
+            shown = (isinstance(getattr(self._manager, "misread_refusal", None), dict)
+                     or TabMeasure._dual_pass_one_skipped(self, getattr(self, "_dual_failed", None)))
+            kind = failed_strip_case(reason, tracker.config, _mean) if known and not shown else "unclear"
 
             pace = tracker.strip_timed(elapsed, patches) if patches else None
             # after 4.3.54: a refused second pass with a text of its own
@@ -10645,7 +10653,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # the number the texts state (review m3)
             fev = getattr(self, "_dual_failed_ev", None)
             dual_line = None
-            if fev:
+            if fev and not shown:
                 if str(fev.get("why") or "") == "uv_pass_shifted":
                     _t = _P.refusal_text(fev)
                     dual_line = (_t[0], "") if _t else None
@@ -10689,7 +10697,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 letter, {"too_fast": "failed_fast", "too_slow": "failed_slow",
                          "unclear": "failed_unclear"}.get(kind, "failed")))
 
-            note = failure_advice(reason, tracker.config, _mean) if known else headline
+            note = failure_advice(reason, tracker.config, _mean) if known and not shown else headline
             if pace is not None and pace.mean_seconds > 0:
                 note = tr("That strip took {secs} s, about {ms} ms per patch. "
                           ).format(secs=strip_seconds_text(elapsed, speed == "fast"),
@@ -16839,6 +16847,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     first=str(doubt.get("first") or ""), last=str(doubt.get("last") or "")))
         else:
             title, body = msg.render(strip=name)
+        refusal = None if lamp_ok or doubt else ev.get("refusal")
+        why = M.strip_refusal(refusal)      # 4.3.149: the reason first
+        if why is not None:
+            body = f"{why[0]}\n\n{body}"
         self._dual_prompt(title, body)
         if doubt:
             TabMeasure._say_now(self, reading_now.pass_one_doubt(
@@ -16847,7 +16859,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._dual_doubted = strip
         elif not lamp_ok:                   # the box has it in fewer words
             TabMeasure._say_now(self, reading_now.pass_one_refused(
-                name, red=bool(ev.get("red_at_once"))))
+                name, red=bool(ev.get("red_at_once")), refusal=None if why is None else refusal))
         if lamp_ok:
             TabMeasure._say_dual_strip(self, str(ev.get("strip") or ""), 2)
         self._log.appendPlainText(f"[{title}]\n{body}")
@@ -17101,6 +17113,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 self._dual_buffer.append(("lamp_only", strip, rid))
         log.info("dual scan: %s %s refused (%s)", what, strip, why)
 
+    def _dual_pass_one_skipped(self, failed) -> bool:
+        """4.3.149: this dual strip was refused after its second pass, and the ruler had shown a
+        skipped patch in its FIRST one, which brings about a refusal of this kind."""
+        from workflow.dual_scan import session as D
+        skipped = getattr(self, "_dual_skipped", None)
+        return bool(isinstance(failed, tuple) and isinstance(skipped, dict) and failed[0] == "strip" and str(skipped.get("strip") or "") == str(failed[1])
+                    and D.reason_id(failed[2]) in D.LAMP_CUT_REASONS)
+
     def _dual_failure_html(self) -> str:
         """M-DUAL-PASS-FAILED / M-DUAL-SPOT-FAILED for the failure window,
         once, or ""."""
@@ -17136,9 +17156,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             else:
                 title, body = M.M_DUAL_PASS_NOT_LINED_UP.render(
                     strip=name, retry=tr("Retry"))
-        elif (getattr(self, "_dual_skipped", None)
-              and str(self._dual_skipped.get("strip") or "") == str(strip)
-              and D.reason_id(why) in D.LAMP_CUT_REASONS):
+        elif TabMeasure._dual_pass_one_skipped(self, failed):
             # 4.3.149: the cut of the FIRST pass was wrong, so "too short" or "too
             # fast" would send the person after the wrong pass
             title, body = M.M_DUAL_PASS_ONE_SKIPPED.render(
@@ -18681,7 +18699,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         unread = [s for s, done in read_map.items() if not done]
         return unread == [current] if current else False
 
-    def _on_strip_error(self, reason: str, button: "bool | None" = None) -> None:
+    def _on_strip_error(self, reason: str, button: "bool | None" = None,
+                        refusal: "dict | None" = None) -> None:
         from PyQt6.QtWidgets import QDialog, QLabel, QVBoxLayout
 
         # B1: can the instrument's button answer this window? The engine says
@@ -18689,6 +18708,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # while this signal is delivered); a deferred window keeps the answer.
         if button is None:
             button = bool(getattr(self._manager, "misread_button_retry", False))
+        if refusal is None:             # 4.3.149: why, when the ruler shows it
+            refusal = getattr(self._manager, "misread_refusal", None)
 
         # ONE QUESTION AT A TIME. A pre-measurement window — "This chart was
         # made for a different instrument" — runs its own event loop, so
@@ -18702,6 +18723,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if getattr(self, "_pre_measure_window_open", False):
             self._deferred_strip_error = reason
             self._deferred_strip_error_button = bool(button)
+            self._deferred_strip_error_refusal = refusal
             return
 
         # 4.3.58 (item 17, approved as a direction by Basti, 23 Nov 2026): the
@@ -18795,7 +18817,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # B1/M1 (Basti, 2026-10-21): each error its own cause and remedy,
             # from the §M catalogue (M-STRIP-FAILED-*), instead of one text
             # for all that told "Too many patches" to scan more slowly.
-            advice = _strip_failed_advice_html(reason)
+            advice = _strip_failed_advice_html(reason, refusal)
             advice += self._inconsistent_again_html(reason)
             if button:
                 advice += _strip_failed_button_html()

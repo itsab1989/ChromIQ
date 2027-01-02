@@ -797,6 +797,8 @@ AWAITING_APPROVAL: "set[str]" = {
     # the instrument's button as Retry. Basti approved the behaviour on
     # 2026-10-21; the wording is ours and waits here.
     "M-STRIP-FAILED-TOO-MANY", "M-STRIP-FAILED-TOO-FEW",
+    # 4.3.149 (2027-01-02): plain reasons the ruler shows
+    "M-STRIP-FAILED-SHEET", "M-STRIP-FAILED-ENDS", "M-STRIP-FAILED-UNEVEN",
     "M-STRIP-FAILED-INCONSISTENT", "M-STRIP-FAILED-EDGES",
     "M-STRIP-FAILED-TOO-FAST", "M-STRIP-FAILED-OTHER", "M-STRIP-FAILED-BUTTON",
     # "Reading is too short" gets its own text (Basti, 2026-10-21)
