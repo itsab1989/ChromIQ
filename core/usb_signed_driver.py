@@ -72,7 +72,7 @@ class ApprovedPackage:
 #: THE PACKAGES CHROMIQ ACCEPTS, NEWEST FIRST. The first one is the one it ships and installs; the
 #: others were installed by earlier versions, and a computer that has one is fine as it is.
 APPROVED_PACKAGES = (
-    # Made for one fault of 1.5.0.0: a control write that timed out was reported as sent
+    # Cures a fault of 1.5.0.0: a control write that timed out was reported as sent
     # (https://github.com/mcuee/libusb-win32/issues/85).
     # https://github.com/mcuee/libusb-win32/releases/tag/release_1.5.0.1
     # libusb-win32-bin-1.5.0.1.zip, SHA-256

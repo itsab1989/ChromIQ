@@ -196,7 +196,7 @@ see [Windows on ARM: the USB driver is not installed](#windows-on-arm-the-usb-dr
 
 ChromIQ 4.3.144 to 4.3.148 installed version 1.5.0.0 on Windows on ARM, which is
 signed by Microsoft too. **If your instrument works with it, you don't have to do
-anything.** The newer version corrects one fault: when an instrument stops answering
+anything.** The newer version corrects a fault: when an instrument stops answering
 while ChromIQ sends it something, Windows now reports that, instead of treating it
 as sent. If you would like to have it, update the driver as described below.
 

@@ -151,7 +151,7 @@ The first version of this program, and ChromIQ 4.3.144 to 4.3.148, installed the
 libusb-win32 1.5.0.0. It is signed by Microsoft too. **If your instrument works, you don't
 have to do anything.**
 
-The newer version, 1.5.0.1, corrects one fault: when an instrument stops answering while a
+The newer version, 1.5.0.1, corrects a fault: when an instrument stops answering while a
 program sends it something, Windows now reports that, instead of treating it as sent. If
 you would like to have it, click **Install driver**. You don't have to remove the older one
 first. If you have several instruments with this driver, the others change with it, because
