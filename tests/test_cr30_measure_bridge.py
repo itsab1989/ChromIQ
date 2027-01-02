@@ -65,7 +65,9 @@ class Harness:
     def _read(self):
         self.read_calls.append(True)
         self.threads.append(QThread.currentThread())
-        self.gate.wait(5)
+        # 60, not 5: settle() runs its 400 turns while the gate is closed, and with a load of 70
+        # (4.3.149's gate) they took longer than 5 s, so the patch counted as read
+        self.gate.wait(60)
         if self.raise_with is not None:
             raise self.raise_with
         return self.xyz

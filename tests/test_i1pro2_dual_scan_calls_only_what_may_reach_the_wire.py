@@ -63,6 +63,11 @@ DRIVER_MAY_CALL = _LIBC | {
     "memcmp", "sprintf", "strncpy", "CQ_TD_NO",
     # 2026-11-24: why a kept dual tile was not taken up, formatted into a string (libc only)
     "snprintf",
+    # 4.3.149 (i1pro2_cq_dual_look): cq_ruler_r returns the record's pointer (i1pro_imp.c);
+    # __atomic_load_n reads how many ruler samples the reader thread has published;
+    # cq_ruler_rec_feed (cq_ruler.h) turns those samples, already in memory, into the copy's
+    # list of changes. No request, nothing sent
+    "cq_ruler_r", "__atomic_load_n", "cq_ruler_rec_feed",
 }
 
 #: chromiq_dualdev.c (the helper side): the instrument only through the dual API and read_strip
@@ -147,6 +152,10 @@ HELPER_MAY_CALL = _LIBC | {
     # driver read at the open, and ArgyllCMS's text for an error code. Nothing is sent
     "cq_ruler_end_name", "cq_ruler_giveup_name", "cq_ruler_rec_print_recogniser",
     "i1pro2_cq_ruler_firmware", "it->interp_error",
+    # 4.3.149 (cq_dd_say_lamp_ruler): a copy of the lamp pass's ruler record for the event
+    # "dual_pass_one_ruler" (cq_i1pro2_dual.h): reads the driver's memory, waits at most 0.2 s
+    # for samples the running stream is about to deliver, sends nothing
+    "i1pro2_cq_dual_look",
 }
 
 
