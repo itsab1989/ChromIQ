@@ -102,6 +102,7 @@ static volatile int last_flags = -1;
 static volatile int scan_left = 0;		/* readings left in the pass under way */
 static volatile int scan_total = 0;		/* readings of the pass under way */
 static int lamp_patches = 0;			/* CQ_WIRE_LAMP_PATCHES: a lamp pass with this many patches */
+static int lamp_bad_first = 0;		/* CQ_WIRE_LAMP_BAD_FIRST: how many lamp passes before those are flat */
 static int lamp_ok_left = 0;			/* CQ_WIRE_LAMP_OK: how many lamp passes are cut into patches */
 static int short_at = 0;				/* CQ_WIRE_SHORT_AT: this press's dark read comes back short */
 static int uv_readings = 0;			/* CQ_WIRE_UV_READINGS */
@@ -208,7 +209,10 @@ static int fake_control(icoms *p, int requesttype, int request, int value,
 			scanning = 1;
 			scan_total = scan_left = PASS_READINGS;
 			if ((fl & 0xff00) == I1PRO2_MMF_LAMP) {	/* a lamp pass: patches or not */
-				if (lamp_patches > 0 && lamp_ok_left > 0) {
+				if (lamp_bad_first > 0) {
+					lamp_bad_first--;
+					scan_total = -1;
+				} else if (lamp_patches > 0 && lamp_ok_left > 0) {
 					lamp_ok_left--;
 					scan_total = scan_left = 2 * 60 + 40 * lamp_patches;
 				} else
@@ -718,6 +722,8 @@ int main(int argc, char *argv[]) {
 		open_us = atoi(getenv("CQ_WIRE_OPEN_US"));
 	if (getenv("CQ_WIRE_CLOSED_US") != NULL)
 		closed_us = atoi(getenv("CQ_WIRE_CLOSED_US"));
+	if (getenv("CQ_WIRE_LAMP_BAD_FIRST") != NULL)
+		lamp_bad_first = atoi(getenv("CQ_WIRE_LAMP_BAD_FIRST"));
 	if (getenv("CQ_WIRE_LAMP_OK") != NULL)
 		lamp_ok_left = atoi(getenv("CQ_WIRE_LAMP_OK"));
 #ifdef NT

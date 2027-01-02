@@ -1168,8 +1168,13 @@ after a lamp pass ArgyllCMS did not recognise" (M-DUAL-PASS-TWO-UNREAD, "Read pa
     instrument. Used at this one moment only; every other red stays as recorded. The log also gets
     how long the request and the bytes took (`request_ms`, `data_ms`) and, for a failed red, which of
     the two failed (`failed_step`). It cannot say how many bytes were taken.
-  * *The light afterwards.* Dark until the next light (the blue of the pass read again, or its red).
-    Nothing is sent to light it again. The driver goes on treating it as lit once the stream is closed (dark
+  * *The light afterwards.* Dark until the press has closed the ruler stream and the strip is asked
+    for again. Then the ready light of a calibration (PULSE) is sent once, at the strip prompt
+    (4.3.149, helper 2027-01-02a, issue 228; until 4.3.148 nothing was sent, and a tester's real
+    i1Pro 2 stayed dark although it was ready). Every other red is RED2, which goes on into the same
+    white by itself. The next trigger then waits the ordinary quiet time, as after RED2. The same
+    log has the first two short reds a real i1Pro 2 (firmware 634) took: 2 of 2, 62 and 78 ms, the
+    stream closed by the press. The driver goes on treating it as lit once the stream is closed (dark
     before a calibration, off at the close), since nobody has seen yet that it ends dark. While the
     stream is still open no "off" is sent for it.
   * *Switched on by hand again.* 4.3.130's stored choice (`i1pro2_red_at_once`) is not read any more.

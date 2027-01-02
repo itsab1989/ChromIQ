@@ -10,6 +10,10 @@
   - We tested the newer version with simulated instruments on Windows 11 on ARM in a virtual machine, not yet with a real one. Please tell us how it works for you. If it should work worse, [this page](https://github.com/itsab1989/ChromIQ/blob/master/docs/usb_driver_for_windows_on_arm.md#back-to-the-older-version) shows the way back.
   - On computers with an Intel or AMD processor nothing changes.
 
+### Fixed
+
+- **i1Pro 2 dual scan: the soft white light comes back after a failed first pass.** This concerns you only if you have switched on "Dual scan, red light at once when the first pass was not read" (Preferences > Beta). After the red light and your press of the button, the instrument stayed dark although it was ready. Now it pulses softly in white again. We could check this only with a simulated instrument so far. Thank you for the report, loomray!
+
 ## v4.3.148
 
 **Refused strips leave a trace that helps to find the cause.**

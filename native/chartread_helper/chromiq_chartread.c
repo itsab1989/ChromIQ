@@ -3336,6 +3336,9 @@ static void cq_lights_prompt(void) {
 	if (!cq_lights_signals_on() || cq_lights_drv_owed_ms() >= 0)
 		return;
 	cq_lights_drv_result(-1);
+	/* 4.3.149 (issue 228): the opt-in red at once ends dark, unlike RED2 */
+	if (cq_lights_gen == 2)
+		i1pro2_cq_lights_ready_after_red(cq_lights_it);
 }
 
 /* Where the instrument is idle (cq_lights_poll): ChromIQ's verdict on the

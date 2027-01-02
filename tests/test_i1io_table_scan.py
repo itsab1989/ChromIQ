@@ -446,8 +446,9 @@ def test_the_build_string():
     # 2026-12-28d = 28c + a hand strip whose UV pass cannot be lined up is refused, and
     # {"cmd":"keep_m0"} (2026-12-28; nothing for the table); 2026-12-31a = 28d + the first pass of a
     # hand dual strip compared with the chart at once (nothing for the table); 2027-01-01b = 31a +
-    # a refused hand strip's light for the diagnostics file (nothing for the table)
-    assert "chromiq-chartread 2027-01-01b " in h
+    # a refused hand strip's light for the diagnostics file (nothing for the table);
+    # 2027-01-02a = 01b + the ready light after the opt-in red of a hand dual strip (4.3.149)
+    assert "chromiq-chartread 2027-01-02a " in h
     assert ("+i1io-table-scan+i1io-press-wait+i1pro2-dual-conditions+i1pro2-dual-resume-rule"
             "+i1pro2-dual-device+i1pro2-dual-safety+i1io-table-dual+i1io-table-dual-fix2"
             "+i1io-table-dual-calreset+i1pro2-dual-gaps+conditions-kept+lights-quiet"
