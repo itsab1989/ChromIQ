@@ -110,6 +110,11 @@ def test_remove_is_not_offered_when_the_driver_could_not_come_back():
         assert why in page.text and "You can use it with ArgyllCMS" in page.text
 
 
+def test_it_says_which_version_a_real_instrument_was_tested_with():
+    text = app.explain("i1 Studio", Look(E.READY))
+    assert f"before this one ({OLD.version}), and version {PACK.version} with simulated" in text
+
+
 def test_another_instrument_that_moves_too_is_named():
     assert "Another instrument" in app.explain("i1 Studio", Look(E.READY, moves=True))
     assert "Another instrument" not in app.explain("i1 Studio", Look(E.READY))

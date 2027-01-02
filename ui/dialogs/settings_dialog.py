@@ -616,7 +616,7 @@ def usb_driver_way_back_text() -> str:
 
 def usb_signed_install_text(button: str, version: str) -> str:
     """The paragraph above the install button. No certificate line: none is added."""
-    from core.usb_signed_driver import program_marked_as_downloaded
+    from core.usb_signed_driver import APPROVED_PACKAGES, program_marked_as_downloaded
     return "<br><br>".join([
         tr("Click <b>{button}</b> and ChromIQ gives your instrument the USB driver it needs, "
            "so that ArgyllCMS can talk to it. Windows asks once for your permission and names "
@@ -640,6 +640,10 @@ def usb_signed_install_text(button: str, version: str) -> str:
            "virtual machine. We expect other instruments and real computers to behave in the "
            "same way, but we have not tried them yet. If something goes wrong, ChromIQ tries "
            "to put your instrument back as it was, and tells you if that did not work.</i>"),
+        # goes away when a real instrument has been measured with the package that is shipped
+        tr("<i>We tested the real i1Studio with the version of the driver before this one ({old}). "
+           "Version {version} has only been tested with simulated instruments so far.</i>").format(
+               old=APPROVED_PACKAGES[1].version, version=version),
     ])
 
 

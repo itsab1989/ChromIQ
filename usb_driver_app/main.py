@@ -81,8 +81,10 @@ def explain(name: str, look) -> str:
                 "please leave Secure Boot on, and you do not need Windows' "
                 f"test mode.{moves}\n\nWhile the instrument has this "
                 "driver, its maker's own software will probably not find it. You can remove the "
-                "driver here again.\n\nTested so far: an X-Rite i1Studio, on Windows 11 on ARM in "
-                "a virtual machine. We expect other instruments to work too, but have not tried "
+                "driver here again.\n\nTested so far, on Windows 11 on ARM in a virtual machine: a real "
+                "X-Rite i1Studio with the version of the driver before this one "
+                f"({signed.APPROVED_PACKAGES[1].version}), and version {version} with simulated "
+                "instruments only. We expect other instruments to work too, but have not tried "
                 "them.")
     if end is E.OTHER_LIBUSB0:
         return (f"The {name} already works with another driver that ArgyllCMS can use ({other}). "

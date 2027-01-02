@@ -43,7 +43,8 @@ def test_a_new_instrument_is_offered_the_signed_driver(monkeypatch, dialog, on_w
     assert "Windows on ARM" not in seen["groups"]          # the old warning is not true any more
     for say in ("you do not have to change anything for it", "please leave Secure Boot on",
                 "test mode is not needed", PACK.version, "X-Rite i1Studio", "virtual machine",
-                "we have not tried them yet"):
+                "we have not tried them yet", signed.APPROVED_PACKAGES[1].version,
+                "only been tested with simulated instruments"):
         assert say in text, say
     for old in ("refuse", "Zadig", "restore point"):
         assert old not in text, old
