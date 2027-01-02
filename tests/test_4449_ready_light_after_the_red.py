@@ -95,10 +95,14 @@ def test_several_refused_in_a_row_and_then_a_good_strip(exe, chart, tmp_path):
 
 
 def test_another_strip_instead(exe, chart, tmp_path):
-    """Skip: the jump asked for during the wait is made after the press."""
+    """A jump clicked during the wait is dropped (the app says: press first, then
+    click the strip): after the press the same strip is asked for again, with the
+    ready light."""
     r = run(exe, chart, tmp_path / "r",
             [[(1.2, {"cmd": "goto", "strip": "B"}), (3.2, "press")], [(0.1, "press")]], RED)
     _clean(r)
+    assert r.kinds("dual_pass_held")
+    assert {e["strip"] for e in r.kinds("strip_ready")} == {"A"}
     _ready_light_once(_after_each_red(r)[0])
 
 

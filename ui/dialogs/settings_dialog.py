@@ -11871,7 +11871,7 @@ def i1pro2_lights_quiet_help() -> str:
 def red_at_once_label() -> str:
     """The box of the opt-in red (4.3.130), named in the lights' help too."""
     return tr("Dual scan, red light at once when the first pass was not read "
-              "(new version, not tried yet)")
+              "(new version)")
 
 
 def i1pro2_red_at_once_help() -> str:
@@ -11884,21 +11884,22 @@ def i1pro2_red_at_once_help() -> str:
            "pass of a strip was not read: red comes only after you have pressed "
            "the button once. With this on, the instrument flashes red twice "
            "right away, about half a second after the pass. Its light then stays "
-           "dark until the next one."),
+           "dark until you press the button. After that it pulses softly in "
+           "white: the instrument is ready for the first pass again."),
         tr("**What you do then:** wait until the instrument "
            "has flashed red twice, then press the button once, without sliding. If no "
            "red light comes within about three seconds, press once anyway. If "
            "you press too early, your press is not lost: ChromIQ uses it about "
            "two seconds after the red light. No second red light follows. Then "
            "read the first pass again."),
-        tr("**If unsure:** leave it off. It is new and not tried yet, and you "
-           "lose nothing without it."),
-        tr("**This new version has not been tried on a real instrument yet.** "
-           "The first one, in ChromIQ 4.3.130, failed on a real i1Pro 2: the "
-           "measurement ended each time, and the instrument had to be "
-           "unplugged and plugged in again. ChromIQ now sends a shorter light "
-           "pattern and gives the instrument more time. Whether that is "
-           "enough, only a real instrument can show."),
+        tr("**If unsure:** leave it off. It is still new, and you lose nothing "
+           "without it."),
+        tr("**The red light has worked on one real instrument so far.** On an "
+           "i1Pro 2 with firmware 634 it came both times it was needed, and the "
+           "measurement went on. The white light after it has only been tried "
+           "with a simulated instrument. An earlier version, in ChromIQ 4.3.130, "
+           "failed on a real i1Pro 2, so ChromIQ now sends a shorter light "
+           "pattern and gives the instrument more time."),
         tr("**This is off after the update, even if you had switched it on "
            "before.** That is on purpose: please switch it on again only if you "
            "want to try the new version."),

@@ -1146,7 +1146,7 @@ after a lamp pass ArgyllCMS did not recognise" (M-DUAL-PASS-TWO-UNREAD, "Read pa
   press. On 2026-12-25 a red at that moment was looked at and not built as normal behaviour,
   because no recording covers it. The same day Basti asked for a way in which one tester can try
   it "without any regression for others". So: Preferences > Beta, "Dual scan, red light at once
-  when the first pass was not read (new version, not tried yet)" (`i1pro2_red_short_at_once`),
+  when the first pass was not read (new version)" (`i1pro2_red_short_at_once`),
   under the lights option
   with the other dual scan rows, greyed unless the lights with result signals and the dual scan
   are on. Off, the command line and every request sent are those of 4.3.129.
