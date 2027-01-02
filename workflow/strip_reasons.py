@@ -40,6 +40,10 @@ EVEN = 0.25
 #: "another sheet": this many patches more or fewer, and a patch spacing this far off the chart's
 OTHER_SHEET_PATCHES = 3
 OTHER_SHEET_PITCH = 0.10
+#: ...and at least this share of the row was seen, more evenly than EVEN: with fewer, or less evenly, dark
+#: patches without dividers ran together (simulated strips; the two real cases: 0.79 seen, 0.05 and 0.07 uneven)
+OTHER_SHEET_SEEN = 0.75
+OTHER_SHEET_EVEN = 0.10
 #: the light at the ends, as a share of the lightest stretch: below, the end lay on a patch...
 END_ON_PATCH = 0.85
 #: ...and from here on, on the white paper
@@ -108,7 +112,7 @@ def _light(rec: dict, a: int, n: int) -> float:
 
 def seen(rec: dict) -> "dict | None":
     """What the recogniser's stretches look like along the ruler: {"count", "expected", "pitch_mm",
-    "even", "ends": the light of the darker end}. The first and last stretch are the paper."""
+    "even", "very_even", "ends": the light of the darker end}. The first and last stretch are the paper."""
     got = rec.get("recogniser") or {}
     st = _pairs(got.get("stretches"))
     expected = int(got.get("need") or 0) - 2
@@ -129,6 +133,7 @@ def seen(rec: dict) -> "dict | None":
     return {"count": len(centres), "expected": expected,
             "pitch_mm": abs(centres[-1] - centres[0]) / (len(centres) - 1) * MM_PER_STEP,
             "even": mid > 0 and max(abs(g / mid - 1.0) for g in gaps) < EVEN,
+            "very_even": mid > 0 and max(abs(g / mid - 1.0) for g in gaps) < OTHER_SHEET_EVEN,
             "ends": min(light[0], light[-1]) / max(light)}
 
 
@@ -146,7 +151,7 @@ def refusal(rec: "dict | None", chart_pitch_mm: "float | None" = None) -> "dict 
         short = s["expected"] - s["count"]
         kind = None
         if abs(short) >= OTHER_SHEET_PATCHES:
-            if (s["even"] and chart_pitch_mm and abs(
+            if (s["very_even"] and s["count"] >= OTHER_SHEET_SEEN * s["expected"] and chart_pitch_mm and abs(
                     s["pitch_mm"] / chart_pitch_mm - 1.0) > OTHER_SHEET_PITCH):
                 kind = SHEET
         elif short in (1, 2):

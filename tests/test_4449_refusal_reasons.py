@@ -73,6 +73,62 @@ def test_another_sheet_is_never_said_without_the_charts_spacing_or_when_it_fits(
     assert R.refusal(_record(s), got["pitch_mm"]) is None, "the spacing is this chart's: a strip left too early"
 
 
+GOOD = {"count": 28, "expected": 28, "pitch_mm": 8.0, "even": True, "very_even": True, "ends": 1.0}
+
+
+@pytest.mark.parametrize("change,kind", [
+    ({}, "uneven"), ({"even": False}, None), ({"ends": .89}, None), ({"ends": .90}, "uneven"),
+    ({"count": 27, "ends": .84}, "ends"), ({"count": 27, "ends": .86}, None), ({"count": 26, "ends": .84}, "ends"),
+    ({"count": 29, "ends": .5}, None),
+    ({"count": 22, "pitch_mm": 10.0}, "sheet"), ({"count": 21, "pitch_mm": 10.0}, "sheet"),
+    ({"count": 20, "pitch_mm": 10.0}, None), ({"count": 3, "pitch_mm": 10.0}, None),
+    ({"count": 22, "pitch_mm": 10.0, "very_even": False}, None), ({"count": 22, "pitch_mm": 8.7}, None),
+    ({"count": 25, "pitch_mm": 10.0}, "sheet"), ({"count": 26, "pitch_mm": 10.0}, None)])
+def test_every_limit_counts(monkeypatch, change, kind):
+    """One step over each limit, and today's text stays (the review broke these one by one, unnoticed)."""
+    monkeypatch.setattr(R, "seen", lambda rec: {**GOOD, **change})
+    f = R.refusal({"reason": "Not enough patches"}, 8.0)
+    assert (f and f["kind"]) == kind
+
+
+def _moved(s, i, by):
+    """The record with patch *i* of the finder's stretches moved by *by* readings."""
+    x = list(s["recogniser"]["stretches"])
+    x[2 * i] += by
+    return {**_record(s), "recogniser": {**s["recogniser"], "stretches": x}}
+
+
+def test_another_sheet_has_even_patches():
+    """Dark patches without dividers run together, and the few "patches" seen are then not evenly spaced."""
+    s = _one("sheet")
+    n = s["recogniser"]["stretches"][2 * 10 + 1]
+    for by in range(0, 3 * n):
+        r = _moved(s, 10, by)
+        got = R.seen(r)
+        if got and got["count"] == R.seen(_record(s))["count"] and not got["very_even"]:
+            break
+    assert got["even"], "a small step: even enough for the other reasons"
+    assert R.refusal(_record(s), s["pitch_mm"])["kind"] == "sheet" and R.refusal(r, s["pitch_mm"]) is None
+
+
+def test_a_ruler_that_does_not_fit_the_readings_is_not_used(monkeypatch):
+    from types import SimpleNamespace
+    s = _one("uneven")
+    monkeypatch.setattr(R, "figures", lambda rec: SimpleNamespace(usable=False))
+    assert R.refusal(_record(s), s["pitch_mm"]) is None
+    assert R.refusal(_record(s, "dual_pass_one_ruler"), s["pitch_mm"]), "pass 1: its ruler is still running"
+
+
+def test_a_pass_that_was_read_has_no_reason(qapp):
+    s = _one("uneven")
+    m = _asking()
+    m._strip_lights = _Lights(s["pitch_mm"])
+    m._strip_look = _record(s)
+    assert m._refusal_reason("B")["kind"] == "uneven"
+    m._strip_look = {**_record(s), "result": "read"}
+    assert m._refusal_reason("B") is None
+
+
 @pytest.mark.parametrize("kind", KINDS)
 @pytest.mark.parametrize("change", [
     {"instrument": "i1pro3"}, {"reason": "Too many patches"}, {"reason": ""}, {"trace": []}, {"trace": None},
@@ -231,6 +287,134 @@ def test_the_box_and_the_log_after_a_refused_first_pass(qapp, tmp_path, monkeypa
     assert "was not read (Not enough patches)" in log
     assert "To skip this strip, click the strip you want on the screen." in log
     tab.close()
+
+
+def test_the_larger_box_says_how_to_skip():
+    """It hides the log, which says it in every case."""
+    from ui import reading_card as C
+    hint = "To skip this strip: press the button once, without sliding, then click the strip you want on the screen."
+    for kind in (None, *KINDS):
+        assert RN.pass_one_refused("B", refusal=_why(kind) if kind else None).larger == hint
+    # found while testing it: it never stood there, because it does not fit on ONE row
+    s = C.large_sizes(612)
+    for kind in (None, *KINDS):
+        now = RN.say_want(RN.pass_one_refused("B", refusal=_why(kind) if kind else None))
+        told = C.title_and_told(now, s, 474 - C.LEFT - 48, 474 - C.LEFT - C.RIGHT, False, True)[3]
+        assert hint in " ".join(told), told
+
+
+# ------------------------------- the lower line of the box belongs to the refusal above it
+
+def _noted(box, monkeypatch):
+    """The real box, and every line its lower half is told."""
+    box.told, real = [], box.say_last
+    monkeypatch.setattr(box, "say_last", lambda last: (box.told.append(last), real(last)))
+
+
+def _timed(tmp_path, monkeypatch, seconds=0.8):
+    tab, keys, windows = _live_tab(tmp_path, monkeypatch)
+    monkeypatch.setattr(type(tab), "_speed_is_known", lambda self: True)
+    monkeypatch.setattr(type(tab), "_reader_reports_readings", lambda self: True)
+    _noted(tab._reading_box, monkeypatch)
+    tab._manager.steps_per_pass = 28
+    tab._current_strip_letter = "B"
+
+    def refused(refusal, reason="Not enough patches"):
+        tab._dual_pass_one("B")
+        tab._on_scan_started()
+        tab._on_scan_ready()
+        tab._scan_started_at -= seconds
+        tab._on_dual_pass({"strip": "B", "pass": "uv", "of": 2, "lamp_ok": False, "reason": reason, "refusal": refusal})
+    return tab, refused, keys, windows
+
+
+FAST = "Probably too fast. Please read it again, more slowly."
+AGAIN = "Please read the strip again."
+
+
+def test_the_lower_line_is_this_refusals_at_once_and_once(qapp, tmp_path, monkeypatch):
+    """Found in the review: "Probably too fast", of the refusal before, stood below the new reason until the press."""
+    tab, refused, keys, windows = _timed(tmp_path, monkeypatch)
+    box = tab._reading_box
+    for n, (why, line, kind) in enumerate([(None, FAST, "fast"), (_why("ends"), AGAIN, "close"), (None, FAST, "fast"),
+                                           (_why("uneven"), AGAIN, "close")], 1):
+        refused(why)
+        assert (len(box.told), box.last.kind, box.last.detail) == (n, kind, line)
+        assert tab._pace_times["B"][0] == pytest.approx(0.8, abs=0.3), "its bar is there too"
+        notes, sounds = tab._log.toPlainText().count("That strip took"), len(tab._sound.played)
+        assert notes == n and sounds == n
+        # the press that ends the strip: nothing is said or counted again, and its own seconds are no strip's
+        tab._on_scan_started()
+        tab._on_dual_pass_result({"what": "strip", "strip": "B", "ok": False, "why": "lamp"})
+        tab._manager.misread_refusal = why
+        tab._report_failed_strip_pace("Not enough patches")
+        tab._on_strip_error("Not enough patches", button=True, refusal=why)
+        tab._manager.misread_refusal = None
+        assert len(box.told) == n and tab._log.toPlainText().count("That strip took") == n
+        assert tab._scan_started_at is None and len(tab._sound.played) == n
+        assert len(keys.sent) == n and windows == []
+    tab.close()
+
+
+def test_a_later_refused_second_pass_is_told_as_always(qapp, tmp_path, monkeypatch):
+    tab, refused, _keys, _windows = _timed(tmp_path, monkeypatch)
+    refused(None)
+    tab._dual_pass_one("B")                 # the press was never answered: the next strip begins anew
+    tab._on_dual_pass({"strip": "B", "pass": "uv", "of": 2, "lamp_ok": True})
+    tab._on_scan_started()
+    tab._on_dual_pass_result({"what": "strip", "strip": "B", "ok": False, "why": "uv_pass_wrong_strip"})
+    tab._report_failed_strip_pace("Misread")
+    assert len(tab._reading_box.told) == 2
+    tab.close()
+
+
+def test_a_reading_program_without_the_reason_leaves_no_old_line_either(qapp, tmp_path, monkeypatch):
+    tab, refused, _keys, _windows = _timed(tmp_path, monkeypatch)
+    refused(None)
+    refused(None, reason="")
+    assert tab._reading_box.last.detail == AGAIN
+    tab._on_dual_pass_result({"what": "strip", "strip": "B", "ok": False, "why": "lamp"})
+    tab._report_failed_strip_pace("Not enough patches")
+    assert tab._reading_box.last.detail == FAST, "the press brings the reason"
+    tab.close()
+
+
+def test_a_first_pass_that_looks_wrong_takes_the_old_refusal_away(qapp, tmp_path, monkeypatch):
+    tab, refused, _keys, _windows = _timed(tmp_path, monkeypatch)
+    doubt = {"kind": "skipped", "strip": "B", "first": "B9", "last": "B10", "pitches": 2.0}
+    due = {"strip": "B", "pass": "uv", "of": 2, "lamp_ok": True, "doubt": doubt}
+    good = RN.strip_read("A", "ok")
+    tab._reading_box.say_last(good)
+    tab._on_dual_pass(due)
+    assert tab._reading_box.last is good, "another strip's good reading stays"
+    refused(None)
+    tab._on_dual_pass(due)
+    assert tab._reading_box.last == RN.Last()
+    tab.close()
+
+
+def test_a_single_scans_line_comes_before_its_window(qapp, tmp_path, monkeypatch):
+    tab, _refused, _keys, windows = _timed(tmp_path, monkeypatch)
+    tab._dual_live = False
+    seen = []
+    monkeypatch.setattr(tab, "_exec_measurement_window", lambda dlg: (seen.append(tab._reading_box.last.detail), dlg.reject()))
+    import time
+    for why, line in ((None, FAST), (_why("ends"), AGAIN), (None, FAST)):
+        tab._scan_started_at = time.monotonic() - 0.8
+        tab._manager.misread_refusal = why
+        tab._manager.strip_error.emit("Not enough patches")
+        assert seen[-1] == line
+    assert len(tab._reading_box.told) == 3
+    tab.close()
+
+
+def test_the_session_sends_argyllcms_words_with_the_refused_pass(qapp):
+    s = _one("uneven")
+    due = {"event": "dual_pass", "strip": "B", "pass": "uv", "of": 2, "lamp_ok": False}
+    m, _got = _told([_record(s, "dual_pass_one_ruler"), due], s["pitch_mm"])
+    assert m.said[0]["reason"] == "Not enough patches"
+    m, _got = _told([_record(s, "dual_pass_one_ruler", "C"), due], s["pitch_mm"])
+    assert "reason" not in m.said[0], "another strip's record"
 
 
 def _languages():

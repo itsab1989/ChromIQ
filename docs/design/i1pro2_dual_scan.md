@@ -2187,9 +2187,14 @@ Tests: `tests/test_4448_a_refused_dual_strip_leaves_its_light.py`.
 * **In a dual scan** it is said right after pass 1, like the doubts of section 34 (M-DUAL-PASS-ONE-DOUBT), and one press
   clears the pass. Someone who reads pass 2 all the same is asked afterwards. If the passes then do not fit together, the
   reason given is the first pass (M-DUAL-PASS-ONE-SKIPPED), not "second pass too short"; that holds with the switch off too.
+  A second pass refused as too fast keeps its own reason.
+* **Another cause looks the same:** a ruler that slips by about half a patch or more while the strip is read (simulated:
+  from 4 mm). The rule cannot tell them apart, so every text says "probably" and names it.
 * **Plain reasons for "Not enough patches"**, in this order, each only when the record shows it beyond doubt:
-  1. three patches or more too many or too few, evenly spaced, at a spacing more than 10 % off the chart's: is this the
-     right sheet? (M-STRIP-FAILED-SHEET);
+  1. three patches or more too many or too few, at a spacing more than 10 % off the chart's, every gap within 10 % of
+     the middle one, and at least three quarters of the row's patches seen: is this the right sheet?
+     (M-STRIP-FAILED-SHEET). With fewer or less even patches it was wrong for dark and low-contrast rows without dividers,
+     where neighbours run together (simulated strips);
   2. one or two too few, and one end of the reading darker than 85 % of the lightest stretch: it began or ended on a
      patch (M-STRIP-FAILED-ENDS);
   3. all patches seen, evenly spaced, both ends at 90 % or more: they could not be separated reliably
@@ -2202,4 +2207,7 @@ Tests: `tests/test_4448_a_refused_dual_strip_leaves_its_light.py`.
   own words stay in the log. The reason does not depend on the switch "Warn me if a strip looks misaligned".
 * **No guess about the speed beside a shown reason.** The lower line of the box then says only that the strip was not read
   and asks for it again, not "Probably too fast".
+* **The lower line belongs to the refusal above it.** After a refused first pass it comes at once, with the strip's bar
+  and its time, not only after the press that ends the strip; until then the line of the refusal before stood there. The
+  press adds nothing. After a first pass that looks wrong, the line of an earlier refusal goes.
 * **Skipping a strip after a refused first pass** is now said there: press once without sliding, then click the strip.

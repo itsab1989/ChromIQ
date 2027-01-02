@@ -8,6 +8,7 @@ import json
 import os
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -118,6 +119,23 @@ def test_one_question_is_enough(qapp, monkeypatch):
     assert [f.get("kind") for f in m.found] == [None]
 
 
+def test_not_beside_read_twice_and_not_beside_the_engines_own_net(qapp, monkeypatch):
+    s = SKIPPED[0]
+    m = _asking()
+    monkeypatch.setattr(m, "_check_read_twice", lambda *_a, **_k: SimpleNamespace(strip="B", like="A"))
+    _feed(m, _record(s), _read(s))
+    assert m.found == [], "read twice asks already"
+    m = _asking()
+    _feed(m, _record(s), {**_read(s), "misaligned": 1})
+    assert m.found == [], "the engine's net asks already (strip_misaligned follows)"
+
+
+def test_every_text_names_the_other_cause():
+    """A ruler that slips by 4 mm or more makes a good strip look like this (the review's simulation)."""
+    for text in (M.M_STRIP_SKIPPED_PATCH.body, M.M_DUAL_PASS_ONE_SKIPPED.body, M.pass_one_finding("skipped", "B", first="B1", last="B2")):
+        assert "A ruler that slipped during the reading can look the same." in text and "probably" in text
+
+
 def _dual(s, on=True):
     m = _asking()
     m._safenet_on = on
@@ -179,7 +197,8 @@ def test_the_box_and_the_log_after_pass_one(qapp, tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("why,first", [("uv_pass_short", True), ("uv_pass_wrong_strip", True),
-                                       ("uv_pass_shifted", False), ("no_ruler", False)])
+                                       ("uv_pass_shifted", False), ("no_ruler", False),
+                                       ("uv_pass_too_fast", False)])
 def test_a_refused_second_pass_names_the_first(qapp, tmp_path, monkeypatch, why, first):
     """Strip D of 2 January was refused as "second pass too short"."""
     tab, _keys, windows = _live_tab(tmp_path, monkeypatch)

@@ -461,8 +461,8 @@ def without_filter(extra_args: str) -> str:
 # ---------------------------------------------------------------------------
 
 #: refusals of a second pass that a wrong cut of the FIRST pass brings about (4.3.149)
-LAMP_CUT_REASONS = frozenset({"uv_pass_short", "uv_pass_too_fast", "uv_pass_count",
-                              "uv_pass_misaligned", "uv_pass_wrong_strip"})
+LAMP_CUT_REASONS = frozenset({"uv_pass_short", "uv_pass_count", "uv_pass_misaligned",
+                              "uv_pass_wrong_strip"})
 
 
 def reason_id(why: str) -> str:

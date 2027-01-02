@@ -16401,7 +16401,8 @@ M_STRIP_SKIPPED_PATCH = _m(
     "The ruler of your instrument shows how far it moved along strip {strip}. "
     "Between the readings for {first} and {last} it moved on further than one "
     "patch. So a patch was probably skipped there, and some readings of this "
-    "strip may belong to the patch next to them.\n\n"
+    "strip may belong to the patch next to them. A ruler that slipped during the "
+    "reading can look the same.\n\n"
     + _slip_tail(),
     approved=False)
 
@@ -17346,7 +17347,8 @@ _PASS_ONE_SLIP = (
 _PASS_ONE_SKIPPED = (
     "In the first pass of strip {strip} a patch was probably skipped: between "
     "the readings for {first} and {last} the instrument moved on further than "
-    "one patch. So some readings may belong to the patch next to them.")
+    "one patch. So some readings may belong to the patch next to them. "
+    "A ruler that slipped during the reading can look the same.")
 
 
 def pass_one_finding(kind: str, strip: str, like: str = "", first: str = "",
@@ -17474,9 +17476,10 @@ M_DUAL_PASS_FAILED = _m(
 M_DUAL_PASS_ONE_SKIPPED = _m(
     "M-DUAL-PASS-ONE-SKIPPED",
     "Strip {strip}: a patch was probably skipped in the first pass",
-    "The second pass is not the problem. In the first pass, the instrument "
+    "The second pass is probably not the problem. In the first pass, the instrument "
     "moved on further than one patch between the readings for {first} and "
-    "{last}, so the two passes do not fit together. Read both passes of this "
+    "{last}, so the two passes do not fit together. A ruler that slipped during the reading can look the same. "
+    "Read both passes of this "
     "strip again. Start and stop on the white paper, and slide evenly.",
     approved=False)
 

@@ -6168,6 +6168,9 @@ class MeasureManager(QObject):
                 ev["skipped"] = _skip     # the reason, should pass 2 be refused
             if not ev.get("lamp_ok", True):
                 ev["refusal"] = self._refusal_reason(_s1)
+                _look = self._strip_look or {}
+                if str(_look.get("strip") or "").strip() == _s1.strip():
+                    ev["reason"] = str(_look.get("reason") or "")    # ArgyllCMS's words, for the box at once
             _doubt = (self._pass_one_doubt(_s1, _skip)
                       if ev.get("lamp_ok", True) else None)
             if _doubt is not None:

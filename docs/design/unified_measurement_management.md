@@ -10888,7 +10888,7 @@ alone.
 
 > **A patch of strip {strip} was probably skipped**
 >
-> The ruler of your instrument shows how far it moved along strip {strip}. Between the readings for {first} and {last} it moved on further than one patch. So a patch was probably skipped there, and some readings of this strip may belong to the patch next to them.
+> The ruler of your instrument shows how far it moved along strip {strip}. Between the readings for {first} and {last} it moved on further than one patch. So a patch was probably skipped there, and some readings of this strip may belong to the patch next to them. A ruler that slipped during the reading can look the same.
 >
 > Readings filed under the wrong patch would make the profile, or a verification report, wrong for those colours, so this strip should be read again. Nothing else is affected: your other strips and everything read so far are saved.
 >
@@ -13068,7 +13068,7 @@ alone.
 * "The first pass of strip {strip} has nearly the same colours as strip {like}, which you have already read. Probably strip {like} was read again."
 * "The colours of the first pass of strip {strip} fit the chart much better the other way round, so ChromIQ would save the strip back to front."
 * "The colours of the first pass of strip {strip} look shifted along the strip: patches have the colour of their neighbour. This happens, for example, when the white paper beside the chart is counted as the first patch."
-* "In the first pass of strip {strip} a patch was probably skipped: between the readings for {first} and {last} the instrument moved on further than one patch. So some readings may belong to the patch next to them." (2027-01-02, by the ruler: section 36)
+* "In the first pass of strip {strip} a patch was probably skipped: between the readings for {first} and {last} the instrument moved on further than one patch. So some readings may belong to the patch next to them. A ruler that slipped during the reading can look the same." (2027-01-02, by the ruler: section 36)
 
 *The box beside the chart says why in its title: "Strip {strip}: pass 1 looks like strip {like}", "… was that strip {like} again?", "… pass 1 looks back to front", "… patches look shifted in pass 1" or "… pass 1 probably skipped a patch". Below it, the first time: "Press the button on the instrument once, without sliding: this clears pass 1. Then read pass 1 of strip {strip} again." Only when the same strip is doubted again directly afterwards: "Sure that pass 1 was right? Then read pass 2 now. If not, press the button on the instrument once, without sliding, and read pass 1 again." (2027-01-01: the owner could not make sense of the wording; "Sure the strip is right? Then read pass 2" is read as "yes, now it is" by someone who has just moved to the right strip.)*
 
@@ -13152,7 +13152,7 @@ alone.
 
 > **Strip {strip}: a patch was probably skipped in the first pass**
 >
-> The second pass is not the problem. In the first pass, the instrument moved on further than one patch between the readings for {first} and {last}, so the two passes do not fit together. Read both passes of this strip again. Start and stop on the white paper, and slide evenly.
+> The second pass is probably not the problem. In the first pass, the instrument moved on further than one patch between the readings for {first} and {last}, so the two passes do not fit together. A ruler that slipped during the reading can look the same. Read both passes of this strip again. Start and stop on the white paper, and slide evenly.
 
 ### M-DUAL-SPOT-FAILED · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Measurement), Measure, 2026-11-18
 
