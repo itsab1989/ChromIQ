@@ -13,7 +13,7 @@ import pytest
 from core import usb_signed_driver as signed
 from core.usb_driver_installer import KNOWN_COLORIMETERS, InstallAttempt as A
 from core.usb_signed_driver import Ending as E, Look
-from tests.test_signed_usb_driver import ARGYLL, NEW, FakeWindows, node
+from tests.test_signed_usb_driver import ARGYLL, NEW, OLD, PACK, FakeWindows, node
 
 ROOT = Path(__file__).resolve().parent.parent
 _spec = importlib.util.spec_from_file_location("usb_driver_app_main",
@@ -79,6 +79,25 @@ def test_remove_is_offered_only_for_the_signed_driver():
     assert labels(page) == ["Remove driver", "Check again"]
     win = FakeWindows(node(service="libusb0", inf=ARGYLL.inf, problem=0), installed=[ARGYLL])
     assert labels(app.overview(signed.instruments(win))) == ["Check again"]
+
+
+@pytest.mark.parametrize("installed", [[OLD], [OLD, NEW]])
+def test_who_has_the_driver_of_the_first_version_may_keep_it(installed):
+    """1.5.0.0, alone or beside 1.5.0.1: it is the signed driver, and nobody has to update."""
+    win = FakeWindows(node(service="libusb0", inf=OLD.inf, problem=0), installed=installed)
+    page = app.overview(signed.instruments(win))
+    assert labels(page) == ["Install driver", "Remove driver", "Check again"]
+    assert "driver installed, an older version" in page.head
+    assert "If it works, you do not have to do anything" in page.text
+    assert signed.remove(*STUDIO, win) == (E.DONE, 0) and win.installed == installed
+
+
+def test_its_notice_and_its_page_name_the_package_it_carries():
+    notice = (ROOT / "usb_driver_app" / "NOTICE.txt").read_text(encoding="utf-8")
+    page = (ROOT / app.PAGE.split("/blob/master/")[1]).read_text(encoding="utf-8")
+    for text in (notice, page):
+        assert f"libusb-win32 {PACK.version}" in text
+        assert f"releases/tag/release_{PACK.version}" in text
 
 
 def test_remove_is_not_offered_when_the_driver_could_not_come_back():

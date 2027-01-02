@@ -8,7 +8,7 @@ import core.usb_library as ul
 import core.usb_signed_driver as signed
 from core.usb_driver_installer import InstallAttempt as A
 from tests.test_4438_windows_on_arm_driver import MUNKI, PRO, PRO_OK, _groups, _open
-from tests.test_signed_usb_driver import ARGYLL, NEW, OLDER, OURS_OLD, FakeWindows, node
+from tests.test_signed_usb_driver import ARGYLL, NEW, OLD, OURS_OLD, PACK, FakeWindows, node
 from tests.test_usb_driver_dialog import (  # noqa: F401 - fixtures
     _button, _ok_button, dialog, on_windows, qapp_for_driving,
 )
@@ -42,7 +42,7 @@ def test_a_new_instrument_is_offered_the_signed_driver(monkeypatch, dialog, on_w
     assert "Install Driver" in seen["buttons"]
     assert "Windows on ARM" not in seen["groups"]          # the old warning is not true any more
     for say in ("you do not have to change anything for it", "please leave Secure Boot on",
-                "test mode is not needed", "1.5.0.0", "X-Rite i1Studio", "virtual machine",
+                "test mode is not needed", PACK.version, "X-Rite i1Studio", "virtual machine",
                 "we have not tried them yet"):
         assert say in text, say
     for old in ("refuse", "Zadig", "restore point"):
@@ -64,11 +64,14 @@ def test_installed_and_newest_offers_nothing(monkeypatch, dialog, on_windows):
     assert not {"Install Driver", "Reinstall Driver"} & set(seen["buttons"])
 
 
-def test_an_older_signed_one_can_be_brought_up_to_date(monkeypatch, dialog, on_windows):
-    _arm(monkeypatch, node("libusb0", "oem6.inf", 0, ids=I1PRO), installed=[OLDER])
+@pytest.mark.parametrize("installed", [[OLD], [OLD, NEW]])
+def test_an_older_signed_one_can_be_brought_up_to_date(monkeypatch, dialog, on_windows, installed):
+    """Offered and not urged: who has the package of 4.3.144 reads first that it is enough."""
+    _arm(monkeypatch, node("libusb0", OLD.inf, 0, ids=I1PRO), installed=installed)
     seen = {}
     text = _open(monkeypatch, dialog, _first(seen), devices=[PRO_OK]).text_of(0)
     assert "in an older version" in text and "Reinstall Driver" in seen["buttons"]
+    assert text.index("you do not have to do anything") < text.index(f"version {PACK.version}")
 
 
 @pytest.mark.parametrize("nodes, installed, device, say, helps", [
@@ -134,9 +137,9 @@ def test_the_blue_window_is_announced_only_for_a_downloaded_copy(monkeypatch):
     """Windows' SmartScreen window comes a second time before the permission window, when the
     program file bears the mark of a download (seen in the virtual machine)."""
     import ui.dialogs.settings_dialog as sd
-    assert "blue window" not in sd.usb_signed_install_text("Install Driver", "1.5.0.0")
+    assert "blue window" not in sd.usb_signed_install_text("Install Driver", PACK.version)
     monkeypatch.setattr(signed, "program_marked_as_downloaded", lambda: True)
-    text = sd.usb_signed_install_text("Install Driver", "1.5.0.0")
+    text = sd.usb_signed_install_text("Install Driver", PACK.version)
     assert text.index("once for your permission") < text.index("Run anyway")
 
 

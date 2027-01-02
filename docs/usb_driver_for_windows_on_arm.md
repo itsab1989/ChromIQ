@@ -145,6 +145,18 @@ Then it has a reason, and it has changed nothing. The window tells you which one
 the driver again afterwards, because another driver with the name "libusb0", or a newer
 version, is on the computer too. A driver that works would then be gone.
 
+## The program says "driver installed, an older version"
+
+The first version of this program, and ChromIQ 4.3.144 to 4.3.148, installed the driver
+libusb-win32 1.5.0.0. It is signed by Microsoft too. **If your instrument works, you don't
+have to do anything.**
+
+The newer version, 1.5.0.1, corrects one fault: when an instrument stops answering while a
+program sends it something, Windows now reports that, instead of treating it as sent. If
+you would like to have it, click **Install driver**. You don't have to remove the older one
+first. If you have several instruments with this driver, the others change with it, because
+they all share one driver file.
+
 ## It did not work
 
 1. Restart the computer and try once more.
@@ -167,7 +179,7 @@ Then you don't need this program. The same installation is built into ChromIQ: o
 ## What the program does, exactly
 
 - It contains the driver package of
-  [libusb-win32 1.5.0.0](https://github.com/mcuee/libusb-win32/releases/tag/release_1.5.0.0)
+  [libusb-win32 1.5.0.1](https://github.com/mcuee/libusb-win32/releases/tag/release_1.5.0.1)
   for ARM64, unchanged, with Microsoft's signature. It checks every file before it uses it.
 - It asks for administrator rights only for the one step that you click, installing or
   removing.

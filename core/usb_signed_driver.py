@@ -22,9 +22,12 @@ that name on the computer (ChromIQ's own older one, ArgyllCMS's, Zadig's) stops 
 before anything is changed: ours could take its place for all instruments that use it.
 
 Standard library only, and importable everywhere: `main.py` calls `run_if_asked` before Qt.
-A NEWER PACKAGE: put its folder beside the old one in `vendor/libusb-win32-signed/`, add its line
-at the TOP of `APPROVED_PACKAGES`. `ChromIQWin.spec` reads this table, so nothing changes there;
-`tests/test_signed_usb_driver.py` checks table, folder and hashes.
+A NEWER PACKAGE: put its folder in the place of the old one in `vendor/libusb-win32-signed/`, add
+its line at the TOP of `APPROVED_PACKAGES` and KEEP THE OLD LINES: a computer that has an older one
+is known by them. Their files are not needed: going back after a failure uses the package that
+Windows itself has kept (`assign`), and nothing here installs an older one. `ChromIQWin.spec` and
+`usb_driver_app.spec` read this table, so nothing changes there; `tests/test_signed_usb_driver.py`
+checks table, folder and hashes.
 """
 from __future__ import annotations
 
@@ -57,7 +60,7 @@ PROBLEM_NO_DRIVER = 28
 @dataclass(frozen=True)
 class ApprovedPackage:
     version: str
-    #: path inside the package -> SHA-256. Exactly the files that ChromIQ ships and copies.
+    #: path inside the package -> SHA-256. Exactly the files that are shipped and copied.
     files: "dict[str, str]"
     signer: str = SIGNER
 
@@ -66,8 +69,21 @@ class ApprovedPackage:
         return self.files["libusb0.inf"]
 
 
-#: THE PACKAGES CHROMIQ ACCEPTS, NEWEST FIRST. The first one is the one it installs.
+#: THE PACKAGES CHROMIQ ACCEPTS, NEWEST FIRST. The first one is the one it ships and installs; the
+#: others were installed by earlier versions, and a computer that has one is fine as it is.
 APPROVED_PACKAGES = (
+    # Made for one fault of 1.5.0.0: a control write that timed out was reported as sent
+    # (https://github.com/mcuee/libusb-win32/issues/85).
+    # https://github.com/mcuee/libusb-win32/releases/tag/release_1.5.0.1
+    # libusb-win32-bin-1.5.0.1.zip, SHA-256
+    # db20ffdce927404d7d0a908ff7a4e2ef3a2b4936503c7363de8faa3199c51aab
+    ApprovedPackage("1.5.0.1", {
+        "libusb0.inf": "cd8e31d142c87e6c8a5d880f96daca132120f071cf18319dc787c0002a23f6af",
+        "libusb0.cat": "fa5862f4c788d1bef664aed27a3ad7feae22d9aa7eb5fcd7377f05c22b99710e",
+        "arm64/libusb0.sys": "c878dbe5fe716dbaf5ec58b4b17fa68896f44f6ab77b31e1e0bd5cd0c148cf7c",
+        "arm64/libusb0.dll": "f033ba886d7081db7e219487e9a8167be1233d70b1d6fb24138ddec666e1ad73",
+    }),
+    # ChromIQ 4.3.144 to 4.3.148, and the first standalone program. Recognised, not shipped.
     # https://github.com/mcuee/libusb-win32/releases/tag/release_1.5.0.0
     # libusb-win32-bin-1.5.0.0.zip, SHA-256
     # 349b22ec7be75ccfb2db239e229d08225ce52f0f9cd9a3ffd7c098458a6cb30d

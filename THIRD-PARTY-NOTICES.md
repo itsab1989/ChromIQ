@@ -307,11 +307,11 @@ Public License, the library, test files and installer under the GNU Lesser Gener
 License, both version 3.** Source: https://github.com/mcuee/libusb-win32/releases/tag/snapshot_1.2.7.3
 and https://github.com/mcuee/libusb-win32/releases/tag/release_1.4.0.2.
 
-**libusb-win32 1.5.0.0**, for Windows 11 on ARM only: its driver package as its makers publish it
+**libusb-win32 1.5.0.1**, for Windows 11 on ARM only: its driver package as its makers publish it
 (`libusb0.inf`, `libusb0.cat`, and `libusb0.sys` and `libusb0.dll` for ARM64), unchanged and signed
 by Microsoft. ChromIQ installs it itself (`core/usb_signed_driver.py`); it is in the app under
 `vendor/libusb-win32-signed/`. The same authors and the same terms as above, whose texts travel
-with the app. Source: https://github.com/mcuee/libusb-win32/releases/tag/release_1.5.0.0.
+with the app. Source: https://github.com/mcuee/libusb-win32/releases/tag/release_1.5.0.1.
 
 **libusbK 3.1.0.0**, embedded in wdi-simple; copyright © 2011-2012 Travis Lee Robinson. **Terms:
 the New BSD licence**, one option of its dual licence, whose text travels with the app. Source:

@@ -4,12 +4,12 @@ This program is part of ChromIQ, copyright (C) the ChromIQ authors.
 GNU Affero General Public License, version 3 (the file LICENSE).
 Source: https://github.com/itsab1989/ChromIQ (the folder usb_driver_app and core/usb_signed_driver.py)
 
-It contains, unchanged, the driver package of libusb-win32 1.5.0.0 for ARM64, signed by Microsoft
+It contains, unchanged, the driver package of libusb-win32 1.5.0.1 for ARM64, signed by Microsoft
 (libusb0.inf, libusb0.cat, libusb0.sys, libusb0.dll). Copyright (C) Stephan Meyer, Johannes Erdfelt,
 Thomas Sailer, Travis Robinson and its other authors (libusb-win32-AUTHORS.txt).
 The driver: GNU General Public License, version 3. The library: GNU Lesser General Public License,
 version 3 (the files libusb-win32-...).
-Source: https://github.com/mcuee/libusb-win32/releases/tag/release_1.5.0.0
+Source: https://github.com/mcuee/libusb-win32/releases/tag/release_1.5.0.1
 
 It is not made, checked or endorsed by the authors of libusb-win32 or ArgyllCMS, or by the maker of
 your instrument.

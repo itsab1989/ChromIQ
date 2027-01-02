@@ -24,7 +24,10 @@ from core.usb_signed_driver import Ending as E, Installed, Node, User
 ROOT = Path(__file__).resolve().parent.parent
 PACK = sd.APPROVED_PACKAGES[0]
 NEW = Installed("oem12.inf", PACK.inf_hash, "libusb-win32", PACK.version, True)
-OLDER = Installed("oem6.inf", "a" * 64, "libusb-win32", "1.4.0.2", True)
+#: what ChromIQ 4.3.144 to 4.3.148 and the first standalone program installed
+BEFORE = sd.APPROVED_PACKAGES[1]
+OLD = Installed("oem6.inf", BEFORE.inf_hash, "libusb-win32", BEFORE.version, True)
+OLDER = Installed("oem5.inf", "a" * 64, "libusb-win32", "1.4.0.2", True)
 OURS_OLD = Installed("oem7.inf", "b" * 64, "libusb-win32", "1.4.0.2", False)     # self-signed
 ARGYLL = Installed("oem8.inf", "c" * 64, "ArgyllCMS", "1.2.6.0", False)
 STUDIO = ("0765", "6008")
@@ -116,6 +119,9 @@ def test_the_package_in_the_repository_is_exactly_the_approved_one():
             for p in folder.rglob("*") if p.is_file()}
     assert have == PACK.files      # nothing missing, nothing more
     assert sd.package_problem(folder, PACK) == ""
+    # only the package that is installed lies here: the older ones are known by their hashes
+    assert [p.name for p in folder.parent.iterdir() if p.is_dir()] == [PACK.version]
+    assert (PACK.version, BEFORE.version) == ("1.5.0.1", "1.5.0.0")
     versions = [sd._version(p.version) for p in sd.APPROVED_PACKAGES]
     assert versions == sorted(versions, reverse=True)
     assert "vendor/libusb-win32-signed/** -text" in (ROOT / ".gitattributes").read_text(encoding="utf-8")
@@ -174,8 +180,13 @@ def test_other_packages_are_recognised():
 @pytest.mark.parametrize("win, want, other", [
     (FakeWindows(node()), E.READY, ""),
     (FakeWindows(node(), installed=[NEW]), E.READY, ""),
-    (FakeWindows(node("libusb0", "oem6.inf", 0), installed=[OLDER]), E.READY, ""),
+    (FakeWindows(node("libusb0", "oem5.inf", 0), installed=[OLDER]), E.READY, ""),
     (FakeWindows(node("libusb0", "oem12.inf", 0), installed=[NEW]), E.ALREADY, ""),
+    # the package of 4.3.144 to 4.3.148: on the instrument, only in Windows, and beside the new one
+    (FakeWindows(node("libusb0", "oem6.inf", 0), installed=[OLD]), E.READY, ""),
+    (FakeWindows(node(), installed=[OLD]), E.READY, ""),
+    (FakeWindows(node("libusb0", "oem6.inf", 0), installed=[OLD, NEW]), E.READY, ""),
+    (FakeWindows(node("libusb0", "oem12.inf", 0), installed=[OLD, NEW]), E.ALREADY, ""),
     (FakeWindows(node("libusb0", "oem12.inf", 10), installed=[NEW]), E.NOT_RUNNING, ""),
     (FakeWindows(node("libusb0", "oem7.inf", 0), installed=[OURS_OLD]), E.OTHER_LIBUSB0,
      "libusb-win32"),
@@ -207,8 +218,8 @@ def test_a_left_over_driver_file_counts_only_while_a_device_is_on_it():
     assert sd.look(*STUDIO, FakeWindows(node(), file=(path, "e" * 64))).ending is E.READY
     # remembered, and nothing to lose: the file is gone, or it is the signed one already (the
     # virtual machine of 31 Dec 2026 remembered a device whose package had been removed)
-    approved = PACK.files["arm64/libusb0.sys"]
-    for file in (("", ""), (path, approved)):
+    # also when that is the older signed one: this is why its line stays in the table
+    for file in (("", ""), *((path, p.files["arm64/libusb0.sys"]) for p in sd.APPROVED_PACKAGES)):
         win = FakeWindows(node(), absent, file=file)
         assert sd.look(*STUDIO, win).ending is E.READY and go(win) == (E.DONE, 0)
 
@@ -224,9 +235,9 @@ def test_an_interface_or_a_filter_on_the_other_file_counts(user):
 
 
 def test_an_installation_says_when_it_moves_another_instrument():
-    other = node("libusb0", "oem6.inf", 0, ids=("0971", "2000"))
+    other = node("libusb0", "oem5.inf", 0, ids=("0971", "2000"))
     assert sd.look(*STUDIO, FakeWindows(node(), other, installed=[OLDER])).moves
-    assert not sd.look(*STUDIO, FakeWindows(node("libusb0", "oem6.inf", 0),
+    assert not sd.look(*STUDIO, FakeWindows(node("libusb0", "oem5.inf", 0),
                                             installed=[OLDER])).moves
     other = other._replace(inf="oem12.inf")
     assert not sd.look(*STUDIO, FakeWindows(node(), other, installed=[NEW, OLDER])).moves
@@ -235,9 +246,9 @@ def test_an_installation_says_when_it_moves_another_instrument():
 NEWER = NEW._replace(inf="oem20.inf", hash="d" * 64, version="1.6.0.0")
 
 
-@pytest.mark.parametrize("has", [NEW, OLDER, NEWER])
+@pytest.mark.parametrize("has", [NEW, OLD, OLDER, NEWER])
 @pytest.mark.parametrize("there, stop", [
-    ([], None), ([ARGYLL], E.OTHER_PACKAGE), ([OURS_OLD], E.OTHER_PACKAGE),
+    ([], None), ([OLD, NEW], None), ([ARGYLL], E.OTHER_PACKAGE), ([OURS_OLD], E.OTHER_PACKAGE),
     ([NEWER], E.NEWER_THERE)])
 def test_a_driver_that_could_not_come_back_is_not_taken_away(has, there, stop):
     """Whatever would stop the next installation stops the removal too."""
@@ -275,8 +286,50 @@ def test_a_package_that_is_there_is_not_added_again():
     assert go(win) == (E.DONE, 0) and win.calls == ["assign oem12.inf"]
 
 
+def test_the_package_of_before_is_replaced_only_on_request_and_nothing_else_is_touched():
+    """1.5.0.0 on two instruments. Looking changes nothing; an installation moves the one that was
+    asked for, says that the other one's driver file changes too, and leaves both packages there."""
+    other = node("libusb0", "oem6.inf", 0, ids=("0971", "2000"))
+    win = FakeWindows(node("libusb0", "oem6.inf", 0), other, installed=[OLD])
+    seen = sd.look(*STUDIO, win)
+    assert (seen.ending, seen.has, seen.moves, seen.removable) == (E.READY, OLD, True, True)
+    assert win.calls == [] and win.nodes[0].inf == OLD.inf
+    assert go(win) == (E.DONE, 0) and win.calls == ["add", "assign oem12.inf"]
+    assert win.installed == [OLD, NEW] and win.nodes[1] == other
+    # both are there now: the second instrument follows without adding the package again
+    assert sd.assign("0971", "2000", win, sd.package_dir()) == (E.DONE, 0)
+    assert win.calls[2:] == ["assign oem12.inf"]
+
+
+def test_a_failed_update_goes_back_to_the_package_windows_has_kept():
+    """Without any file of the old package: this build does not carry them."""
+    win = FakeWindows(node("libusb0", "oem6.inf", 0), installed=[OLD], fail={"late"})
+    assert go(win)[0] is E.FAILED_RESTORED
+    assert win.calls == ["add", "assign oem12.inf", "assign oem6.inf"]
+    assert win.nodes[0].inf == OLD.inf and not sd.package_dir(BEFORE).exists()
+
+
+@pytest.mark.parametrize("has", [OLD, NEW])
+def test_remove_takes_the_instruments_own_driver_away_and_no_package(has):
+    other = node("libusb0", "oem6.inf", 0, ids=("0971", "2000"))
+    win = FakeWindows(node("libusb0", has.inf, 0), other, installed=[OLD, NEW])
+    assert sd.remove(*STUDIO, win) == (E.DONE, 0) and win.calls == ["no driver"]
+    assert win.nodes[0].inf == "" and win.nodes[1] == other and win.installed == [OLD, NEW]
+
+
+def test_a_program_of_before_does_not_go_back_from_the_new_package():
+    """What 4.3.144 to 4.3.148 do on a computer that has 1.5.0.1 already: nothing."""
+    for nodes in ([node()], [node("libusb0", NEW.inf, 0)]):
+        win = FakeWindows(*nodes, installed=[NEW])
+        seen = sd.look(*STUDIO, win, BEFORE)
+        assert seen.ending is E.NEWER_THERE or seen.stop is E.NEWER_THERE
+        assert not seen.removable
+        assert sd.assign(*STUDIO, win, sd.package_dir(), BEFORE) == (E.NEWER_THERE, 0)
+        assert win.calls == []
+
+
 def test_an_older_signed_package_is_replaced():
-    win = FakeWindows(node("libusb0", "oem6.inf", 0), installed=[OLDER])
+    win = FakeWindows(node("libusb0", "oem5.inf", 0), installed=[OLDER])
     assert go(win) == (E.DONE, 0) and win.nodes[0].inf == "oem12.inf"
 
 
@@ -298,9 +351,9 @@ def test_what_goes_wrong_leaves_nothing_half_done(fail, want, calls):
 
 
 def test_a_failed_change_goes_back_to_the_older_signed_package():
-    win = FakeWindows(node("libusb0", "oem6.inf", 0), installed=[OLDER], fail={"late"})
+    win = FakeWindows(node("libusb0", "oem5.inf", 0), installed=[OLDER], fail={"late"})
     assert go(win)[0] is E.FAILED_RESTORED
-    assert win.calls[-1] == "assign oem6.inf" and win.nodes[0].inf == "oem6.inf"
+    assert win.calls[-1] == "assign oem5.inf" and win.nodes[0].inf == "oem5.inf"
 
 
 def test_a_damaged_package_changes_nothing(tmp_path):
@@ -476,7 +529,8 @@ def test_a_crash_or_a_no_is_what_it_is(monkeypatch, tmp_path):
 
 
 @pytest.mark.parametrize("test_mode, installed, second", [
-    (True, [], True), (False, [], False), (None, [], False), (True, [OLDER], False)])
+    (True, [], True), (False, [], False), (None, [], False), (True, [OLDER], False),
+    (True, [OLD], False)])
 def test_the_old_way_follows_only_with_test_mode_on(monkeypatch, tmp_path, test_mode, installed,
                                                     second):
     _windows(monkeypatch, test_mode=test_mode, win=FakeWindows(node(), installed=installed))
