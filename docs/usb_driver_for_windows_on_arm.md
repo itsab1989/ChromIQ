@@ -20,7 +20,9 @@ stays on.
   i1iSis are not listed here: they work from ChromIQ, which installs their driver itself.
 
 **What we have tested, honestly.** An X-Rite i1Studio, on Windows 11 on ARM in a
-virtual machine: installing, measuring, removing and restarting. We expect other
+virtual machine: installing, measuring, removing and restarting. That was version 1.5.0.0 of
+the driver. We have tested the present version, 1.5.0.1, only with simulated instruments there:
+installing, updating and removing it, and the way back to the older one. We expect other
 instruments and real computers to behave in the same way, but we have not tried them.
 
 ## Step by step
@@ -154,8 +156,48 @@ have to do anything.**
 The newer version, 1.5.0.1, corrects a fault: when an instrument stops answering while a
 program sends it something, Windows now reports that, instead of treating it as sent. If
 you would like to have it, click **Install driver**. You don't have to remove the older one
-first. If you have several instruments with this driver, the others change with it, because
-they all share one driver file.
+first.
+
+**Do you have several instruments with this driver?** Then the others use the newer version
+too, at once, because they all share one driver file. In our test there was no need to unplug
+them. The program still says "an older version" behind their names. That is only the label
+Windows keeps for each instrument, and you can leave it like that. If you would like to have
+it tidy, click **Install driver** for each of them.
+
+### Back to the older version
+
+Does your instrument work worse with version 1.5.0.1? Then you can go back to 1.5.0.0. This
+takes a few more steps, because Windows first has to forget the newer one.
+
+1. Connect your instrument, start this program and click **Remove driver**. If you have
+   several instruments with this driver, do this for each of them.
+2. Right-click the Start button and choose **Terminal (Admin)** (German: "Terminal
+   (Administrator)"). Windows asks for your permission. Type this line and press Enter:
+
+   ```
+   pnputil /enum-drivers /class "libusb-win32 devices"
+   ```
+
+3. Windows lists one or two drivers. Look for the one with the version **1.5.0.1**. The first
+   line of its block gives its name in Windows, for example `oem12.inf`. The number is
+   different on every computer.
+4. Type this line with the name you found, and press Enter:
+
+   ```
+   pnputil /delete-driver oem12.inf
+   ```
+
+   Windows says that the driver package was deleted.
+5. Download the older version of this program, `USB-driver-for-instruments-arm64_v4.3.148.zip`,
+   from [the release 4.3.148](https://github.com/itsab1989/ChromIQ/releases/tag/v4.3.148) (under
+   **Assets**), unpack it and start it. Click **Install driver**. If you have several
+   instruments, do this for each of them.
+
+This also works if you use ChromIQ: it goes on with the older driver. In ChromIQ, please
+don't click **Reinstall Driver** afterwards, because that would install the newer version again.
+
+And please [tell us](https://github.com/itsab1989/ChromIQ/issues) what went worse, so that we
+can look into it.
 
 ## It did not work
 

@@ -7,6 +7,7 @@
 - **Windows on ARM: a newer version of the USB driver signed by Microsoft (libusb-win32 1.5.0.1).** It corrects a fault in the driver: if an instrument stops answering while ChromIQ sends it something, Windows now reports that, instead of treating it as sent. The small extra program for people who use ArgyllCMS without ChromIQ installs the newer version too.
   - **Does your instrument work? Then you don't have to do anything.** The driver that ChromIQ 4.3.144 to 4.3.148 installed (1.5.0.0) stays valid, and ChromIQ still recognises it.
   - If you would like to have the newer one, connect your instrument, open **Preferences > Instrument drivers…** and click **Reinstall Driver**. If you have several instruments with this driver, they all change to the newer version together.
+  - We tested the newer version with simulated instruments on Windows 11 on ARM in a virtual machine, not yet with a real one. Please tell us how it works for you. If it should work worse, [this page](https://github.com/itsab1989/ChromIQ/blob/master/docs/usb_driver_for_windows_on_arm.md#back-to-the-older-version) shows the way back.
   - On computers with an Intel or AMD processor nothing changes.
 
 ## v4.3.148
