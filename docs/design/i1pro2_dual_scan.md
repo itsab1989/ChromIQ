@@ -2163,3 +2163,26 @@ Tests: `tests/test_4448_a_refused_dual_strip_leaves_its_light.py`.
   `uv_pass_short`, `uv_pass_shifted`, `uv_pass_misaligned`). It is kept only where the end lies behind or in the last
   patch, and then no patch moved by more than 0.11 dE00, within the limit for an accepted pass (0.15). So a long wait
   before the second pass costs a strip, and gives no wrong value.
+
+### 36. ⏳ Awaiting confirmation: what the ruler says about a strip read by hand (2027-01-02, for 4.3.149, helper 2027-01-02b)
+
+**Confirmed by:** *nobody yet.* **Never run on a real instrument; proved on 115 recorded strips of real i1Pro 2s**
+(numbers only: `tests/data/refused_strips_i1pro2.json.gz`). Single scans and dual scans, every run type. Code:
+`workflow/strip_reasons.py`. Tests: `tests/test_4449_skipped_patch.py`.
+
+* **The record.** A single scan: `ruler_strip`, as before (the ruler check has to be on). The first pass of a hand dual
+  scan: the new event `dual_pass_one_ruler`, right before `dual_pass`: the ruler so far, ArgyllCMS's cut and, when it was
+  refused, its reason, what its patch finder saw and the light along the row. It is a copy of bytes the instrument sends
+  anyway. The helper waits at most 0.2 s for the block with the last patch; no command, no lamp and no timing on the wire
+  changes (compared byte for byte with the helper before, seven courses on the fake USB layer).
+* **Only the i1Pro 2.** The i1Pro 3 places its patches by the ruler itself, and there is no recorded strip of one to
+  prove the limits with. The ColorMunki, the i1iO tables, patch by patch, and a strip whose ruler cannot be read: nothing
+  is said and nothing changes.
+* **A skipped patch.** ArgyllCMS can accept a strip although one patch was passed over: another stretch, often a piece of
+  the white paper, then fills its place. When two neighbouring patches of an accepted cut lie more than 1.5 patches apart
+  on the ruler, ChromIQ asks (M-STRIP-SKIPPED-PATCH): the window, buttons, sound and switch of the slip questions. Only
+  when no question about the colours asks about the strip already. Of 90 accepted strips 3 had such a gap (2.0 to 2.05
+  patches); in the other 87 the largest was 1.19.
+* **In a dual scan** it is said right after pass 1, like the doubts of section 34 (M-DUAL-PASS-ONE-DOUBT), and one press
+  clears the pass. Someone who reads pass 2 all the same is asked afterwards. If the passes then do not fit together, the
+  reason given is the first pass (M-DUAL-PASS-ONE-SKIPPED), not "second pass too short"; that holds with the switch off too.

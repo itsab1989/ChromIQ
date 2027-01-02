@@ -2,6 +2,10 @@
 
 ## v4.3.149
 
+### New
+
+- **i1Pro 2: ChromIQ notices when a patch was skipped.** Sometimes a strip is accepted although one patch was passed over. Some readings then belong to the patch next to them. The ruler of the i1Pro 2 shows this, and ChromIQ now asks whether you want to read the strip again. In a dual scan it says so right after the first pass. For single scans the ruler check must be switched on (Preferences > Beta). We tested this with 115 recorded strips, not yet with an instrument.
+
 ### Changed
 
 - **Windows on ARM: a newer version of the USB driver signed by Microsoft (libusb-win32 1.5.0.1).** It corrects a fault in the driver: if an instrument stops answering while ChromIQ sends it something, Windows now reports that, instead of treating it as sent. The small extra program for people who use ArgyllCMS without ChromIQ installs the newer version too.

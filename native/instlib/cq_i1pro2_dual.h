@@ -283,6 +283,61 @@ int i1pro2_cq_dual_take_lamp_readings(void *pp, double **ls, int *n) {
 	return 1;
 }
 
+/* 4.3.149: the lamp pass just read, for the helper's event "dual_pass_one_ruler"
+ * (cq_dual.h). Its ruler stream runs on, so this COPIES what the reader thread has
+ * published so far (as cq_ruler_net_now does) and what the recogniser left in the
+ * record; the record itself stays as it is for the second pass. The stream arrives
+ * in reads of 4096 samples (0.15 s): when the last of them does not yet reach the
+ * white paper after the patches, it is waited for, at most CQ_DUAL_LOOK_MS.
+ * Nothing is sent, and no request is made or changed. */
+#define CQ_DUAL_LOOK_MS 200
+int i1pro2_cq_dual_look(void *pp, void *vout) {
+	cq_dual_state *st = cq_dual_s(pp);
+	i1proimp *m = st != NULL ? (i1proimp *)((i1pro *)pp)->m : NULL;
+	cq_ruler_ctx *c = m != NULL ? (cq_ruler_ctx *)m->cq_ruler_ctx : NULL;
+	cq_ruler_rec *r = m != NULL ? cq_ruler_r(m) : NULL, *out = (cq_ruler_rec *)vout;
+	long need, n, pos = 0, last_at = -1;
+	int last_code = -1, clocks;
+	unsigned int t0;
+	if (out == NULL)
+		return 0;
+	memset(out, 0, sizeof(*out));
+	if (r == NULL || c == NULL || c->buf == NULL || !m->cq_ruler_recording
+	 || st->lamp_readings <= 0 || (clocks = m->c_intclocks) <= 0
+	 || r->nseg < 3 || r->nseg > CQ_RULER_MAXPATCH)
+		return 0;
+	need = (long)(r->seg_ss[r->nseg - 1] + 1) * clocks;
+	t0 = msec_time();
+	while ((n = __atomic_load_n(&c->nbytes, __ATOMIC_ACQUIRE)) < need) {
+		if (c->done || (msec_time() - t0) >= CQ_DUAL_LOOK_MS)
+			return 0;
+		msec_sleep(5);
+	}
+	if (n > (long)st->lamp_readings * clocks)
+		n = (long)st->lamp_readings * clocks;
+	*out = *r;
+	out->cand_vals = NULL;
+	out->ncand = 0;
+	out->ch_gap = NULL;
+	out->ch_code = NULL;
+	out->nch = 0;
+	out->ch_dropped = 0;
+	out->trace = NULL;
+	if (r->trace != NULL && r->ntrace > 0
+	 && (out->trace = (unsigned short *)malloc(sizeof(unsigned short) * 3 * (size_t)r->ntrace)) != NULL)
+		memcpy(out->trace, r->trace, sizeof(unsigned short) * 3 * (size_t)r->ntrace);
+	else
+		out->ntrace = 0;
+	out->gen = 2;
+	out->ended = CQ_RULER_END_RUNNING;
+	out->readings = st->lamp_readings;
+	out->clocks = clocks;
+	out->clock_s = m->intclkp;
+	cq_ruler_rec_feed(out, c->buf, n, &pos, &last_at, &last_code);
+	out->valid = 1;
+	return 1;
+}
+
 /* When the steps of the last hand strip happened (cq_dual.h). */
 void i1pro2_cq_dual_times(void *pp, cq_dual_times *out) {
 	cq_dual_state *st = cq_dual_s(pp);

@@ -596,6 +596,8 @@ AWAITING_APPROVAL: "set[str]" = {
     # from i1Profiler's (the (i) of the table's calibration place)
     "M-I1IO-WAVELENGTH-HELP",
     "M-DUAL-PASS-FAILED",
+    # 4.3.149 (2027-01-02): the ruler shows a patch passed over
+    "M-DUAL-PASS-ONE-SKIPPED", "M-STRIP-SKIPPED-PATCH",
     "M-DUAL-SPOT-FAILED",
     "M-DUAL-ENDED",
     "M-DUAL-ON",

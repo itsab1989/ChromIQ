@@ -117,6 +117,6 @@ def test_only_the_strip_lights_long_lists_are_left_out():
     for ln in ("Re-seeding", "", '{"event":"strip_read","strip":"A","trace":[1,2,3]}',
                '{"event":"ruler_strip","strip":"B","changes":[1,2,3]}'):
         assert _for_the_log(ln) == ln
-    for ev in ("strip_light", "dual_trace"):
+    for ev in ("strip_light", "dual_trace", "dual_pass_one_ruler"):
         ln = '{"event":"%s","strip":"A","readings":980,"trace":[1,2,3],"why":"x"}' % ev
         assert _for_the_log(ln) == '{"event":"%s","strip":"A","readings":980,"why":"x"}' % ev

@@ -246,7 +246,8 @@ def pass_one_doubt(strip: str, kind: str = "", like: str = "", again: bool = Fal
     and slid (2027-01-01). M-DUAL-PASS-ONE-DOUBT has it all."""
     why = {"other": tr("Strip {strip}: pass 1 looks like strip {like}"),
            "twice": tr("Strip {strip}: was that strip {like} again?"),
-           "reversed": tr("Strip {strip}: pass 1 looks back to front")}.get(
+           "reversed": tr("Strip {strip}: pass 1 looks back to front"),
+           "skipped": tr("Strip {strip}: pass 1 probably skipped a patch")}.get(
                kind, tr("Strip {strip}: patches look shifted in pass 1"))
     return Want("told", why.format(strip=strip, like=like),
                 how=tr("Sure that pass 1 was right? Then read pass 2 now. If not, press the button on the "

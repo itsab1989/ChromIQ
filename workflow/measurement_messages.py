@@ -16339,6 +16339,20 @@ M_STRIP_END_SLIPPED_EARLY = _m(
     + _slip_tail(),
     approved=False)
 
+#: 4.3.149 (docs/design/i1pro2_dual_scan.md section 36): ArgyllCMS accepted the strip, but the
+#: i1Pro 2's ruler shows a gap of about two patches between two neighbouring ones
+#: (`workflow.strip_reasons.skipped_patch`). Asked only when none of the questions about the
+#: colours asks. It says what was seen, and no figures: the colours are not what gave it away.
+M_STRIP_SKIPPED_PATCH = _m(
+    "M-STRIP-SKIPPED-PATCH",
+    "A patch of strip {strip} was probably skipped",
+    "The ruler of your instrument shows how far it moved along strip {strip}. "
+    "Between the readings for {first} and {last} it moved on further than one "
+    "patch. So a patch was probably skipped there, and some readings of this "
+    "strip may belong to the patch next to them.\n\n"
+    + _slip_tail(),
+    approved=False)
+
 #: THE SHIFT SCORE AT AN END (4.3.50, the patch finder study of 2026-11-19):
 #: `slipped_strip.shift_at_an_end`, asked only when the rules above find
 #: nothing. It scores the first (or last) two or three readings TOGETHER
@@ -17275,7 +17289,16 @@ _PASS_ONE_SLIP = (
     "patch.")
 
 
-def pass_one_finding(kind: str, strip: str, like: str = "") -> str:
+_PASS_ONE_SKIPPED = (
+    "In the first pass of strip {strip} a patch was probably skipped: between "
+    "the readings for {first} and {last} the instrument moved on further than "
+    "one patch. So some readings may belong to the patch next to them.")
+
+
+def pass_one_finding(kind: str, strip: str, like: str = "", first: str = "",
+                     last: str = "") -> str:
+    if kind == "skipped":
+        return tr(_PASS_ONE_SKIPPED).format(strip=strip, first=first, last=last)
     if kind == "other":
         return tr(_PASS_ONE_OTHER).format(strip=strip, like=like)
     if kind == "twice":
@@ -17387,6 +17410,17 @@ M_DUAL_PASS_FAILED = _m(
     "M-DUAL-PASS-FAILED",
     "The second pass of strip {strip} failed",
     "{reason}",
+    approved=False)
+
+#: 4.3.149: ...and when the second pass could not be matched because the FIRST one had skipped
+#: a patch (`workflow.strip_reasons`): a tester was told that his second pass was too short.
+M_DUAL_PASS_ONE_SKIPPED = _m(
+    "M-DUAL-PASS-ONE-SKIPPED",
+    "Strip {strip}: a patch was probably skipped in the first pass",
+    "The second pass is not the problem. In the first pass, the instrument "
+    "moved on further than one patch between the readings for {first} and "
+    "{last}, so the two passes do not fit together. Read both passes of this "
+    "strip again. Start and stop on the white paper, and slide evenly.",
     approved=False)
 
 #: The same for a patch read patch by patch.
@@ -21541,7 +21575,7 @@ CATALOGUE = {m.id: m for m in (
     M_DUAL_PASS_ONE_DOUBT, M_DUAL_PASS_ONE_AGAIN_DOUBT,
     M_DUAL_PRESS_TO_END, M_DUAL_REPLUG,
     M_DUAL_PASS_ONE_REFUSED_RED, M_DUAL_RED_REPLUG,
-    M_DUAL_PASS_FAILED, M_DUAL_SPOT_FAILED, M_DUAL_ENDED, M_DUAL_ON,
+    M_DUAL_PASS_FAILED, M_DUAL_PASS_ONE_SKIPPED, M_DUAL_SPOT_FAILED, M_DUAL_ENDED, M_DUAL_ON,
     M_DUAL_PASS_NOTE, M_DUAL_START_REFUSED,
     M_DUAL_PASS_PACE, M_DUAL_PASS_PACE_QUICK_1,
     M_DUAL_PASS_PACE_QUICK_2, M_DUAL_PASS_PACE_QUICK_BOTH,
@@ -21599,7 +21633,7 @@ CATALOGUE = {m.id: m for m in (
     M_REPORT_STRIP_REVERSED,
     M_STRIP_ONE_SLIPPED_LATE, M_STRIP_ONE_SLIPPED_EARLY,
     M_STRIP_END_SLIPPED_EARLY, M_STRIP_MID_SLIPPED_LATE,
-    M_STRIP_MID_SLIPPED_EARLY,
+    M_STRIP_MID_SLIPPED_EARLY, M_STRIP_SKIPPED_PATCH,
     M_STRIP_ENDS_SHIFTED_LATE, M_STRIP_ENDS_SHIFTED_EARLY,
     M_STRIP_END_PAPER_LATE, M_STRIP_END_PAPER_EARLY,
     M_REPORT_PATCH_SHIFTED_LATE, M_REPORT_PATCH_SHIFTED_EARLY,

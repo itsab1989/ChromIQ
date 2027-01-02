@@ -636,7 +636,7 @@ def _languages():
 
 
 @pytest.mark.parametrize("again", [False, True])
-@pytest.mark.parametrize("kind", ["other", "twice", "reversed", "slip"])
+@pytest.mark.parametrize("kind", ["other", "twice", "reversed", "slip", "skipped"])
 @pytest.mark.parametrize("lang", _languages())
 def test_the_larger_box_shows_what_to_do_in_large_letters(qapp, lang, kind, again):
     """2027-01-01: with two rows at most, the instruction stayed as small as in the normal box."""

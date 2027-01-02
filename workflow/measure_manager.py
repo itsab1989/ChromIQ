@@ -1723,7 +1723,8 @@ class MeasureManager(QObject):
             if net:
                 checks["engine_net_offset"] = net
             if part is not None:
-                finder = (f"shift_score_{part.get('kind')}_{part.get('shift_k')}"
+                finder = ("skipped_patch" if part.get("kind") == "skipped" else
+                          f"shift_score_{part.get('kind')}_{part.get('shift_k')}"
                           if part.get("shift_k") else
                           "reversed" if part.get("reversed") else "slipped_run")
                 checks["slip"] = "found"
@@ -3744,7 +3745,25 @@ class MeasureManager(QObject):
                         strip, exc_info=True)
             return fallback
 
-    def _pass_one_doubt(self, strip: str) -> "dict | None":
+    def _skipped_patch(self, strip: str, ev: "dict | None") -> "dict | None":
+        """4.3.149: the finding `strip_partly_misaligned` carries when the ruler shows
+        that a patch of *strip* was passed over although ArgyllCMS accepted the strip
+        (`workflow.strip_reasons`), or None. *ev*: its strip_read (or the dual_pass_one of
+        a dual strip), for the patches' names and the direction. Without a ruler record
+        of this very reading always None."""
+        look = getattr(self, "_strip_look", None)
+        if (not look or not ev or str(look.get("strip") or "").strip() != str(strip).strip()
+                or str(ev.get("strip") or "").strip() != str(strip).strip()):
+            return None
+        from workflow.strip_reasons import skipped_patch
+        f = skipped_patch(look, ev.get("patches"), bool(ev.get("reversed")))
+        if f is None:
+            return None
+        log.warning("strip %s: the ruler shows a gap of %s patches between %s and %s: a "
+                    "patch was probably skipped", strip, f["pitches"], f["first"], f["last"])
+        return {"strip": str(strip).strip(), "kind": "skipped", **f}
+
+    def _pass_one_doubt(self, strip: str, skipped: "dict | None" = None) -> "dict | None":
         """What ChromIQ would ask about dual strip *strip* once both its passes
         are read, found from its first pass alone (2026-12-31), or None.
 
@@ -3775,6 +3794,8 @@ class MeasureManager(QObject):
             _labs, twice = self._find_read_twice(strip, patches)
             if twice is not None:
                 return {"kind": "twice", "strip": strip, "like": twice.like}
+            if skipped is not None and getattr(self, "_safenet_on", False):
+                return {**skipped, "strip": strip}
         except Exception:      # noqa: BLE001 - asked after pass 2, as before
             log.warning("dual scan: the first pass of strip %s could not be "
                         "checked", strip, exc_info=True)
@@ -5914,6 +5935,7 @@ class MeasureManager(QObject):
 
         elif kind == "strip_ready":
             strip = ev.get("strip", "")
+            self._strip_look = None         # the ruler record of the reading before
             _sent_before = self._commands_sent
             self._gesture_arrived(strip)
             # Offered again after a window's hold: like the strip offered
@@ -6094,6 +6116,10 @@ class MeasureManager(QObject):
             # chart at once; its dual_pass follows (`_pass_one_doubt`)
             self._pass_one_ev = dict(ev)
 
+        elif kind == "dual_pass_one_ruler":
+            # 4.3.149: the ruler of that pass; its dual_pass follows
+            self._strip_look = ev
+
         elif kind == "dual_pass_one_closed":
             log.info("engine: dual scan, strip %s: one press in place after a "
                      "first pass that looked wrong (%s); pass 1 again",
@@ -6106,7 +6132,11 @@ class MeasureManager(QObject):
             self._dual_pass_due = str(ev.get("strip") or "") or "?"
             self._dual_end_asked = ""     # 4.3.72: a new wait (dual_press_pending)
             ev = dict(ev)
-            _doubt = (self._pass_one_doubt(str(ev.get("strip") or ""))
+            _s1, _one = str(ev.get("strip") or ""), getattr(self, "_pass_one_ev", None)
+            _skip = self._skipped_patch(_s1, _one) if ev.get("lamp_ok", True) else None
+            if _skip is not None:
+                ev["skipped"] = _skip     # the reason, should pass 2 be refused
+            _doubt = (self._pass_one_doubt(_s1, _skip)
                       if ev.get("lamp_ok", True) else None)
             if _doubt is not None:
                 # said first: the engine then leaves the blue "second pass due"
@@ -6205,6 +6235,7 @@ class MeasureManager(QObject):
         elif kind in ("ruler", "ruler_strip"):
             if kind == "ruler_strip":
                 self._ruler_strip_now = str(ev.get("strip") or "").strip()
+                self._strip_look = ev       # 4.3.149 (`_skipped_patch`)
             # The ruler check (Preferences > Beta, 2026-11-14): lines for the
             # log and the diagnostics file; never a window, never a reading.
             self._on_ruler_event(kind, ev, on_line)
@@ -6311,6 +6342,13 @@ class MeasureManager(QObject):
             _net0 = ev.get("misaligned")
             _part = self._check_part_of_strip_slipped(ev, _patches)
             _twice = self._check_read_twice(_s, _patches)
+            # 4.3.149: a patch the instrument passed over. The same question as a slip,
+            # under the same switch, and only when nothing else asks about this strip.
+            _skip = self._skipped_patch(_s, ev)
+            if (_skip is not None and getattr(self, "_safenet_on", False)
+                    and _part is None and _twice is None and not ev.get("misaligned")):
+                _part = _skip
+                ev["misaligned"] = 1        # its readings confirm nothing (#210)
             # The i1Pro 2's result signals: a strip ChromIQ is about to ask
             # about (the engine's net, a slip, read twice) is red at once,
             # before any window opens; the rest waits for the tab's verdict.

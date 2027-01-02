@@ -14262,7 +14262,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         -EARLY, M-STRIP-REVERSED, and for a short slip (agent 19's study,
         approved by Basti 2026-10-23) M-STRIP-ONE-SLIPPED-LATE / -EARLY,
         M-STRIP-END-SLIPPED-EARLY, M-STRIP-MID-SLIPPED-LATE / -EARLY,
-        proposed.
+        proposed. Since 4.3.149 also a patch the instrument passed over, seen by
+        the ruler (`MeasureManager._skipped_patch`): M-STRIP-SKIPPED-PATCH.
 
         SINCE 4.3.11 ALSO THE ENGINE'S OWN NET (#50). Its window gave CIE76
         figures as "ΔE", named no patch, and said the LAST patch read the
@@ -14280,7 +14281,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # R2 (4.3.39): a strip filed back to front IN STEP can be turned
             # round by the engine, on the person's click only.
             turnable = False
-            if f.get("reversed"):
+            if f.get("kind") == "skipped":
+                message = M.M_STRIP_SKIPPED_PATCH       # 4.3.149, by the ruler
+            elif f.get("reversed"):
                 message = M.M_STRIP_REVERSED
                 try:
                     in_step = not int(f.get("offset") or 0)
@@ -16792,6 +16795,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._dual_kept_m0 = ""
         self._dual_failed_ev = self._dual_result_ev = None
         self._dual_held_said = False  # M-DUAL-PASS-HELD once per wait
+        self._dual_skipped = ev.get("skipped") or None      # 4.3.149
         # (4.3.49: after a calibration that cannot give M1 / M2 the engine
         # reads the strip once and asks for none, so this is never that case)
         # 4.3.58 (item 17, approved as a direction by Basti, 23 Nov 2026): a
@@ -16831,7 +16835,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             like = str(doubt.get("like") or "")
             title, body = M.M_DUAL_PASS_ONE_DOUBT.render(
                 strip=name, finding=M.pass_one_finding(
-                    str(doubt.get("kind") or ""), name, self._strip_name(like) or like))
+                    str(doubt.get("kind") or ""), name, self._strip_name(like) or like,
+                    first=str(doubt.get("first") or ""), last=str(doubt.get("last") or "")))
         else:
             title, body = msg.render(strip=name)
         self._dual_prompt(title, body)
@@ -17131,6 +17136,15 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             else:
                 title, body = M.M_DUAL_PASS_NOT_LINED_UP.render(
                     strip=name, retry=tr("Retry"))
+        elif (getattr(self, "_dual_skipped", None)
+              and str(self._dual_skipped.get("strip") or "") == str(strip)
+              and D.reason_id(why) in D.LAMP_CUT_REASONS):
+            # 4.3.149: the cut of the FIRST pass was wrong, so "too short" or "too
+            # fast" would send the person after the wrong pass
+            title, body = M.M_DUAL_PASS_ONE_SKIPPED.render(
+                strip=self._strip_name(strip) or strip,
+                first=str(self._dual_skipped.get("first") or "?"),
+                last=str(self._dual_skipped.get("last") or "?"))
         else:
             # after 4.3.54: "too fast" says by how much when the engine tells
             from workflow.dual_scan import pace as _P

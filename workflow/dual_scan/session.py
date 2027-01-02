@@ -460,6 +460,11 @@ def without_filter(extra_args: str) -> str:
 # The engine's events, in words
 # ---------------------------------------------------------------------------
 
+#: refusals of a second pass that a wrong cut of the FIRST pass brings about (4.3.149)
+LAMP_CUT_REASONS = frozenset({"uv_pass_short", "uv_pass_too_fast", "uv_pass_count",
+                              "uv_pass_misaligned", "uv_pass_wrong_strip"})
+
+
 def reason_id(why: str) -> str:
     """The :data:`REASONS` id behind an engine ``why`` ("dual_uv_tile_dark",
     "dual_dual_needs_ruler", "dual_high_resolution", "uv_pass_short"), or ""."""
